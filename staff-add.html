@@ -1,0 +1,1813 @@
+<!DOCTYPE html>
+<html lang="uz" data-theme="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Customer - Yangi xodim</title>
+
+    <!-- ⭐ THEME: Sahifa ochilishdayoq saqlangan theme ni qo'yamiz — miltillash yo'q -->
+    <script>
+      try {
+        var saved = localStorage.getItem('theme') || 'dark';
+        if (saved !== 'dark' && saved !== 'light') saved = 'dark';
+        document.documentElement.setAttribute('data-theme', saved);
+        document.documentElement.style.colorScheme = saved;
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    </script>
+
+    <link rel="icon" type="image/jpeg" href="https://i.ibb.co/gZjYk8w1/logo.jpg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+    <!-- ⭐ Cropper.js CSS (Rasmni doira shaklida kesish uchun) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css" />
+
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/theme.css" />
+    <link rel="stylesheet" href="css/responsive.css" />
+    <link rel="stylesheet" href="css/avatar.css" />
+    <link rel="stylesheet" href="css/sidebar.css" />
+
+    <style>
+        /* ═══════════════════════════════════════════════════════
+           STAFF-ADD — CLOUDFLARE USLUBI (Tuzatilgan)
+           ═══════════════════════════════════════════════════════ */
+
+        * { -webkit-tap-highlight-color: transparent; }
+
+        /* ⭐ SELECT OPTIONLARNI DARK MODEDA TUZATISH */
+        :root { color-scheme: light; }
+        [data-theme="dark"] { color-scheme: dark; }
+        
+        select option,
+        select optgroup {
+            background-color: #ffffff;
+            color: #1d1d1f;
+        }
+        [data-theme="dark"] select option,
+        [data-theme="dark"] select optgroup {
+            background-color: #1c1c1f;
+            color: #f4f4f5;
+        }
+
+        :root {
+            --hl: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+            --hl-line: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.95), transparent);
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
+            --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.08);
+            --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.25);
+            --ring: rgba(0, 0, 0, 0.12);
+            --accent: #1d1d1f;
+            --accent-rgb: 29, 29, 31;
+
+            --surface-grad: linear-gradient(180deg, #ffffff 0%, #f7f7f8 100%);
+            --surface-grad-hover: linear-gradient(180deg, #ffffff 0%, #f1f1f3 100%);
+            --surface-border: #e4e4e7;
+            --surface-border-hover: #c9c9ce;
+            --surface-edge: rgba(0, 0, 0, 0.06);
+            --header-bg: linear-gradient(180deg, #ffffff 0%, #fafafa 100%);
+
+            --input-bg: linear-gradient(180deg, #fbfbfc 0%, #ffffff 100%);
+            --input-border: #d4d4d8;
+            --input-border-focus: #1d1d1f;
+
+            --btn-primary-bg: linear-gradient(180deg, #3b3b3f 0%, #111113 100%);
+            --btn-primary-bg-hover: linear-gradient(180deg, #4a4a4f 0%, #1b1b1e 100%);
+            --btn-primary-border: #000000;
+            --btn-primary-color: #ffffff;
+            --btn-primary-hl: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+            --btn-primary-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+            --btn-primary-shadow-hover: 0 2px 6px rgba(0, 0, 0, 0.32);
+
+            --btn-secondary-bg: linear-gradient(180deg, #ffffff 0%, #f1f1f3 100%);
+            --btn-secondary-bg-hover: linear-gradient(180deg, #ffffff 0%, #e8e8eb 100%);
+            --btn-secondary-border: #d4d4d8;
+            --btn-secondary-border-hover: #a1a1aa;
+            --btn-secondary-color: #1d1d1f;
+            --btn-secondary-hl: inset 0 1px 0 rgba(255, 255, 255, 1);
+            --btn-secondary-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+            --btn-secondary-shadow-hover: 0 2px 5px rgba(0, 0, 0, 0.12);
+
+            --btn-blue-bg: linear-gradient(180deg, #3fa0ff 0%, #0a66d9 100%);
+            --btn-blue-bg-hover: linear-gradient(180deg, #54acff 0%, #1272ea 100%);
+            --btn-blue-border: #0856b8;
+            --btn-blue-color: #ffffff;
+            --btn-blue-hl: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+            --btn-blue-shadow: 0 1px 2px rgba(10, 102, 217, 0.35);
+            --btn-blue-shadow-hover: 0 2px 8px rgba(10, 102, 217, 0.45);
+
+            --btn-danger-bg: linear-gradient(180deg, #ff6b61 0%, #d92d20 100%);
+            --btn-danger-bg-hover: linear-gradient(180deg, #ff7d74 0%, #e53a2d 100%);
+            --btn-danger-border: #b42318;
+            --btn-danger-color: #ffffff;
+            --btn-danger-hl: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+            --btn-danger-shadow: 0 1px 2px rgba(217, 45, 32, 0.35);
+            --btn-danger-shadow-hover: 0 2px 8px rgba(217, 45, 32, 0.45);
+
+            --icon-bg: linear-gradient(180deg, #ffffff 0%, #ececef 100%);
+            --icon-border: #d4d4d8;
+            --icon-color: #1d1d1f;
+
+            --badge-bg: linear-gradient(180deg, #ffffff 0%, #f1f1f3 100%);
+            --badge-color: #3f3f46;
+            --badge-border: #a1a1aa;
+
+            --tg-text: #0a66d9;
+            --tg-bg: rgba(10, 102, 217, 0.06);
+            --tg-border: rgba(10, 102, 217, 0.3);
+
+            --salary-monthly-top: #3fa0ff;
+            --salary-monthly-bottom: #0a66d9;
+            --salary-yearly-top: #9a6aff;
+            --salary-yearly-bottom: #7c3aed;
+            --salary-daily-top: #ffb44a;
+            --salary-daily-bottom: #e88a00;
+        }
+
+        [data-theme="dark"] {
+            --hl: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            --hl-line: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.18), transparent);
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+            --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.5);
+            --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.6);
+            --ring: rgba(255, 255, 255, 0.18);
+            --accent: #ffffff;
+            --accent-rgb: 255, 255, 255;
+
+            --surface-grad: linear-gradient(180deg, #1f1f22 0%, #19191b 100%);
+            --surface-grad-hover: linear-gradient(180deg, #252528 0%, #1d1d20 100%);
+            --surface-border: #2e2e32;
+            --surface-border-hover: #46464c;
+            --surface-edge: rgba(255, 255, 255, 0.06);
+            --header-bg: linear-gradient(180deg, #1c1c1f 0%, #171719 100%);
+
+            --input-bg: linear-gradient(180deg, #151517 0%, #1a1a1d 100%);
+            --input-border: #3a3a40;
+            --input-border-focus: #ffffff;
+
+            --btn-primary-bg: linear-gradient(180deg, #ffffff 0%, #d4d4d8 100%);
+            --btn-primary-bg-hover: linear-gradient(180deg, #ffffff 0%, #e4e4e7 100%);
+            --btn-primary-border: #a1a1aa;
+            --btn-primary-color: #000000;
+            --btn-primary-hl: inset 0 1px 0 rgba(255, 255, 255, 1);
+            --btn-primary-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+            --btn-primary-shadow-hover: 0 2px 8px rgba(0, 0, 0, 0.6);
+
+            --btn-secondary-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.05) 100%);
+            --btn-secondary-bg-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.09) 100%);
+            --btn-secondary-border: rgba(255, 255, 255, 0.16);
+            --btn-secondary-border-hover: rgba(255, 255, 255, 0.32);
+            --btn-secondary-color: #f4f4f5;
+            --btn-secondary-hl: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+            --btn-secondary-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+            --btn-secondary-shadow-hover: 0 2px 6px rgba(0, 0, 0, 0.5);
+
+            --btn-blue-bg: linear-gradient(180deg, #3b93f5 0%, #0b5fcf 100%);
+            --btn-blue-bg-hover: linear-gradient(180deg, #4fa1ff 0%, #136ce0 100%);
+            --btn-blue-border: #0a4fa8;
+            --btn-blue-hl: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+            --btn-blue-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+            --btn-blue-shadow-hover: 0 2px 10px rgba(10, 102, 217, 0.5);
+
+            --btn-danger-bg: linear-gradient(180deg, #f2574c 0%, #c4281c 100%);
+            --btn-danger-bg-hover: linear-gradient(180deg, #ff6a5f 0%, #d3342a 100%);
+            --btn-danger-border: #9f1e14;
+            --btn-danger-hl: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+            --btn-danger-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+            --btn-danger-shadow-hover: 0 2px 10px rgba(217, 45, 32, 0.5);
+
+            --icon-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.05) 100%);
+            --icon-border: rgba(255, 255, 255, 0.16);
+            --icon-color: #ffffff;
+
+            --badge-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.05) 100%);
+            --badge-color: #d4d4d8;
+            --badge-border: rgba(255, 255, 255, 0.3);
+
+            --tg-text: #5aa9ff;
+            --tg-bg: rgba(10, 102, 217, 0.14);
+            --tg-border: rgba(10, 102, 217, 0.5);
+
+            --salary-monthly-top: #3b93f5;
+            --salary-monthly-bottom: #0b5fcf;
+            --salary-yearly-top: #a97fff;
+            --salary-yearly-bottom: #7c3aed;
+            --salary-daily-top: #ffb44a;
+            --salary-daily-bottom: #d97a00;
+        }
+
+        /* ═══════════════ SIDEBAR BRAND ═══════════════ */
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 0 16px;
+            border-bottom: 1px solid var(--border-color);
+            flex-shrink: 0;
+            height: 73px;
+            min-height: 73px;
+            box-sizing: border-box;
+        }
+        @media (max-width: 768px) { .sidebar-brand { height: 65px; min-height: 65px; padding: 0 14px; } }
+
+        /* ═══════════════ TOP HEADER ═══════════════ */
+        .top-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 32px;
+            background: var(--header-bg);
+            position: sticky;
+            top: 0;
+            z-index: 9000;
+            border-bottom: 1px solid var(--surface-border);
+            box-shadow: var(--hl);
+            height: 73px;
+            min-height: 73px;
+            box-sizing: border-box;
+        }
+        @media (max-width: 768px) { .top-header { height: 65px; min-height: 65px; padding: 0 16px; } }
+
+        .header-divider {
+            position: fixed;
+            top: 73px;
+            left: 220px;
+            right: 0;
+            height: 1px;
+            background: var(--border-color);
+            z-index: 99;
+            pointer-events: none;
+        }
+        @media (max-width: 768px) { .header-divider { top: 65px; left: 0; } }
+
+        .header-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+        .header-left h2 { font-size: 1.05rem; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 8px; letter-spacing: -0.3px; white-space: nowrap; }
+        .header-left h2 i { color: var(--text-muted); }
+        .header-left .text-muted { font-size: 0.8rem; margin-top: 2px; }
+        .header-right { display: flex; align-items: center; gap: 12px; }
+
+        .menu-toggle { display: none !important; }
+        @media (max-width: 768px) { .menu-toggle { display: flex !important; background: none; border: none; font-size: 1.2rem; color: var(--text-primary); cursor: pointer; padding: 8px; border-radius: 8px; } .menu-toggle:hover { background: var(--bg-hover); } }
+
+        .back-button {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            border: 1px solid var(--btn-secondary-border);
+            background: var(--btn-secondary-bg);
+            color: var(--btn-secondary-color);
+            cursor: pointer;
+            flex-shrink: 0;
+            text-decoration: none;
+            transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .back-button:hover { background: var(--btn-secondary-bg-hover); border-color: var(--btn-secondary-border-hover); }
+        @media (max-width: 768px) { .back-button { display: flex; } }
+
+        /* ═══════════════ THEME TOGGLE ═══════════════ */
+        .theme-toggle-header {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 1px solid var(--btn-secondary-border);
+            background: var(--btn-secondary-bg);
+            color: var(--btn-secondary-color);
+            box-shadow: var(--btn-secondary-hl), var(--btn-secondary-shadow);
+            cursor: pointer;
+            font-size: 1.05rem;
+            flex-shrink: 0;
+            transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+        }
+        .theme-toggle-header:hover {
+            background: var(--btn-secondary-bg-hover);
+            border-color: var(--btn-secondary-border-hover);
+            box-shadow: var(--btn-secondary-hl), var(--btn-secondary-shadow-hover);
+        }
+        .theme-toggle-header:active { filter: brightness(0.94); }
+        .theme-toggle-header .sun-icon { display: none; }
+        .theme-toggle-header .moon-icon { display: block; }
+        [data-theme="dark"] .theme-toggle-header .sun-icon { display: block; }
+        [data-theme="dark"] .theme-toggle-header .moon-icon { display: none; }
+
+        /* ═══════════════ CONTAINER ═══════════════ */
+        .form-container {
+            padding: 20px 32px 40px;
+            max-width: 820px;
+            margin: 0 auto;
+        }
+        @media (max-width: 768px) { .form-container { padding: 16px; } }
+
+        /* ═══════════════ FORM CARD ═══════════════ */
+        .form-card {
+            background: var(--surface-grad);
+            border: 1px solid var(--surface-border);
+            border-radius: 14px;
+            box-shadow: var(--hl), var(--shadow-md);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .form-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 16px; right: 16px;
+            height: 1px;
+            background: var(--hl-line);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .form-card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 18px 24px;
+            border-bottom: 1px solid var(--surface-border);
+        }
+
+        .form-card-header .header-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--icon-bg);
+            border: 1px solid var(--icon-border);
+            color: var(--icon-color);
+            font-size: 1rem;
+            flex-shrink: 0;
+            box-shadow: var(--hl), var(--shadow-sm);
+        }
+
+        .form-card-header .header-text h3 {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: -0.2px;
+            margin: 0;
+        }
+
+        .form-card-header .header-text p {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin: 2px 0 0;
+        }
+
+        .form-body {
+            padding: 22px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        /* ═══════════════ FORM SECTION ═══════════════ */
+        .form-section {
+            background: linear-gradient(180deg, rgba(0, 0, 0, 0.015) 0%, rgba(0, 0, 0, 0.03) 100%);
+            border: 1px solid var(--surface-border);
+            border-radius: 12px;
+            padding: 18px 20px;
+            position: relative;
+        }
+
+        [data-theme="dark"] .form-section {
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.025) 0%, rgba(255, 255, 255, 0.05) 100%);
+        }
+
+        .form-section-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 14px;
+        }
+        .form-section-title i { color: var(--text-primary); font-size: 0.9rem; }
+
+        .form-section-title .badge-info {
+            margin-left: auto;
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 3px 10px;
+            border-radius: 8px;
+            background: var(--badge-bg);
+            color: var(--badge-color);
+            border: 1px solid var(--badge-border);
+            box-shadow: var(--btn-secondary-hl);
+            text-transform: none;
+            letter-spacing: 0;
+        }
+
+        /* ═══════════════ FORM GROUP / INPUTS ═══════════════ */
+        .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+        .form-group:last-child { margin-bottom: 0; }
+
+        .form-group label {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .form-group label i { color: var(--text-muted); font-size: 0.8rem; }
+        .form-group label .required { color: var(--color-danger); margin-left: 2px; }
+
+        .form-group input[type="text"],
+        .form-group input[type="email"],
+        .form-group input[type="number"],
+        .form-group input[type="tel"],
+        .form-group input[type="password"],
+        .form-group input[type="date"],
+        .form-group input[type="time"],
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 11px 14px;
+            border: 1px solid var(--input-border);
+            border-radius: 8px;
+            font-size: 0.85rem;
+            background: var(--input-bg);
+            color: var(--text-primary);
+            outline: none;
+            font-family: inherit;
+            box-shadow: var(--hl), var(--shadow-sm);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+            box-sizing: border-box;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        .form-group input:hover, .form-group select:hover, .form-group textarea:hover {
+            border-color: var(--btn-secondary-border-hover);
+        }
+
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            border-color: var(--input-border-focus);
+            box-shadow: 0 0 0 3px var(--ring);
+        }
+
+        .form-group select {
+            cursor: pointer;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2352525b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E"), var(--input-bg);
+            background-repeat: no-repeat, no-repeat;
+            background-position: right 14px center, 0 0;
+            padding-right: 38px;
+        }
+
+        [data-theme="dark"] .form-group select {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E"), var(--input-bg);
+        }
+
+        .form-group textarea { resize: vertical; min-height: 70px; line-height: 1.5; font-family: inherit; }
+
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        @media (max-width: 640px) { .form-row { grid-template-columns: 1fr; gap: 0; } }
+
+        .input-help {
+            display: flex;
+            align-items: flex-start;
+            gap: 6px;
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            line-height: 1.45;
+        }
+        .input-help i { flex-shrink: 0; margin-top: 1px; }
+        .input-help code {
+            background: var(--badge-bg);
+            border: 1px solid var(--badge-border);
+            border-radius: 4px;
+            padding: 1px 6px;
+            font-size: 0.7rem;
+        }
+
+        /* ⭐ LAVOZIM BOSHQA INPUT TUZATILDI */
+        .position-other-input {
+            display: none;
+            margin-top: 8px;
+        }
+        .position-other-input.show {
+            display: block !important;
+        }
+
+        /* ═══════════════ JINSIYAT ═══════════════ */
+        .gender-wrapper { display: flex; gap: 10px; flex-wrap: wrap; }
+        .gender-option {
+            flex: 1;
+            min-width: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 11px 16px;
+            border: 1px solid var(--btn-secondary-border);
+            border-radius: 8px;
+            background: var(--btn-secondary-bg);
+            box-shadow: var(--btn-secondary-hl), var(--btn-secondary-shadow);
+            color: var(--btn-secondary-color);
+            cursor: pointer;
+            font-size: 0.82rem;
+            font-weight: 600;
+            transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+        }
+        .gender-option:hover {
+            background: var(--btn-secondary-bg-hover);
+            border-color: var(--btn-secondary-border-hover);
+            box-shadow: var(--btn-secondary-hl), var(--btn-secondary-shadow-hover);
+        }
+        .gender-option input { accent-color: var(--text-primary); margin: 0; }
+        
+        .gender-option.active {
+            background: var(--btn-primary-bg);
+            border-color: var(--btn-primary-border);
+            color: var(--btn-primary-color) !important;
+            box-shadow: var(--btn-primary-hl), var(--btn-primary-shadow);
+            font-weight: 700;
+        }
+        .gender-option.active input { accent-color: var(--btn-primary-color); }
+
+        /* ═══════════════ MAOSH KALKULYATORI ═══════════════ */
+        .salary-calculator {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-top: 4px;
+        }
+        @media (max-width: 640px) { .salary-calculator { grid-template-columns: 1fr; } }
+
+        .calc-item {
+            background: var(--surface-grad);
+            border: 1px solid var(--surface-border);
+            border-radius: 12px;
+            padding: 14px 12px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            box-shadow: var(--hl), var(--shadow-sm);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .calc-item:hover { border-color: var(--surface-border-hover); box-shadow: var(--hl), var(--shadow-md); }
+
+        .calc-item::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            border-radius: 12px 12px 0 0;
+        }
+        .calc-item.monthly::before { background: linear-gradient(90deg, var(--salary-monthly-top), var(--salary-monthly-bottom)); }
+        .calc-item.yearly::before { background: linear-gradient(90deg, var(--salary-yearly-top), var(--salary-yearly-bottom)); }
+        .calc-item.daily::before { background: linear-gradient(90deg, var(--salary-daily-top), var(--salary-daily-bottom)); }
+
+        .calc-label {
+            display: block;
+            font-size: 0.62rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            margin-top: 4px;
+        }
+
+        .calc-value {
+            display: block;
+            font-size: 1.05rem;
+            font-weight: 800;
+            letter-spacing: -0.3px;
+            width: 100%;
+            padding-bottom: 4px;
+            overflow-x: auto;
+            white-space: nowrap;
+            text-align: center;
+            scrollbar-width: thin;
+            scrollbar-color: var(--surface-border) transparent;
+            -webkit-overflow-scrolling: touch;
+            box-sizing: border-box;
+        }
+        .calc-value::-webkit-scrollbar { height: 3px; }
+        .calc-value::-webkit-scrollbar-track { background: transparent; }
+        .calc-value::-webkit-scrollbar-thumb { background: var(--surface-border); border-radius: 10px; }
+
+        .calc-item.monthly .calc-value { color: var(--salary-monthly-bottom); }
+        .calc-item.yearly .calc-value { color: var(--salary-yearly-bottom); }
+        .calc-item.daily .calc-value { color: var(--salary-daily-bottom); }
+
+        [data-theme="dark"] .calc-item.monthly .calc-value { color: var(--salary-monthly-top); }
+        [data-theme="dark"] .calc-item.yearly .calc-value { color: var(--salary-yearly-top); }
+        [data-theme="dark"] .calc-item.daily .calc-value { color: var(--salary-daily-top); }
+
+        /* ═══════════════ TELEGRAM BOT ═══════════════ */
+        .form-section.telegram {
+            background: var(--tg-bg);
+            border-color: var(--tg-border);
+        }
+
+        .form-section.telegram .form-section-title,
+        .form-section.telegram .form-section-title i {
+            color: var(--tg-text);
+        }
+
+        .tg-badge {
+            margin-left: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.68rem;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 8px;
+            box-shadow: var(--btn-secondary-hl);
+            text-transform: none;
+            letter-spacing: 0;
+        }
+        .tg-badge.not-verified { background: var(--badge-bg); color: var(--badge-color); border: 1px solid var(--badge-border); }
+        .tg-badge.verified { background: var(--btn-primary-bg); color: var(--btn-primary-color); border: 1px solid var(--btn-primary-border); box-shadow: var(--btn-primary-hl), var(--btn-primary-shadow); }
+
+        .tg-info-box {
+            display: flex;
+            gap: 10px;
+            padding: 12px 14px;
+            background: var(--btn-secondary-bg);
+            border: 1px solid var(--btn-secondary-border);
+            border-radius: 8px;
+            margin-bottom: 14px;
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            line-height: 1.5;
+            box-shadow: var(--btn-secondary-hl);
+        }
+        .tg-info-box i { color: var(--tg-text); font-size: 1rem; flex-shrink: 0; margin-top: 2px; }
+        .tg-info-box strong { color: var(--tg-text); display: block; margin-bottom: 3px; font-size: 0.82rem; }
+        .tg-info-box p { margin: 0; font-size: 0.75rem; color: var(--text-muted); }
+
+        /* ⭐ KO'ZCHA (EYE) IKONKASI TUZATILDI */
+        .password-toggle-btn {
+            position: absolute;
+            right: 6px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: color 0.2s ease, background 0.2s ease;
+            z-index: 10;
+        }
+        .password-toggle-btn:hover { color: var(--text-primary); background: var(--btn-secondary-bg-hover); }
+        
+        .form-group input[type="password"] {
+            padding-right: 44px !important;
+        }
+
+        .tg-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+
+        .tg-verify-status {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-top: 12px;
+        }
+        .tg-verify-status.show { display: flex; }
+        .tg-verify-status.success { background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; }
+        .tg-verify-status.error { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+        [data-theme="dark"] .tg-verify-status.success { background: #1a3a2a; color: #4ac759; border-color: #4ac759; }
+        [data-theme="dark"] .tg-verify-status.error { background: #3a1a1a; color: #ff6b6b; border-color: #ff3b30; }
+
+        /* ═══════════════ ISH KUNLARI ═══════════════ */
+        .work-days-wrapper { display: flex; flex-direction: column; gap: 8px; }
+
+        .work-day-group {
+            background: var(--surface-grad);
+            border: 1px solid var(--surface-border);
+            border-radius: 10px;
+            overflow: hidden;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+            box-shadow: var(--hl), var(--shadow-sm);
+        }
+        .work-day-group.active {
+            border-color: var(--surface-border-hover);
+            box-shadow: var(--hl), var(--shadow-md);
+        }
+
+        .work-day-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 14px;
+            background: transparent;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .work-day-header .day-check {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--text-primary);
+            cursor: pointer;
+            flex-shrink: 0;
+            margin: 0;
+        }
+
+        .work-day-header .day-name {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            flex: 1;
+        }
+
+        .work-day-header .day-count {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            font-weight: 500;
+            background: var(--badge-bg);
+            border: 1px solid var(--badge-border);
+            padding: 2px 8px;
+            border-radius: 8px;
+        }
+
+        .work-day-header .day-toggle-icon {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            transition: transform 0.25s ease;
+        }
+        .work-day-group.active .day-toggle-icon { transform: rotate(180deg); }
+
+        .work-day-slots {
+            padding: 4px 14px 14px;
+            display: none;
+            flex-direction: column;
+            gap: 8px;
+            border-top: 1px solid var(--surface-edge);
+        }
+        .work-day-group.active .work-day-slots { display: flex; }
+
+        .work-slot-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            background: var(--input-bg);
+            border: 1px solid var(--surface-border);
+            border-radius: 8px;
+            flex-wrap: wrap;
+            box-shadow: var(--hl);
+        }
+
+        .work-slot-item .slot-time { display: flex; align-items: center; gap: 4px; }
+
+        .work-slot-item .slot-time input[type="time"] {
+            padding: 6px 8px;
+            border: 1px solid var(--input-border);
+            border-radius: 6px;
+            font-size: 0.75rem;
+            background: var(--input-bg);
+            color: var(--text-primary);
+            width: 80px;
+            outline: none;
+            box-shadow: var(--hl);
+            font-family: inherit;
+        }
+        .work-slot-item .slot-time input[type="time"]:focus {
+            border-color: var(--input-border-focus);
+            box-shadow: 0 0 0 3px var(--ring);
+        }
+
+        .work-slot-item .slot-time .time-sep { color: var(--text-muted); font-size: 0.75rem; font-weight: 700; }
+
+        .work-slot-item .slot-subject { flex: 1; min-width: 120px; }
+        .work-slot-item .slot-subject input {
+            width: 100%;
+            padding: 6px 10px;
+            border: 1px solid var(--input-border);
+            border-radius: 6px;
+            font-size: 0.75rem;
+            background: var(--input-bg);
+            color: var(--text-primary);
+            outline: none;
+            box-shadow: var(--hl);
+            font-family: inherit;
+            box-sizing: border-box;
+        }
+        .work-slot-item .slot-subject input:focus {
+            border-color: var(--input-border-focus);
+            box-shadow: 0 0 0 3px var(--ring);
+        }
+
+        .work-slot-item .slot-remove {
+            width: 30px;
+            height: 30px;
+            border-radius: 6px;
+            background: var(--btn-danger-bg);
+            border: 1px solid var(--btn-danger-border);
+            color: var(--btn-danger-color);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            box-shadow: var(--btn-danger-hl), var(--btn-danger-shadow);
+            transition: background 0.2s ease, filter 0.2s ease;
+            flex-shrink: 0;
+        }
+        .work-slot-item .slot-remove:hover { background: var(--btn-danger-bg-hover); }
+        .work-slot-item .slot-remove:active { filter: brightness(0.94); }
+
+        .add-slot-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 14px;
+            border: 1px dashed var(--surface-border-hover);
+            border-radius: 8px;
+            background: transparent;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 0.75rem;
+            font-weight: 600;
+            font-family: inherit;
+            align-self: flex-start;
+            transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+        }
+        .add-slot-btn:hover {
+            color: var(--text-primary);
+            border-color: var(--input-border-focus);
+            background: var(--btn-secondary-bg-hover);
+        }
+
+        /* ═══════════════ AVATAR UPLOAD ═══════════════ */
+        .avatar-upload-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            padding: 22px;
+            background: var(--surface-grad);
+            border: 1px dashed var(--surface-border-hover);
+            border-radius: 12px;
+            box-shadow: var(--hl), var(--shadow-sm);
+        }
+
+        .avatar-upload-preview {
+            position: relative;
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 3px solid var(--surface-border);
+            background: var(--btn-primary-bg);
+            cursor: pointer;
+            box-shadow: var(--hl), var(--shadow-md);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .avatar-upload-preview:hover { border-color: var(--surface-border-hover); box-shadow: var(--hl), var(--shadow-lg); }
+
+        .avatar-upload-preview .initials {
+            width: 100%; height: 100%;
+            display: flex; align-items: center; justify-content: center;
+            background: var(--btn-primary-bg);
+            color: var(--btn-primary-color);
+            font-weight: 800; font-size: 2.2rem;
+            text-transform: uppercase;
+        }
+
+        .avatar-upload-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+        .avatar-upload-preview .overlay {
+            position: absolute; inset: 0;
+            background: rgba(0, 0, 0, 0.55);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            opacity: 0; color: #fff; gap: 4px;
+            transition: opacity 0.25s ease;
+            backdrop-filter: blur(2px);
+        }
+        .avatar-upload-preview:hover .overlay { opacity: 1; }
+        .avatar-upload-preview .overlay i { font-size: 1.4rem; }
+        .avatar-upload-preview .overlay span { font-size: 0.65rem; font-weight: 600; }
+
+        .avatar-upload-label { font-size: 0.85rem; font-weight: 700; color: var(--text-primary); }
+        .avatar-upload-hint { font-size: 0.75rem; color: var(--text-muted); text-align: center; line-height: 1.4; }
+        .avatar-upload-hint small { font-size: 0.7rem; }
+
+        .avatar-upload-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+
+        .btn-avatar-action {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 1px solid var(--btn-secondary-border);
+            background: var(--btn-secondary-bg);
+            color: var(--btn-secondary-color);
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+            box-shadow: var(--btn-secondary-hl), var(--btn-secondary-shadow);
+            transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+        }
+        .btn-avatar-action:hover {
+            background: var(--btn-secondary-bg-hover);
+            border-color: var(--btn-secondary-border-hover);
+            box-shadow: var(--btn-secondary-hl), var(--btn-secondary-shadow-hover);
+        }
+        .btn-avatar-action:active { filter: brightness(0.94); }
+
+        .btn-avatar-action.btn-remove {
+            background: var(--btn-danger-bg);
+            border-color: var(--btn-danger-border);
+            color: var(--btn-danger-color);
+            box-shadow: var(--btn-danger-hl), var(--btn-danger-shadow);
+        }
+        .btn-avatar-action.btn-remove:hover { background: var(--btn-danger-bg-hover); box-shadow: var(--btn-danger-hl), var(--btn-danger-shadow-hover); }
+
+        /* ═══════════════ ACTION BUTTONS ═══════════════ */
+        .form-actions {
+            display: flex;
+            gap: 12px;
+            padding-top: 6px;
+        }
+        @media (max-width: 640px) { .form-actions { flex-direction: column-reverse; } }
+
+        .btn-primary,
+        .btn-secondary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+            border: 1px solid transparent;
+            transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+            white-space: nowrap;
+            box-sizing: border-box;
+            text-decoration: none;
+        }
+
+        .btn-primary { flex: 1; }
+        .btn-secondary { flex: 1; }
+
+        .btn-primary:active:not(:disabled),
+        .btn-secondary:active:not(:disabled) { filter: brightness(0.94); }
+
+        .btn-primary {
+            background: var(--btn-primary-bg);
+            border-color: var(--btn-primary-border);
+            color: var(--btn-primary-color);
+            box-shadow: var(--btn-primary-hl), var(--btn-primary-shadow);
+        }
+        .btn-primary:hover:not(:disabled) {
+            background: var(--btn-primary-bg-hover);
+            box-shadow: var(--btn-primary-hl), var(--btn-primary-shadow-hover);
+        }
+        .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+
+        .btn-secondary {
+            background: var(--btn-secondary-bg);
+            border-color: var(--btn-secondary-border);
+            color: var(--btn-secondary-color);
+            box-shadow: var(--btn-secondary-hl), var(--btn-secondary-shadow);
+        }
+        .btn-secondary:hover:not(:disabled) {
+            background: var(--btn-secondary-bg-hover);
+            border-color: var(--btn-secondary-border-hover);
+            box-shadow: var(--btn-secondary-hl), var(--btn-secondary-shadow-hover);
+        }
+
+        /* ═══════════════ FORM MESSAGE ═══════════════ */
+        .form-message {
+            margin-top: 16px;
+            padding: 12px 16px;
+            border-radius: 8px;
+            display: none;
+            font-size: 0.85rem;
+            font-weight: 600;
+            align-items: center;
+            gap: 8px;
+        }
+        .form-message.success { display: flex; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+        .form-message.error { display: flex; background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+        [data-theme="dark"] .form-message.success { background: #1a3a2a; color: #4ac759; border-color: #4ac759; }
+        [data-theme="dark"] .form-message.error { background: #3a1a1a; color: #ff6b6b; border-color: #ff3b30; }
+
+        /* ═══════════════ SPINNER ═══════════════ */
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .spinner {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 6px;
+        }
+        .btn-secondary .spinner { border-color: rgba(0, 0, 0, 0.15); border-top-color: var(--text-primary); }
+
+        /* ⭐⭐⭐ CROPPER.JS UCHUN MAXSUS CSS - DOIRA SHAKLIGA KELTIRISH ⭐⭐⭐ */
+        .cropper-view-box,
+        .cropper-face {
+            border-radius: 50% !important;
+        }
+        .cropper-view-box {
+            outline: none !important;
+            box-shadow: 0 0 0 2px #fff, 0 0 0 9999em rgba(0, 0, 0, 0.6) !important;
+        }
+        .cropper-modal {
+            opacity: 1 !important;
+            background-color: transparent !important;
+        }
+        .cropper-line, 
+        .cropper-point {
+            display: none !important;
+        }
+        /* ============================================================
+           TUZATISH 1: chap chetdagi ko'k soyani o'chirish
+           (shu blok <style> oxirida turishi kerak)
+           ============================================================ */
+        html::before, html::after,
+        body::before, body::after,
+        .app-container::before, .app-container::after,
+        .sidebar::before, .sidebar::after,
+        .sidebar-brand::before, .sidebar-brand::after,
+        .sidebar-nav::before, .sidebar-nav::after,
+        .sidebar-footer::before, .sidebar-footer::after {
+            content: none !important;
+            display: none !important;
+        }
+
+        html, body, .app-container {
+            box-shadow: none !important;
+            border-left: 0 !important;
+            outline: 0 !important;
+        }
+
+        html[data-theme] .sidebar {
+            background: var(--bg-sidebar) !important;
+            box-shadow: none !important;
+            border-left: 0 !important;
+            outline: 0 !important;
+            filter: none !important;
+        }
+
+        html[data-theme] .sidebar-brand,
+        html[data-theme] .sidebar-nav,
+        html[data-theme] .sidebar-footer {
+            background: transparent !important;
+            box-shadow: none !important;
+        }
+
+        @media (max-width: 768px) {
+            html[data-theme] .sidebar.open { box-shadow: 4px 0 30px rgba(0,0,0,0.15) !important; }
+        }
+
+        /* ============================================================
+           TUZATISH 2: light va dark theme da tizim logosi ko'rinsin
+           ============================================================ */
+        #sidebar .sidebar-brand .brand-icon::before,
+        #sidebar .sidebar-brand .brand-icon::after {
+            content: none !important;
+        }
+
+        /* Ranglar o'zgaruvchisiz yozilgan: tashqi CSS --logo-bg ni o'zgartirsa ham ta'sir qilmaydi */
+        #sidebar .sidebar-brand .brand-icon:not(.has-logo) {
+            background: #1c1c1e !important;
+            border: 1px solid #1c1c1e !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+            filter: none !important;
+        }
+
+        #sidebar .sidebar-brand .brand-icon:not(.has-logo) i {
+            display: inline-block !important;
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff !important;
+            font-size: 18px !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+        }
+
+        html[data-theme="dark"] #sidebar .sidebar-brand .brand-icon:not(.has-logo) {
+            background: #ffffff !important;
+            border-color: #ffffff !important;
+        }
+
+        html[data-theme="dark"] #sidebar .sidebar-brand .brand-icon:not(.has-logo) i {
+            color: #000000 !important;
+            -webkit-text-fill-color: #000000 !important;
+        }
+
+        /* "Lavozimni yozing" inputi faqat "Boshqa" tanlanganda ko'rinadi */
+        #positionOtherInput:not(.show) { display: none !important; }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- SIDEBAR -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-icon"><i class="fas fa-crown"></i></div>
+                <div class="brand-text">
+                    <span class="brand-name">Admin Customer</span>
+                    <span class="brand-version">v2.0</span>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="dashboard.html" class="nav-link">
+                    <i class="fas fa-chart-pie"></i> <span data-i18n="dashboard">Dashboard</span>
+                </a>
+                <a href="staff.html" class="nav-link active">
+                    <i class="fas fa-users"></i> <span data-i18n="staff">Xodimlar</span>
+                </a>
+                <a href="teachers.html" class="nav-link">
+                    <i class="fas fa-chalkboard-teacher"></i> <span data-i18n="teachers">O'qituvchilar</span>
+                </a>
+                <a href="students.html" class="nav-link">
+                    <i class="fas fa-graduation-cap"></i> <span data-i18n="students">O'quvchilar</span>
+                </a>
+                <a href="groups.html" class="nav-link">
+                    <i class="fas fa-users-cog"></i> <span>Guruhlar</span>
+                </a>
+                <a href="payments.html" class="nav-link">
+                    <i class="fas fa-money-bill"></i> <span data-i18n="payments">To'lovlar</span>
+                </a>
+                <a href="attendance.html" class="nav-link">
+                    <i class="fas fa-calendar-check"></i> <span data-i18n="attendance">Davomat</span>
+                </a>
+                <a href="reports.html" class="nav-link">
+                    <i class="fas fa-file-alt"></i> <span data-i18n="reports">Hisobotlar</span>
+                </a>
+                <a href="subjects.html" class="nav-link">
+                    <i class="fas fa-book"></i> <span data-i18n="subjects">Fanlar</span>
+                </a>
+                <a href="all.html" class="nav-link">
+                    <i class="fas fa-th-list"></i> <span data-i18n="all">Barchasi</span>
+                </a>
+                <a href="settings.html" class="nav-link">
+                    <i class="fas fa-cog"></i> <span data-i18n="settings">Sozlamalar</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <button id="logoutBtn" class="btn-logout" type="button">
+                    <i class="fas fa-sign-out-alt"></i> <span data-i18n="logout">Chiqish</span>
+                </button>
+            </div>
+        </aside>
+
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+        <div class="header-divider" id="headerDivider"></div>
+
+        <main class="main-content">
+            <header class="top-header">
+                <div class="header-left">
+                    <a href="staff.html" class="back-button" id="backBtn" title="Orqaga">
+                        <i class="fas fa-arrow-left"></i>
+                    </a>
+
+                    <div>
+                        <h2 id="pageTitle"><i class="fas fa-user-plus"></i> Yangi xodim</h2>
+                        <p class="text-muted">Xodim ma'lumotlarini kiriting</p>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <button class="theme-toggle-header" id="themeToggleHeader" type="button" aria-label="Toggle theme">
+                        <i class="fas fa-moon moon-icon"></i>
+                        <i class="fas fa-sun sun-icon"></i>
+                    </button>
+                    <div class="user-profile">
+                        <div class="user-avatar"><span id="userInitial">A</span></div>
+                        <div class="user-info">
+                            <p class="user-name" id="userName">Admin</p>
+                            <p class="user-role text-muted">Admin Customer</p>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <section class="form-container">
+                <form id="staffForm" class="form-card" novalidate>
+                    <div class="form-card-header">
+                        <div class="header-icon"><i class="fas fa-user-plus"></i></div>
+                        <div class="header-text">
+                            <h3 id="formCardTitle">Yangi xodim qo'shish</h3>
+                            <p>Barcha maydonlarni to'ldiring</p>
+                        </div>
+                    </div>
+
+                    <div class="form-body">
+
+                        <!-- ═══ ASOSIY MA'LUMOTLAR ═══ -->
+                        <div class="form-section">
+                            <div class="form-section-title">
+                                <i class="fas fa-id-card"></i> Asosiy ma'lumotlar
+                            </div>
+
+                            <div class="form-group">
+                                <label for="fullName"><i class="fas fa-user"></i> F.I.SH <span class="required">*</span></label>
+                                <input type="text" id="fullName" placeholder="To'liq ismni kiriting" required />
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="position"><i class="fas fa-briefcase"></i> Lavozimi <span class="required">*</span></label>
+                                    <div class="position-wrapper" style="position: relative;">
+                                        <select id="position" required>
+                                            <option value="">Lavozim tanlang...</option>
+                                            <option value="tozalovchi">Tozalovchi</option>
+                                            <option value="tamirlovchi">Tamirlovchi</option>
+                                            <option value="haydovchi">Haydovchi</option>
+                                            <option value="oshpaz">Oshpaz</option>
+                                            <option value="farrosh">Farrosh</option>
+                                            <option value="qorovul">Qorovul</option>
+                                            <option value="ofitsiant">Ofitsiant</option>
+                                            <option value="administrator">Administrator</option>
+                                            <option value="buxgalter">Buxgalter</option>
+                                            <option value="kotib">Kotib</option>
+                                            <option value="menejer">Menejer</option>
+                                            <option value="xodim">Xodim</option>
+                                            <option value="mutaxassis">Mutaxassis</option>
+                                            <option value="yordamchi">Yordamchi</option>
+                                            <option value="other">✏ Boshqa...</option>
+                                        </select>
+                                    </div>
+                                    <div class="position-other-input" id="positionOtherInput">
+                                        <input type="text" id="positionOther" placeholder="Lavozimni yozing..." style="width:100%;padding:11px 14px;border:1px solid var(--input-border);border-radius:8px;font-size:0.85rem;background:var(--input-bg);color:var(--text-primary);outline:none;font-family:inherit;box-shadow:var(--hl),var(--shadow-sm);" />
+                                    </div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label><i class="fas fa-venus-mars"></i> Jinsi</label>
+                                    <div class="gender-wrapper">
+                                        <label class="gender-option active">
+                                            <input type="radio" name="gender" value="erkak" checked /> Erkak
+                                        </label>
+                                        <label class="gender-option">
+                                            <input type="radio" name="gender" value="ayol" /> Ayol
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ═══ ALOQA ═══ -->
+                        <div class="form-section">
+                            <div class="form-section-title">
+                                <i class="fas fa-address-book"></i> Aloqa va shaxsiy
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="phone"><i class="fas fa-phone"></i> Telefon</label>
+                                    <input type="tel" id="phone" placeholder="+998 90 123 45 67" />
+                                </div>
+                                <div class="form-group">
+                                    <label for="birthDate"><i class="fas fa-calendar"></i> Tug'ilgan sana</label>
+                                    <input type="date" id="birthDate" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ═══ PROFIL RASMI ═══ -->
+                        <div class="form-section">
+                            <div class="form-section-title">
+                                <i class="fas fa-camera"></i> Profil rasmi
+                                <span class="badge-info">Ixtiyoriy</span>
+                            </div>
+
+                            <div class="avatar-upload-section">
+                                <div class="avatar-upload-preview" id="avatarPreview" title="Rasm tanlash uchun bosing">
+                                    <div class="initials" id="avatarInitials">X</div>
+                                    <div class="overlay">
+                                        <i class="fas fa-camera"></i>
+                                        <span>Rasm</span>
+                                    </div>
+                                </div>
+
+                                                         <div class="avatar-upload-label">Xodim rasmi yoki videosi</div>
+                            <div class="avatar-upload-hint">
+                                Kamera yoki qurilmadan rasm/video yuklang<br>
+                                <small>JPEG, PNG, WEBP, GIF, MP4 (20 sek) • 5 MB gacha</small>
+                            </div>
+
+                            <div class="avatar-upload-actions">
+                                <button type="button" class="btn-avatar-action" id="openCameraAvatarBtn">
+                                    <i class="fas fa-camera"></i> Kamera
+                                </button>
+                                <button type="button" class="btn-avatar-action" id="openFileAvatarBtn">
+                                    <i class="fas fa-upload"></i> Galareya / Fayl
+                                </button>
+                                <button type="button" class="btn-avatar-action btn-remove" id="removeAvatarBtn" style="display:none;">
+                                    <i class="fas fa-trash"></i> O'chirish
+                                </button>
+                            </div>
+                            </div>
+                        </div>
+
+                        <!-- ═══ MAOSH ═══ -->
+                        <div class="form-section">
+                            <div class="form-section-title">
+                                <i class="fas fa-money-bill-wave"></i> Maosh
+                            </div>
+
+                            <div class="form-group">
+                                <label for="salary"><i class="fas fa-coins"></i> Oylik maosh (so'm) <span class="required">*</span></label>
+                                <input type="number" id="salary" placeholder="2000000" required min="0" />
+                                <small class="input-help"><i class="fas fa-info-circle"></i> Maosh o'zgarganda avtomatik hisoblanadi</small>
+                            </div>
+
+                            <div class="salary-calculator">
+                                <div class="calc-item monthly">
+                                    <span class="calc-label">Oylik</span>
+                                    <span class="calc-value" id="monthlyDisplay">0 so'm</span>
+                                </div>
+                                <div class="calc-item yearly">
+                                    <span class="calc-label">Yillik</span>
+                                    <span class="calc-value" id="yearlyDisplay">0 so'm</span>
+                                </div>
+                                <div class="calc-item daily">
+                                    <span class="calc-label">Kunlik</span>
+                                    <span class="calc-value" id="dailyDisplay">0 so'm</span>
+                                </div>
+                            </div>
+
+                            <div class="form-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px">
+                                <div class="form-group"><label for="salaryType">To'lov turi</label><select id="salaryType"><option value="monthly">Oylik</option><option value="daily">Kunlik</option></select></div>
+                                <div class="form-group"><label for="paymentTiming">To'lov vaqti</label><select id="paymentTiming"><option value="advance">Oldidan (boshida)</option><option value="end">Oxirida (tugaganda)</option></select></div>
+                                <div class="form-group"><label for="workStartDate">Qachondan ishga tushsin?</label><input type="datetime-local" id="workStartDate"></div>
+                            </div>
+                        </div>
+
+                        <!-- ═══ TELEGRAM BOT ═══════════════ -->
+                        <div class="form-section telegram">
+                            <div class="form-section-title">
+                                <i class="fab fa-telegram"></i> Telegram Bot
+                                <span class="tg-badge not-verified" id="botSettingsBadge">
+                                    <i class="fas fa-circle" style="font-size:0.45rem;"></i> Sozlanmagan
+                                </span>
+                            </div>
+
+                            <div class="tg-info-box">
+                                <i class="fas fa-info-circle"></i>
+                                <div>
+                                    <strong>Bu xodim uchun alohida bot.</strong>
+                                    <p>Xodim botga ro'yxatdan o'tadi va davomat xabarlarini oladi.</p>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label><i class="fas fa-key"></i> Bot Token <span class="required">*</span></label>
+                                <div style="position:relative;">
+                                    <input type="password" id="staffBotToken" placeholder="123456789:ABCdefGHI..." autocomplete="off" style="padding-right:44px;" />
+                                    <button type="button" class="bot-toggle password-toggle-btn" onclick="BotSettings.togglePassword('staffBotToken')">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                                <small class="input-help"><i class="fas fa-info-circle"></i> @BotFather dan yangi bot yarating</small>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="staffChatType"><i class="fas fa-users"></i> Chat turi <span class="required">*</span></label>
+                                <select id="staffChatType">
+                                    <option value="channel">Kanal</option>
+                                    <option value="group">Guruh</option>
+                                </select>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="staffChannelId"><i class="fas fa-hashtag"></i> <span id="staffChatIdLabel">Kanal ID</span> <span class="required">*</span></label>
+                                    <input type="text" id="staffChannelId" placeholder="-1001234567890" autocomplete="off" />
+                                    <small class="input-help"><i class="fas fa-info-circle"></i> <span id="staffChatIdHelp"><code>-100</code> bilan boshlanadi</span></small>
+                                    <small class="input-help" id="staffChatIdError" role="alert" style="display:none;color:#ff3b30;"></small>
+                                </div>
+                                <div class="form-group">
+                                    <label><i class="fas fa-lock"></i> Botga kirish paroli <span class="required">*</span></label>
+                                    <div style="position:relative;">
+                                        <input type="password" id="staffBotPassword" minlength="6" placeholder="Kamida 6 ta belgi" autocomplete="new-password" style="padding-right:44px;" />
+                                        <button type="button" class="bot-toggle password-toggle-btn" onclick="BotSettings.togglePassword('staffBotPassword')">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                    </div>
+                                    <small class="input-help"><i class="fas fa-info-circle"></i> Xodim botga kirganda kiritadi</small>
+                                </div>
+                            </div>
+
+                            <div class="tg-actions">
+                                <button type="button" class="btn-secondary" id="saveStaffBotBtn" style="background: var(--btn-blue-bg); border-color: var(--btn-blue-border); color: var(--btn-blue-color); box-shadow: var(--btn-blue-hl), var(--btn-blue-shadow);">
+                                    <i class="fas fa-check-circle"></i> Botni tasdiqlash
+                                </button>
+                            </div>
+
+                            <div class="tg-verify-status" id="staffBotVerifyStatus"></div>
+                        </div>
+
+                        <!-- ═══ ISH KUNLARI ═══ -->
+                        <div class="form-section">
+                            <div class="form-section-title">
+                                <i class="fas fa-calendar-week"></i> Ish kunlari
+                                <span class="badge-info">Haftalik jadval</span>
+                            </div>
+
+                            <div class="work-days-wrapper" id="workDaysWrapper">
+                                <div class="work-day-group active" data-day="monday">
+                                    <div class="work-day-header">
+                                        <input type="checkbox" class="day-check" checked />
+                                        <span class="day-name">Dushanba</span>
+                                        <span class="day-count">09:00 — 18:00</span>
+                                        <i class="fas fa-chevron-down day-toggle-icon"></i>
+                                    </div>
+                                    <div class="work-day-slots">
+                                        <div class="work-slot-item">
+                                            <div class="slot-time">
+                                                <input type="time" class="slot-start" value="09:00" />
+                                                <span class="time-sep">—</span>
+                                                <input type="time" class="slot-end" value="18:00" />
+                                            </div>
+                                            <div class="slot-subject">
+                                                <input type="text" class="slot-subject-input" placeholder="Ish turi (ixtiyoriy)" />
+                                            </div>
+                                            <button type="button" class="slot-remove" title="O'chirish"><i class="fas fa-times"></i></button>
+                                        </div>
+                                        <button type="button" class="add-slot-btn"><i class="fas fa-plus"></i> Ish vaqti qo'shish</button>
+                                    </div>
+                                </div>
+
+                                <div class="work-day-group active" data-day="tuesday">
+                                    <div class="work-day-header">
+                                        <input type="checkbox" class="day-check" checked />
+                                        <span class="day-name">Seshanba</span>
+                                        <span class="day-count">09:00 — 18:00</span>
+                                        <i class="fas fa-chevron-down day-toggle-icon"></i>
+                                    </div>
+                                    <div class="work-day-slots">
+                                        <div class="work-slot-item">
+                                            <div class="slot-time">
+                                                <input type="time" class="slot-start" value="09:00" />
+                                                <span class="time-sep">—</span>
+                                                <input type="time" class="slot-end" value="18:00" />
+                                            </div>
+                                            <div class="slot-subject">
+                                                <input type="text" class="slot-subject-input" placeholder="Ish turi (ixtiyoriy)" />
+                                            </div>
+                                            <button type="button" class="slot-remove" title="O'chirish"><i class="fas fa-times"></i></button>
+                                        </div>
+                                        <button type="button" class="add-slot-btn"><i class="fas fa-plus"></i> Ish vaqti qo'shish</button>
+                                    </div>
+                                </div>
+
+                                <div class="work-day-group active" data-day="wednesday">
+                                    <div class="work-day-header">
+                                        <input type="checkbox" class="
+day-check" checked />
+                                        <span class="day-name">Chorshanba</span>
+                                        <span class="day-count">09:00 — 18:00</span>
+                                        <i class="fas fa-chevron-down day-toggle-icon"></i>
+                                    </div>
+                                    <div class="work-day-slots">
+                                        <div class="work-slot-item">
+                                            <div class="slot-time">
+                                                <input type="time" class="slot-start" value="09:00" />
+                                                <span class="time-sep">—</span>
+                                                <input type="time" class="slot-end" value="18:00" />
+                                            </div>
+                                            <div class="slot-subject">
+                                                <input type="text" class="slot-subject-input" placeholder="Ish turi (ixtiyoriy)" />
+                                            </div>
+                                            <button type="button" class="slot-remove" title="O'chirish"><i class="fas fa-times"></i></button>
+                                        </div>
+                                        <button type="button" class="add-slot-btn"><i class="fas fa-plus"></i> Ish vaqti qo'shish</button>
+                                    </div>
+                                </div>
+
+                                <div class="work-day-group active" data-day="thursday">
+                                    <div class="work-day-header">
+                                        <input type="checkbox" class="day-check" checked />
+                                        <span class="day-name">Payshanba</span>
+                                        <span class="day-count">09:00 — 18:00</span>
+                                        <i class="fas fa-chevron-down day-toggle-icon"></i>
+                                    </div>
+                                    <div class="work-day-slots">
+                                        <div class="work-slot-item">
+                                            <div class="slot-time">
+                                                <input type="time" class="slot-start" value="09:00" />
+                                                <span class="time-sep">—</span>
+                                                <input type="time" class="slot-end" value="18:00" />
+                                            </div>
+                                            <div class="slot-subject">
+                                                <input type="text" class="slot-subject-input" placeholder="Ish turi (ixtiyoriy)" />
+                                            </div>
+                                            <button type="button" class="slot-remove" title="O'chirish"><i class="fas fa-times"></i></button>
+                                        </div>
+                                        <button type="button" class="add-slot-btn"><i class="fas fa-plus"></i> Ish vaqti qo'shish</button>
+                                    </div>
+                                </div>
+
+                                <div class="work-day-group active" data-day="friday">
+                                    <div class="work-day-header">
+                                        <input type="checkbox" class="day-check" checked />
+                                        <span class="day-name">Juma</span>
+                                        <span class="day-count">09:00 — 18:00</span>
+                                        <i class="fas fa-chevron-down day-toggle-icon"></i>
+                                    </div>
+                                    <div class="work-day-slots">
+                                        <div class="work-slot-item">
+                                            <div class="slot-time">
+                                                <input type="time" class="slot-start" value="09:00" />
+                                                <span class="time-sep">—</span>
+                                                <input type="time" class="slot-end" value="18:00" />
+                                            </div>
+                                            <div class="slot-subject">
+                                                <input type="text" class="slot-subject-input" placeholder="Ish turi (ixtiyoriy)" />
+                                            </div>
+                                            <button type="button" class="slot-remove" title="O'chirish"><i class="fas fa-times"></i></button>
+                                        </div>
+                                        <button type="button" class="add-slot-btn"><i class="fas fa-plus"></i> Ish vaqti qo'shish</button>
+                                    </div>
+                                </div>
+
+                                <div class="work-day-group" data-day="saturday">
+                                    <div class="work-day-header">
+                                        <input type="checkbox" class="day-check" />
+                                        <span class="day-name">Shanba</span>
+                                        <span class="day-count">Dam olish</span>
+                                        <i class="fas fa-chevron-down day-toggle-icon"></i>
+                                    </div>
+                                    <div class="work-day-slots">
+                                        <div class="work-slot-item">
+                                            <div class="slot-time">
+                                                <input type="time" class="slot-start" value="10:00" />
+                                                <span class="time-sep">—</span>
+                                                <input type="time" class="slot-end" value="16:00" />
+                                            </div>
+                                            <div class="slot-subject">
+                                                <input type="text" class="slot-subject-input" placeholder="Ish turi (ixtiyoriy)" />
+                                            </div>
+                                            <button type="button" class="slot-remove" title="O'chirish"><i class="fas fa-times"></i></button>
+                                        </div>
+                                        <button type="button" class="add-slot-btn"><i class="fas fa-plus"></i> Ish vaqti qo'shish</button>
+                                    </div>
+                                </div>
+
+                                <div class="work-day-group" data-day="sunday">
+                                    <div class="work-day-header">
+                                        <input type="checkbox" class="day-check" />
+                                        <span class="day-name">Yakshanba</span>
+                                        <span class="day-count">Dam olish</span>
+                                        <i class="fas fa-chevron-down day-toggle-icon"></i>
+                                    </div>
+                                    <div class="work-day-slots">
+                                        <div class="work-slot-item">
+                                            <div class="slot-time">
+                                                <input type="time" class="slot-start" value="10:00" />
+                                                <span class="time-sep">—</span>
+                                                <input type="time" class="slot-end" value="16:00" />
+                                            </div>
+                                            <div class="slot-subject">
+                                                <input type="text" class="slot-subject-input" placeholder="Ish turi (ixtiyoriy)" />
+                                            </div>
+                                            <button type="button" class="slot-remove" title="O'chirish"><i class="fas fa-times"></i></button>
+                                        </div>
+                                        <button type="button" class="add-slot-btn"><i class="fas fa-plus"></i> Ish vaqti qo'shish</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ═══ QO'SHIMCHA ═══ -->
+                        <div class="form-section">
+                            <div class="form-section-title">
+                                <i class="fas fa-edit"></i> Qo'shimcha ma'lumot
+                            </div>
+
+                            <div class="form-group">
+                                <label for="description"><i class="fas fa-align-left"></i> Qisqacha tavsif</label>
+                                <textarea id="description" placeholder="Xodim haqida qisqacha ma'lumot, vazifalari..." rows="3"></textarea>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="status"><i class="fas fa-circle"></i> Holati</label>
+                                <select id="status">
+                                    <option value="active">✅ Faol</option>
+                                    <option value="inactive">⛔ Faol emas</option>
+                                    <option value="frozen">❄ Muzlatilgan</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- ═══ ACTIONS ═══ -->
+                        <div class="form-actions">
+                            <a href="staff.html" class="btn-secondary">
+                                <i class="fas fa-times"></i> Bekor qilish
+                            </a>
+                            <button type="submit" id="submitBtn" class="btn-primary">
+                                <i class="fas fa-save"></i> Saqlash
+                            </button>
+                        </div>
+
+                        <div id="formMessage" class="form-message"></div>
+                    </div>
+                </form>
+            </section>
+        </main>
+    </div>
+
+    <script>
+    window.__API_BASE_URL__ = 'https://cloud-api-lb.xojiakbarxasanboyev28.workers.dev';
+
+    function updateDivider() {
+        const brand = document.querySelector('.sidebar-brand');
+        const divider = document.getElementById('headerDivider');
+        if (brand && divider) {
+            const rect = brand.getBoundingClientRect();
+            divider.style.top = rect.bottom + 'px';
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        // ⭐ LAVOZIM BOSHQA INPUT TIZIMI (QO'SHIMCHA JS)
+        const positionSelect = document.getElementById('position');
+        const otherInput = document.getElementById('positionOtherInput');
+        const otherInputField = document.getElementById('positionOther');
+
+        if (positionSelect && otherInput) {
+            const syncOtherInput = function() {
+                const isOther = positionSelect.value === 'other';
+                otherInput.classList.toggle('show', isOther);
+                if (otherInputField) {
+                    otherInputField.required = isOther;
+                    if (!isOther) otherInputField.value = '';
+                }
+            };
+
+            positionSelect.addEventListener('change', function() {
+                syncOtherInput();
+                if (this.value === 'other' && otherInputField) otherInputField.focus();
+            });
+            // Forma tozalanganda ham input yashirinadi
+            if (positionSelect.form) {
+                positionSelect.form.addEventListener('reset', () => setTimeout(syncOtherInput, 0));
+            }
+            syncOtherInput();
+        }
+
+        // ⭐ THEME TOGGLE OLIB TASHLANDI — faqat js/theme.js boshqaradi.
+        // Bu yerda ikkinchi toggle bo'lsa, theme ikki marta o'zgarib urishadi.
+
+        // Sidebar
+        const menuToggle = document.getElementById('menuToggle');
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebarOverlay');
+
+        if (menuToggle && sidebar) {
+            menuToggle.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                sidebar.classList.toggle('open');
+                if (overlay) overlay.classList.toggle('show');
+            });
+        }
+        if (overlay) {
+            overlay.addEventListener('click', function() {
+                sidebar.classList.remove('open');
+                overlay.classList.remove('show');
+            });
+        }
+        document.addEventListener('click', function(e) {
+            if (window.innerWidth <= 768) {
+                const isSidebar = sidebar && sidebar.contains(e.target);
+                const isToggle = menuToggle && menuToggle.contains(e.target);
+                if (!isSidebar && !isToggle && sidebar && sidebar.classList.contains('open')) {
+                    sidebar.classList.remove('open');
+                    if (overlay) overlay.classList.remove('show');
+                }
+            }
+        });
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && sidebar && sidebar.classList.contains('open')) {
+                sidebar.classList.remove('open');
+                if (overlay) overlay.classList.remove('show');
+            }
+        });
+        window.addEventListener('resize', function() {
+            if (window.innerWidth > 768 && sidebar && sidebar.classList.contains('open')) {
+                sidebar.classList.remove('open');
+                if (overlay) overlay.classList.remove('show');
+            }
+            updateDivider();
+        });
+
+        updateDivider();
+        setTimeout(updateDivider, 100);
+    });
+    </script>
+    
+    <!-- ⭐ Cropper.js JS (Rasmni kesish uchun) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
+
+    <script>
+    // ⭐ CHAT TURI: Kanal yoki Guruh
+    const StaffChatType = (function () {
+        const types = {
+            channel: {
+                label: 'Kanal ID', example: '-1001234567890', pattern: /^-100\d{5,}$/,
+                help: '<code>-100</code> bilan boshlanadi',
+                error: "Kanal ID -100 bilan boshlanishi kerak"
+            },
+            group: {
+                label: 'Guruh ID', example: '-5044034933', pattern: /^-\d{5,}$/,
+                help: '<code>-</code> bilan boshlanadi, masalan <code>-5044034933</code>',
+                error: "Guruh ID minus (-) bilan boshlanib, faqat raqamlardan iborat bo'lishi kerak"
+            }
+        };
+        const el = id => document.getElementById(id);
+        const select = el('staffChatType');
+        const input = el('staffChannelId');
+        const error = el('staffChatIdError');
+
+        function render() {
+            const t = types[select.value];
+            el('staffChatIdLabel').textContent = t.label;
+            el('staffChatIdHelp').innerHTML = t.help;
+            input.placeholder = t.example;
+            error.style.display = 'none';
+        }
+
+        function validate() {
+            const value = input.value.trim();
+            const t = types[select.value];
+            const ok = value === '' || t.pattern.test(value);
+            error.textContent = ok ? '' : t.error;
+            error.style.display = ok ? 'none' : 'flex';
+            return ok;
+        }
+
+        // Saqlangan ID yuklanganda turini aniqlaydi
+        function sync() {
+            const value = input.value.trim();
+            if (value) select.value = value.startsWith('-100') ? 'channel' : 'group';
+            render();
+        }
+
+        select.addEventListener('change', () => { render(); validate(); });
+        input.addEventListener('change', validate);
+        input.addEventListener('input', () => { error.style.display = 'none'; });
+
+        // Noto'g'ri ID bilan "Botni tasdiqlash" yuborilmaydi
+        window.addEventListener('click', function (e) {
+            if (e.target.closest('#saveStaffBotBtn') && !validate()) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                input.focus();
+            }
+        }, true);
+
+        render();
+        return { sync, validate };
+    })();
+    </script>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/theme.js"></script>
+    <script src="js/theme-swipe.js"></script>
+    <script src="js/i18n.js"></script>
+    <script src="js/utils.js"></script>
+    
+    <!-- ⭐ Rasmlar bilan ishlash moduli -->
+    <script src="js/avatar-upload.js"></script>
+    <script src="js/avatar-media.js"></script> <!-- ⭐ YANGI QO'SHILDI -->
+    <script src="js/bot-settings.js"></script>
+    
+    <!-- ⭐ Asosiy ishlash mantiqi -->
+    <script src="js/staff-add.js"></script>
+</body>
+</html>

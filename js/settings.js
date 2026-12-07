@@ -1,0 +1,1039 @@
+// ============================================================
+// SETTINGS - SOZLAMALAR (To'liq: Profil, Brend, Telegram, Qurilmalar)
+// ⭐ TUZATILDI: Brend nomi (18 ta belgi), Loop himoyasi, Oq fon
+// ⭐ YANGILANDI: Saqlash paytida avtomatik yangilanish to'xtatildi
+// ============================================================
+
+let deleteAccountInProgress = false;
+let telegramSettings = null;
+let isSavingBrand = false; // ⭐ Saqlash jarayonini kuzatish uchun himoya
+
+// ═══════════════════════════════════════════════════════════
+// ⭐ SKELETON LOADING FUNKSIYALARI
+// ═══════════════════════════════════════════════════════════
+function injectSettingsSkeletonStyles() {
+    if (document.getElementById('settingsSkeletonStyles')) return;
+    const style = document.createElement('style');
+    style.id = 'settingsSkeletonStyles';
+    style.textContent = `
+        .skeleton-box {
+            background: var(--bg-hover, #2c2c2e);
+            border-radius: 8px;
+            position: relative;
+            overflow: hidden;
+        }
+        .skeleton-box::after {
+            content: "";
+            position: absolute;
+            top: 0; right: 0; bottom: 0; left: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent);
+            transform: translateX(-100%);
+            animation: shimmerSettings 1.5s infinite;
+        }
+        [data-theme="light"] .skeleton-box::after {
+            background: linear-gradient(90deg, transparent, rgba(0,0,0,0.05), transparent);
+        }
+        @keyframes shimmerSettings { 100% { transform: translateX(100%); } }
+        @keyframes fadeInSettingsSkeleton { from { opacity: 0; } to { opacity: 1; } }
+    `;
+    document.head.appendChild(style);
+}
+
+function showSettingsSkeleton() {
+    injectSettingsSkeletonStyles();
+    const container = document.querySelector('.settings-container');
+    if (!container) return;
+    Array.from(container.children).forEach(child => { child.style.display = 'none'; });
+    if (document.getElementById('settingsSkeleton')) return;
+
+    const skeleton = document.createElement('div');
+    skeleton.id = 'settingsSkeleton';
+    skeleton.style.cssText = 'display: flex; flex-direction: column; gap: 16px; width: 100%; animation: fadeInSettingsSkeleton 0.3s ease;';
+    skeleton.innerHTML = `
+        <div style="background: var(--bg-card); border-radius: 16px; padding: 24px; border: 1px solid var(--border-color);">
+            <div class="skeleton-box" style="width: 30%; height: 20px; margin-bottom: 20px;"></div>
+            <div class="skeleton-box" style="width: 100%; height: 80px; margin-bottom: 20px; border-radius: 8px;"></div>
+            <div class="skeleton-box" style="width: 100%; height: 44px; margin-bottom: 16px;"></div>
+            <div class="skeleton-box" style="width: 100%; height: 44px; margin-bottom: 16px;"></div>
+            <div class="skeleton-box" style="width: 140px; height: 44px;"></div>
+        </div>
+        <div style="background: var(--bg-card); border-radius: 16px; padding: 24px; border: 1px solid var(--border-color);">
+            <div class="skeleton-box" style="width: 40%; height: 20px; margin-bottom: 20px;"></div>
+            <div style="display: flex; gap: 20px; margin-bottom: 20px;">
+                <div class="skeleton-box" style="width: 80px; height: 80px; border-radius: 14px; flex-shrink: 0;"></div>
+                <div style="flex: 1; display: flex; flex-direction: column; gap: 10px;">
+                    <div class="skeleton-box" style="width: 60%; height: 36px;"></div>
+                    <div class="skeleton-box" style="width: 80%; height: 20px;"></div>
+                </div>
+            </div>
+            <div class="skeleton-box" style="width: 100%; height: 44px; margin-bottom: 16px;"></div>
+            <div class="skeleton-box" style="width: 140px; height: 44px;"></div>
+        </div>
+        <div style="background: var(--bg-card); border-radius: 16px; padding: 24px; border: 1px solid var(--border-color);">
+            <div class="skeleton-box" style="width: 30%; height: 20px; margin-bottom: 20px;"></div>
+            <div style="display: flex; gap: 12px;">
+                <div class="skeleton-box" style="flex: 1; height: 70px; border-radius: 12px;"></div>
+                <div class="skeleton-box" style="flex: 1; height: 70px; border-radius: 12px;"></div>
+                <div class="skeleton-box" style="flex: 1; height: 70px; border-radius: 12px;"></div>
+            </div>
+        </div>
+        <div style="background: var(--bg-card); border-radius: 16px; padding: 24px; border: 1px solid var(--border-color);">
+            <div class="skeleton-box" style="width: 40%; height: 20px; margin-bottom: 20px;"></div>
+            <div class="skeleton-box" style="width: 100%; height: 60px; margin-bottom: 16px;"></div>
+            <div class="skeleton-box" style="width: 100%; height: 44px; margin-bottom: 16px;"></div>
+            <div class="skeleton-box" style="width: 100%; height: 44px; margin-bottom: 16px;"></div>
+        </div>
+    `;
+    container.appendChild(skeleton);
+}
+
+function hideSettingsSkeleton() {
+    const skeleton = document.getElementById('settingsSkeleton');
+    if (skeleton) skeleton.remove();
+    const container = document.querySelector('.settings-container');
+    if (container) {
+        Array.from(container.children).forEach(child => {
+            if (child.id !== 'settingsSkeleton') child.style.display = ''; 
+        });
+    }
+}
+
+function showGlassToast(message) {
+    const existing = document.querySelector('.glass-toast');
+    if (existing) existing.remove();
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const toast = document.createElement('div');
+    toast.className = 'glass-toast';
+    toast.style.cssText = `
+        position: fixed; top: 85px; left: 50%; transform: translateX(-50%) translateY(-20px);
+        z-index: 100000; padding: 12px 24px;
+        background: ${isDark ? 'rgba(30, 30, 35, 0.6)' : 'rgba(255, 255, 255, 0.6)'};
+        backdrop-filter: blur(16px) saturate(180%); -webkit-backdrop-filter: blur(16px) saturate(180%);
+        border: 1px solid ${isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(255, 255, 255, 0.4)'};
+        border-radius: 30px; box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.15);
+        color: var(--text-primary); font-family: 'Inter', sans-serif; font-size: 0.9rem; font-weight: 600;
+        display: flex; align-items: center; gap: 10px; opacity: 0;
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    `;
+    toast.innerHTML = `<i class="fas fa-check-circle" style="color: #34c759; font-size: 1.2rem;"></i><span>${message}</span>`;
+    document.body.appendChild(toast);
+    setTimeout(() => { toast.style.opacity = '1'; toast.style.transform = 'translateX(-50%) translateY(0)'; }, 50);
+    setTimeout(() => { toast.style.opacity = '0'; toast.style.transform = 'translateX(-50%) translateY(-20px)'; setTimeout(() => toast.remove(), 400); }, 3000);
+}
+
+// ============================================================
+// DOMContentLoaded
+// ============================================================
+document.addEventListener('DOMContentLoaded', async () => {
+    const token = localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken');
+    if (!token) { window.location.href = 'index.html'; return; }
+
+    showSettingsSkeleton();
+
+    const themeObserver = new MutationObserver((mutations) => {
+        mutations.forEach((mutation) => {
+            if (mutation.attributeName === 'data-theme') { applyLogoBackground(); applyLogoBackgroundToSidebar(); }
+        });
+    });
+    themeObserver.observe(document.documentElement, { attributes: true });
+
+    document.addEventListener('profileUpdated', function(e) {
+        const user = e.detail?.user;
+        if (user) loadSettings();
+    });
+
+    const user = Auth.getUser();
+    if (user) {
+        document.getElementById('userName').textContent = user.fullName || 'Admin';
+        document.getElementById('userInitial').textContent = Auth.getUserInitial();
+        document.getElementById('settingsName').value = user.fullName || '';
+        document.getElementById('settingsPhone').value = user.phone || '';
+        document.getElementById('settingsSchool').value = user.schoolName || '';
+        document.getElementById('profileNameDisplay').textContent = user.fullName || '-';
+        document.getElementById('profileEmailDisplay').textContent = user.email || '-';
+        document.getElementById('profilePhoneDisplay').textContent = user.phone || '-';
+    }
+
+    const languageContainer = document.getElementById('languageSelector');
+    if (languageContainer && typeof I18N !== 'undefined') {
+        languageContainer.innerHTML = '';
+        const selector = I18N.createLanguageSelector();
+        languageContainer.appendChild(selector);
+        I18N.updateUI();
+    }
+
+    await Promise.all([loadTelegramSettings(), loadTelegramUsers(), loadDevices()]);
+    setupListeners();
+    loadSettings();
+
+    setTimeout(() => { hideSettingsSkeleton(); showGlassToast('Sozlamalar yuklandi'); }, 400); 
+
+    // ⭐ Har 10 sekundda serverdan tekshirish (Brend yozilayotganda to'xtatiladi)
+    setInterval(async function() {
+        if (isSavingBrand) return; 
+        const result = await Auth.syncProfile();
+        if (result && result.changed) loadSettings();
+    }, 10000);
+
+    setInterval(function() { loadDevices(); }, 30000);
+});
+
+// ============================================================
+// SETUP LISTENERS
+// ============================================================
+function setupListeners() {
+    const saveBtn = document.getElementById('saveProfileBtn');
+    if (saveBtn) {
+        const newBtn = saveBtn.cloneNode(true);
+        saveBtn.parentNode.replaceChild(newBtn, saveBtn);
+        newBtn.addEventListener('click', saveProfile);
+    }
+
+    const logoutBtn = document.getElementById('settingsLogout');
+    if (logoutBtn) {
+        const newBtn = logoutBtn.cloneNode(true);
+        logoutBtn.parentNode.replaceChild(newBtn, logoutBtn);
+        newBtn.addEventListener('click', function() {
+            if (confirm('Haqiqatan ham chiqmoqchimisiz?')) Auth.logout();
+        });
+    }
+
+    const deleteBtn = document.getElementById('deleteAccountBtn');
+    if (deleteBtn) {
+        const newBtn = deleteBtn.cloneNode(true);
+        deleteBtn.parentNode.replaceChild(newBtn, deleteBtn);
+        newBtn.addEventListener('click', deleteAccount);
+    }
+
+    document.querySelectorAll('.theme-option').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            const theme = this.dataset.themeValue;
+            if (!theme) return;
+            const html = document.documentElement;
+            if (theme === 'auto') {
+                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                html.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
+            } else {
+                html.setAttribute('data-theme', theme);
+            }
+            localStorage.setItem('theme', theme);
+            updateThemeUI();
+
+            const token = localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken');
+            if (token) {
+                fetch(window.__API_BASE_URL__ + '/api/auth/theme', {
+                    method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                    body: JSON.stringify({ theme: theme })
+                }).catch(function(err) {});
+            }
+        });
+    });
+
+    const uploadLogoBtn = document.getElementById('uploadLogoBtn');
+    if (uploadLogoBtn) {
+        const newBtn = uploadLogoBtn.cloneNode(true);
+        uploadLogoBtn.parentNode.replaceChild(newBtn, uploadLogoBtn);
+        newBtn.addEventListener('click', function() {
+            if (typeof AvatarUpload !== 'undefined' && typeof AvatarUpload.openFilePicker === 'function') {
+                AvatarUpload.openFilePicker((file) => { uploadLogoFile(file); });
+            } else {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm';
+                input.onchange = async (e) => {
+                    const file = e.target.files[0];
+                    if (!file) return;
+                    if (file.size > 5 * 1024 * 1024) return showError('5 MB dan oshmasligi kerak!');
+                    uploadLogoFile(file);
+                };
+                input.click();
+            }
+        });
+    }
+
+    const removeLogoBtn = document.getElementById('removeLogoBtn');
+    if (removeLogoBtn) {
+        const newBtn = removeLogoBtn.cloneNode(true);
+        removeLogoBtn.parentNode.replaceChild(newBtn, removeLogoBtn);
+        newBtn.addEventListener('click', async function() {
+            if (!confirm('Logoni o\'chirmoqchimisiz?')) return;
+            const originalHtml = newBtn.innerHTML;
+            newBtn.disabled = true;
+            newBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> O\'chirilmoqda...';
+            const result = await API.deleteLogo();
+            newBtn.disabled = false;
+            newBtn.innerHTML = originalHtml;
+            if (result.success) {
+                showSuccess('✅ Logo o\'chirildi!');
+                const user = Auth.getUser();
+                if (user) {
+                    user.logo = null;
+                    localStorage.setItem('customerUser', JSON.stringify(user));
+                    sessionStorage.setItem('customerUser', JSON.stringify(user));
+                    Auth.updateUI(user);
+                }
+                loadSettings();
+            } else {
+                showError(result.message || 'Xatolik!');
+            }
+        });
+    }
+
+    const brandForm = document.getElementById('brandForm');
+    if (brandForm) {
+        brandForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const brandNameInput = document.getElementById('settingsBrandName');
+            const brandName = brandNameInput.value.trim();
+            
+            if (!brandName) return showBrandMessage('❌ Brend nomini kiriting!', 'error');
+            if (brandName.length > 18) return showBrandMessage('❌ Maksimal 18 ta belgi!', 'error');
+            
+            const btn = document.getElementById('saveBrandBtn');
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saqlanmoqda...';
+            
+            // ⭐ Saqlash boshlandi, orqa fondagi yangilanishni to'xtatamiz
+            isSavingBrand = true; 
+
+            try {
+                const result = await API.put('/api/auth/profile', { brandName });
+                
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+                
+                if (result.success) {
+                    showBrandMessage('✅ Brend nomi saqlandi!', 'success');
+                    
+                    const user = Auth.getUser();
+                    if (user) {
+                        user.brandName = brandName;
+                        localStorage.setItem('customerUser', JSON.stringify(user));
+                        sessionStorage.setItem('customerUser', JSON.stringify(user));
+                        Auth.updateUI(user);
+                    }
+                    brandNameInput.blur(); 
+                } else {
+                    showBrandMessage('❌ ' + (result.message || 'Xatolik!'), 'error');
+                }
+            } catch (error) {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+                showBrandMessage('❌ Tarmoq xatosi!', 'error');
+            } finally {
+                // ⭐ 3 soniyadan keyin himoyani o'chiramiz
+                setTimeout(() => { isSavingBrand = false; }, 3000);
+            }
+        });
+    }
+
+    const saveTgBtn = document.getElementById('saveTelegramBtn');
+    if (saveTgBtn) {
+        const newBtn = saveTgBtn.cloneNode(true);
+        saveTgBtn.parentNode.replaceChild(newBtn, saveTgBtn);
+        newBtn.addEventListener('click', saveTelegramSettings);
+    }
+    const testTgBtn = document.getElementById('testTelegramBtn');
+    if (testTgBtn) {
+        const newBtn = testTgBtn.cloneNode(true);
+        testTgBtn.parentNode.replaceChild(newBtn, testTgBtn);
+        newBtn.addEventListener('click', testTelegram);
+    }
+    const deleteTgBtn = document.getElementById('deleteTelegramBtn');
+    if (deleteTgBtn) {
+        const newBtn = deleteTgBtn.cloneNode(true);
+        deleteTgBtn.parentNode.replaceChild(newBtn, deleteTgBtn);
+        newBtn.addEventListener('click', deleteTelegramSettings);
+    }
+    const setupWebhookBtn = document.getElementById('setupWebhookBtn');
+    if (setupWebhookBtn) {
+        const newBtn = setupWebhookBtn.cloneNode(true);
+        setupWebhookBtn.parentNode.replaceChild(newBtn, setupWebhookBtn);
+        newBtn.addEventListener('click', setupWebhook);
+    }
+    const refreshUsersBtn = document.getElementById('refreshUsersBtn');
+    if (refreshUsersBtn) {
+        const newBtn = refreshUsersBtn.cloneNode(true);
+        refreshUsersBtn.parentNode.replaceChild(newBtn, refreshUsersBtn);
+        newBtn.addEventListener('click', loadTelegramUsers);
+    }
+}
+
+// ═══════════════════════════════════════════════════════════
+// LOGO YUKLASH JARAYONI
+// ═══════════════════════════════════════════════════════════
+async function uploadLogoFile(file) {
+    const useWhiteBg = confirm("🖼️ Logo orqa foni qanday bo'lishi kerak?\n\n✅ OK = Oq fon\n❌ Bekor qilish = Shaffof (Transparent)");
+    const bgPref = useWhiteBg ? 'white' : 'transparent';
+    localStorage.setItem('logoBgPreference', bgPref);
+
+    const newBtn = document.getElementById('uploadLogoBtn');
+    const originalHtml = newBtn.innerHTML;
+    newBtn.disabled = true;
+    newBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Yuklanmoqda...';
+
+    try {
+        const result = await API.uploadLogo(file);
+        if (result.success) {
+            showSuccess('✅ Logo muvaffaqiyatli yuklandi!');
+            const cacheBusterUrl = result.logo + (result.logo.includes('?') ? '&' : '?') + 't=' + Date.now();
+
+            const user = Auth.getUser();
+            if (user) {
+                user.logo = result.logo;
+                localStorage.setItem('customerUser', JSON.stringify(user));
+                sessionStorage.setItem('customerUser', JSON.stringify(user));
+                Auth.updateSidebarBrand({ ...user, logo: cacheBusterUrl });
+            }
+
+            const logoPreview = document.getElementById('brandLogoPreview');
+            const removeLogoBtn = document.getElementById('removeLogoBtn');
+            
+            if (logoPreview && removeLogoBtn && result.logo) {
+                const isVideo = /\.(mp4|webm)(\?|#|$)/i.test(result.logo);
+                
+                if (isVideo) {
+                    logoPreview.innerHTML = `<video src="${cacheBusterUrl}" autoplay loop muted playsinline preload="auto" style="width:100%;height:100%;object-fit:contain;display:block;"></video>`;
+                    const video = logoPreview.querySelector('video');
+                    if (video && window.MediaLoop) MediaLoop.setupVideo(video);
+                } else {
+                    logoPreview.innerHTML = `<img src="${cacheBusterUrl}" style="width:100%;height:100%;object-fit:contain;display:block;" />`;
+                    const img = logoPreview.querySelector('img');
+                    if (img && window.MediaLoop) MediaLoop.setupGif(img);
+                }
+                removeLogoBtn.style.display = 'inline-flex';
+            }
+            applyLogoBackground();
+            applyLogoBackgroundToSidebar();
+        } else {
+            showError(result.message || 'Logo yuklashda xatolik!');
+        }
+    } catch (error) {
+        showError('Tarmoq xatosi!');
+    } finally {
+        newBtn.disabled = false;
+        newBtn.innerHTML = originalHtml;
+    }
+}
+
+function applyLogoBackground() {
+    const logoPreview = document.getElementById('brandLogoPreview');
+    if (!logoPreview) return;
+    const pref = localStorage.getItem('logoBgPreference') || 'transparent';
+    const hasMedia = logoPreview.querySelector('img, video') !== null;
+
+    if (pref === 'white' && hasMedia) {
+        // ⭐ Qora fon o'rniga toza oq rang
+        logoPreview.style.setProperty('background', '#ffffff', 'important');
+        logoPreview.style.setProperty('padding', '6px', 'important');
+        logoPreview.style.setProperty('border-radius', '12px', 'important');
+    } else {
+        logoPreview.style.setProperty('background', 'transparent', 'important');
+        logoPreview.style.setProperty('padding', '0', 'important');
+    }
+}
+
+function applyLogoBackgroundToSidebar() {
+    const sidebarIcon = document.querySelector('.sidebar-brand .brand-icon');
+    if (!sidebarIcon) return;
+    const pref = localStorage.getItem('logoBgPreference') || 'transparent';
+    const hasMedia = sidebarIcon.querySelector('img, video') !== null;
+
+    if (pref === 'white' && hasMedia) {
+        sidebarIcon.style.setProperty('background', '#ffffff', 'important');
+        sidebarIcon.style.setProperty('padding', '4px', 'important');
+        sidebarIcon.style.setProperty('border-radius', '8px', 'important');
+    } else {
+        sidebarIcon.style.setProperty('background', 'transparent', 'important');
+        sidebarIcon.style.setProperty('padding', '0', 'important');
+    }
+}
+
+function showBrandMessage(msg, type) {
+    const div = document.getElementById('brandMessage');
+    if (!div) return;
+    div.textContent = msg;
+    div.className = 'form-message ' + type;
+    div.style.display = 'flex';
+    setTimeout(() => { div.style.display = 'none'; }, 4000);
+}
+
+// ============================================================
+// LOAD SETTINGS (Profil + Brend)
+// ============================================================
+function loadSettings() {
+    try {
+        const user = Auth.getUser();
+        if (!user) return;
+
+        document.getElementById('settingsName').value = user.fullName || '';
+        document.getElementById('settingsPhone').value = user.phone || '';
+        document.getElementById('settingsSchool').value = user.schoolName || '';
+        document.getElementById('profileNameDisplay').textContent = user.fullName || '-';
+        document.getElementById('profileEmailDisplay').textContent = user.email || '-';
+        document.getElementById('profilePhoneDisplay').textContent = user.phone || '-';
+        document.getElementById('userName').textContent = user.fullName || 'Admin';
+        document.getElementById('userInitial').textContent = (user.fullName || 'A').charAt(0).toUpperCase();
+
+        const brandNameInput = document.getElementById('settingsBrandName');
+        // ⭐ Inputda yozayotgan bo'lsa, matnni o'chirmaslik himoyasi
+        if (brandNameInput && document.activeElement !== brandNameInput) {
+            const newValue = user.brandName || 'Admin Customer';
+            if (brandNameInput.value !== newValue) {
+                brandNameInput.value = newValue;
+            }
+        }
+
+        const logoPreview = document.getElementById('brandLogoPreview');
+        const removeLogoBtn = document.getElementById('removeLogoBtn');
+
+        if (logoPreview && removeLogoBtn) {
+            if (user.logo) {
+                const isVideo = /\.(mp4|webm)(\?|#|$)/i.test(user.logo);
+                const baseUserLogo = user.logo.split('?')[0];
+                const currentMedia = logoPreview.querySelector('video, img');
+                let currentSrc = currentMedia ? (currentMedia.getAttribute('src') || '') : '';
+                currentSrc = currentSrc.split('?')[0];
+
+                if (currentSrc !== baseUserLogo) {
+                    if (isVideo) {
+                        logoPreview.innerHTML = `<video src="${user.logo}" autoplay loop muted playsinline preload="auto" style="width:100%;height:100%;object-fit:contain;display:block;"></video>`;
+                    } else {
+                        logoPreview.innerHTML = `<img src="${user.logo}" style="width:100%;height:100%;object-fit:contain;display:block;" />`;
+                    }
+                }
+
+                // ⭐ MediaLoop ni har doim ishga tushiramiz
+                const v = logoPreview.querySelector('video');
+                if (v && window.MediaLoop) MediaLoop.setupVideo(v);
+                const i = logoPreview.querySelector('img');
+                if (i && window.MediaLoop) MediaLoop.setupGif(i);
+                
+                removeLogoBtn.style.display = 'inline-flex';
+            } else {
+                logoPreview.innerHTML = `<i class="fas fa-crown" style="font-size:2rem;color:var(--btn-primary-text);"></i>`;
+                removeLogoBtn.style.display = 'none';
+            }
+        }
+
+        applyLogoBackground();
+        applyLogoBackgroundToSidebar();
+
+        const languageContainer = document.getElementById('languageSelector');
+        if (languageContainer && typeof I18N !== 'undefined') {
+            languageContainer.innerHTML = '';
+            const selector = I18N.createLanguageSelector();
+            languageContainer.appendChild(selector);
+            I18N.updateUI();
+        }
+
+        updateThemeUI();
+    } catch (error) {
+        console.error('❌ loadSettings xatosi:', error);
+    }
+}
+
+// ============================================================
+// TELEGRAM SOZLAMALARI
+// ============================================================
+async function loadTelegramSettings() {
+    try {
+        const token = Auth.getToken();
+        if (!token) return;
+        const response = await API.getTelegramSettings();
+        if (response.success) {
+            const settings = response.settings;
+            telegramSettings = settings;
+            const tokenInput = document.getElementById('telegramBotToken');
+            if (tokenInput) {
+                tokenInput.value = settings.botToken || '';
+                tokenInput.placeholder = settings.botTokenSet ? 'Saqlangan — yangilash uchun yangi tokenni kiriting' : '123456789:ABCdefGHIjklMNOpqrsTUVwxyz';
+            }
+            const channelInput = document.getElementById('telegramChannelId');
+            if (channelInput) channelInput.value = settings.channelId || '';
+            updateTelegramStatusBadge(settings);
+        }
+    } catch (error) {}
+}
+
+function updateTelegramStatusBadge(settings) {
+    const badge = document.getElementById('telegramStatusBadge');
+    if (!badge) return;
+    if (!settings.botTokenSet && !settings.channelId) {
+        badge.className = 'telegram-status not-connected';
+        badge.innerHTML = '<i class="fas fa-circle"></i> Sozlanmagan';
+        return;
+    }
+    if (!settings.botTokenSet || !settings.channelId) {
+        badge.className = 'telegram-status warning';
+        badge.innerHTML = '<i class="fas fa-exclamation-circle"></i> To\'liq emas';
+        return;
+    }
+    if (settings.verified) {
+        badge.className = 'telegram-status connected';
+        badge.innerHTML = '<i class="fas fa-check-circle"></i> Ulangan';
+        if (settings.botUsername) badge.title = `Bot: @${settings.botUsername}`;
+    } else {
+        badge.className = 'telegram-status warning';
+        badge.innerHTML = '<i class="fas fa-exclamation-circle"></i> Tekshirilmagan';
+    }
+}
+
+async function saveTelegramSettings() {
+    const botTokenInput = document.getElementById('telegramBotToken').value.trim();
+    const channelId = document.getElementById('telegramChannelId').value.trim();
+    if (!channelId) return showTelegramMessage('Kanal ID kiritilishi shart!', 'error');
+    if (!/^-?\d+$/.test(channelId)) return showTelegramMessage('❌ Kanal ID noto\'g\'ri format!\n\n📌 Faqat raqamlar. Misol: -1001234567890', 'error');
+
+    const isNewToken = botTokenInput && !botTokenInput.includes('...');
+    if (!isNewToken && !telegramSettings?.botTokenSet) return showTelegramMessage('❌ Bot Token kiritilishi shart!', 'error');
+
+    const btn = document.getElementById('saveTelegramBtn');
+    const originalHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saqlanmoqda...';
+
+    try {
+        const payload = { channelId, enabled: true };
+        if (isNewToken) payload.botToken = botTokenInput;
+
+        const result = await API.updateTelegramSettings(payload);
+        if (result.success && result.verified) {
+            let msg = '✅ Sozlamalar saqlandi va kanal tekshirildi!\n\n';
+            if (result.verification) {
+                msg += `🤖 Bot: @${result.verification.botUsername || '?'}\n`;
+                if (result.verification.channelTitle) msg += `📢 Kanal: ${result.verification.channelTitle}\n`;
+            }
+            msg += '\n\n💡 Endi "Webhook o\'rnatish" tugmasini bosing!';
+            showTelegramMessage(msg, 'success');
+            await loadTelegramSettings();
+        } else if (result.success && !result.verified) {
+            showTelegramMessage(`⚠️ Sozlamalar saqlandi, lekin:\n\n${result.message}`, 'error');
+            await loadTelegramSettings();
+        } else {
+            showTelegramMessage(result.message || 'Xatolik!', 'error');
+        }
+    } catch (error) {
+        showTelegramMessage('Server xatosi!', 'error');
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+    }
+}
+
+async function testTelegram() {
+    const btn = document.getElementById('testTelegramBtn');
+    const originalHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Yuborilmoqda...';
+    try {
+        const result = await API.testTelegramConnection();
+        if (result.success) {
+            showTelegramMessage('✅ Test xabar yuborildi!', 'success');
+            await loadTelegramSettings();
+        } else {
+            showTelegramMessage(result.message || 'Test muvaffaqiyatsiz!', 'error');
+        }
+    } catch (error) {
+        showTelegramMessage('Server xatosi!', 'error');
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+    }
+}
+
+async function deleteTelegramSettings() {
+    if (!confirm('Telegram sozlamalarini o\'chirmoqchimisiz?')) return;
+    const btn = document.getElementById('deleteTelegramBtn');
+    const originalHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> O\'chirilmoqda...';
+    try {
+        const token = Auth.getToken();
+        const response = await fetch(window.__API_BASE_URL__ + '/api/settings/telegram', {
+            method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }
+        });
+        const data = await response.json();
+        if (data.success) {
+            showTelegramMessage('✅ Sozlamalar o\'chirildi!', 'success');
+            document.getElementById('telegramBotToken').value = '';
+            document.getElementById('telegramChannelId').value = '';
+            telegramSettings = null;
+            updateTelegramStatusBadge({ botTokenSet: false, channelId: '', verified: false });
+            await loadTelegramUsers();
+        } else {
+            showTelegramMessage(data.message || 'Xatolik!', 'error');
+        }
+    } catch (error) {
+        showTelegramMessage('Server xatosi!', 'error');
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+    }
+}
+
+function showTelegramMessage(msg, type) {
+    const div = document.getElementById('telegramMessage');
+    if (!div) return;
+    div.textContent = msg;
+    div.className = 'form-message ' + type;
+    div.style.display = 'flex';
+    div.style.whiteSpace = 'pre-line';
+    setTimeout(function() { div.style.display = 'none'; }, 8000);
+}
+
+async function setupWebhook() {
+    const btn = document.getElementById('setupWebhookBtn');
+    const originalHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> O\'rnatilmoqda...';
+    try {
+        const token = Auth.getToken();
+        const response = await fetch(window.__API_BASE_URL__ + '/api/settings/telegram/setup-webhook', {
+            method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }
+        });
+        const data = await response.json();
+        if (data.success) {
+            showTelegramMessage('✅ Webhook muvaffaqiyatli o\'rnatildi!', 'success');
+        } else {
+            showTelegramMessage('❌ ' + (data.message || 'Xatolik!'), 'error');
+        }
+    } catch (error) {
+        showTelegramMessage('❌ Tarmoq xatosi!', 'error');
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+    }
+}
+
+async function loadTelegramUsers() {
+    try {
+        const container = document.getElementById('telegramUsersList');
+        if (!container) return;
+        container.innerHTML = `<div class="text-muted" style="text-align:center;padding:20px 0;"><i class="fas fa-spinner fa-spin"></i> Yuklanmoqda...</div>`;
+        
+        const token = Auth.getToken();
+        const response = await fetch(window.__API_BASE_URL__ + '/api/settings/telegram/users', {
+            headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }
+        });
+        const data = await response.json();
+
+        if (!data.success) {
+            container.innerHTML = `<div class="text-muted" style="text-align:center;padding:20px 0;"><i class="fas fa-exclamation-circle" style="color:var(--color-danger);"></i> Ma'lumot yuklanmadi</div>`;
+            return;
+        }
+        if (!data.data || data.data.length === 0) {
+            container.innerHTML = `
+                <div style="text-align:center;padding:24px 16px;background:var(--bg-hover);border-radius:10px;border:1px dashed var(--border-color);">
+                    <i class="fas fa-user-plus" style="font-size:1.5rem;color:var(--text-muted);opacity:0.5;margin-bottom:8px;display:block;"></i>
+                    <p style="font-size:0.85rem;color:var(--text-muted);margin:0 0 8px 0;">Hozircha hech kim botga ulanmagan</p>
+                </div>`;
+            return;
+        }
+
+        const grouped = { teacher: [], student: [], staff: [] };
+        data.data.forEach(u => { if (grouped[u.linkedEntityType]) grouped[u.linkedEntityType].push(u); });
+
+        const roleLabels = {
+            teacher: { label: 'O\'qituvchilar', icon: 'fa-chalkboard-teacher', color: '#34c759' },
+            student: { label: 'O\'quvchilar', icon: 'fa-graduation-cap', color: '#7c3aed' },
+            staff: { label: 'Xodimlar', icon: 'fa-users', color: '#007aff' }
+        };
+
+        let html = '';
+        Object.keys(grouped).forEach(type => {
+            const users = grouped[type];
+            if (users.length === 0) return;
+            const meta = roleLabels[type];
+
+            html += `<div style="margin-bottom:16px;"><div style="font-size:0.75rem;font-weight:700;color:${meta.color};margin-bottom:8px;display:flex;align-items:center;gap:6px;"><i class="fas ${meta.icon}"></i> ${meta.label} (${users.length})</div><div style="display:flex;flex-direction:column;gap:6px;">`;
+
+            users.forEach(u => {
+                const date = u.createdAt ? new Date(u.createdAt).toLocaleDateString('uz-UZ') : '';
+                html += `
+                    <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--bg-hover);border-radius:8px;border:1px solid var(--border-color);">
+                        <div style="width:36px;height:36px;border-radius:50%;background:${meta.color};color:white;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.85rem;flex-shrink:0;">${(u.firstName || 'U').charAt(0).toUpperCase()}</div>
+                        <div style="flex:1;min-width:0;">
+                            <div style="font-weight:600;font-size:0.85rem;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${u.entityName || 'Noma\'lum'}</div>
+                            <div style="font-size:0.72rem;color:var(--text-muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                <span><i class="fas fa-phone"></i> ${u.phone || '-'}</span>
+                                ${u.telegramUsername ? `<span><i class="fab fa-telegram"></i> @${u.telegramUsername}</span>` : ''}
+                                ${date ? `<span><i class="far fa-calendar"></i> ${date}</span>` : ''}
+                            </div>
+                        </div>
+                        <button onclick="unlinkTelegramUser('${u._id}')" title="Ulanishni uzish" style="background:#fee2e2;color:#dc2626;border:none;border-radius:6px;width:30px;height:30px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="fas fa-unlink" style="font-size:0.75rem;"></i></button>
+                    </div>`;
+            });
+            html += `</div></div>`;
+        });
+        container.innerHTML = html;
+    } catch (error) {
+        const container = document.getElementById('telegramUsersList');
+        if (container) container.innerHTML = `<div class="text-muted" style="text-align:center;padding:20px 0;"><i class="fas fa-exclamation-circle" style="color:var(--color-danger);"></i> Tarmoq xatosi!</div>`;
+    }
+}
+
+async function unlinkTelegramUser(id) {
+    if (!confirm('Haqiqatan ham bu foydalanuvchining Telegram ulanishini uzmoqchimisiz?')) return;
+    try {
+        const token = Auth.getToken();
+        const response = await fetch(window.__API_BASE_URL__ + '/api/settings/telegram/users/' + id, {
+            method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const data = await response.json();
+        if (data.success) { showSuccess('Ulanish uzildi!'); loadTelegramUsers(); }
+        else showError(data.message || 'Xatolik!');
+    } catch (error) { showError('Tarmoq xatosi!'); }
+}
+
+// ============================================================
+// THEME UI
+// ============================================================
+function updateThemeUI() {
+    const currentTheme = localStorage.getItem('theme') || 'light';
+    const actualTheme = document.documentElement.getAttribute('data-theme');
+    document.querySelectorAll('.theme-option').forEach(function(btn) {
+        btn.classList.toggle('active', btn.dataset.themeValue === currentTheme);
+    });
+    const statusText = document.getElementById('themeStatus');
+    if (statusText) {
+        const themeNames = { light: 'Yorug\'', dark: 'Qorong\'u' };
+        if (currentTheme === 'auto') {
+            statusText.textContent = 'Hozirgi holat: Avtomatik (' + (themeNames[actualTheme] || actualTheme) + ')';
+        } else {
+            statusText.textContent = 'Hozirgi holat: ' + (themeNames[actualTheme] || actualTheme);
+        }
+    }
+}
+
+// ============================================================
+// PROFILNI SAQLASH
+// ============================================================
+async function saveProfile(e) {
+    e.preventDefault();
+    const fullName = document.getElementById('settingsName').value.trim();
+    const phone = document.getElementById('settingsPhone').value.trim();
+    const schoolName = document.getElementById('settingsSchool').value.trim();
+    if (!fullName) return showProfileMessage('To\'liq ism majburiy!', 'error');
+
+    const btn = document.getElementById('saveProfileBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saqlanmoqda...';
+
+    try {
+        const data = await API.put('/api/auth/profile', { fullName, phone, schoolName });
+        if (data.success) {
+            const user = Auth.getUser();
+            if (user) {
+                user.fullName = fullName;
+                user.phone = phone;
+                user.schoolName = schoolName;
+                localStorage.setItem('customerUser', JSON.stringify(user));
+                sessionStorage.setItem('customerUser', JSON.stringify(user));
+            }
+            document.getElementById('userName').textContent = fullName;
+            document.getElementById('userInitial').textContent = fullName.charAt(0).toUpperCase();
+            document.getElementById('profileNameDisplay').textContent = fullName;
+            document.getElementById('profilePhoneDisplay').textContent = phone || '-';
+            showProfileMessage('✅ Profil muvaffaqiyatli yangilandi!', 'success');
+            document.dispatchEvent(new CustomEvent('profileUpdated', { detail: { user: user } }));
+            localStorage.setItem('customerLastAuth', '0');
+        } else {
+            showProfileMessage(data.message || 'Xatolik yuz berdi!', 'error');
+        }
+    } catch (error) {
+        showProfileMessage('Server xatosi! Qayta urinib ko\'ring.', 'error');
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-save"></i> Saqlash';
+    }
+}
+
+function showProfileMessage(msg, type) {
+    const div = document.getElementById('profileMessage');
+    if (!div) return;
+    div.textContent = msg;
+    div.className = 'form-message ' + type;
+    div.style.display = 'flex';
+    setTimeout(function() { div.style.display = 'none'; }, 5000);
+}
+
+// ============================================================
+// QURILMALAR
+// ============================================================
+async function loadDevices() {
+    try {
+        const response = await API.get('/api/auth/sessions');
+        if (response.success) renderDevices(response.data, response.currentSessionId);
+    } catch (error) {}
+}
+
+function renderDevices(sessions, currentId) {
+    const container = document.getElementById('devicesList');
+    if (!container) return;
+    if (!sessions || sessions.length === 0) {
+        container.innerHTML = `<div class="devices-empty"><i class="fas fa-devices"></i><p>Boshqa qurilmalar mavjud emas</p></div>`;
+        return;
+    }
+    const current = sessions.find(s => s.id === currentId);
+    if (current) {
+        document.getElementById('currentDeviceName').textContent = current.deviceName || 'Bu qurilma';
+        document.getElementById('currentDeviceApp').textContent = current.appVersion || 'Admin Customer v1.0';
+        document.getElementById('currentDeviceLocation').textContent = '📍 ' + (current.location || 'Toshkent, O\'zbekiston');
+        document.getElementById('currentDeviceTime').textContent = current.lastActive ? 'Hozir faol' : 'Noma\'lum';
+        document.getElementById('currentDeviceIp').textContent = current.ip || 'Noma\'lum';
+        document.getElementById('currentDeviceMac').textContent = current.mac || 'XX:XX:XX:XX:XX:XX';
+    }
+    const otherDevices = sessions.filter(s => s.id !== currentId);
+    if (otherDevices.length === 0) {
+        container.innerHTML = `<div class="devices-empty"><i class="fas fa-devices"></i><p>Boshqa qurilmalar mavjud emas</p></div>`;
+        return;
+    }
+    container.innerHTML = otherDevices.map(device => `
+        <div class="device-card">
+            <div class="device-header">
+                <div class="device-icon">${getDeviceIcon(device.deviceType)}</div>
+                <div class="device-info">
+                    <div class="device-name">${device.deviceName || 'Noma\'lum qurilma'}</div>
+                    <div class="device-details">
+                        <span class="device-app"><i class="fas fa-code"></i> ${device.appVersion || 'Admin Customer'}</span>
+                        <span class="device-location"><i class="fas fa-map-marker-alt"></i> ${device.location || 'Noma\'lum'}</span>
+                    </div>
+                </div>
+                <div class="device-actions">
+                    <button class="btn-rename" onclick="renameDevice('${device.id}')" title="Qurilma nomini o'zgartirish"><i class="fas fa-pen"></i></button>
+                    <button class="btn-terminate" onclick="terminateSession('${device.id}')" title="Sessiyani tugatish"><i class="fas fa-times"></i></button>
+                </div>
+            </div>
+            <div class="device-footer">
+                <span class="device-time"><i class="far fa-clock"></i> ${formatDate(device.lastActive)}</span>
+                <span class="device-ip"><i class="fas fa-network-wired"></i> ${device.ip || 'Noma\'lum'}</span>
+                <span class="device-mac"><i class="fas fa-code"></i> ${device.mac || 'XX:XX:XX:XX:XX:XX'}</span>
+            </div>
+        </div>
+    `).join('');
+}
+
+function getDeviceIcon(type) {
+    if (!type) return '<i class="fas fa-device"></i>';
+    if (type.includes('Mobil') || type.includes('Android') || type.includes('iPhone')) return '<i class="fas fa-mobile-alt"></i>';
+    if (type.includes('Kompyuter') || type.includes('Windows') || type.includes('macOS') || type.includes('Linux')) return '<i class="fas fa-desktop"></i>';
+    return '<i class="fas fa-device"></i>';
+}
+
+async function renameDevice(deviceId) {
+    const currentName = deviceId === 'current'
+        ? document.getElementById('currentDeviceName').textContent
+        : document.querySelector(`.device-card .device-name`)?.textContent?.trim() || 'Qurilma';
+
+    const newName = prompt('Qurilma nomini kiriting:', currentName);
+    if (newName === null) return;
+    if (newName.trim() === '') { showError('Qurilma nomi kiritilishi kerak!'); return; }
+
+    try {
+        const response = await API.put(`/api/auth/sessions/${deviceId}/rename`, { deviceName: newName.trim() });
+        if (response.success) { showSuccess('Qurilma nomi yangilandi!'); loadDevices(); }
+        else showError(response.message || 'Xatolik yuz berdi!');
+    } catch (error) { showError('Server xatosi!'); }
+}
+
+async function terminateSession(deviceId) {
+    if (!confirm('Haqiqatan ham bu sessiyani tugatmoqchimisiz?')) return;
+    try {
+        const response = await API.delete(`/api/auth/sessions/${deviceId}`);
+        if (response.success) { showSuccess('Sessiya tugatildi!'); loadDevices(); }
+        else showError(response.message || 'Xatolik yuz berdi!');
+    } catch (error) { showError('Server xatosi!'); }
+}
+
+async function terminateAllSessions() {
+    if (!confirm('Barcha boshqa qurilmalardagi sessiyalarni tugatmoqchimisiz? (Joriy qurilma qoladi)')) return;
+    try {
+        const response = await API.delete('/api/auth/sessions/terminate-all');
+        if (response.success) { showSuccess('Barcha sessiyalar tugatildi!'); loadDevices(); }
+        else showError(response.message || 'Xatolik yuz berdi!');
+    } catch (error) { showError('Server xatosi!'); }
+}
+
+function formatDate(date) {
+    if (!date) return 'Noma\'lum vaqt';
+    try {
+        const d = new Date(date);
+        return d.toLocaleString('uz-UZ', {
+            timeZone: 'Asia/Tashkent', year: 'numeric', month: '2-digit',
+            day: '2-digit', hour: '2-digit', minute: '2-digit'
+        });
+    } catch (error) { return 'Noma\'lum vaqt'; }
+}
+
+// ============================================================
+// HISOB O'CHIRISH
+// ============================================================
+async function deleteAccount() {
+    if (deleteAccountInProgress) return;
+    if (!confirm('⚠️ Haqiqatan ham hisobingizni o\'chirmoqchimisiz?')) return;
+    if (!confirm('⛔ Bu amal qaytarib bo\'lmaydi! Barcha ma\'lumotlaringiz o\'chib ketadi. Davom etmoqchimisiz?')) return;
+
+    const password = prompt('🔐 Xavfsizlik uchun parolingizni kiriting:');
+    if (password === null) return;
+    if (!password || password.trim() === '') { showDeleteMessage('❌ Parol kiritilmadi!', 'error'); return; }
+
+    deleteAccountInProgress = true;
+    const btn = document.getElementById('deleteAccountBtn');
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> O\'chirilmoqda...'; }
+
+    try {
+        const checkResult = await API.post('/api/auth/check-password', { password });
+        if (!checkResult.success) {
+            showDeleteMessage('❌ Parol noto\'g\'ri!', 'error');
+            if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-trash"></i> Hisobni o\'chirish'; }
+            deleteAccountInProgress = false;
+            return;
+        }
+
+        const result = await API.delete('/api/auth/delete-account');
+        if (result.success) {
+            showDeleteMessage('✅ Hisobingiz muvaffaqiyatli o\'chirildi!', 'success');
+            setTimeout(() => { Auth.logout(); }, 2000);
+        } else {
+            showDeleteMessage('❌ Xatolik: ' + (result.message || 'Noma\'lum xatolik'), 'error');
+            if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-trash"></i> Hisobni o\'chirish'; }
+            deleteAccountInProgress = false;
+        }
+    } catch (error) {
+        showDeleteMessage('❌ Server xatosi! Qayta urinib ko\'ring.', 'error');
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-trash"></i> Hisobni o\'chirish'; }
+        deleteAccountInProgress = false;
+    }
+}
+
+function showDeleteMessage(msg, type) {
+    const div = document.getElementById('deleteMessage');
+    if (!div) { if (type === 'success') showSuccess(msg); else showError(msg); return; }
+    div.textContent = msg;
+    div.className = 'form-message ' + type;
+    div.style.display = 'flex';
+    setTimeout(() => { div.style.display = 'none'; }, 5000);
+}
+
+// ============================================================
+// TOAST
+// ============================================================
+function showError(msg) {
+    const div = document.createElement('div');
+    div.style.cssText = `position:fixed;top:20px;right:20px;z-index:99999;padding:14px 18px;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;color:#dc2626;max-width:400px;box-shadow:0 10px 40px rgba(0,0,0,0.1);display:flex;align-items:center;gap:10px;font-size:0.85rem;`;
+    div.innerHTML = `<i class="fas fa-exclamation-circle"></i><span>${msg}</span><button onclick="this.parentElement.remove()" style="margin-left:auto;background:none;border:none;color:#dc2626;cursor:pointer;font-size:1.1rem;">×</button>`;
+    document.body.appendChild(div);
+    setTimeout(() => div.remove(), 5000);
+}
+
+function showSuccess(msg) {
+    const div = document.createElement('div');
+    div.style.cssText = `position:fixed;top:20px;right:20px;z-index:99999;padding:14px 18px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;color:#065f46;max-width:400px;box-shadow:0 10px 40px rgba(0,0,0,0.1);display:flex;align-items:center;gap:10px;font-size:0.85rem;`;
+    div.innerHTML = `<i class="fas fa-check-circle"></i><span>${msg}</span><button onclick="this.parentElement.remove()" style="margin-left:auto;background:none;border:none;color:#065f46;cursor:pointer;font-size:1.1rem;">×</button>`;
+    document.body.appendChild(div);
+    setTimeout(() => div.remove(), 3000);
+}
+
+console.log('✅ settings.js yuklandi (To\'liq tuzatilgan versiya - Brend 18 ta belgi va Loop)');

@@ -1,0 +1,1232 @@
+/* ============================================================
+   TEACHER STAFF ATTENDANCE - O'QITUVCHI VA XODIMLAR DAVOMATI
+   ⭐ v3.1
+   ⭐ Bot sozlamalari + Jadval + Yuborish/Tahrirlash
+   ⭐ SVG ICONLAR (emoji emas)
+   ⭐ Cloudflare uslubi, oq-qora palitra, yaltiroq (glossy)
+   ⭐ Status tugmalari: Keldi = OQ, Sababli = SARIQ, Kelmadi = QIZIL
+   ⭐ Responsive
+   ============================================================ */
+
+/* ═══════════════════════════════════════════════════════════
+   CSS O'ZGARUVCHILAR - LIGHT
+   ═══════════════════════════════════════════════════════════ */
+:root {
+    /* Asosiy tugma (qora gradient) */
+    --btn-primary-top: #3a3a3c;
+    --btn-primary-bottom: #0a0a0a;
+    --btn-primary-top-hover: #4a4a4d;
+    --btn-primary-bottom-hover: #1a1a1a;
+    --btn-primary-border: #000000;
+    --btn-primary-text: #ffffff;
+    --btn-primary-highlight: rgba(255, 255, 255, 0.28);
+    --btn-primary-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    --btn-primary-shadow-hover: 0 2px 6px rgba(0, 0, 0, 0.3);
+
+    /* Ikkinchi darajali tugma (oq / och kulrang) */
+    --btn-secondary-top: #ffffff;
+    --btn-secondary-bottom: #ececee;
+    --btn-secondary-top-hover: #ffffff;
+    --btn-secondary-bottom-hover: #e2e2e5;
+    --btn-secondary-border: #d1d1d6;
+    --btn-secondary-border-hover: #a1a1a6;
+    --btn-secondary-text: #1c1c1e;
+    --btn-secondary-highlight: rgba(255, 255, 255, 0.95);
+    --btn-secondary-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    --btn-secondary-shadow-hover: 0 2px 6px rgba(0, 0, 0, 0.12);
+
+    /* Telegram (ko'k) */
+    --btn-telegram-top: #4cb4f5;
+    --btn-telegram-bottom: #1d8ed8;
+    --btn-telegram-top-hover: #61bef7;
+    --btn-telegram-bottom-hover: #2a9be6;
+    --btn-telegram-border: #1779b8;
+    --btn-telegram-text: #ffffff;
+    --btn-telegram-highlight: rgba(255, 255, 255, 0.4);
+    --btn-telegram-shadow: 0 1px 2px rgba(23, 121, 184, 0.35);
+    --btn-telegram-shadow-hover: 0 2px 8px rgba(23, 121, 184, 0.45);
+
+    /* Danger / delete / remove (qizil) */
+    --btn-danger-top: #f56a5f;
+    --btn-danger-bottom: #d62f23;
+    --btn-danger-top-hover: #f77e75;
+    --btn-danger-bottom-hover: #e23d31;
+    --btn-danger-border: #b4231a;
+    --btn-danger-text: #ffffff;
+    --btn-danger-highlight: rgba(255, 255, 255, 0.4);
+    --btn-danger-shadow: 0 1px 2px rgba(180, 35, 26, 0.35);
+    --btn-danger-shadow-hover: 0 2px 8px rgba(180, 35, 26, 0.45);
+
+    /* ⭐ Status: KELDI (oq yaltiroq) */
+    --status-present-top: #ffffff;
+    --status-present-bottom: #e9e9ec;
+    --status-present-top-hover: #ffffff;
+    --status-present-bottom-hover: #dedee2;
+    --status-present-border: #8e8e93;
+    --status-present-text: #1c1c1e;
+    --status-present-highlight: rgba(255, 255, 255, 1);
+    --status-present-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+    --status-present-shadow-hover: 0 2px 8px rgba(0, 0, 0, 0.22);
+
+    /* ⭐ Status: SABABLI / KECHIKDI (sariq yaltiroq) */
+    --status-warn-top: #ffd451;
+    --status-warn-bottom: #e8a600;
+    --status-warn-top-hover: #ffdd70;
+    --status-warn-bottom-hover: #f2b300;
+    --status-warn-border: #b98200;
+    --status-warn-text: #3d2b00;
+    --status-warn-highlight: rgba(255, 255, 255, 0.55);
+    --status-warn-shadow: 0 1px 2px rgba(185, 130, 0, 0.4);
+    --status-warn-shadow-hover: 0 2px 8px rgba(185, 130, 0, 0.5);
+
+    /* Cardlar, toolbar, bloklar */
+    --surface-top: #ffffff;
+    --surface-bottom: #f7f7f8;
+    --surface-highlight: rgba(255, 255, 255, 1);
+    --surface-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    --surface-shadow-hover: 0 2px 10px rgba(0, 0, 0, 0.1);
+    --surface-border-hover: #a1a1a6;
+    --glow-line: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0));
+
+    /* Inputlar */
+    --input-top: #ffffff;
+    --input-bottom: #fafafa;
+    --input-inset: inset 0 1px 2px rgba(0, 0, 0, 0.04);
+    --shadow-focus: 0 0 0 3px rgba(0, 0, 0, 0.08);
+
+    /* Davomat sahifasiga xos */
+    --ts-badge-active-bg: rgba(255, 255, 255, 0.2);
+    --ts-head-bg: #f0f0f0;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   CSS O'ZGARUVCHILAR - DARK
+   ═══════════════════════════════════════════════════════════ */
+[data-theme="dark"] {
+    /* Asosiy tugma (oq gradient) */
+    --btn-primary-top: #ffffff;
+    --btn-primary-bottom: #d4d4d8;
+    --btn-primary-top-hover: #ffffff;
+    --btn-primary-bottom-hover: #e4e4e7;
+    --btn-primary-border: #f4f4f5;
+    --btn-primary-text: #0a0a0a;
+    --btn-primary-highlight: rgba(255, 255, 255, 0.9);
+    --btn-primary-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    --btn-primary-shadow-hover: 0 2px 8px rgba(255, 255, 255, 0.12);
+
+    /* Ikkinchi darajali tugma (shaffof oq) */
+    --btn-secondary-top: rgba(255, 255, 255, 0.12);
+    --btn-secondary-bottom: rgba(255, 255, 255, 0.04);
+    --btn-secondary-top-hover: rgba(255, 255, 255, 0.18);
+    --btn-secondary-bottom-hover: rgba(255, 255, 255, 0.08);
+    --btn-secondary-border: rgba(255, 255, 255, 0.16);
+    --btn-secondary-border-hover: rgba(255, 255, 255, 0.32);
+    --btn-secondary-text: #f5f5f7;
+    --btn-secondary-highlight: rgba(255, 255, 255, 0.18);
+    --btn-secondary-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --btn-secondary-shadow-hover: 0 2px 8px rgba(0, 0, 0, 0.5);
+
+    /* Telegram (ko'k) */
+    --btn-telegram-top: #3ba5ee;
+    --btn-telegram-bottom: #1573bd;
+    --btn-telegram-top-hover: #52b3f3;
+    --btn-telegram-bottom-hover: #1d82cf;
+    --btn-telegram-border: #0f5f9c;
+    --btn-telegram-text: #ffffff;
+    --btn-telegram-highlight: rgba(255, 255, 255, 0.3);
+    --btn-telegram-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    --btn-telegram-shadow-hover: 0 2px 10px rgba(59, 165, 238, 0.35);
+
+    /* Danger / delete / remove (qizil) */
+    --btn-danger-top: #ef5a4f;
+    --btn-danger-bottom: #b52319;
+    --btn-danger-top-hover: #f36f65;
+    --btn-danger-bottom-hover: #c92e23;
+    --btn-danger-border: #8f1a12;
+    --btn-danger-text: #ffffff;
+    --btn-danger-highlight: rgba(255, 255, 255, 0.3);
+    --btn-danger-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    --btn-danger-shadow-hover: 0 2px 10px rgba(239, 90, 79, 0.35);
+
+    /* ⭐ Status: KELDI (oq yaltiroq) */
+    --status-present-top: #ffffff;
+    --status-present-bottom: #d4d4d8;
+    --status-present-top-hover: #ffffff;
+    --status-present-bottom-hover: #e4e4e7;
+    --status-present-border: #f4f4f5;
+    --status-present-text: #0a0a0a;
+    --status-present-highlight: rgba(255, 255, 255, 0.95);
+    --status-present-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    --status-present-shadow-hover: 0 2px 10px rgba(255, 255, 255, 0.18);
+
+    /* ⭐ Status: SABABLI / KECHIKDI (sariq yaltiroq) */
+    --status-warn-top: #f7c63d;
+    --status-warn-bottom: #c98a05;
+    --status-warn-top-hover: #ffd256;
+    --status-warn-bottom-hover: #d99708;
+    --status-warn-border: #8f6004;
+    --status-warn-text: #2b1d00;
+    --status-warn-highlight: rgba(255, 255, 255, 0.4);
+    --status-warn-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    --status-warn-shadow-hover: 0 2px 10px rgba(247, 198, 61, 0.35);
+
+    /* Cardlar, toolbar, bloklar */
+    --surface-top: #1c1c1e;
+    --surface-bottom: #131315;
+    --surface-highlight: rgba(255, 255, 255, 0.07);
+    --surface-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+    --surface-shadow-hover: 0 2px 12px rgba(0, 0, 0, 0.6);
+    --surface-border-hover: #636366;
+    --glow-line: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0));
+
+    /* Inputlar */
+    --input-top: #2e2e30;
+    --input-bottom: #262628;
+    --input-inset: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-focus: 0 0 0 3px rgba(255, 255, 255, 0.1);
+
+    /* Davomat sahifasiga xos */
+    --ts-badge-active-bg: rgba(0, 0, 0, 0.12);
+    --ts-head-bg: #0a0a0a;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   LOADING
+   ═══════════════════════════════════════════════════════════ */
+.ts-loading {
+    padding: 60px 20px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    color: var(--text-muted);
+}
+
+.ts-loading .loading-spinner {
+    width: 40px;
+    height: 40px;
+    border: 3px solid var(--border-color);
+    border-top-color: var(--text-primary);
+    border-radius: 50%;
+    animation: tsSpin 0.8s linear infinite;
+}
+
+@keyframes tsSpin {
+    to { transform: rotate(360deg); }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   CONTAINER
+   ═══════════════════════════════════════════════════════════ */
+.ts-container {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   GLOSSY SURFACES (umumiy)
+   ═══════════════════════════════════════════════════════════ */
+.ts-bot-settings,
+.ts-lock-banner,
+.ts-stats,
+.ts-table-wrapper {
+    position: relative;
+    background: linear-gradient(180deg, var(--surface-top), var(--surface-bottom));
+    border: 1px solid var(--border-color);
+    box-shadow: inset 0 1px 0 var(--surface-highlight), var(--surface-shadow);
+}
+
+.ts-bot-settings::before,
+.ts-lock-banner::before,
+.ts-stats::before,
+.ts-table-wrapper::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 12px;
+    right: 12px;
+    height: 1px;
+    background: var(--glow-line);
+    pointer-events: none;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   BOT SOZLAMALARI
+   ═══════════════════════════════════════════════════════════ */
+.ts-bot-settings {
+    border-radius: 16px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.ts-bot-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.ts-bot-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.ts-bot-title svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+}
+
+.ts-bot-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.ts-bot-status.verified {
+    background: var(--text-primary);
+    color: var(--bg-primary);
+}
+
+.ts-bot-status.not-verified {
+    background: transparent;
+    color: var(--text-secondary);
+    box-shadow: inset 0 0 0 1px var(--text-muted);
+}
+
+.ts-bot-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto auto;
+    gap: 10px;
+    align-items: end;
+}
+
+@media (max-width: 900px) {
+    .ts-bot-fields {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .ts-bot-fields {
+        grid-template-columns: 1fr;
+    }
+}
+
+.ts-bot-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.ts-bot-field label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.ts-bot-field label svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    color: var(--text-muted);
+}
+
+.ts-bot-field input {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    font-size: 0.85rem;
+    background: linear-gradient(180deg, var(--input-top), var(--input-bottom));
+    box-shadow: var(--input-inset);
+    color: var(--text-primary);
+    outline: none;
+    font-family: inherit;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    box-sizing: border-box;
+}
+
+.ts-bot-field input:hover {
+    border-color: var(--text-muted);
+}
+
+.ts-bot-field input:focus {
+    border-color: var(--border-focus);
+    box-shadow: var(--input-inset), var(--shadow-focus);
+}
+
+.ts-bot-field input::placeholder {
+    color: var(--text-muted);
+}
+
+/* Telegram tugmasi: ko'k yaltiroq */
+.ts-bot-save {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 18px;
+    background: linear-gradient(180deg, var(--btn-telegram-top), var(--btn-telegram-bottom));
+    color: var(--btn-telegram-text);
+    border: 1px solid var(--btn-telegram-border);
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    white-space: nowrap;
+    box-shadow: inset 0 1px 0 var(--btn-telegram-highlight), var(--btn-telegram-shadow);
+    height: 42px;
+}
+
+.ts-bot-save svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+}
+
+.ts-bot-save:hover:not(:disabled) {
+    background: linear-gradient(180deg, var(--btn-telegram-top-hover), var(--btn-telegram-bottom-hover));
+    box-shadow: inset 0 1px 0 var(--btn-telegram-highlight), var(--btn-telegram-shadow-hover);
+}
+
+.ts-bot-save:active:not(:disabled) {
+    filter: brightness(0.94);
+}
+
+.ts-bot-save:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* O'chirish tugmasi: qizil yaltiroq */
+.ts-bot-delete {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 16px;
+    background: linear-gradient(180deg, var(--btn-danger-top), var(--btn-danger-bottom));
+    color: var(--btn-danger-text);
+    border: 1px solid var(--btn-danger-border);
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    white-space: nowrap;
+    box-shadow: inset 0 1px 0 var(--btn-danger-highlight), var(--btn-danger-shadow);
+    height: 42px;
+}
+
+.ts-bot-delete svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+}
+
+.ts-bot-delete:hover {
+    background: linear-gradient(180deg, var(--btn-danger-top-hover), var(--btn-danger-bottom-hover));
+    box-shadow: inset 0 1px 0 var(--btn-danger-highlight), var(--btn-danger-shadow-hover);
+}
+
+.ts-bot-delete:active {
+    filter: brightness(0.94);
+}
+
+.ts-bot-info {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    background: var(--bg-hover);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    width: fit-content;
+}
+
+.ts-bot-info svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   TABS
+   ═══════════════════════════════════════════════════════════ */
+.ts-tabs {
+    display: flex;
+    gap: 6px;
+    padding: 6px;
+    background: var(--bg-hover);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    box-shadow: var(--input-inset);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.ts-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease, filter 0.2s ease;
+    white-space: nowrap;
+    flex: 1;
+    justify-content: center;
+    min-width: 0;
+}
+
+.ts-tab svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+}
+
+.ts-tab:hover {
+    background: var(--bg-active);
+    color: var(--text-primary);
+}
+
+.ts-tab:active {
+    filter: brightness(0.94);
+}
+
+.ts-tab.active {
+    background: linear-gradient(180deg, var(--btn-primary-top), var(--btn-primary-bottom));
+    border-color: var(--btn-primary-border);
+    color: var(--btn-primary-text);
+    box-shadow: inset 0 1px 0 var(--btn-primary-highlight), var(--btn-primary-shadow);
+}
+
+.ts-tab.active:hover {
+    background: linear-gradient(180deg, var(--btn-primary-top-hover), var(--btn-primary-bottom-hover));
+    color: var(--btn-primary-text);
+}
+
+.ts-tab-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 20px;
+    padding: 0 7px;
+    border-radius: 10px;
+    background: var(--ts-badge-active-bg);
+    color: inherit;
+    font-size: 0.68rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.ts-tab:not(.active) .ts-tab-badge {
+    background: var(--bg-card);
+    color: var(--text-muted);
+    border: 1px solid var(--border-color);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   LOCK BANNER
+   ═══════════════════════════════════════════════════════════ */
+.ts-lock-banner {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 20px;
+    border-left: 4px solid var(--text-primary);
+    border-radius: 12px;
+    animation: tsLockBanner 0.4s ease;
+    flex-wrap: wrap;
+}
+
+@keyframes tsLockBanner {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.ts-lock-banner > svg {
+    width: 24px;
+    height: 24px;
+    color: var(--text-primary);
+    flex-shrink: 0;
+}
+
+.ts-lock-banner > div {
+    flex: 1;
+    min-width: 200px;
+}
+
+.ts-lock-banner strong {
+    display: block;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 3px;
+}
+
+.ts-lock-banner p {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin: 0;
+    line-height: 1.5;
+}
+
+/* Tahrirlash tugmasi: asosiy glossy */
+.ts-edit-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 18px;
+    background: linear-gradient(180deg, var(--btn-primary-top), var(--btn-primary-bottom));
+    color: var(--btn-primary-text);
+    border: 1px solid var(--btn-primary-border);
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    white-space: nowrap;
+    box-shadow: inset 0 1px 0 var(--btn-primary-highlight), var(--btn-primary-shadow);
+}
+
+.ts-edit-btn svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+}
+
+.ts-edit-btn:hover {
+    background: linear-gradient(180deg, var(--btn-primary-top-hover), var(--btn-primary-bottom-hover));
+    box-shadow: inset 0 1px 0 var(--btn-primary-highlight), var(--btn-primary-shadow-hover);
+}
+
+.ts-edit-btn:active {
+    filter: brightness(0.94);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   STATISTIKA
+   ═══════════════════════════════════════════════════════════ */
+.ts-stats {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    padding: 14px 16px;
+    border-radius: 12px;
+}
+
+@media (max-width: 600px) {
+    .ts-stats {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+@media (max-width: 400px) {
+    .ts-stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+.ts-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 6px;
+    background: linear-gradient(180deg, var(--input-top), var(--input-bottom));
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    box-shadow: inset 0 1px 0 var(--surface-highlight);
+    text-align: center;
+    min-width: 0;
+}
+
+.ts-stat-value {
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    line-height: 1;
+    letter-spacing: -0.5px;
+}
+
+.ts-stat-label {
+    font-size: 0.6rem;
+    color: var(--text-muted);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+}
+
+.ts-stat.ts-stat-total .ts-stat-value { color: var(--text-primary); }
+.ts-stat.ts-stat-present .ts-stat-value { color: var(--text-primary); }
+.ts-stat.ts-stat-reason .ts-stat-value { color: var(--text-secondary); }
+.ts-stat.ts-stat-absent .ts-stat-value { color: var(--text-muted); }
+.ts-stat.ts-stat-notmarked .ts-stat-value { color: var(--text-muted); opacity: 0.6; }
+
+/* ═══════════════════════════════════════════════════════════
+   JADVAL
+   ═══════════════════════════════════════════════════════════ */
+.ts-table-wrapper {
+    overflow-x: auto;
+    overflow-y: auto;
+    max-height: 560px;
+    border-radius: 12px;
+    -webkit-overflow-scrolling: touch;
+}
+
+.ts-table-wrapper::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.ts-table-wrapper::-webkit-scrollbar-track {
+    background: var(--bg-hover);
+    border-radius: 10px;
+}
+
+.ts-table-wrapper::-webkit-scrollbar-thumb {
+    background: var(--border-color);
+    border-radius: 10px;
+}
+
+.ts-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 640px;
+}
+
+.ts-table thead th {
+    padding: 12px 14px;
+    text-align: left;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+    background: var(--ts-head-bg);
+    border-bottom: 1px solid var(--border-color);
+    white-space: nowrap;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    box-shadow: 0 1px 0 var(--border-color);
+}
+
+.ts-table thead th:first-child {
+    border-top-left-radius: 12px;
+}
+
+.ts-table thead th:last-child {
+    border-top-right-radius: 12px;
+}
+
+.ts-row {
+    transition: background 0.15s ease;
+}
+
+.ts-row:hover {
+    background: var(--bg-hover);
+}
+
+.ts-row td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border-color);
+    color: var(--text-primary);
+    vertical-align: middle;
+}
+
+.ts-row:last-child td {
+    border-bottom: none;
+}
+
+.ts-row-num {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    width: 50px;
+}
+
+.ts-row-name {
+    min-width: 220px;
+}
+
+.ts-person-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.ts-person-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--avatar-bg, var(--text-primary));
+    color: var(--avatar-color, var(--bg-primary));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.9rem;
+    flex-shrink: 0;
+    overflow: hidden;
+}
+
+.ts-person-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+.ts-person-details {
+    min-width: 0;
+    flex: 1;
+}
+
+.ts-person-name {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ts-person-meta {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   ⭐ STATUS TUGMALAR — SVG ICONLAR
+   Keldi = OQ, Sababli = SARIQ, Kelmadi = QIZIL
+   (tanlanmagan holatda neytral kulrang)
+   ═══════════════════════════════════════════════════════════ */
+.ts-row-radio {
+    text-align: center;
+    width: 80px;
+}
+
+.ts-status-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid var(--btn-secondary-border);
+    background: linear-gradient(180deg, var(--btn-secondary-top), var(--btn-secondary-bottom));
+    box-shadow: inset 0 1px 0 var(--btn-secondary-highlight), var(--btn-secondary-shadow);
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease, filter 0.2s ease;
+    padding: 0;
+    font-family: inherit;
+    position: relative;
+}
+
+.ts-status-btn svg {
+    display: block;
+    pointer-events: none;
+    width: 18px;
+    height: 18px;
+}
+
+.ts-status-btn:hover:not(:disabled) {
+    border-color: var(--text-primary);
+    color: var(--text-primary);
+    background: linear-gradient(180deg, var(--btn-secondary-top-hover), var(--btn-secondary-bottom-hover));
+    box-shadow: inset 0 1px 0 var(--btn-secondary-highlight), var(--btn-secondary-shadow-hover);
+}
+
+.ts-status-btn:active:not(:disabled) {
+    filter: brightness(0.94);
+}
+
+.ts-status-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+/* ⭐ KELDI — OQ yaltiroq */
+.ts-status-btn.ts-status-present.active {
+    border-color: var(--status-present-border);
+    background: linear-gradient(180deg, var(--status-present-top), var(--status-present-bottom));
+    color: var(--status-present-text);
+    box-shadow: inset 0 1px 0 var(--status-present-highlight), var(--status-present-shadow), var(--shadow-focus);
+}
+
+.ts-status-btn.ts-status-present.active:hover:not(:disabled) {
+    border-color: var(--status-present-border);
+    color: var(--status-present-text);
+    background: linear-gradient(180deg, var(--status-present-top-hover), var(--status-present-bottom-hover));
+    box-shadow: inset 0 1px 0 var(--status-present-highlight), var(--status-present-shadow-hover), var(--shadow-focus);
+}
+
+/* ⭐ SABABLI / KECHIKDI — SARIQ yaltiroq */
+.ts-status-btn.ts-status-reason.active {
+    border-color: var(--status-warn-border);
+    background: linear-gradient(180deg, var(--status-warn-top), var(--status-warn-bottom));
+    color: var(--status-warn-text);
+    box-shadow: inset 0 1px 0 var(--status-warn-highlight), var(--status-warn-shadow);
+}
+
+.ts-status-btn.ts-status-reason.active:hover:not(:disabled) {
+    border-color: var(--status-warn-border);
+    color: var(--status-warn-text);
+    background: linear-gradient(180deg, var(--status-warn-top-hover), var(--status-warn-bottom-hover));
+    box-shadow: inset 0 1px 0 var(--status-warn-highlight), var(--status-warn-shadow-hover);
+}
+
+/* ⭐ KELMADI — QIZIL yaltiroq */
+.ts-status-btn.ts-status-absent.active {
+    border-color: var(--btn-danger-border);
+    background: linear-gradient(180deg, var(--btn-danger-top), var(--btn-danger-bottom));
+    color: var(--btn-danger-text);
+    box-shadow: inset 0 1px 0 var(--btn-danger-highlight), var(--btn-danger-shadow);
+}
+
+.ts-status-btn.ts-status-absent.active:hover:not(:disabled) {
+    border-color: var(--btn-danger-border);
+    color: var(--btn-danger-text);
+    background: linear-gradient(180deg, var(--btn-danger-top-hover), var(--btn-danger-bottom-hover));
+    box-shadow: inset 0 1px 0 var(--btn-danger-highlight), var(--btn-danger-shadow-hover);
+}
+
+.ts-empty {
+    text-align: center;
+    padding: 40px 20px !important;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   FOOTER
+   ═══════════════════════════════════════════════════════════ */
+.ts-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 4px 0;
+}
+
+@media (max-width: 600px) {
+    .ts-footer {
+        flex-direction: column;
+    }
+
+    .ts-footer button {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+.ts-footer .btn-primary,
+.ts-footer .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 24px;
+    font-size: 0.88rem;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    border: 1px solid transparent;
+    transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.ts-footer .btn-primary:active:not(:disabled),
+.ts-footer .btn-secondary:active:not(:disabled) {
+    filter: brightness(0.94);
+}
+
+.ts-footer .btn-primary {
+    background: linear-gradient(180deg, var(--btn-primary-top), var(--btn-primary-bottom));
+    border-color: var(--btn-primary-border);
+    color: var(--btn-primary-text);
+    box-shadow: inset 0 1px 0 var(--btn-primary-highlight), var(--btn-primary-shadow);
+}
+
+.ts-footer .btn-primary svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+}
+
+.ts-footer .btn-primary:hover:not(:disabled) {
+    background: linear-gradient(180deg, var(--btn-primary-top-hover), var(--btn-primary-bottom-hover));
+    box-shadow: inset 0 1px 0 var(--btn-primary-highlight), var(--btn-primary-shadow-hover);
+}
+
+.ts-footer .btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.ts-footer .btn-secondary {
+    background: linear-gradient(180deg, var(--btn-secondary-top), var(--btn-secondary-bottom));
+    border-color: var(--btn-secondary-border);
+    color: var(--btn-secondary-text);
+    box-shadow: inset 0 1px 0 var(--btn-secondary-highlight), var(--btn-secondary-shadow);
+}
+
+.ts-footer .btn-secondary svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+}
+
+.ts-footer .btn-secondary:hover:not(:disabled) {
+    background: linear-gradient(180deg, var(--btn-secondary-top-hover), var(--btn-secondary-bottom-hover));
+    border-color: var(--btn-secondary-border-hover);
+    box-shadow: inset 0 1px 0 var(--btn-secondary-highlight), var(--btn-secondary-shadow-hover);
+}
+
+.ts-footer .btn-secondary:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   SPINNER ANIMATION
+   ═══════════════════════════════════════════════════════════ */
+.ts-spin {
+    animation: tsSpinAnim 0.8s linear infinite;
+}
+
+@keyframes tsSpinAnim {
+    to { transform: rotate(360deg); }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   RESPONSIVE
+   ═══════════════════════════════════════════════════════════ */
+@media (max-width: 768px) {
+    .ts-bot-settings {
+        padding: 14px 16px;
+    }
+
+    .ts-bot-title {
+        font-size: 0.85rem;
+    }
+
+    .ts-bot-status {
+        font-size: 0.65rem;
+        padding: 3px 10px;
+    }
+
+    .ts-tab {
+        padding: 9px 14px;
+        font-size: 0.78rem;
+    }
+
+    .ts-lock-banner {
+        padding: 14px 16px;
+    }
+
+    .ts-lock-banner > svg {
+        width: 20px;
+        height: 20px;
+    }
+
+    .ts-lock-banner strong {
+        font-size: 0.85rem;
+    }
+
+    .ts-lock-banner p {
+        font-size: 0.72rem;
+    }
+
+    .ts-edit-btn {
+        padding: 9px 16px;
+        font-size: 0.78rem;
+    }
+
+    .ts-stats {
+        padding: 12px;
+        gap: 8px;
+    }
+
+    .ts-stat-value {
+        font-size: 1.05rem;
+    }
+
+    .ts-stat-label {
+        font-size: 0.55rem;
+    }
+
+    .ts-table thead th {
+        padding: 10px 10px;
+        font-size: 0.65rem;
+    }
+
+    .ts-row td {
+        padding: 8px 10px;
+    }
+
+    .ts-row-num {
+        width: 40px;
+        font-size: 0.75rem;
+    }
+
+    .ts-person-avatar {
+        width: 34px;
+        height: 34px;
+        font-size: 0.8rem;
+    }
+
+    .ts-person-name {
+        font-size: 0.82rem;
+    }
+
+    .ts-person-meta {
+        font-size: 0.65rem;
+    }
+
+    .ts-row-radio {
+        width: 60px;
+    }
+
+    .ts-status-btn {
+        width: 38px;
+        height: 38px;
+    }
+
+    .ts-status-btn svg {
+        width: 16px;
+        height: 16px;
+    }
+}
+
+@media (max-width: 480px) {
+    .ts-bot-settings {
+        padding: 12px 14px;
+        border-radius: 14px;
+    }
+
+    .ts-bot-fields {
+        gap: 8px;
+    }
+
+    .ts-bot-field input {
+        padding: 9px 12px;
+        font-size: 0.82rem;
+    }
+
+    .ts-bot-save,
+    .ts-bot-delete {
+        padding: 9px 14px;
+        font-size: 0.78rem;
+        height: 40px;
+    }
+
+    .ts-tabs {
+        padding: 4px;
+    }
+
+    .ts-tab {
+        padding: 8px 10px;
+        font-size: 0.72rem;
+        gap: 5px;
+    }
+
+    .ts-tab svg {
+        width: 14px;
+        height: 14px;
+    }
+
+    .ts-tab-badge {
+        min-width: 18px;
+        height: 18px;
+        font-size: 0.6rem;
+        padding: 0 5px;
+    }
+
+    .ts-lock-banner {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .ts-edit-btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .ts-stat-value {
+        font-size: 0.95rem;
+    }
+
+    .ts-stat-label {
+        font-size: 0.52rem;
+    }
+
+    .ts-person-avatar {
+        width: 30px;
+        height: 30px;
+        font-size: 0.72rem;
+    }
+
+    .ts-person-name {
+        font-size: 0.78rem;
+    }
+
+    .ts-person-meta {
+        font-size: 0.6rem;
+    }
+
+    .ts-status-btn {
+        width: 34px;
+        height: 34px;
+    }
+
+    .ts-status-btn svg {
+        width: 16px;
+        height: 16px;
+    }
+
+    .ts-footer .btn-primary,
+    .ts-footer .btn-secondary {
+        padding: 10px 18px;
+        font-size: 0.82rem;
+    }
+}

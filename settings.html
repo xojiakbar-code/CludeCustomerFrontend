@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="uz" data-theme="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Customer v1.0 - Sozlamalar</title>
+
+    <!-- ⭐ THEME: Sahifa ochilishdayoq saqlangan theme ni qo'yamiz — miltillash yo'q -->
+    <script>
+      try {
+        var saved = localStorage.getItem('theme') || 'dark';
+        if (saved !== 'dark' && saved !== 'light') saved = 'dark';
+        document.documentElement.setAttribute('data-theme', saved);
+        document.documentElement.style.colorScheme = saved;
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    </script>
+
+    <link rel="icon" type="image/jpeg" href="https://i.ibb.co/gZjYk8w1/logo.jpg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/input.css" />
+    <link rel="stylesheet" href="css/modal.css" />
+    <link rel="stylesheet" href="css/theme.css" />
+    <link rel="stylesheet" href="css/responsive.css" />
+    <link rel="stylesheet" href="css/settings.css" />
+    <link rel="stylesheet" href="css/sidebar.css" />
+
+    <style>
+        /* ═══════════════════════════════════════════════════════
+           SIDEBAR LOGO TUZATISH (GIF va rasm shaffofligi uchun)
+           ═══════════════════════════════════════════════════════ */
+        .sidebar-brand .brand-icon:has(img),
+        .sidebar-brand .brand-icon:has(video) {
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            padding: 0 !important;
+        }
+        
+        .sidebar-brand .brand-icon img,
+        .sidebar-brand .brand-icon video {
+            object-fit: contain !important;
+            background: transparent !important;
+            width: 100% !important;
+            height: 100% !important;
+            border-radius: 8px;
+        }
+
+        /* ═══════════════════════════════════════════════════════
+           SETTINGS SAHIFASI SOZLAMALARI
+           ═══════════════════════════════════════════════════════ */
+        .settings-container {
+            padding: 16px 24px 24px 24px;
+            max-width: 700px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .settings-card {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 20px 24px;
+            border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+            transform: none !important;
+        }
+        .settings-card:hover { box-shadow: var(--shadow-hover); transform: none !important; }
+        .settings-card h3 {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .settings-card h3 i { color: var(--text-muted); }
+        .settings-card .form-group { margin-bottom: 14px; }
+        .settings-card .form-group:last-of-type { margin-bottom: 18px; }
+        .settings-card.danger { border-color: var(--color-danger); }
+        .settings-card.danger h3 { color: var(--color-danger); }
+        .settings-card.danger p { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 14px; }
+
+        .settings-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .settings-actions .btn-secondary,
+        .settings-actions .btn-danger {
+            width: auto;
+            padding: 8px 20px;
+            font-size: 0.8rem;
+        }
+
+        /* Telegram card */
+        .settings-card.telegram {
+            border-color: rgba(0, 136, 204, 0.3);
+            background: linear-gradient(135deg, rgba(0, 136, 204, 0.02) 0%, rgba(0, 136, 204, 0.05) 100%);
+        }
+        [data-theme="dark"] .settings-card.telegram {
+            background: linear-gradient(135deg, rgba(0, 136, 204, 0.05) 0%, rgba(0, 136, 204, 0.1) 100%);
+        }
+        .settings-card.telegram h3 i { color: #0088cc; }
+
+        .telegram-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            margin-left: auto;
+        }
+        .telegram-status.connected { background: #d1fae5; color: #065f46; }
+        .telegram-status.not-connected { background: #fee2e2; color: #991b1b; }
+        .telegram-status.warning { background: #fef3c7; color: #92400e; }
+
+        [data-theme="dark"] .telegram-status.connected { background: #1a3a2a; color: #4ac759; }
+        [data-theme="dark"] .telegram-status.not-connected { background: #3a1a1a; color: #ff6b6b; }
+        [data-theme="dark"] .telegram-status.warning { background: #3a2a1a; color: #ffb74d; }
+
+        .telegram-info {
+            padding: 12px 16px;
+            background: rgba(0, 136, 204, 0.08);
+            border-left: 3px solid #0088cc;
+            border-radius: 8px;
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin-bottom: 16px;
+        }
+        .telegram-info strong { color: #0088cc; }
+        .telegram-info ol { margin: 8px 0 0 20px; padding: 0; }
+        .telegram-info ol li { margin-bottom: 4px; }
+        .telegram-info code {
+            background: var(--bg-hover);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'SF Mono', Monaco, monospace;
+            font-size: 0.72rem;
+        }
+
+        .form-message {
+            margin-top: 12px;
+            padding: 10px 14px;
+            border-radius: 8px;
+            display: none;
+            font-size: 0.85rem;
+            align-items: center;
+            gap: 8px;
+        }
+        .form-message.success {
+            display: flex;
+            background: #e8f5e9;
+            color: var(--color-success);
+            border: 1px solid #a5d6a7;
+        }
+        .form-message.error {
+            display: flex;
+            background: #fef2f2;
+            color: var(--color-danger);
+            border: 1px solid #fecaca;
+        }
+        [data-theme="dark"] .form-message.success { background: #1a3a2a; color: #4ac759; border-color: #4ac759; }
+        [data-theme="dark"] .form-message.error { background: #3a1a1a; color: #ff3b30; border-color: #ff3b30; }
+
+        .header-divider {
+            position: fixed;
+            top: 73px;
+            left: 220px;
+            right: 0;
+            height: 1px;
+            background: var(--border-color);
+            z-index: 99;
+            pointer-events: none;
+        }
+        @media (max-width: 768px) { .header-divider { top: 65px; left: 0; } }
+
+        .top-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 32px;
+            background: var(--bg-header);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            border-bottom: 1px solid var(--border-color);
+            height: 73px;
+            min-height: 73px;
+        }
+        @media (max-width: 768px) {
+            .top-header { height: 65px; min-height: 65px; padding: 12px 16px; }
+        }
+
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 20px 16px 16px 16px;
+            border-bottom: 1px solid var(--border-color);
+            flex-shrink: 0;
+            height: 73px;
+            min-height: 73px;
+        }
+        @media (max-width: 768px) { .sidebar-brand { height: 65px; min-height: 65px; padding: 14px 16px; } }
+
+        /* ═══════════════════════════════════════════════════════
+           ⭐ THEME TUGMALARI (TUZATILDI)
+           Faqat dark / light. Avto olib tashlandi — js/theme.js
+           faqat shu ikkalasini biladi.
+           Tugmalarda data-theme O'RNIGA data-theme-value ishlatiladi,
+           shunda global [data-theme="dark"] / [data-theme="light"]
+           qoidalari tugmalarga tegmaydi.
+           ═══════════════════════════════════════════════════════ */
+        .theme-options { display: flex; gap: 10px; flex-wrap: wrap; }
+
+        .theme-option {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 14px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            flex: 1;
+            min-width: 80px;
+            border: 3px solid transparent;
+            background-image: none !important;
+            transition: none !important;
+            transform: none !important;
+            box-shadow: none !important;
+            filter: none !important;
+            opacity: 1 !important;
+            text-shadow: none !important;
+        }
+
+        /* Ichidagi ikonka va matn doim tugma rangini olsin */
+        .theme-option i,
+        .theme-option span {
+            color: inherit !important;
+            opacity: 1 !important;
+            background: none !important;
+        }
+        .theme-option i { font-size: 1.2rem; }
+        .theme-option span { font-size: 0.75rem; font-weight: 600; }
+
+        /* 1. Yorug' - doim oq fon, qora matn */
+        .theme-option[data-theme-value="light"] {
+            background-color: #ffffff !important;
+            color: #1c1c1e !important;
+            border-color: #d1d1d6;
+        }
+
+        /* 2. Qorong'u - doim qora fon, oq matn */
+        .theme-option[data-theme-value="dark"] {
+            background-color: #1c1c1e !important;
+            color: #ffffff !important;
+            border-color: #3a3a3c;
+        }
+
+        /* Active holat */
+        .theme-option.active,
+        .theme-option.active:hover,
+        .theme-option.active:focus {
+            border-color: var(--text-primary) !important;
+        }
+
+        /* Hover / focus - hech narsa o'zgarmaydi */
+        .theme-option:hover,
+        .theme-option:focus,
+        .theme-option:active {
+            transform: none !important;
+            box-shadow: none !important;
+            filter: none !important;
+            outline: none;
+        }
+
+        .lang-option {
+            display: flex; align-items: center; gap: 8px;
+            padding: 8px 16px; border: 2px solid var(--border-color); border-radius: 10px;
+            background: var(--bg-card); color: var(--text-primary);
+            cursor: pointer; font-size: 0.85rem; transition: all 0.3s ease; font-weight: 500;
+        }
+        .lang-option.active { border-color: var(--text-primary); background: var(--bg-active); font-weight: 600; }
+        .lang-option:hover { border-color: var(--text-muted); transform: translateY(-2px); }
+
+        .menu-toggle {
+            display: none; background: none; border: none; font-size: 1.2rem;
+            color: var(--text-primary); cursor: pointer; padding: 8px; border-radius: 8px;
+            transition: all 0.3s ease; align-items: center; justify-content: center;
+            width: 44px; height: 44px; flex-shrink: 0;
+        }
+        .menu-toggle:hover { background: var(--bg-hover); }
+        @media (max-width: 768px) { .menu-toggle { display: flex !important; } }
+
+        .profile-display {
+            background: var(--bg-hover);
+            border-radius: var(--radius-sm);
+            padding: 14px 18px;
+            margin-bottom: 18px;
+        }
+        .profile-display .field { display: flex; padding: 6px 0; border-bottom: 1px solid var(--border-color); }
+        .profile-display .field:last-child { border-bottom: none; }
+        .profile-display .field .label {
+            font-weight: 500; color: var(--text-muted); width: 100px;
+            flex-shrink: 0; font-size: 0.85rem;
+        }
+        .profile-display .field .value {
+            color: var(--text-primary); font-weight: 500;
+            font-size: 0.85rem; word-break: break-word;
+        }
+
+        .theme-toggle-btn {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 40px; height: 40px; border-radius: 50%;
+            border: 1px solid var(--border-color); background: var(--bg-card);
+            color: var(--text-primary); cursor: pointer; transition: all 0.3s ease;
+            font-size: 1.1rem; flex-shrink: 0;
+        }
+        .theme-toggle-btn:hover { background: var(--bg-hover); transform: scale(1.05); }
+        .theme-toggle-btn .sun-icon { display: none; }
+        .theme-toggle-btn .moon-icon { display: block; }
+        [data-theme="dark"] .theme-toggle-btn .sun-icon { display: block; }
+        [data-theme="dark"] .theme-toggle-btn .moon-icon { display: none; }
+
+        .help-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            color: #0088cc;
+            text-decoration: none;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .help-link:hover { text-decoration: underline; }
+
+        /* ⭐ Brend sozlamalari */
+        .brand-preview-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            padding: 16px;
+            background: var(--bg-hover);
+            border-radius: var(--radius-sm);
+            margin-bottom: 18px;
+        }
+
+        #brandLogoPreview {
+            width: 80px;
+            height: 80px;
+            border-radius: 14px;
+            background: var(--btn-primary-bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            flex-shrink: 0;
+            border: 2px solid var(--border-color);
+            transition: all 0.2s ease;
+        }
+
+        #brandLogoPreview img,
+        #brandLogoPreview video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+        }
+
+        .brand-preview-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .brand-preview-buttons {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .brand-preview-buttons .btn-secondary,
+        .brand-preview-buttons .btn-danger {
+            width: auto;
+            padding: 7px 14px;
+            font-size: 0.78rem;
+        }
+
+        .brand-preview-hint {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+        }
+
+        @media (max-width: 768px) {
+            .settings-container { padding: 12px 16px 16px 16px; }
+            .settings-card { padding: 16px 18px; }
+            .settings-actions { flex-direction: column; }
+            .settings-actions button { width: 100%; justify-content: center; }
+            .theme-options { flex-direction: row; flex-wrap: wrap; }
+            .theme-option { max-width: 100%; flex: 1; min-width: 60px; padding: 10px 14px; flex-direction: row; justify-content: center; }
+            .profile-display .field { flex-direction: column; gap: 2px; padding: 4px 0; }
+            .profile-display .field .label { width: 100%; font-size: 0.7rem; }
+            .profile-display .field .value { font-size: 0.8rem; }
+            .top-header { padding: 12px 16px; }
+            .header-left .text-muted { display: none; }
+            .user-info { display: none; }
+            .lang-option { padding: 6px 12px; font-size: 0.75rem; }
+
+            .brand-preview-wrapper { flex-direction: column; text-align: center; }
+            .brand-preview-buttons { justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-icon"><i class="fas fa-crown"></i></div>
+                <div class="brand-text">
+                    <span class="brand-name">Admin Customer</span>
+                    <span class="brand-version">v1.0</span>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="dashboard.html" class="nav-link">
+                    <i class="fas fa-chart-pie"></i> <span data-i18n="dashboard">Dashboard</span>
+                </a>
+                <a href="staff.html" class="nav-link">
+                    <i class="fas fa-users"></i> <span data-i18n="staff">Xodimlar</span>
+                </a>
+                <a href="teachers.html" class="nav-link">
+                    <i class="fas fa-chalkboard-teacher"></i> <span data-i18n="teachers">O'qituvchilar</span>
+                </a>
+                <a href="students.html" class="nav-link">
+                    <i class="fas fa-graduation-cap"></i> <span data-i18n="students">O'quvchilar</span>
+                </a>
+                <a href="groups.html" class="nav-link">
+                    <i class="fas fa-users-cog"></i> <span>Guruhlar</span>
+                </a>
+                 <a href="payments.html" class="nav-link">
+                    <i class="fas fa-money-bill"></i> <span data-i18n="payments">To'lovlar</span>
+                </a>
+                <a href="attendance.html" class="nav-link">
+                    <i class="fas fa-calendar-check"></i> <span data-i18n="attendance">Davomat</span>
+                </a>
+                <a href="reports.html" class="nav-link">
+                    <i class="fas fa-file-alt"></i> <span data-i18n="reports">Hisobotlar</span>
+                </a>
+                <a href="subjects.html" class="nav-link">
+                    <i class="fas fa-book"></i> <span data-i18n="subjects">Fanlar</span>
+                </a>
+                <a href="all.html" class="nav-link">
+                    <i class="fas fa-th-list"></i> <span data-i18n="all">Barchasi</span>
+                </a>
+                <a href="settings.html" class="nav-link active">
+                    <i class="fas fa-cog"></i> <span data-i18n="settings">Sozlamalar</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <button id="logoutBtn" class="btn-logout" type="button">
+                    <i class="fas fa-sign-out-alt"></i> <span data-i18n="logout">Chiqish</span>
+                </button>
+            </div>
+        </aside>
+
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+        <div class="header-divider" id="headerDivider"></div>
+
+        <main class="main-content">
+            <header class="top-header">
+                <div class="header-left">
+                    <button id="menuToggle" class="menu-toggle" type="button"><i class="fas fa-bars"></i></button>
+                    <div>
+                        <h2><i class="fas fa-cog"></i> <span data-i18n="settings_title">Sozlamalar</span></h2>
+                        <p class="text-muted" data-i18n="settings_subtitle">Tizim sozlamalarini boshqaring</p>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <button class="theme-toggle-btn" id="themeToggleHeader" type="button" aria-label="Toggle theme">
+                        <i class="fas fa-moon moon-icon"></i>
+                        <i class="fas fa-sun sun-icon"></i>
+                    </button>
+                    <div class="user-profile">
+                        <div class="user-avatar"><span id="userInitial">A</span></div>
+                        <div class="user-info">
+                            <p class="user-name" id="userName">Admin</p>
+                            <p class="user-role text-muted">Admin Customer</p>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <section class="settings-container">
+                <!-- 1. PROFIL -->
+                <div class="settings-card">
+                    <h3><i class="fas fa-user"></i> <span data-i18n="profile">Profil</span></h3>
+
+                    <div class="profile-display">
+                        <div class="field">
+                            <span class="label" data-i18n="full_name">To'liq ism</span>
+                            <span class="value" id="profileNameDisplay">-</span>
+                        </div>
+                        <div class="field">
+                            <span class="label" data-i18n="email">Email</span>
+                            <span class="value" id="profileEmailDisplay">-</span>
+                        </div>
+                        <div class="field">
+                            <span class="label" data-i18n="phone">Telefon</span>
+                            <span class="value" id="profilePhoneDisplay">-</span>
+                        </div>
+                    </div>
+
+                    <form id="profileForm">
+                        <div class="form-group">
+                            <label><i class="fas fa-user"></i> <span data-i18n="full_name">To'liq ism</span></label>
+                            <div class="input-wrapper">
+                                <input type="text" id="settingsName" placeholder="To'liq ism" />
+                                <i class="fas fa-check-circle input-icon success"></i>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-phone"></i> <span data-i18n="phone">Telefon</span></label>
+                            <div class="input-wrapper">
+                                <input type="text" id="settingsPhone" placeholder="+998 90 123 45 67" />
+                                <i class="fas fa-check-circle input-icon success"></i>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-school"></i> <span data-i18n="school_name">O'quv markazi nomi</span></label>
+                            <div class="input-wrapper">
+                                <input type="text" id="settingsSchool" placeholder="Nurli Ta'lim Markazi" />
+                                <i class="fas fa-check-circle input-icon success"></i>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn-primary" id="saveProfileBtn">
+                            <i class="fas fa-save"></i> <span data-i18n="save">Saqlash</span>
+                        </button>
+                    </form>
+
+                    <div id="profileMessage" class="form-message"></div>
+                </div>
+
+                <!-- 2. BREND SOZLAMALARI -->
+                <div class="settings-card" id="brandSettingsCard">
+                    <h3><i class="fas fa-paint-brush"></i> Brend sozlamalari</h3>
+
+                    <div class="brand-preview-wrapper">
+                        <div id="brandLogoPreview">
+                            <i class="fas fa-crown" style="font-size: 2rem; color: var(--btn-primary-text);"></i>
+                        </div>
+                        <div class="brand-preview-actions">
+                            <div class="brand-preview-buttons">
+                                <button type="button" class="btn-secondary" id="uploadLogoBtn">
+                                    <i class="fas fa-upload"></i> Logo yuklash
+                                </button>
+                                <button type="button" class="btn-danger" id="removeLogoBtn" style="display: none;">
+                                    <i class="fas fa-trash"></i> O'chirish
+                                </button>
+                            </div>
+                            <span class="brand-preview-hint">
+                                <i class="fas fa-info-circle"></i> 400x400 • 5 MB gacha • Rasm, GIF, Video (20 sek)
+                            </span>
+                        </div>
+                    </div>
+
+                    <form id="brandForm">
+                        <div class="form-group">
+                            <label><i class="fas fa-font"></i> Brend nomi</label>
+                            <div class="input-wrapper">
+                                <input
+                                    type="text"
+                                    id="settingsBrandName"
+                                    placeholder="Admin Customer"
+                                    maxlength="18"
+                                    autocomplete="off"
+                                />
+                                <i class="fas fa-check-circle input-icon success"></i>
+                            </div>
+                            <small style="font-size: 0.7rem; color: var(--text-muted); margin-top: 4px; display: block;">
+                                Maksimal <strong>18 ta belgi</strong>
+                            </small>
+                        </div>
+                        <button type="submit" class="btn-primary" id="saveBrandBtn">
+                            <i class="fas fa-save"></i> Saqlash
+                        </button>
+                    </form>
+
+                    <div id="brandMessage" class="form-message"></div>
+                </div>
+
+                <!-- 3. TASHQI KO'RINISH -->
+                <div class="settings-card">
+                    <h3><i class="fas fa-palette"></i> <span data-i18n="appearance">Tashqi ko'rinish</span></h3>
+                    <div class="theme-options">
+                        <button type="button" class="theme-option" data-theme-value="light" id="themeLight">
+                            <i class="fas fa-sun"></i>
+                            <span data-i18n="light">Yorug'</span>
+                        </button>
+                        <button type="button" class="theme-option active" data-theme-value="dark" id="themeDark">
+                            <i class="fas fa-moon"></i>
+                            <span data-i18n="dark">Qorong'u</span>
+                        </button>
+                        <!-- ⭐ Avto olib tashlandi: js/theme.js faqat dark / light ni biladi -->
+                    </div>
+                    <p class="text-muted" style="margin-top: 12px; font-size: 0.75rem;">
+                        <i class="fas fa-info-circle"></i>
+                        <span id="themeStatus">Hozirgi holat: Qorong'u</span>
+                    </p>
+                </div>
+
+                <!-- 4. TIL -->
+                <div class="settings-card">
+                    <h3><i class="fas fa-globe"></i> <span data-i18n="language">Til</span></h3>
+                    <div id="languageSelector"></div>
+                </div>
+
+                <!-- 5. TELEGRAM BOT -->
+                <div class="settings-card telegram" id="telegramSettingsCard">
+                    <h3>
+                        <i class="fab fa-telegram"></i> Telegram Bot
+                        <span class="telegram-status not-connected" id="telegramStatusBadge">
+                            <i class="fas fa-circle"></i> Sozlanmagan
+                        </span>
+                    </h3>
+
+                    <div class="telegram-info">
+                        <strong>📌 Qanday sozlash:</strong>
+                        <ol>
+                            <li>Telegram'da <code>@BotFather</code> ga o'ting va <code>/newbot</code> buyrug'i bilan yangi bot yarating</li>
+                            <li>Bot tokenni oling (format: <code>123456:ABC-DEF...</code>) va pastdagi maydonga kiriting</li>
+                            <li>Bot'ni o'z kanalingizga qo'shing va <strong>admin</strong> qiling</li>
+                            <li>Kanal ID'ni oling (masalan: <code>-1001234567890</code>) va pastga kiriting</li>
+                            <li><strong>Saqlash</strong> tugmasini bosing</li>
+                            <li><strong>Test</strong> tugmasi bilan tekshiring</li>
+                        </ol>
+                    </div>
+
+                    <div class="form-group">
+                        <label><i class="fas fa-key"></i> Bot Token <span style="color:var(--color-danger);">*</span></label>
+                        <div class="input-wrapper">
+                            <input type="text" id="telegramBotToken" placeholder="123456789:ABCdefGHIjklMNOpqrsTUVwxyz" autocomplete="off" />
+                            <i class="fas fa-check-circle input-icon success"></i>
+                        </div>
+                        <small style="font-size:0.7rem;color:var(--text-muted);display:block;margin-top:4px;">
+                            BotFather'dan olingan token. Saqlangan bo'lsa qisman yashiriladi.
+                        </small>
+                    </div>
+
+                    <div class="form-group">
+                        <label><i class="fas fa-hashtag"></i> Kanal ID <span style="color:var(--color-danger);">*</span></label>
+                        <div class="input-wrapper">
+                            <input type="text" id="telegramChannelId" placeholder="-1001234567890" autocomplete="off" />
+                            <i class="fas fa-check-circle input-icon success"></i>
+                        </div>
+                        <small style="font-size:0.7rem;color:var(--text-muted);display:block;margin-top:4px;">
+                            Kanal ID <code>-100</code> bilan boshlanadi.
+                        </small>
+                    </div>
+
+                    <div class="settings-actions" style="gap:8px;">
+                        <button type="button" class="btn-primary" id="saveTelegramBtn" style="width:auto;">
+                            <i class="fas fa-save"></i> Saqlash
+                        </button>
+                        <button type="button" class="btn-secondary" id="testTelegramBtn" style="width:auto;">
+                            <i class="fas fa-paper-plane"></i> Test xabar
+                        </button>
+                        <button type="button" class="btn-danger" id="deleteTelegramBtn" style="width:auto;">
+                            <i class="fas fa-trash"></i> O'chirish
+                        </button>
+                    </div>
+
+                    <!-- WEBHOOK SETUP -->
+                    <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border-color);">
+                        <h4 style="font-size: 0.85rem; margin-bottom: 10px; color: var(--text-primary);">
+                            <i class="fas fa-link"></i> Webhook va ulanishlar
+                        </h4>
+
+                        <div class="settings-actions" style="gap: 8px; margin-bottom: 12px;">
+                            <button type="button" class="btn-secondary" id="setupWebhookBtn" style="width: auto;">
+                                <i class="fas fa-cog"></i> Webhook o'rnatish
+                            </button>
+                            <button type="button" class="btn-secondary" id="refreshUsersBtn" style="width: auto;">
+                                <i class="fas fa-sync-alt"></i> Ulanganlarni yangilash
+                            </button>
+                        </div>
+
+                        <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 12px;">
+                            <i class="fas fa-info-circle"></i>
+                            <strong>Bot manzili:</strong>
+                            <a href="https://t.me/cludecrm_bot" target="_blank" style="color: #0088cc; font-weight: 600;">
+                                @cludecrm_bot
+                            </a>
+                            — foydalanuvchilar shu botga kirib <code>/start</code> bosib telefon raqamini yuborishlari kerak.
+                        </div>
+
+                        <div id="telegramUsersList" style="margin-top: 12px;">
+                            <div class="text-muted" style="text-align: center; padding: 20px 0;">
+                                <i class="fas fa-spinner fa-spin"></i> Yuklanmoqda...
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="telegramMessage" class="form-message"></div>
+                </div>
+
+                <!-- 6. QURILMALAR -->
+                <div class="settings-card">
+                    <h3><i class="fas fa-devices"></i> <span data-i18n="devices">Qurilmalar</span></h3>
+                    <p class="text-muted" style="font-size: 0.8rem; margin-bottom: 16px;">
+                        <i class="fas fa-info-circle"></i> Sizning hisobingizga ulangan qurilmalar
+                    </p>
+
+                    <div id="currentDevice" class="device-card current">
+                        <div class="device-header">
+                            <div class="device-icon"><i class="fas fa-mobile-alt"></i></div>
+                            <div class="device-info">
+                                <div class="device-name">
+                                    <span id="currentDeviceName">Bu qurilma</span>
+                                    <span class="badge-current">🔵 Joriy</span>
+                                </div>
+                                <div class="device-details">
+                                    <span class="device-app" id="currentDeviceApp">Admin Customer v1.0</span>
+                                    <span class="device-location" id="currentDeviceLocation">📍 Toshkent, O'zbekiston</span>
+                                </div>
+                            </div>
+                            <div class="device-actions">
+                                <button class="btn-rename" type="button" onclick="renameDevice('current')">
+                                    <i class="fas fa-pen"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="device-footer">
+                            <span class="device-time"><i class="far fa-clock"></i> <span id="currentDeviceTime">Hozir faol</span></span>
+                            <span class="device-ip"><i class="fas fa-network-wired"></i> <span id="currentDeviceIp">192.168.1.1</span></span>
+                            <span class="device-mac"><i class="fas fa-code"></i> <span id="currentDeviceMac">XX:XX:XX:XX:XX:XX</span></span>
+                        </div>
+                    </div>
+
+                    <div id="otherDevices">
+                        <div class="device-divider">
+                            <span>Boshqa qurilmalar</span>
+                            <button class="btn-terminate-all" type="button" onclick="terminateAllSessions()">
+                                <i class="fas fa-power-off"></i> Barchasini tugatish
+                            </button>
+                        </div>
+                        <div id="devicesList">
+                            <div class="text-muted" style="text-align:center; padding:20px 0;" data-i18n="loading">
+                                <i class="fas fa-spinner fa-spin"></i> Yuklanmoqda...
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="device-footer-note">
+                        <i class="fas fa-info-circle"></i>
+                        <span>Rasmiy ilova barcha qurilmalarda mavjud: Android, iPhone, iPad, Windows, macOS va Linux.</span>
+                    </div>
+                </div>
+
+                <!-- 7. XAVFLI HUDUD -->
+                <div class="settings-card danger">
+                    <h3><i class="fas fa-exclamation-triangle"></i> <span data-i18n="danger_zone">Xavfli hudud</span></h3>
+                    <p data-i18n="delete_account_warning">Hisobingizni o'chirishni xohlaysizmi? Bu amal qaytarib bo'lmaydi!</p>
+
+                    <div id="deleteMessage" class="form-message"></div>
+
+                    <div class="settings-actions">
+                        <button id="settingsLogout" class="btn-secondary" type="button">
+                            <i class="fas fa-sign-out-alt"></i> <span data-i18n="logout">Chiqish</span>
+                        </button>
+                        <button id="deleteAccountBtn" class="btn-danger" type="button">
+                            <i class="fas fa-trash"></i> <span data-i18n="delete_account">Hisobni o'chirish</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        window.__API_BASE_URL__ = 'https://cloud-api-lb.xojiakbarxasanboyev28.workers.dev';
+    </script>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/theme.js"></script>
+    <script src="js/i18n.js"></script>
+    <script src="js/utils.js"></script>
+    
+    <!-- Logo uchun GIF va Videolarni qo'llab-quvvatlash modullari -->
+    <script src="js/avatar-media.js"></script>
+    <script src="js/avatar-upload.js"></script>
+    
+    <script src="js/settings.js"></script>
+</body>
+</html>

@@ -1,0 +1,1009 @@
+/* ============================================================
+   HAFTALIK DARS JADVALI — 7 KUN USTUN
+   Cloudflare uslubi, oq-qora yaltiroq palitra
+   Card: 170px QAT'IY + ICHIDA SCROLL
+   Ustun: BALANDLIGI QAT'IY (dars ko'p bo'lsa ICHIDA scroll)
+   O'rdak: 3D SVG (oq-qora, tebranadi)
+   Rang va gradientlar faqat CSS o'zgaruvchilarida (:root / dark)
+   ============================================================ */
+
+:root {
+    /* --- umumiy --- */
+    --g-radius: 8px;
+    --g-radius-lg: 12px;
+    --g-highlight: rgba(255, 255, 255, 0.9);
+    --g-ring: 0 0 0 3px rgba(24, 24, 27, 0.14);
+    --g-ghost-hover: rgba(0, 0, 0, 0.05);
+    --g-ghost-bg: rgba(0, 0, 0, 0.05);
+    --g-line: rgba(0, 0, 0, 0.12);
+    --g-line-strong: rgba(0, 0, 0, 0.45);
+    --g-modal-overlay: rgba(0, 0, 0, 0.6);
+
+    /* --- card / toolbar / modal --- */
+    --g-card-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(246, 246, 248, 0.88) 100%);
+    --g-card-border: #dcdce0;
+    --g-card-border-hover: #b4b4bb;
+    --g-card-shadow: inset 0 1px 0 var(--g-highlight), 0 1px 2px rgba(0, 0, 0, 0.05), 0 4px 16px rgba(0, 0, 0, 0.05);
+    --g-card-shadow-hover: inset 0 1px 0 var(--g-highlight), 0 2px 4px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.1);
+    --g-toolbar-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.85) 0%, rgba(244, 244, 247, 0.75) 100%);
+    --g-modal-bg: linear-gradient(180deg, #ffffff 0%, #f6f6f8 100%);
+    --g-modal-shadow: inset 0 1px 0 var(--g-highlight), 0 20px 60px rgba(0, 0, 0, 0.35);
+
+    /* --- asosiy tugma (qora) --- */
+    --btn-primary-bg: linear-gradient(180deg, #3b3b3f 0%, #121214 100%);
+    --btn-primary-bg-hover: linear-gradient(180deg, #4b4b50 0%, #1c1c1f 100%);
+    --btn-primary-border: #000000;
+    --btn-primary-color: #ffffff;
+    --btn-primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 2px rgba(0, 0, 0, 0.28);
+    --btn-primary-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 2px 8px rgba(0, 0, 0, 0.32);
+
+    /* --- ikkinchi darajali tugma (oq / och kulrang) --- */
+    --btn-secondary-bg: linear-gradient(180deg, #ffffff 0%, #f0f0f3 100%);
+    --btn-secondary-bg-hover: linear-gradient(180deg, #ffffff 0%, #e6e6ea 100%);
+    --btn-secondary-border: #d4d4d8;
+    --btn-secondary-border-hover: #a1a1aa;
+    --btn-secondary-color: #18181b;
+    --btn-secondary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 1px 2px rgba(0, 0, 0, 0.07);
+    --btn-secondary-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 1), 0 2px 6px rgba(0, 0, 0, 0.1);
+
+    /* --- Telegram (ko'k) va o'chirish (qizil) tugmalari --- */
+    --btn-telegram-bg: linear-gradient(180deg, #4aa8ff 0%, #1a7fe0 100%);
+    --btn-telegram-bg-hover: linear-gradient(180deg, #5cb3ff 0%, #2b8cee 100%);
+    --btn-telegram-border: #1668c0;
+    --btn-telegram-color: #ffffff;
+    --btn-telegram-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 1px 2px rgba(22, 104, 192, 0.35);
+    --btn-telegram-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 2px 10px rgba(22, 104, 192, 0.4);
+    --btn-danger-bg: linear-gradient(180deg, #ff6b6b 0%, #e03131 100%);
+    --btn-danger-bg-hover: linear-gradient(180deg, #ff7c7c 0%, #ea4040 100%);
+    --btn-danger-border: #c42828;
+    --btn-danger-color: #ffffff;
+    --btn-danger-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 1px 2px rgba(196, 40, 40, 0.35);
+    --btn-danger-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 2px 10px rgba(196, 40, 40, 0.4);
+
+    /* --- jadval: fanlar uchun kulrang aksent (1 = eng to'q) --- */
+    --lesson-accent-1: #18181b;
+    --lesson-accent-2: #3f3f46;
+    --lesson-accent-3: #52525b;
+    --lesson-accent-4: #71717a;
+    --lesson-accent-5: #a1a1aa;
+    --lesson-accent-6: #d4d4d8;
+    --g-live-ring: rgba(0, 0, 0, 0.35);
+    --g-live-ring-soft: rgba(0, 0, 0, 0.12);
+}
+
+[data-theme="dark"] {
+    --g-highlight: rgba(255, 255, 255, 0.1);
+    --g-ring: 0 0 0 3px rgba(255, 255, 255, 0.2);
+    --g-ghost-hover: rgba(255, 255, 255, 0.07);
+    --g-ghost-bg: rgba(255, 255, 255, 0.07);
+    --g-line: rgba(255, 255, 255, 0.18);
+    --g-line-strong: rgba(255, 255, 255, 0.55);
+    --g-modal-overlay: rgba(0, 0, 0, 0.75);
+
+    --g-card-bg: linear-gradient(180deg, rgba(44, 44, 48, 0.85) 0%, rgba(28, 28, 30, 0.8) 100%);
+    --g-card-border: rgba(255, 255, 255, 0.12);
+    --g-card-border-hover: rgba(255, 255, 255, 0.26);
+    --g-card-shadow: inset 0 1px 0 var(--g-highlight), 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 24px rgba(0, 0, 0, 0.4);
+    --g-card-shadow-hover: inset 0 1px 0 var(--g-highlight), 0 2px 4px rgba(0, 0, 0, 0.5), 0 8px 28px rgba(0, 0, 0, 0.55);
+    --g-toolbar-bg: linear-gradient(180deg, rgba(40, 40, 44, 0.7) 0%, rgba(28, 28, 30, 0.6) 100%);
+    --g-modal-bg: linear-gradient(180deg, #2a2a2e 0%, #1c1c1e 100%);
+    --g-modal-shadow: inset 0 1px 0 var(--g-highlight), 0 20px 60px rgba(0, 0, 0, 0.7);
+
+    --btn-primary-bg: linear-gradient(180deg, #ffffff 0%, #d9d9de 100%);
+    --btn-primary-bg-hover: linear-gradient(180deg, #ffffff 0%, #e8e8ec 100%);
+    --btn-primary-border: #ffffff;
+    --btn-primary-color: #000000;
+    --btn-primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(0, 0, 0, 0.45);
+    --btn-primary-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 1), 0 2px 10px rgba(255, 255, 255, 0.18);
+
+    --btn-secondary-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.05) 100%);
+    --btn-secondary-bg-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.09) 100%);
+    --btn-secondary-border: rgba(255, 255, 255, 0.16);
+    --btn-secondary-border-hover: rgba(255, 255, 255, 0.32);
+    --btn-secondary-color: #f4f4f5;
+    --btn-secondary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 2px rgba(0, 0, 0, 0.4);
+    --btn-secondary-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 2px 8px rgba(0, 0, 0, 0.5);
+
+    --btn-telegram-bg: linear-gradient(180deg, #3a9bf5 0%, #1565c0 100%);
+    --btn-telegram-bg-hover: linear-gradient(180deg, #4aa8ff 0%, #1c72d0 100%);
+    --btn-telegram-border: #0f4f9a;
+    --btn-telegram-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 1px 3px rgba(0, 0, 0, 0.5);
+    --btn-telegram-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.36), 0 2px 12px rgba(26, 127, 224, 0.45);
+    --btn-danger-bg: linear-gradient(180deg, #f25555 0%, #c62828 100%);
+    --btn-danger-bg-hover: linear-gradient(180deg, #ff6666 0%, #d63434 100%);
+    --btn-danger-border: #9f1f1f;
+    --btn-danger-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 1px 3px rgba(0, 0, 0, 0.5);
+    --btn-danger-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.36), 0 2px 12px rgba(220, 53, 53, 0.45);
+
+    --lesson-accent-1: #fafafa;
+    --lesson-accent-2: #d4d4d8;
+    --lesson-accent-3: #a1a1aa;
+    --lesson-accent-4: #71717a;
+    --lesson-accent-5: #52525b;
+    --lesson-accent-6: #3f3f46;
+    --g-live-ring: rgba(255, 255, 255, 0.5);
+    --g-live-ring-soft: rgba(255, 255, 255, 0.15);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   JADVAL WRAPPER
+   ═══════════════════════════════════════════════════════════ */
+
+.weekly-timetable-wrapper {
+    overflow-x: auto;
+    overflow-y: auto;
+    max-height: 800px;
+    border: 1px solid var(--g-card-border);
+    border-radius: var(--g-radius-lg);
+    background: var(--g-card-bg);
+    -webkit-overflow-scrolling: touch;
+    position: relative;
+    padding: 16px;
+    box-shadow: var(--g-card-shadow);
+}
+
+.weekly-timetable-wrapper::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+.weekly-timetable-wrapper::-webkit-scrollbar-track {
+    background: transparent;
+    border-radius: 10px;
+}
+.weekly-timetable-wrapper::-webkit-scrollbar-thumb {
+    background: var(--border-color);
+    border-radius: 10px;
+    border: 2px solid var(--bg-card);
+}
+.weekly-timetable-wrapper::-webkit-scrollbar-thumb:hover {
+    background: var(--text-muted);
+}
+
+/* ⭐ Grid: 7 kun */
+.weekly-timetable {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(190px, 1fr));
+    gap: 14px;
+    padding: 4px;
+    min-width: 1360px;
+    align-items: start;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   USTUN — ⭐ ENDI BALANDLIK QAT'IY (o'sib ketmaydi)
+   Dars ko'paysa .timetable-column-body ICHIDA scroll bo'ladi.
+   ═══════════════════════════════════════════════════════════ */
+
+.timetable-column {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: var(--g-card-bg);
+    border-radius: var(--g-radius-lg);
+    padding: 10px;
+    border: 1px solid var(--g-card-border);
+    box-shadow: var(--g-card-shadow);
+    height: 460px;        /* ⭐ QAT'IY BALANDLIK — o'zgarmaydi */
+    flex-shrink: 0;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.timetable-column::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--btn-primary-bg);
+    opacity: 0;
+    transition: opacity 0.25s ease;
+}
+
+.timetable-column.today-column::before {
+    opacity: 1;
+}
+
+.timetable-column:hover {
+    border-color: var(--g-card-border-hover);
+    box-shadow: var(--g-card-shadow-hover);
+}
+
+.timetable-column.today-column {
+    background: var(--g-card-bg);
+    border-color: var(--g-line-strong);
+    box-shadow: var(--g-card-shadow-hover);
+}
+
+/* ═══ USTUN SARLAVHASI ═══ */
+.timetable-column-header {
+    padding: 12px 8px;
+    text-align: center;
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+    background: var(--btn-secondary-bg);
+    border-radius: var(--g-radius);
+    border: 1px solid var(--btn-secondary-border);
+    box-shadow: var(--btn-secondary-shadow);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.timetable-column-header::after {
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--border-color);
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.timetable-column-header.today {
+    background: var(--btn-primary-bg);
+    color: var(--btn-primary-color);
+    border-color: var(--btn-primary-border);
+    box-shadow: var(--btn-primary-shadow);
+}
+
+.timetable-column-header.today::after {
+    background: var(--btn-primary-color);
+    animation: todayDotPulse 2s infinite;
+}
+
+@keyframes todayDotPulse {
+    0%, 100% { opacity: 1; transform: translateY(-50%) scale(1); }
+    50% { opacity: 0.5; transform: translateY(-50%) scale(1.4); }
+}
+
+/* ⭐ USTUN BODY — DARS KO'P BO'LSA FAQAT SHU YERDA SCROLL */
+.timetable-column-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    min-height: 0;      /* ⭐ flex ichida scroll ishlashi uchun shart */
+    padding-right: 4px;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+}
+
+.timetable-column-body::-webkit-scrollbar {
+    width: 6px;
+}
+
+.timetable-column-body::-webkit-scrollbar-track {
+    background: var(--bg-hover);
+    border-radius: 10px;
+    margin: 4px 0;
+}
+
+.timetable-column-body::-webkit-scrollbar-thumb {
+    background: var(--border-color);
+    border-radius: 10px;
+    transition: background 0.2s ease;
+}
+
+.timetable-column-body::-webkit-scrollbar-thumb:hover {
+    background: var(--text-muted);
+}
+
+[data-theme="dark"] .timetable-column-body::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.03);
+}
+
+[data-theme="dark"] .timetable-column-body::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.15);
+}
+
+[data-theme="dark"] .timetable-column-body::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.35);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   BO'SH USTUN — UXLASH (3D O'RDAK SVG, oq-qora)
+   ═══════════════════════════════════════════════════════════ */
+
+.timetable-column-empty {
+    text-align: center;
+    padding: 24px 10px;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    font-style: italic;
+    opacity: 0.95;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    flex: 1;
+    min-height: 160px;
+}
+
+.timetable-column-empty .zzz-svg {
+    width: 100px;
+    height: 100px;
+    display: block;
+    overflow: visible;
+    flex-shrink: 0;
+    /* ⭐ SVG rangi oq-qora (grayscale) + ikkita drop-shadow — 3D chuqurlik hissi */
+    filter: grayscale(1) drop-shadow(0 3px 4px rgba(0, 0, 0, 0.14)) drop-shadow(0 12px 20px rgba(0, 0, 0, 0.16));
+}
+
+[data-theme="dark"] .timetable-column-empty .zzz-svg {
+    filter: grayscale(1) drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35)) drop-shadow(0 12px 20px rgba(0, 0, 0, 0.45));
+}
+
+/* ⭐ BUTUN SAHNA (yostiq + o'rdak) — hammakdek asta tebranadi */
+.timetable-column-empty .zzz-scene {
+    animation: zzzSceneSway 4.5s ease-in-out infinite;
+    transform-origin: 30px 58px;
+}
+
+@keyframes zzzSceneSway {
+    0%, 100% { transform: rotate(-1.4deg); }
+    50%      { transform: rotate(1.4deg); }
+}
+
+/* ⭐ 3D O'RDAK — nafas olish */
+.timetable-column-empty .zzz-duck {
+    animation: zzzDuckBreathe 3.5s ease-in-out infinite;
+    transform-origin: 30px 44px;
+}
+
+@keyframes zzzDuckBreathe {
+    0%, 100% { transform: scale(1) translateY(0); }
+    50% { transform: scale(1.03) translateY(-1.2px); }
+}
+
+/* ⭐ BOSH */
+.timetable-column-empty .zzz-head {
+    animation: zzzHeadBob 3.5s ease-in-out infinite;
+    transform-origin: 43px 35px;
+}
+
+@keyframes zzzHeadBob {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-0.8px) rotate(-2deg); }
+}
+
+/* ⭐ QANOT */
+.timetable-column-empty .zzz-wing {
+    animation: zzzWingTwitch 4s ease-in-out infinite;
+    transform-origin: 28px 43px;
+}
+
+@keyframes zzzWingTwitch {
+    0%, 85%, 100% { transform: scale(1); }
+    92% { transform: scale(1.07); }
+}
+
+/* ⭐ TUMShUQ */
+.timetable-column-empty .zzz-beak {
+    animation: zzzBeakSnore 3.5s ease-in-out infinite;
+    transform-origin: 50px 35px;
+}
+
+@keyframes zzzBeakSnore {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.1) translateX(0.6px); }
+}
+
+/* ⭐ KO'Z */
+.timetable-column-empty .zzz-eye {
+    animation: zzzEyeBlink 5s ease-in-out infinite;
+    transform-origin: 42px 33px;
+}
+
+@keyframes zzzEyeBlink {
+    0%, 86%, 100% { transform: scaleY(1); }
+    90%, 95% { transform: scaleY(0.1); }
+}
+
+/* ⭐ OYOQLAR */
+.timetable-column-empty .zzz-leg {
+    animation: zzzLegTwitch 3s ease-in-out infinite;
+    transform-origin: center;
+    transform-box: fill-box;
+}
+
+@keyframes zzzLegTwitch {
+    0%, 90%, 100% { transform: translateY(0); }
+    95% { transform: translateY(-1px); }
+}
+
+/* ⭐ YOSTIQ */
+.timetable-column-empty .zzz-pillow {
+    animation: zzzPillowGlow 4s ease-in-out infinite;
+}
+
+@keyframes zzzPillowGlow {
+    0%, 100% { opacity: 0.22; }
+    50% { opacity: 0.35; }
+}
+
+/* ⭐ ERGA TUShGAN SOYA (kontakt soyasi) — 3D "erga tegib turish" hissi */
+.timetable-column-empty .zzz-shadow {
+    animation: zzzShadowPulse 3.5s ease-in-out infinite;
+    transform-origin: 30px 56px;
+}
+
+@keyframes zzzShadowPulse {
+    0%, 100% { opacity: 0.20; transform: scaleX(1); }
+    50%      { opacity: 0.30; transform: scaleX(0.93); }
+}
+
+/* ⭐ TANADAGI YALTIROQ (specular highlight) — hajm/porloqlik hissi */
+.timetable-column-empty .zzz-highlight {
+    opacity: 0.55;
+    animation: zzzHighlightShift 4.5s ease-in-out infinite;
+}
+
+@keyframes zzzHighlightShift {
+    0%, 100% { opacity: 0.45; }
+    50% { opacity: 0.65; }
+}
+
+/* ⭐ Z HARFLARI */
+.timetable-column-empty .zzz-letter {
+    animation: zzzFloat 3.5s ease-in-out infinite;
+    transform-origin: center;
+    transform-box: fill-box;
+}
+
+.timetable-column-empty .zzz-letter.z1 { animation-delay: 0s; }
+.timetable-column-empty .zzz-letter.z2 { animation-delay: 0.7s; }
+.timetable-column-empty .zzz-letter.z3 { animation-delay: 1.4s; }
+
+@keyframes zzzFloat {
+    0% { transform: translate(0, 0) scale(0.4); opacity: 0; }
+    20% { transform: translate(2px, -5px) scale(0.9); opacity: 1; }
+    60% { transform: translate(7px, -15px) scale(1.05); opacity: 0.9; }
+    100% { transform: translate(14px, -28px) scale(0.5); opacity: 0; }
+}
+
+/* ⭐ MATN */
+.timetable-column-empty .zzz-text {
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.4px;
+    color: var(--text-muted);
+    opacity: 0.9;
+    font-style: italic;
+    user-select: none;
+}
+
+/* ⭐ DARK MODE */
+[data-theme="dark"] .timetable-column-empty {
+    color: #9ca3af;
+}
+
+[data-theme="dark"] .timetable-column-empty .zzz-text {
+    color: #9ca3af;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   DARS CARD — 170px QAT'IY
+   ═══════════════════════════════════════════════════════════ */
+
+.timetable-lesson {
+    width: 100%;
+    height: 170px;
+    min-height: 170px;
+    max-height: 170px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, filter 0.2s ease, opacity 0.2s ease;
+    overflow: hidden;
+    background: var(--g-card-bg);
+    box-shadow: var(--g-card-shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    box-sizing: border-box;
+    position: relative;
+    font-size: 0.75rem;
+    border: 1px solid var(--g-card-border);
+    color: var(--text-primary);
+    -webkit-tap-highlight-color: transparent;
+}
+
+.timetable-lesson::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    border-radius: 10px 0 0 10px;
+    background: var(--lesson-accent-1);
+}
+
+/* ⭐ 6 ta fan — 6 ta kulrang aksent */
+.timetable-lesson.color-1::before { background: var(--lesson-accent-1); }
+.timetable-lesson.color-2::before { background: var(--lesson-accent-2); }
+.timetable-lesson.color-3::before { background: var(--lesson-accent-3); }
+.timetable-lesson.color-4::before { background: var(--lesson-accent-4); }
+.timetable-lesson.color-5::before { background: var(--lesson-accent-5); }
+.timetable-lesson.color-6::before { background: var(--lesson-accent-6); }
+
+.timetable-lesson:hover {
+    border-color: var(--g-card-border-hover);
+    box-shadow: var(--g-card-shadow-hover);
+    z-index: 15;
+}
+
+.timetable-lesson:active {
+    filter: brightness(0.94);
+}
+
+.timetable-lesson:focus-visible {
+    outline: none;
+    box-shadow: var(--g-card-shadow), var(--g-ring);
+}
+
+.timetable-lesson.status-present { opacity: 1; }
+.timetable-lesson.status-absent { opacity: 0.8; }
+.timetable-lesson.status-reason { opacity: 0.9; }
+
+.timetable-lesson.status-live {
+    border-color: var(--g-line-strong);
+    box-shadow: 0 0 0 2px var(--g-live-ring), 0 8px 20px var(--g-live-ring-soft);
+    animation: liveCardPulse 2s infinite;
+}
+
+@keyframes liveCardPulse {
+    0%, 100% { box-shadow: 0 0 0 2px var(--g-live-ring), 0 8px 20px var(--g-live-ring-soft); }
+    50% { box-shadow: 0 0 0 5px var(--g-live-ring-soft), 0 8px 24px var(--g-live-ring); }
+}
+
+.timetable-lesson.status-future {
+    border-style: dashed;
+    border-color: var(--g-line);
+    opacity: 0.85;
+}
+
+.timetable-lesson.status-unknown {
+    border-style: dashed;
+    border-color: var(--g-line-strong);
+}
+
+.timetable-lesson .lesson-header-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    flex-shrink: 0;
+}
+
+.timetable-lesson .lesson-subject {
+    font-size: 0.88rem;
+    font-weight: 700;
+    line-height: 1.3;
+    flex: 1;
+    min-width: 0;
+    word-break: break-word;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    padding-left: 6px;
+    color: var(--text-primary);
+}
+
+.timetable-lesson .lesson-time {
+    font-size: 0.75rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex-shrink: 0;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--btn-secondary-bg);
+    box-shadow: inset 0 0 0 1px var(--btn-secondary-border);
+    color: var(--btn-secondary-color);
+    width: fit-content;
+    margin-left: 6px;
+}
+
+.timetable-lesson .lesson-extra-text {
+    font-size: 0.7rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex-shrink: 0;
+    opacity: 0.9;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding-left: 6px;
+    color: var(--text-secondary);
+}
+
+.timetable-lesson .lesson-extra-text::before {
+    content: '•';
+    color: currentColor;
+    opacity: 0.6;
+    font-size: 1rem;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   STATUS BADGE — SVG ICON (oq-qora)
+   ═══════════════════════════════════════════════════════════ */
+
+.lesson-status-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    line-height: 1;
+    background: var(--btn-secondary-bg);
+    border: 1px solid var(--btn-secondary-border);
+    box-shadow: var(--btn-secondary-shadow);
+    padding: 3px;
+    box-sizing: border-box;
+}
+
+/* keldi: to'q (qora temada oq) */
+.lesson-status-badge.present {
+    background: var(--btn-primary-bg);
+    border-color: var(--btn-primary-border);
+    box-shadow: var(--btn-primary-shadow);
+}
+
+/* kelmadi: oq, qalin kontur */
+.lesson-status-badge.absent {
+    background: var(--btn-secondary-bg);
+    border-color: var(--g-line-strong);
+    box-shadow: var(--btn-secondary-shadow);
+}
+
+/* sababli: och kulrang */
+.lesson-status-badge.reason {
+    background: var(--g-ghost-bg);
+    border-color: var(--g-line);
+    box-shadow: inset 0 1px 0 var(--g-highlight);
+}
+
+/* hozir bo'layotgan: to'q + halqa */
+.lesson-status-badge.live {
+    background: var(--btn-primary-bg);
+    border-color: var(--btn-primary-border);
+    box-shadow: var(--btn-primary-shadow);
+    animation: statusLivePulse 1.5s infinite;
+}
+
+/* kelgusi / noma'lum: och */
+.lesson-status-badge.future {
+    background: var(--g-ghost-bg);
+    border-color: var(--g-line);
+    box-shadow: inset 0 1px 0 var(--g-highlight);
+}
+
+.lesson-status-badge.unknown {
+    background: var(--g-ghost-bg);
+    border-color: var(--g-line);
+    box-shadow: inset 0 1px 0 var(--g-highlight);
+}
+
+@keyframes statusLivePulse {
+    0%, 100% {
+        box-shadow: 0 0 0 0 var(--g-live-ring), var(--btn-primary-shadow);
+    }
+    50% {
+        box-shadow: 0 0 0 8px transparent, var(--btn-primary-shadow);
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   STATUS SVG ICONLAR
+   ═══════════════════════════════════════════════════════════ */
+
+.status-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.status-svg-present { color: var(--btn-primary-color); }
+.status-svg-absent { color: var(--text-primary); }
+.status-svg-reason { color: var(--text-secondary); }
+.status-svg-live { color: var(--btn-primary-color); }
+.status-svg-future { color: var(--text-secondary); }
+.status-svg-unknown { color: var(--text-muted); }
+
+/* ═══════════════════════════════════════════════════════════
+   ASOSIY BO'SH HOLAT
+   ═══════════════════════════════════════════════════════════ */
+
+.timetable-empty {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-muted);
+}
+
+.timetable-empty i {
+    font-size: 3.5rem;
+    display: block;
+    margin-bottom: 14px;
+    opacity: 0.25;
+}
+
+.timetable-empty p {
+    font-size: 0.9rem;
+    margin: 0;
+    font-weight: 500;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   MODAL
+   ═══════════════════════════════════════════════════════════ */
+
+.timetable-lesson-modal {
+    position: fixed;
+    inset: 0;
+    background: var(--g-modal-overlay);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 99999;
+    padding: 20px;
+    animation: timetableFadeIn 0.25s ease;
+}
+
+@keyframes timetableFadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.timetable-lesson-modal-content {
+    background: var(--g-modal-bg);
+    border-radius: var(--g-radius-lg);
+    padding: 26px;
+    max-width: 460px;
+    width: 100%;
+    border: 1px solid var(--g-card-border);
+    box-shadow: var(--g-modal-shadow);
+    animation: timetableSlideUp 0.3s ease;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+@keyframes timetableSlideUp {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.timetable-lesson-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border-color);
+    gap: 12px;
+}
+
+.timetable-lesson-modal-header h3 {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    min-width: 0;
+}
+
+.timetable-lesson-modal-close {
+    background: var(--btn-secondary-bg);
+    border: 1px solid var(--btn-secondary-border);
+    box-shadow: var(--btn-secondary-shadow);
+    font-size: 1.4rem;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 0;
+    width: 34px;
+    height: 34px;
+    border-radius: var(--g-radius);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease, filter 0.2s ease;
+    flex-shrink: 0;
+    line-height: 1;
+    font-family: inherit;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.timetable-lesson-modal-close:hover {
+    background: var(--btn-secondary-bg-hover);
+    border-color: var(--btn-secondary-border-hover);
+    box-shadow: var(--btn-secondary-shadow-hover);
+    color: var(--btn-secondary-color);
+}
+
+.timetable-lesson-modal-close:active {
+    filter: brightness(0.94);
+}
+
+.timetable-lesson-modal-close:focus-visible {
+    outline: none;
+    box-shadow: var(--btn-secondary-shadow), var(--g-ring);
+}
+
+.timetable-lesson-modal-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.lesson-detail-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    background: var(--bg-hover);
+    border: 1px solid var(--g-card-border);
+    border-radius: 10px;
+    box-shadow: inset 0 1px 0 var(--g-highlight);
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.lesson-detail-row:hover {
+    background: var(--bg-active);
+    border-color: var(--g-card-border-hover);
+}
+
+.lesson-detail-row .detail-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.lesson-detail-row .detail-label {
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--text-muted);
+    display: block;
+    margin-bottom: 4px;
+}
+
+.lesson-detail-row .detail-value {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    word-break: break-word;
+    line-height: 1.45;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   RESPONSIVE
+   ═══════════════════════════════════════════════════════════ */
+
+@media (max-width: 1200px) {
+    .weekly-timetable {
+        grid-template-columns: repeat(7, minmax(170px, 1fr));
+        min-width: 1250px;
+    }
+}
+
+@media (max-width: 768px) {
+    .weekly-timetable-wrapper { padding: 10px; }
+
+    .weekly-timetable {
+        grid-template-columns: repeat(7, minmax(160px, 1fr));
+        min-width: 1150px;
+        gap: 10px;
+    }
+
+    .timetable-column {
+        padding: 8px;
+        gap: 8px;
+        height: 400px;      /* ⭐ QAT'IY BALANDLIK (mobil) */
+    }
+
+    .timetable-column-header { padding: 10px 6px; font-size: 0.68rem; }
+
+    .timetable-lesson {
+        height: 150px;
+        min-height: 150px;
+        max-height: 150px;
+        padding: 10px 12px;
+        border-radius: 10px;
+    }
+
+    .timetable-lesson .lesson-subject { font-size: 0.8rem; }
+    .timetable-lesson .lesson-time { font-size: 0.7rem; padding: 2px 6px; }
+    .timetable-lesson .lesson-extra-text { font-size: 0.65rem; }
+
+    .lesson-status-badge { width: 22px; height: 22px; padding: 2.5px; }
+
+    .timetable-column-empty .zzz-svg {
+        width: 78px;
+        height: 78px;
+    }
+}
+
+@media (max-width: 480px) {
+    .weekly-timetable-wrapper { padding: 8px; }
+
+    .timetable-column {
+        height: 360px;      /* ⭐ QAT'IY BALANDLIK (kichik ekran) */
+    }
+
+    .timetable-lesson {
+        height: 140px;
+        min-height: 140px;
+        max-height: 140px;
+        padding: 10px;
+    }
+
+    .timetable-lesson .lesson-subject {
+        font-size: 0.75rem;
+        -webkit-line-clamp: 2;
+    }
+
+    .timetable-lesson .lesson-time { font-size: 0.65rem; }
+    .timetable-lesson .lesson-extra-text { font-size: 0.6rem; }
+
+    .lesson-status-badge { width: 20px; height: 20px; padding: 2px; }
+
+    .timetable-lesson-modal-content { padding: 20px; border-radius: 16px; }
+    .lesson-detail-row { padding: 12px 14px; }
+
+    .timetable-column-empty .zzz-svg {
+        width: 68px;
+        height: 68px;
+    }
+}
+
+/* ⭐ RANGLI IKONKALAR UCHUN YANGILANGAN CSS */
+.lesson-status-badge {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+.lesson-status-badge.present { color: #34c759; background: rgba(52, 199, 89, 0.15) !important; }
+.lesson-status-badge.absent { color: #ff3b30; background: rgba(255, 59, 48, 0.15) !important; }
+.lesson-status-badge.reason { color: #ff9500; background: rgba(255, 149, 0, 0.15) !important; }
+.lesson-status-badge.unknown { color: #8e8e93; background: rgba(142, 142, 147, 0.15) !important; }
+.lesson-status-badge.future { color: #007aff; background: rgba(0, 122, 255, 0.15) !important; }
+
+.status-svg-present { color: #34c759; }
+.status-svg-absent { color: #ff3b30; }
+.status-svg-reason { color: #ff9500; }
+.status-svg-unknown { color: #8e8e93; }
+.status-svg-future { color: #007aff; }
+
+/* Tahrirlangan degan yozuv chiroyli ko'rinishi uchun */
+.timetable-lesson-modal-header h3 span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}

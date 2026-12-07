@@ -1,0 +1,103 @@
+<!-- ============================================================
+     SIDEBAR - ADMIN-CUSTOMER (v3.0) - Teacher panel olib tashlangan
+     ============================================================ -->
+
+<aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+        <div class="brand-icon">
+            <i class="fas fa-crown"></i>
+        </div>
+        <div class="brand-text">
+            <span class="brand-name">Admin Customer</span>
+            <span class="brand-version">v3.0</span>
+        </div>
+    </div>
+
+    <nav class="sidebar-nav">
+        <!-- ASOSIY -->
+        <div class="nav-section">
+            <div class="nav-section-title">Asosiy</div>
+            <a href="dashboard.html" class="nav-link" data-page="dashboard">
+                <i class="fas fa-chart-pie"></i>
+                <span data-i18n="dashboard">Dashboard</span>
+            </a>
+            <a href="notifications.html" class="nav-link" data-page="notifications">
+                <i class="fas fa-bell"></i>
+                <span data-i18n="notifications">Bildirishnomalar</span>
+                <span class="sidebar-badge" id="sidebarBadge" style="display: none;">0</span>
+            </a>
+        </div>
+
+        <!-- XODIMLAR -->
+        <div class="nav-section">
+            <div class="nav-section-title">Xodimlar</div>
+            <a href="teachers.html" class="nav-link" data-page="teachers">
+                <i class="fas fa-chalkboard-teacher"></i>
+                <span data-i18n="teachers">O'qituvchilar</span>
+            </a>
+            <a href="students.html" class="nav-link" data-page="students">
+                <i class="fas fa-graduation-cap"></i>
+                <span data-i18n="students">O'quvchilar</span>
+            </a>
+            <a href="staff.html" class="nav-link" data-page="staff">
+                <i class="fas fa-users"></i>
+                <span data-i18n="staff">Xodimlar</span>
+            </a>
+            <a href="groups.html" class="nav-link" data-page="groups">
+                <i class="fas fa-users-cog"></i>
+                <span>Guruhlar</span>
+            </a>
+        </div>
+
+        <!-- TA'LIM -->
+        <div class="nav-section">
+            <div class="nav-section-title">Ta'lim</div>
+            <a href="subjects.html" class="nav-link" data-page="subjects">
+                <i class="fas fa-book"></i>
+                <span data-i18n="subjects">Fanlar</span>
+            </a>
+            <a href="attendance.html" class="nav-link" data-page="attendance">
+                <i class="fas fa-calendar-check"></i>
+                <span data-i18n="attendance">Davomat</span>
+            </a>
+            <a href="payments.html" class="nav-link" data-page="payments">
+                <i class="fas fa-money-bill"></i>
+                <span data-i18n="payments">To'lovlar</span>
+            </a>
+            <a href="reports.html" class="nav-link" data-page="reports">
+                <i class="fas fa-file-alt"></i>
+                <span data-i18n="reports">Hisobotlar</span>
+            </a>
+        </div>
+
+        <!-- BOSHQARUV -->
+        <div class="nav-section">
+            <div class="nav-section-title">Boshqaruv</div>
+            <a href="all.html" class="nav-link" data-page="all">
+                <i class="fas fa-th-list"></i>
+                <span data-i18n="all">Barchasi</span>
+            </a>
+            <a href="settings.html" class="nav-link" data-page="settings">
+                <i class="fas fa-cog"></i>
+                <span data-i18n="settings">Sozlamalar</span>
+            </a>
+        </div>
+    </nav>
+
+    <div class="sidebar-footer">
+        <div class="sidebar-user-info" id="sidebarUserInfo" style="display: none;">
+            <div class="sidebar-user-avatar" id="sidebarUserAvatar">A</div>
+            <div class="sidebar-user-text">
+                <div class="sidebar-user-name" id="sidebarUserName">Admin</div>
+                <div class="sidebar-user-role" id="sidebarUserRole">Admin Customer</div>
+            </div>
+        </div>
+
+        <button id="logoutBtn" class="btn-logout" type="button">
+            <i class="fas fa-sign-out-alt"></i>
+            <span data-i18n="logout">Chiqish</span>
+        </button>
+    </div>
+</aside>
+
+<div class="sidebar-overlay" id="sidebarOverlay"></div>

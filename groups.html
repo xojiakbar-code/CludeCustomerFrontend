@@ -1,0 +1,1776 @@
+<!DOCTYPE html>
+<html lang="uz" data-theme="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
+    <title>Admin Customer v7.0 - Guruhlar</title>
+
+    <!-- ⭐ THEME: Sahifa ochilishdayoq saqlangan theme ni qo'yamiz — miltillash yo'q -->
+    <script>
+      try {
+        var saved = localStorage.getItem('theme') || 'dark';
+        if (saved !== 'dark' && saved !== 'light') saved = 'dark';
+        document.documentElement.setAttribute('data-theme', saved);
+        document.documentElement.style.colorScheme = saved;
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    </script>
+
+    <link rel="icon" type="image/jpeg" href="https://i.ibb.co/gZjYk8w1/logo.jpg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css" />
+
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/avatar.css" />
+    <link rel="stylesheet" href="css/groups.css" />
+    <link rel="stylesheet" href="css/attendance.css" />
+    <link rel="stylesheet" href="css/sidebar.css" />
+
+    <style>
+        /* ═══════════════════════════════════════════════════════
+           GROUPS PAGE — Cloudflare dashboard uslubi (oq-qora)
+           Glossy tugmalar, hover'da transform YO'Q.
+           ═══════════════════════════════════════════════════════ */
+
+        * { -webkit-tap-highlight-color: transparent; }
+
+        :root { color-scheme: light; }
+        [data-theme="dark"] { color-scheme: dark; }
+
+        select option,
+        select optgroup {
+            background-color: #ffffff;
+            color: #1d1d1f;
+        }
+
+        [data-theme="dark"] select option,
+        [data-theme="dark"] select optgroup {
+            background-color: #1c1c1f;
+            color: #f4f4f5;
+        }
+
+        :root {
+            --hl: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+            --hl-line: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.95), transparent);
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
+            --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.08);
+            --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.25);
+            --ring: rgba(0, 0, 0, 0.12);
+            --accent: #1d1d1f;
+            --accent-rgb: 29, 29, 31;
+
+            --surface-grad: linear-gradient(180deg, #ffffff 0%, #f7f7f8 100%);
+            --surface-grad-hover: linear-gradient(180deg, #ffffff 0%, #f1f1f3 100%);
+            --surface-border: #e4e4e7;
+            --surface-border-hover: #c9c9ce;
+            --surface-edge: rgba(0, 0, 0, 0.06);
+            --header-bg: linear-gradient(180deg, #ffffff 0%, #fafafa 100%);
+
+            --input-bg: linear-gradient(180deg, #fbfbfc 0%, #ffffff 100%);
+            --input-border: #d4d4d8;
+            --input-border-focus: #1d1d1f;
+
+            --btn-primary-bg: linear-gradient(180deg, #3b3b3f 0%, #111113 100%);
+            --btn-primary-bg-hover: linear-gradient(180deg, #4a4a4f 0%, #1b1b1e 100%);
+            --btn-primary-border: #000000;
+            --btn-primary-color: #ffffff;
+            --btn-primary-hl: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+            --btn-primary-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+            --btn-primary-shadow-hover: 0 2px 6px rgba(0, 0, 0, 0.32);
+
+            --btn-secondary-bg: linear-gradient(180deg, #ffffff 0%, #f1f1f3 100%);
+            --btn-secondary-bg-hover: linear-gradient(180deg, #ffffff 0%, #e8e8eb 100%);
+            --btn-secondary-border: #d4d4d8;
+            --btn-secondary-border-hover: #a1a1aa;
+            --btn-secondary-color: #1d1d1f;
+            --btn-secondary-hl: inset 0 1px 0 rgba(255, 255, 255, 1);
+            --btn-secondary-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+            --btn-secondary-shadow-hover: 0 2px 5px rgba(0, 0, 0, 0.12);
+
+            --btn-blue-bg: linear-gradient(180deg, #3fa0ff 0%, #0a66d9 100%);
+            --btn-blue-bg-hover: linear-gradient(180deg, #54acff 0%, #1272ea 100%);
+            --btn-blue-border: #0856b8;
+            --btn-blue-color: #ffffff;
+            --btn-blue-hl: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+            --btn-blue-shadow: 0 1px 2px rgba(10, 102, 217, 0.35);
+            --btn-blue-shadow-hover: 0 2px 8px rgba(10, 102, 217, 0.45);
+            --tg-text: #0a66d9;
+
+            --btn-red-bg: linear-gradient(180deg, #ff6b61 0%, #d92d20 100%);
+            --btn-red-bg-hover: linear-gradient(180deg, #ff7d74 0%, #e53a2d 100%);
+            --btn-red-border: #b42318;
+            --btn-red-color: #ffffff;
+            --btn-red-hl: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+            --btn-red-shadow: 0 1px 2px rgba(217, 45, 32, 0.35);
+            --btn-red-shadow-hover: 0 2px 8px rgba(217, 45, 32, 0.45);
+
+            --icon-bg: linear-gradient(180deg, #ffffff 0%, #ececef 100%);
+            --icon-border: #d4d4d8;
+            --icon-color: #1d1d1f;
+
+            --badge-bg: linear-gradient(180deg, #ffffff 0%, #f1f1f3 100%);
+            --badge-color: #3f3f46;
+            --badge-border: #a1a1aa;
+
+            --overlay-bg: rgba(0, 0, 0, 0.4);
+        }
+
+        [data-theme="dark"] {
+            --hl: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            --hl-line: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.18), transparent);
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+            --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.5);
+            --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.6);
+            --ring: rgba(255, 255, 255, 0.18);
+            --accent: #ffffff;
+            --accent-rgb: 255, 255, 255;
+
+            --surface-grad: linear-gradient(180deg, #1f1f22 0%, #19191b 100%);
+            --surface-grad-hover: linear-gradient(180deg, #252528 0%, #1d1d20 100%);
+            --surface-border: #2e2e32;
+            --surface-border-hover: #46464c;
+            --surface-edge: rgba(255, 255, 255, 0.06);
+            --header-bg: linear-gradient(180deg, #1c1c1f 0%, #171719 100%);
+
+            --input-bg: linear-gradient(180deg, #151517 0%, #1a1a1d 100%);
+            --input-border: #3a3a40;
+            --input-border-focus: #ffffff;
+
+            --btn-primary-bg: linear-gradient(180deg, #ffffff 0%, #d4d4d8 100%);
+            --btn-primary-bg-hover: linear-gradient(180deg, #ffffff 0%, #e4e4e7 100%);
+            --btn-primary-border: #a1a1aa;
+            --btn-primary-color: #000000;
+            --btn-primary-hl: inset 0 1px 0 rgba(255, 255, 255, 1);
+            --btn-primary-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+            --btn-primary-shadow-hover: 0 2px 8px rgba(0, 0, 0, 0.6);
+
+            --btn-secondary-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.05) 100%);
+            --btn-secondary-bg-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.09) 100%);
+            --btn-secondary-border: rgba(255, 255, 255, 0.16);
+            --btn-secondary-border-hover: rgba(255, 255, 255, 0.32);
+            --btn-secondary-color: #f4f4f5;
+            --btn-secondary-hl: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+            --btn-secondary-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+            --btn-secondary-shadow-hover: 0 2px 6px rgba(0, 0, 0, 0.5);
+
+            --btn-blue-bg: linear-gradient(180deg, #3b93f5 0%, #0b5fcf 100%);
+            --btn-blue-bg-hover: linear-gradient(180deg, #4fa1ff 0%, #136ce0 100%);
+            --btn-blue-border: #0a4fa8;
+            --btn-blue-hl: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+            --btn-blue-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+            --btn-blue-shadow-hover: 0 2px 10px rgba(10, 102, 217, 0.5);
+            --tg-text: #5aa9ff;
+
+            --btn-red-bg: linear-gradient(180deg, #f2574c 0%, #c4281c 100%);
+            --btn-red-bg-hover: linear-gradient(180deg, #ff6a5f 0%, #d3342a 100%);
+            --btn-red-border: #9f1e14;
+            --btn-red-hl: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+            --btn-red-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+            --btn-red-shadow-hover: 0 2px 10px rgba(217, 45, 32, 0.5);
+
+            --icon-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.05) 100%);
+            --icon-border: rgba(255, 255, 255, 0.16);
+            --icon-color: #ffffff;
+
+            --badge-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.05) 100%);
+            --badge-color: #d4d4d8;
+            --badge-border: rgba(255, 255, 255, 0.3);
+
+            --overlay-bg: rgba(0, 0, 0, 0.6);
+        }
+
+        /* ═══════════════ HEADER & HAMBURGER (students.html kabi) ═══════════════ */
+        .header-divider {
+            position: fixed;
+            top: 73px;
+            left: 220px;
+            right: 0;
+            height: 1px;
+            background: var(--border-color);
+            z-index: 49;
+            pointer-events: none;
+        }
+        @media (max-width: 768px) {
+            .header-divider { top: 65px; left: 0; }
+        }
+
+        .top-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 32px;
+            background: var(--header-bg);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            border-bottom: 1px solid var(--surface-border);
+            box-shadow: var(--hl);
+            height: 73px;
+            min-height: 73px;
+            box-sizing: border-box;
+        }
+
+        @media (max-width: 768px) {
+            .top-header { height: 65px; min-height: 65px; padding: 0 16px; }
+        }
+
+        .menu-toggle {
+            display: none !important;
+            background: none !important;
+            border: none !important;
+            box-shadow: none !important;
+            font-size: 1.1rem;
+            color: var(--text-primary);
+            cursor: pointer;
+            padding: 4px;
+            width: auto;
+            height: auto;
+            align-items: center;
+            justify-content: center;
+        }
+        .menu-toggle:hover {
+            background: none !important;
+            opacity: 0.75;
+        }
+        @media (max-width: 768px) {
+            .menu-toggle { display: flex !important; }
+            .sidebar { z-index: 9500 !important; }
+            .sidebar-overlay { z-index: 9499 !important; }
+        }
+
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 0 16px;
+            border-bottom: 1px solid var(--border-color);
+            flex-shrink: 0;
+            height: 73px;
+            min-height: 73px;
+            box-sizing: border-box;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar-brand { height: 65px; min-height: 65px; padding: 0 14px; }
+        }
+
+        .btn-primary,
+        .btn-secondary,
+        .btn-danger,
+        .btn-delete,
+        .btn-remove,
+        .btn-telegram,
+        .btn-tg,
+        .btn-blue,
+        .btn-verify-telegram,
+        .btn-delete-telegram,
+        .btn-add-schedule,
+        .theme-toggle-header,
+        .modal-close,
+        .btn-icon-action,
+        .btn-icon {
+            font-family: inherit;
+            cursor: pointer;
+            box-sizing: border-box;
+            transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease, filter 0.15s ease;
+        }
+
+        .btn-primary:active,
+        .btn-secondary:active,
+        .btn-danger:active,
+        .btn-delete:active,
+        .btn-remove:active,
+        .btn-telegram:active,
+        .btn-tg:active,
+        .btn-blue:active,
+        .btn-verify-telegram:active,
+        .btn-delete-telegram:active,
+        .btn-add-schedule:active,
+        .theme-toggle-header:active,
+        .modal-close:active,
+        .btn-icon-action:active,
+        .btn-icon:active {
+            filter: brightness(0.94);
+        }
+
+        .btn-primary:focus-visible,
+        .btn-secondary:focus-visible,
+        .btn-danger:focus-visible,
+        .btn-delete:focus-visible,
+        .btn-remove:focus-visible,
+        .btn-telegram:focus-visible,
+        .btn-tg:focus-visible,
+        .btn-blue:focus-visible,
+        .btn-verify-telegram:focus-visible,
+        .btn-delete-telegram:focus-visible,
+        .btn-add-schedule:focus-visible,
+        .theme-toggle-header:focus-visible,
+        .modal-close:focus-visible,
+        .btn-icon-action:focus-visible,
+        .btn-icon:focus-visible {
+            outline: none;
+            box-shadow: 0 0 0 3px var(--ring);
+        }
+
+        .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 20px;
+            background: var(--btn-primary-bg);
+            color: var(--btn-primary-color);
+            border: 1px solid var(--btn-primary-border);
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            white-space: nowrap;
+            flex-shrink: 0;
+            box-shadow: var(--btn-primary-hl), var(--btn-primary-shadow);
+        }
+
+        .btn-primary:hover {
+            background: var(--btn-primary-bg-hover);
+            box-shadow: var(--btn-primary-hl), var(--btn-primary-shadow-hover);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            filter: none;
+        }
+
+        .btn-secondary,
+        .btn-add-schedule,
+        .theme-toggle-header,
+        .modal-close {
+            background: var(--btn-secondary-bg);
+            color: var(--btn-secondary-color);
+            border: 1px solid var(--btn-secondary-border);
+            box-shadow: var(--btn-secondary-hl), var(--btn-secondary-shadow);
+        }
+
+        .btn-secondary:hover,
+        .btn-add-schedule:hover,
+        .theme-toggle-header:hover,
+        .modal-close:hover {
+            background: var(--btn-secondary-bg-hover);
+            border-color: var(--btn-secondary-border-hover);
+            box-shadow: var(--btn-secondary-hl), var(--btn-secondary-shadow-hover);
+        }
+
+        .btn-secondary,
+        .btn-add-schedule {
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-add-schedule { width: 100%; margin-top: 10px; }
+
+        .header-right { display: flex; align-items: center; gap: 12px; }
+
+        .theme-toggle-header {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 1.05rem;
+            flex-shrink: 0;
+        }
+
+        .theme-toggle-header .sun-icon { display: none; }
+        .theme-toggle-header .moon-icon { display: block; }
+        [data-theme="dark"] .theme-toggle-header .sun-icon { display: block; }
+        [data-theme="dark"] .theme-toggle-header .moon-icon { display: none; }
+
+        .btn-telegram,
+        .btn-tg,
+        .btn-blue,
+        .btn-verify-telegram {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 20px;
+            background: var(--btn-blue-bg);
+            color: var(--btn-blue-color);
+            border: 1px solid var(--btn-blue-border);
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            white-space: nowrap;
+            box-shadow: var(--btn-blue-hl), var(--btn-blue-shadow);
+        }
+
+        .btn-telegram:hover,
+        .btn-tg:hover,
+        .btn-blue:hover,
+        .btn-verify-telegram:hover {
+            background: var(--btn-blue-bg-hover);
+            box-shadow: var(--btn-blue-hl), var(--btn-blue-shadow-hover);
+        }
+
+        .btn-verify-telegram:disabled { opacity: 0.6; cursor: not-allowed; filter: none; }
+
+        .btn-danger,
+        .btn-delete,
+        .btn-remove,
+        .btn-delete-telegram {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 20px;
+            background: var(--btn-red-bg);
+            color: var(--btn-red-color);
+            border: 1px solid var(--btn-red-border);
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            white-space: nowrap;
+            box-shadow: var(--btn-red-hl), var(--btn-red-shadow);
+        }
+
+        .btn-danger:hover,
+        .btn-delete:hover,
+        .btn-remove:hover,
+        .btn-delete-telegram:hover {
+            background: var(--btn-red-bg-hover);
+            box-shadow: var(--btn-red-hl), var(--btn-red-shadow-hover);
+        }
+
+        .groups-container { padding: 20px 32px 32px; }
+
+        @media (max-width: 768px) { .groups-container { padding: 16px; } }
+
+        .groups-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+            margin-bottom: 14px;
+        }
+
+        @media (max-width: 1024px) {
+            .groups-stats { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (max-width: 640px) {
+            .groups-stats { grid-template-columns: 1fr; gap: 10px; }
+        }
+
+        .groups-stat-card {
+            background: var(--surface-grad);
+            border: 1px solid var(--surface-border);
+            border-radius: 12px;
+            padding: 18px 22px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            position: relative;
+            overflow: hidden;
+            transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+            box-shadow: var(--hl), var(--shadow-sm);
+        }
+
+        .groups-stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 12px; right: 12px;
+            height: 1px;
+            background: var(--hl-line);
+            pointer-events: none;
+        }
+
+        .groups-stat-card:hover {
+            background: var(--surface-grad-hover);
+            border-color: var(--surface-border-hover);
+            box-shadow: var(--hl), var(--shadow-md);
+        }
+
+        .groups-stat-card .stat-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            flex-shrink: 0;
+            background: var(--icon-bg);
+            border: 1px solid var(--icon-border);
+            color: var(--icon-color);
+            box-shadow: var(--hl), var(--shadow-sm);
+        }
+
+        .groups-stat-card .stat-icon.blue,
+        .groups-stat-card .stat-icon.green,
+        .groups-stat-card .stat-icon.purple,
+        .groups-stat-card .stat-icon.orange {
+            background: var(--icon-bg);
+            color: var(--icon-color);
+        }
+
+        .groups-stat-card .stat-info { flex: 1; min-width: 0; }
+
+        .groups-stat-card .stat-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            font-weight: 500;
+            margin-bottom: 2px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .groups-stat-card .stat-value {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .groups-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 18px;
+            padding: 12px;
+            flex-wrap: wrap;
+            position: relative;
+            background: var(--surface-grad);
+            border: 1px solid var(--surface-border);
+            border-radius: 12px;
+            box-shadow: var(--hl), var(--shadow-sm);
+        }
+
+        .groups-toolbar::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 12px; right: 12px;
+            height: 1px;
+            background: var(--hl-line);
+            pointer-events: none;
+        }
+
+        .groups-toolbar .groups-search {
+            flex: 1 1 240px;
+            min-width: 0;
+            position: relative;
+        }
+
+        .groups-toolbar .groups-search i {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .groups-toolbar .groups-search input {
+            width: 100%;
+            padding: 10px 14px 10px 40px;
+            border: 1px solid var(--input-border);
+            border-radius: 8px;
+            font-size: 0.85rem;
+            background: var(--input-bg);
+            color: var(--text-primary);
+            outline: none;
+            font-family: inherit;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+            box-sizing: border-box;
+            box-shadow: var(--hl), var(--shadow-sm);
+        }
+
+        .groups-toolbar .groups-search input:focus {
+            border-color: var(--input-border-focus);
+            box-shadow: 0 0 0 3px var(--ring);
+        }
+
+        .groups-toolbar .groups-filters {
+            display: flex;
+            gap: 8px;
+            flex: 0 1 auto;
+            min-width: 0;
+            max-width: 100%;
+        }
+
+        .groups-toolbar .groups-filters select {
+            flex: 0 1 190px;
+            width: 190px;
+            min-width: 0;
+            max-width: 100%;
+            padding: 10px 14px;
+            border: 1px solid var(--input-border);
+            border-radius: 8px;
+            font-size: 0.85rem;
+            background: var(--input-bg);
+            color: var(--text-primary);
+            cursor: pointer;
+            outline: none;
+            font-family: inherit;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+            box-sizing: border-box;
+            box-shadow: var(--hl), var(--shadow-sm);
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+
+        .groups-toolbar .groups-filters select:focus {
+            border-color: var(--input-border-focus);
+            box-shadow: 0 0 0 3px var(--ring);
+        }
+
+        @media (max-width: 768px) {
+            .groups-toolbar { flex-direction: column; align-items: stretch; padding: 10px; }
+            .groups-toolbar .groups-search { flex: 0 0 auto; width: 100%; }
+            .groups-toolbar .groups-filters { width: 100%; }
+            .groups-toolbar .groups-filters select { flex: 1 1 0; width: auto; }
+            .groups-toolbar .btn-primary { width: 100%; }
+        }
+
+        .groups-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 16px;
+        }
+
+        @media (max-width: 480px) {
+            .groups-grid { grid-template-columns: 1fr; }
+        }
+
+        .groups-loading {
+            grid-column: 1 / -1;
+            padding: 40px 20px;
+            text-align: center;
+            color: var(--text-muted);
+        }
+
+        .loading-spinner {
+            width: 32px;
+            height: 32px;
+            margin: 0 auto 12px;
+            border: 3px solid var(--surface-border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .group-card {
+            background: var(--surface-grad);
+            border: 1px solid var(--surface-border);
+            border-radius: 12px;
+            position: relative;
+            overflow: hidden;
+            transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+            box-shadow: var(--hl), var(--shadow-sm);
+        }
+
+        .group-card:hover {
+            background: var(--surface-grad-hover);
+            border-color: var(--surface-border-hover);
+            box-shadow: var(--hl), var(--shadow-md);
+        }
+
+        /* ⭐ KO'ZCHA (.btn-icon-sm.view) VA AMAL TUGMALARI — .edit BILAN BIR XIL YALTIROQ */
+        .btn-icon-sm.view {
+            background: linear-gradient(180deg, var(--sec-top, #ffffff), var(--sec-bottom, #f0f0f3));
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            box-shadow: inset 0 1px 0 var(--sec-shine, rgba(255,255,255,0.9));
+        }
+
+        .btn-icon-sm.view:hover {
+            background: linear-gradient(180deg, var(--btn-top, #4a4a4f), var(--btn-bottom, #1d1d1f));
+            border-color: var(--btn-border, #000000);
+            color: var(--btn-text, #ffffff);
+            box-shadow: inset 0 1px 0 var(--btn-shine, rgba(255,255,255,0.28));
+        }
+
+        .btn-icon-action,
+        .btn-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            padding: 0;
+            flex-shrink: 0;
+        }
+
+        .btn-icon-action.edit,
+        .btn-icon-action.view,
+        .btn-icon-action.attendance,
+        .btn-icon.edit,
+        .btn-icon.view {
+            background: var(--btn-secondary-bg);
+            color: var(--btn-secondary-color);
+            border: 1px solid var(--btn-secondary-border);
+            box-shadow: var(--btn-secondary-hl), var(--btn-secondary-shadow);
+        }
+
+        .btn-icon-action.edit:hover,
+        .btn-icon-action.view:hover,
+        .btn-icon-action.attendance:hover,
+        .btn-icon.edit:hover,
+        .btn-icon.view:hover {
+            background: var(--btn-secondary-bg-hover);
+            border-color: var(--btn-secondary-border-hover);
+            box-shadow: var(--btn-secondary-hl), var(--btn-secondary-shadow-hover);
+        }
+
+        .btn-icon-action.delete,
+        .btn-icon-action.remove,
+        .btn-icon-action.danger,
+        .btn-icon.delete,
+        .btn-icon.danger {
+            background: var(--btn-red-bg);
+            color: var(--btn-red-color);
+            border: 1px solid var(--btn-red-border);
+            box-shadow: var(--btn-red-hl), var(--btn-red-shadow);
+        }
+
+        .btn-icon-action.delete:hover,
+        .btn-icon-action.remove:hover,
+        .btn-icon-action.danger:hover,
+        .btn-icon.delete:hover,
+        .btn-icon.danger:hover {
+            background: var(--btn-red-bg-hover);
+            box-shadow: var(--btn-red-hl), var(--btn-red-shadow-hover);
+        }
+
+        .btn-icon-action.telegram,
+        .btn-icon.telegram {
+            background: var(--btn-blue-bg);
+            color: var(--btn-blue-color);
+            border: 1px solid var(--btn-blue-border);
+            box-shadow: var(--btn-blue-hl), var(--btn-blue-shadow);
+        }
+
+        .btn-icon-action.telegram:hover,
+        .btn-icon.telegram:hover {
+            background: var(--btn-blue-bg-hover);
+            box-shadow: var(--btn-blue-hl), var(--btn-blue-shadow-hover);
+        }
+
+        /* ⭐ GURUH AVATAR YUKLASH BLOKI & CROPPER */
+        .group-avatar-upload-box {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            padding: 14px;
+            background: var(--bg-hover);
+            border: 1px dashed var(--border-color);
+            border-radius: 12px;
+            margin-bottom: 16px;
+        }
+
+        .group-avatar-preview-circle {
+            width: 78px;
+            height: 78px;
+            border-radius: 16px;
+            background: var(--btn-primary-bg);
+            color: var(--btn-primary-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.9rem;
+            font-weight: 800;
+            overflow: hidden;
+            flex-shrink: 0;
+            border: 2px solid var(--surface-border);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .group-avatar-upload-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .group-avatar-upload-btns {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        @media (max-width: 480px) {
+            .group-avatar-upload-box {
+                flex-direction: column;
+                text-align: center;
+            }
+            .group-avatar-upload-btns {
+                justify-content: center;
+            }
+        }
+
+        .cropper-view-box,
+        .cropper-face {
+            border-radius: 18px !important;
+        }
+        .cropper-view-box {
+            outline: none !important;
+            box-shadow: 0 0 0 2px #fff, 0 0 0 9999em rgba(0, 0, 0, 0.6) !important;
+        }
+        .cropper-modal {
+            opacity: 1 !important;
+            background-color: transparent !important;
+        }
+        .cropper-line,
+        .cropper-point {
+            display: none !important;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: var(--overlay-bg);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 99999;
+            padding: 20px;
+            animation: modalFadeIn 0.2s ease;
+        }
+
+        .modal-overlay.active { display: flex; }
+
+        @keyframes modalFadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            position: relative;
+            background: var(--surface-grad);
+            border: 1px solid var(--surface-border);
+            border-radius: 14px;
+            padding: 28px;
+            max-width: 560px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: var(--hl), var(--shadow-lg);
+            animation: modalFadeIn 0.2s ease;
+        }
+
+        .modal-content::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 16px; right: 16px;
+            height: 1px;
+            background: var(--hl-line);
+            pointer-events: none;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--surface-border);
+        }
+
+        .modal-header h3 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 0;
+            letter-spacing: -0.3px;
+        }
+
+        .modal-header h3 i { color: var(--text-primary); }
+
+        .modal-close {
+            font-size: 1.4rem;
+            padding: 0;
+            width: 34px;
+            height: 34px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            line-height: 1;
+            color: var(--text-muted);
+        }
+
+        .modal-close:hover { color: var(--text-primary); }
+
+        .modal-footer {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid var(--surface-border);
+        }
+
+        @media (max-width: 480px) {
+            .modal-footer { flex-direction: column-reverse; }
+            .modal-footer button { width: 100%; justify-content: center; }
+            .modal-content { padding: 20px; border-radius: 12px; }
+        }
+
+        .form-section {
+            position: relative;
+            background: var(--surface-grad);
+            border: 1px solid var(--surface-border);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: var(--hl), var(--shadow-sm);
+        }
+
+        .form-section-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 14px;
+        }
+
+        .form-section-title i { color: var(--text-primary); }
+
+        .selected-count {
+            margin-left: auto;
+            background: var(--badge-bg);
+            color: var(--badge-color);
+            border: 1px solid var(--badge-border);
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 3px 10px;
+            border-radius: 8px;
+            box-shadow: var(--btn-secondary-hl);
+        }
+
+        .form-row { display: flex; gap: 12px; }
+
+        @media (max-width: 480px) { .form-row { flex-direction: column; gap: 0; } }
+
+        .form-group { margin-bottom: 16px; }
+        .form-group:last-child { margin-bottom: 0; }
+
+        .form-group label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+        .form-group label .required { color: var(--text-primary); margin-left: 2px; }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid var(--input-border);
+            border-radius: 8px;
+            font-size: 0.85rem;
+            background: var(--input-bg);
+            color: var(--text-primary);
+            outline: none;
+            font-family: inherit;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+            box-sizing: border-box;
+            box-shadow: var(--hl), var(--shadow-sm);
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            border-color: var(--input-border-focus);
+            box-shadow: 0 0 0 3px var(--ring);
+        }
+
+        .form-group textarea { resize: vertical; min-height: 60px; }
+
+        .input-help {
+            display: flex;
+            align-items: flex-start;
+            gap: 6px;
+            margin-top: 6px;
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
+        .input-help code {
+            background: var(--btn-secondary-bg);
+            border: 1px solid var(--btn-secondary-border);
+            border-radius: 4px;
+            padding: 0 5px;
+            font-size: 0.7rem;
+        }
+
+        .password-toggle-btn { transition: color 0.15s ease; }
+        .password-toggle-btn:hover { color: var(--text-primary) !important; }
+
+        .form-section-password .form-section-title { color: var(--text-primary); }
+
+        .form-section-telegram .form-section-title,
+        .form-section-telegram .form-section-title > i { color: var(--tg-text); }
+
+        .telegram-status-badge {
+            margin-left: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--badge-bg);
+            color: var(--badge-color);
+            border: 1px solid var(--badge-border);
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 3px 10px;
+            border-radius: 8px;
+            box-shadow: var(--btn-secondary-hl);
+        }
+
+        .telegram-status-badge i { font-size: 0.5rem; }
+
+        .telegram-info-box,
+        .schedule-info-box {
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+            padding: 12px 14px;
+            margin-bottom: 14px;
+            background: var(--btn-secondary-bg);
+            border: 1px solid var(--btn-secondary-border);
+            border-radius: 8px;
+            box-shadow: var(--btn-secondary-hl);
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            line-height: 1.45;
+        }
+
+        .telegram-info-box > i,
+        .schedule-info-box > i { margin-top: 2px; color: var(--text-primary); }
+
+        .telegram-info-box strong,
+        .schedule-info-box strong { color: var(--text-primary); }
+
+        .telegram-info-box p,
+        .schedule-info-box p { margin: 2px 0 0; }
+
+        .telegram-verify-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 6px;
+        }
+
+        .telegram-verify-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 12px;
+            padding: 10px 14px;
+            background: var(--btn-secondary-bg);
+            border: 1px solid var(--btn-secondary-border);
+            border-radius: 8px;
+            box-shadow: var(--btn-secondary-hl);
+            font-size: 0.8rem;
+            color: var(--text-primary);
+        }
+
+        .telegram-verify-icon { display: inline-flex; align-items: center; justify-content: center; }
+
+        .telegram-success-box {
+            margin-top: 12px;
+            padding: 12px 14px;
+            display: grid;
+            gap: 10px;
+            background: var(--surface-grad);
+            border: 1px solid var(--surface-border);
+            border-radius: 8px;
+            box-shadow: var(--hl), var(--shadow-sm);
+        }
+
+        .telegram-success-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.8rem;
+            color: var(--text-primary);
+        }
+
+        .telegram-success-item > i { color: var(--text-primary); }
+        .telegram-success-item .label { display: block; font-size: 0.68rem; color: var(--text-muted); }
+        .telegram-success-item .value { display: block; font-weight: 600; }
+
+        .students-selector {
+            border: 1px solid var(--surface-border);
+            border-radius: 8px;
+            overflow: hidden;
+            background: var(--surface-grad);
+        }
+
+        .students-search {
+            position: relative;
+            padding: 10px;
+            border-bottom: 1px solid var(--surface-edge);
+        }
+
+        .students-search i {
+            position: absolute;
+            left: 24px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            pointer-events: none;
+        }
+
+        .students-search input {
+            width: 100%;
+            padding: 9px 14px 9px 36px;
+            border: 1px solid var(--input-border);
+            border-radius: 8px;
+            font-size: 0.85rem;
+            background: var(--input-bg);
+            color: var(--text-primary);
+            outline: none;
+            font-family: inherit;
+            box-sizing: border-box;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .students-search input:focus {
+            border-color: var(--input-border-focus);
+            box-shadow: 0 0 0 3px var(--ring);
+        }
+
+        .students-list { max-height: 240px; overflow-y: auto; }
+
+        @media (prefers-reduced-motion: reduce) {
+            * { transition: none !important; animation: none !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- SIDEBAR -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-icon"><i class="fas fa-crown"></i></div>
+                <div class="brand-text">
+                    <span class="brand-name">Admin Customer</span>
+                    <span class="brand-version">v7.0</span>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="dashboard.html" class="nav-link">
+                    <i class="fas fa-chart-pie"></i> <span data-i18n="dashboard">Dashboard</span>
+                </a>
+                <a href="staff.html" class="nav-link">
+                    <i class="fas fa-users"></i> <span data-i18n="staff">Xodimlar</span>
+                </a>
+                <a href="teachers.html" class="nav-link">
+                    <i class="fas fa-chalkboard-teacher"></i> <span data-i18n="teachers">O'qituvchilar</span>
+                </a>
+                <a href="students.html" class="nav-link">
+                    <i class="fas fa-graduation-cap"></i> <span data-i18n="students">O'quvchilar</span>
+                </a>
+                <a href="groups.html" class="nav-link active">
+                    <i class="fas fa-users-cog"></i> <span>Guruhlar</span>
+                </a>
+                <a href="payments.html" class="nav-link">
+                    <i class="fas fa-money-bill"></i> <span data-i18n="payments">To'lovlar</span>
+                </a>
+                <a href="attendance.html" class="nav-link">
+                    <i class="fas fa-calendar-check"></i> <span data-i18n="attendance">Davomat</span>
+                </a>
+                <a href="reports.html" class="nav-link">
+                    <i class="fas fa-file-alt"></i> <span data-i18n="reports">Hisobotlar</span>
+                </a>
+                <a href="subjects.html" class="nav-link">
+                    <i class="fas fa-book"></i> <span data-i18n="subjects">Fanlar</span>
+                </a>
+                <a href="all.html" class="nav-link">
+                    <i class="fas fa-th-list"></i> <span data-i18n="all">Barchasi</span>
+                </a>
+                <a href="settings.html" class="nav-link">
+                    <i class="fas fa-cog"></i> <span data-i18n="settings">Sozlamalar</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <button id="logoutBtn" class="btn-logout" type="button">
+                    <i class="fas fa-sign-out-alt"></i> <span data-i18n="logout">Chiqish</span>
+                </button>
+            </div>
+        </aside>
+
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+        <div class="header-divider" id="headerDivider"></div>
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+            <header class="top-header">
+                <div class="header-left">
+                    <button id="menuToggle" class="menu-toggle" aria-label="Menu" type="button">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <div>
+                        <h2><i class="fas fa-users-cog"></i> <span>Guruhlar</span></h2>
+                        <p class="text-muted">Guruhlarni boshqarish</p>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <button class="theme-toggle-header" id="themeToggleHeader" type="button" aria-label="Toggle theme">
+                        <i class="fas fa-moon moon-icon"></i>
+                        <i class="fas fa-sun sun-icon"></i>
+                    </button>
+                    <div class="user-profile">
+                        <div class="user-avatar"><span id="userInitial">A</span></div>
+                        <div class="user-info">
+                            <p class="user-name" id="userName">Admin</p>
+                            <p class="user-role text-muted">Admin Customer</p>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <section class="groups-container">
+                <!-- STATS CARDS -->
+                <div class="groups-stats">
+                    <div class="groups-stat-card">
+                        <div class="stat-icon blue">
+                            <i class="fas fa-users-cog"></i>
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-label">Jami guruhlar</div>
+                            <div class="stat-value" id="totalGroups">0</div>
+                        </div>
+                    </div>
+
+                    <div class="groups-stat-card">
+                        <div class="stat-icon green">
+                            <i class="fas fa-graduation-cap"></i>
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-label">Jami o'quvchilar</div>
+                            <div class="stat-value" id="totalStudents">0</div>
+                        </div>
+                    </div>
+
+                    <div class="groups-stat-card">
+                        <div class="stat-icon purple">
+                            <i class="fas fa-chalkboard-teacher"></i>
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-label">Biriktirilgan ustozlar</div>
+                            <div class="stat-value" id="totalTeachers">0</div>
+                        </div>
+                    </div>
+
+                    <div class="groups-stat-card">
+                        <div class="stat-icon orange">
+                            <i class="fas fa-calendar-check"></i>
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-label">Faol guruhlar</div>
+                            <div class="stat-value" id="activeGroups">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TOOLBAR -->
+                <div class="groups-toolbar">
+                    <div class="groups-search">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="groupsSearchInput" placeholder="Guruh nomi yoki ustoz..." />
+                    </div>
+
+                    <div class="groups-filters">
+                        <select id="groupsStatusFilter">
+                            <option value="all">Barcha holat</option>
+                            <option value="active">Faol</option>
+                            <option value="inactive">Nofaol</option>
+                        </select>
+
+                        <select id="groupsTeacherFilter">
+                            <option value="all">Barcha ustozlar</option>
+                        </select>
+                    </div>
+
+                    <button type="button" class="btn-primary" id="addGroupBtn">
+                        <i class="fas fa-plus"></i> Yangi guruh
+                    </button>
+                </div>
+
+                <!-- GURUHLAR GRID -->
+                <div class="groups-grid" id="groupsGrid">
+                    <div class="groups-loading">
+                        <div class="loading-spinner"></div>
+                        <p>Yuklanmoqda...</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════
+         MODAL — GURUH QO'SHISH/TAHRIRLASH
+         ═══════════════════════════════════════════════════════ -->
+    <div class="modal-overlay" id="groupModal">
+        <div class="modal-content" style="max-width: 720px;">
+            <div class="modal-header">
+                <h3 id="groupModalTitle">
+                    <i class="fas fa-plus"></i> Yangi guruh
+                </h3>
+                <button class="modal-close" id="groupModalClose" type="button">×</button>
+            </div>
+
+            <form id="groupForm" class="group-form">
+                <!-- GURUH PROFIL RASMI (AVATAR) -->
+                <div class="group-avatar-upload-box">
+                    <div id="groupAvatarPreview" class="group-avatar-preview-circle">G</div>
+                    <div class="group-avatar-upload-actions">
+                        <div class="group-avatar-upload-btns">
+                            <button type="button" id="btnGroupAvatarCamera" class="btn-secondary" style="padding: 7px 14px; font-size: 0.8rem;">
+                                <i class="fas fa-camera"></i> Kamera
+                            </button>
+                            <button type="button" id="btnGroupAvatarGallery" class="btn-secondary" style="padding: 7px 14px; font-size: 0.8rem;">
+                                <i class="fas fa-upload"></i> Galareya
+                            </button>
+                            <button type="button" id="btnGroupAvatarRemove" class="btn-danger" style="padding: 7px 14px; font-size: 0.8rem; display: none;">
+                                <i class="fas fa-trash"></i> O'chirish
+                            </button>
+                        </div>
+                        <span style="font-size: 0.74rem; color: var(--text-muted);">
+                            Guruh profil rasmi: Rasm, GIF yoki Video (20 sek) • 5 MB gacha
+                        </span>
+                    </div>
+                </div>
+
+                <!-- ASOSIY MA'LUMOTLAR -->
+                <div class="form-section">
+                    <div class="form-section-title">
+                        <i class="fas fa-info-circle"></i> Asosiy ma'lumotlar
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group" style="flex: 2;">
+                            <label>Guruh nomi <span class="required">*</span></label>
+                            <input type="text" id="groupName" placeholder="Masalan: English A1 - Ertalab" required />
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label>Turi</label>
+                            <select id="groupType">
+                                <option value="Til">Til kursi</option>
+                                <option value="IT">IT kursi</option>
+                                <option value="Boshqa">Boshqa</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group" id="groupSubjectGroup">
+                        <label id="groupSubjectLabel">Qaysi til? <span class="required">*</span></label>
+                        <select id="groupSubjectSelect">
+                            <option value="Ingliz tili">Ingliz tili</option>
+                        </select>
+                        <input type="text" id="groupSubjectCustom" placeholder="Nomini yozing..." style="display: none; margin-top: 8px;" />
+                    </div>
+
+                    <div class="form-group">
+                        <label>Qisqacha tavsif</label>
+                        <textarea id="groupDescription" rows="2" placeholder="Guruh haqida qo'shimcha ma'lumot..."></textarea>
+                    </div>
+                </div>
+
+                <!-- PAROL -->
+                <div class="form-section form-section-password">
+                    <div class="form-section-title">
+                        <i class="fas fa-key"></i> Bot uchun parol
+                    </div>
+
+                    <div class="form-group">
+                        <label>Guruh paroli</label>
+                        <div style="position: relative;">
+                            <input type="text" id="groupPassword" placeholder="Masalan: ENG2024 yoki 1234" autocomplete="off" style="padding-right: 46px;" />
+                            <button type="button" class="password-toggle-btn" id="togglePasswordBtn" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1rem; padding: 6px;">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                        <small class="input-help">
+                            <i class="fas fa-info-circle"></i>
+                            Bu parolni o'quvchilar botga yozib, ro'yxatdan o'tadi. Bo'sh qoldirsangiz — parol talab qilinmaydi.
+                        </small>
+                    </div>
+                </div>
+
+                <!-- USTOZ -->
+                <div class="form-section">
+                    <div class="form-section-title">
+                        <i class="fas fa-chalkboard-teacher"></i> Guruh ustazi
+                    </div>
+
+                    <div class="form-group">
+                        <label>Ustoz tanlang</label>
+                        <select id="groupTeacher">
+                            <option value="">Ustoz tanlanmagan</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- TELEGRAM BOT -->
+                <div class="form-section form-section-telegram" id="telegramSection">
+                    <div class="form-section-title">
+                        <i class="fab fa-telegram"></i> Telegram Bot va Kanal
+                        <span class="telegram-status-badge" id="telegramStatusBadge">
+                            <i class="fas fa-circle"></i> Sozlanmagan
+                        </span>
+                    </div>
+
+                    <div class="telegram-info-box">
+                        <i class="fas fa-info-circle"></i>
+                        <div>
+                            <strong>Bu guruh uchun alohida bot va kanal/guruh.</strong>
+                            <p>Davomat yuborilganda faqat shu guruhning o'quvchilariga va kanalga xabar yuboriladi. Dars boshlanish/tugash xabarlari ham yuboriladi.</p>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>
+                            <i class="fas fa-comments"></i>
+                            Chat turi <span class="required">*</span>
+                        </label>
+                        <select id="groupChatType" onchange="updateTelegramInputPlaceholder()">
+                            <option value="channel">Kanal (Channel)</option>
+                            <option value="group">Guruh (Group)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>
+                            <i class="fab fa-telegram"></i>
+                            Bot Token <span class="required">*</span>
+                        </label>
+                        <div style="position: relative;">
+                            <input
+                                type="text"
+                                id="groupBotToken"
+                                placeholder="123456789:ABCdefGHIjklMNOpqrsTUVwxyz"
+                                autocomplete="off"
+                                style="padding-right: 46px;"
+                            />
+                            <button
+                                type="button"
+                                class="password-toggle-btn"
+                                id="toggleBotTokenBtn"
+                                style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 1rem; padding: 6px;"
+                            >
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                        <small class="input-help">
+                            <i class="fas fa-info-circle"></i>
+                            @BotFather dan yangi bot yarating va tokenni oling.
+                        </small>
+                    </div>
+
+                    <div class="form-group">
+                        <label>
+                            <i class="fas fa-hashtag"></i>
+                            Kanal yoki Guruh ID <span class="required">*</span>
+                        </label>
+                        <input
+                            type="text"
+                            id="groupChannelId"
+                            placeholder="-1001234567890"
+                            autocomplete="off"
+                        />
+                        <small class="input-help" id="chatIdHelpText">
+                            <i class="fas fa-info-circle"></i>
+                            Kanal ID <code>-100</code> bilan boshlanadi. Bot'ni kanalga <strong>admin</strong> qiling!
+                        </small>
+                    </div>
+
+                    <!-- TEKSHIRISH TUGMASI -->
+                    <div class="telegram-verify-actions">
+                        <button type="button" class="btn-verify-telegram" id="verifyTelegramBtn">
+                            <i class="fas fa-check-circle"></i>
+                            <span>Tekshirish va Ulash</span>
+                        </button>
+                        <button type="button" class="btn-delete-telegram" id="deleteTelegramBtn" style="display: none;">
+                            <i class="fas fa-trash"></i>
+                            <span>O'chirish</span>
+                        </button>
+                    </div>
+
+                    <!-- TELEGRAM HOLATI -->
+                    <div class="telegram-verify-status" id="telegramVerifyStatus" style="display: none;">
+                        <div class="telegram-verify-icon" id="telegramVerifyIcon">
+                            <i class="fas fa-spinner fa-spin"></i>
+                        </div>
+                        <div class="telegram-verify-text" id="telegramVerifyText">
+                            Tekshirilmoqda...
+                        </div>
+                    </div>
+
+                    <!-- MUVAFFAQIYATLI TELEGRAM INFO -->
+                    <div class="telegram-success-box" id="telegramSuccessBox" style="display: none;">
+                        <div class="telegram-success-item">
+                            <i class="fab fa-telegram"></i>
+                            <div>
+                                <span class="label">Bot</span>
+                                <span class="value" id="verifiedBotName">@unknown</span>
+                            </div>
+                        </div>
+                        <div class="telegram-success-item">
+                            <i class="fas fa-hashtag"></i>
+                            <div>
+                                <span class="label">Kanal</span>
+                                <span class="value" id="verifiedChannelTitle">-</span>
+                            </div>
+                        </div>
+                        <div class="telegram-success-item">
+                            <i class="fas fa-check-circle"></i>
+                            <div>
+                                <span class="label">Ruxsatlar</span>
+                                <span class="value">
+                                    <i class="fas fa-check" id="permPost"></i> Post
+                                    <i class="fas fa-check" id="permDelete"></i> Delete
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- DARS JADVALI -->
+                <div class="form-section">
+                    <div class="form-section-title">
+                        <i class="fas fa-calendar-alt"></i> Dars jadvali
+                    </div>
+
+                    <div class="schedule-info-box">
+                        <i class="fas fa-info-circle"></i>
+                        <div>
+                            <strong>Dars vaqtlari muhim!</strong>
+                            <p>Dars boshlanish va tugash vaqtlari asosida o'quvchi va o'qituvchilarga <strong>avtomatik xabarlar</strong> yuboriladi.</p>
+                        </div>
+                    </div>
+
+                    <div id="scheduleContainer"></div>
+
+                    <button type="button" class="btn-add-schedule" id="addScheduleBtn">
+                        <i class="fas fa-plus"></i> Dars kuni qo'shish
+                    </button>
+                </div>
+
+                <!-- O'QUVCHILAR -->
+                <div class="form-section">
+                    <div class="form-section-title">
+                        <i class="fas fa-graduation-cap"></i> O'quvchilar
+                        <span class="selected-count" id="selectedStudentsCount">0 ta tanlandi</span>
+                    </div>
+
+                    <div class="students-selector">
+                        <div class="students-search">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="studentsSearchInput" placeholder="O'quvchi qidirish..." />
+                        </div>
+
+                        <div class="students-list" id="studentsList">
+                            <div class="text-muted" style="text-align: center; padding: 20px;">
+                                <div class="loading-spinner" style="width: 24px; height: 24px;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- HOLATI -->
+                <div class="form-section">
+                    <div class="form-section-title">
+                        <i class="fas fa-circle"></i> Holati
+                    </div>
+
+                    <div class="form-group">
+                        <select id="groupStatus">
+                            <option value="active">Faol</option>
+                            <option value="inactive">Nofaol</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" id="groupCancelBtn">
+                        Bekor qilish
+                    </button>
+                    <button type="submit" class="btn-primary" id="groupSaveBtn">
+                        <i class="fas fa-save"></i> Saqlash
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════
+         MODAL — GURUHNI KO'RISH
+         ═══════════════════════════════════════════════════════ -->
+    <div class="modal-overlay" id="viewGroupModal">
+        <div class="modal-content" style="max-width: 640px;">
+            <div class="modal-header">
+                <h3>
+                    <i class="fas fa-users-cog"></i> <span id="viewGroupName">Guruh</span>
+                </h3>
+                <button class="modal-close" id="viewGroupClose" type="button">×</button>
+            </div>
+
+            <div id="viewGroupContent"></div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" id="viewGroupEditBtn">
+                    <i class="fas fa-edit"></i> Tahrirlash
+                </button>
+                <button type="button" class="btn-primary" id="viewGroupCloseBtn">
+                    <i class="fas fa-check"></i> Yopish
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════
+         CONFIRM DELETE MODAL
+         ═══════════════════════════════════════════════════════ -->
+    <div class="modal-overlay" id="confirmModal">
+        <div class="modal-content" style="max-width: 400px;">
+            <div class="modal-header" style="border-bottom: none;">
+                <h3 style="color: var(--color-danger);">
+                    <i class="fas fa-exclamation-triangle"></i> Tasdiqlash
+                </h3>
+                <button class="modal-close" id="confirmClose" type="button">×</button>
+            </div>
+            <div style="padding: 8px 0 20px; color: var(--text-secondary); font-size: 0.9rem; line-height: 1.5; white-space: pre-line;" id="confirmMessage">
+                Davom etishni tasdiqlaysizmi?
+            </div>
+            <div class="modal-footer" style="border-top: none;">
+                <button type="button" class="btn-secondary" id="confirmCancel">Bekor qilish</button>
+                <button type="button" class="btn-danger" id="confirmOk">
+                    <i class="fas fa-check"></i> Tasdiqlash
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════
+         ⭐ GURUH O'CHIRISH MODAL
+         ═══════════════════════════════════════════════════════ -->
+    <div class="modal-overlay" id="deleteGroupModal">
+        <div class="modal-content" style="max-width: 480px;">
+            <div class="modal-header" style="border-bottom: none; padding-bottom: 8px;">
+                <h3 style="color: var(--color-danger); display: flex; align-items: center; gap: 8px;">
+                    <i class="fas fa-exclamation-triangle"></i> Guruhni o'chirish
+                </h3>
+                <button class="modal-close" id="deleteGroupClose" type="button">×</button>
+            </div>
+
+            <div style="padding: 4px 0 20px;">
+                <p style="color: var(--text-secondary); font-size: 0.9rem; line-height: 1.6; margin-bottom: 14px;">
+                    <strong>"<span id="deleteGroupName"></span>"</strong> guruhini o'chirmoqchimisiz?
+                </p>
+
+                <div style="background: #fef2f2; border-left: 3px solid #ff3b30; border-radius: 8px; padding: 10px 14px; font-size: 0.8rem; color: #991b1b; margin-bottom: 14px; line-height: 1.5;">
+                    <i class="fas fa-exclamation-circle"></i>
+                    <strong>Diqqat!</strong> Guruhdagi barcha o'quvchilar guruhdan chiqariladi va Telegram sozlamalari ham o'chiriladi. Bu amal qaytarib bo'lmaydi.
+                </div>
+
+                <div style="background: var(--bg-hover); border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; font-family: 'SF Mono', Monaco, 'Courier New', monospace; font-size: 0.78rem; color: var(--text-secondary); display: flex; align-items: center; gap: 8px;">
+                    <span style="color: var(--color-success); font-weight: 700;">$</span>
+                    <span>cc delete <strong id="deleteGroupNameHint" style="color: var(--text-primary);"></strong></span>
+                </div>
+
+                <label style="display: block; font-size: 0.78rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px;">
+                    <i class="fas fa-terminal"></i> Tasdiqlash uchun quyidagicha yozing:
+                </label>
+                <div style="position: relative;">
+                    <input
+                        type="text"
+                        id="deleteGroupConfirmInput"
+                        placeholder="cc delete ..."
+                        autocomplete="off"
+                        autocorrect="off"
+                        autocapitalize="off"
+                        spellcheck="false"
+                        style="width: 100%; padding: 12px 16px 12px 44px; border: 2px solid var(--border-color); border-radius: 8px; background: var(--bg-input); color: var(--text-primary); font-size: 0.9rem; box-sizing: border-box; outline: none; transition: border-color 0.2s ease, background 0.2s ease; font-family: 'SF Mono', Monaco, 'Courier New', monospace;"
+                    />
+                    <i class="fas fa-key" style="position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 0.9rem;"></i>
+                </div>
+
+                <div id="deleteGroupError" style="display: none; margin-top: 10px; padding: 8px 12px; font-size: 0.78rem; color: var(--color-danger); background: #fef2f2; border-radius: 6px; align-items: center; gap: 6px;">
+                    <i class="fas fa-times-circle"></i>
+                    <span id="deleteGroupErrorText">Buyruq noto'g'ri kiritildi!</span>
+                </div>
+
+                <div id="deleteGroupProgress" style="display: none; margin-top: 16px; padding: 18px 14px; background: var(--bg-hover); border-radius: 8px; text-align: center;"></div>
+            </div>
+
+            <div class="modal-footer" style="border-top: none;">
+                <button type="button" class="btn-secondary" id="deleteGroupCancel" style="width: auto; padding: 10px 20px;">
+                    Bekor qilish
+                </button>
+                <button type="button" class="btn-danger" id="deleteGroupOk" disabled style="width: auto; padding: 10px 20px; opacity: 0.5; cursor: not-allowed;">
+                    <i class="fas fa-trash"></i> O'chirish
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        window.__API_BASE_URL__ = 'https://cloud-api-lb.xojiakbarxasanboyev28.workers.dev';
+    </script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
+
+    <!-- ⭐ Asosiy kutubxonalar -->
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/i18n.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/theme.js"></script>
+    <script src="js/avatar-upload.js"></script>
+
+    <!-- ⭐ Davomat modali -->
+    <script src="js/davomat-modal.js"></script>
+
+    <!-- ⭐ groups.js va media loop -->
+    <script src="js/groups.js"></script>
+    <script src="js/avatar-media.js"></script>
+
+    <!-- ⭐ Bot sozlamalari -->
+    <script src="js/bot-settings.js"></script>
+</body>
+</html>

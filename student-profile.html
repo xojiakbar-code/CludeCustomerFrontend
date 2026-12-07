@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="uz" data-theme="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
+    <title>Admin Customer - O'quvchi profili</title>
+
+    <!-- ⭐ THEME: Sahifa ochilishdayoq saqlangan theme ni qo'yamiz — miltillash yo'q -->
+    <script>
+      try {
+        var saved = localStorage.getItem('theme') || 'dark';
+        if (saved !== 'dark' && saved !== 'light') saved = 'dark';
+        document.documentElement.setAttribute('data-theme', saved);
+        document.documentElement.style.colorScheme = saved;
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    </script>
+
+    <link rel="icon" type="image/jpeg" href="https://i.ibb.co/gZjYk8w1/logo.jpg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+    <!-- ⭐ MAPLIBRE GL (xarita) CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
+
+    <!-- ASOSIY CSS -->
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/input.css" />
+    <link rel="stylesheet" href="css/theme.css" />
+    <link rel="stylesheet" href="css/responsive.css" />
+    <link rel="stylesheet" href="css/avatar.css" />
+    <link rel="stylesheet" href="css/timetable.css" />
+    <link rel="stylesheet" href="css/sidebar.css" />
+
+    <style>
+        /* ============================================================
+           ⭐ GLOSSY O'ZGARUVCHILAR (staff-profile bilan bir xil, xarita uchun)
+           ============================================================ */
+        :root {
+            --g-radius: 8px;
+            --g-highlight: rgba(255, 255, 255, 0.9);
+            --g-ring: 0 0 0 3px rgba(24, 24, 27, 0.14);
+            --g-card-bg: linear-gradient(180deg, #ffffff 0%, #f7f7f9 100%);
+            --g-card-border: #dcdce0;
+            --g-card-shadow: inset 0 1px 0 var(--g-highlight), 0 1px 2px rgba(0, 0, 0, 0.05), 0 4px 16px rgba(0, 0, 0, 0.05);
+            --g-ghost-hover: rgba(0, 0, 0, 0.05);
+            --g-input-border-focus: #18181b;
+        }
+
+        [data-theme="dark"] {
+            --g-highlight: rgba(255, 255, 255, 0.07);
+            --g-ring: 0 0 0 3px rgba(255, 255, 255, 0.2);
+            --g-card-bg: linear-gradient(180deg, #121214 0%, #0a0a0b 100%);
+            --g-card-border: rgba(255, 255, 255, 0.12);
+            --g-card-shadow: inset 0 1px 0 var(--g-highlight), 0 1px 2px rgba(0, 0, 0, 0.5);
+            --g-ghost-hover: rgba(255, 255, 255, 0.07);
+            --g-input-border-focus: #ffffff;
+        }
+
+        .header-divider {
+            position: fixed;
+            top: 73px;
+            left: 220px;
+            right: 0;
+            height: 1px;
+            background: var(--border-color);
+            z-index: 99;
+            pointer-events: none;
+        }
+        @media (max-width: 768px) { .header-divider { top: 65px; left: 0; } }
+
+        .top-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 32px;
+            background: var(--bg-header);
+            position: sticky;
+            top: 0;
+            z-index: 9000;
+            border-bottom: 1px solid var(--border-color);
+            height: 73px;
+            min-height: 73px;
+        }
+        @media (max-width: 768px) { .top-header { height: 65px; min-height: 65px; padding: 12px 16px; } }
+
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 20px 16px 16px 16px;
+            border-bottom: 1px solid var(--border-color);
+            flex-shrink: 0;
+            height: 73px;
+            min-height: 73px;
+        }
+        @media (max-width: 768px) { .sidebar-brand { height: 65px; min-height: 65px; padding: 14px 16px; } }
+
+        .menu-toggle { display: none !important; }
+
+        .back-button {
+            display: flex !important;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-card);
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+            padding: 0;
+            font-size: 1.1rem;
+            text-decoration: none;
+        }
+        .back-button:hover { background: var(--bg-hover); transform: translateX(-2px); }
+
+        .header-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+        .header-left h2 { font-size: 1.05rem; white-space: nowrap; }
+        .header-left .text-muted { font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .header-right { display: flex; align-items: center; gap: 12px; }
+
+        .theme-toggle-header {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            border: 1px solid var(--border-color);
+            background: var(--bg-card);
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1rem;
+            flex-shrink: 0;
+        }
+        .theme-toggle-header:hover { background: var(--bg-hover); transform: scale(1.05); }
+        .theme-toggle-header .sun-icon { display: none; }
+        .theme-toggle-header .moon-icon { display: block; }
+        [data-theme="dark"] .theme-toggle-header .sun-icon { display: block; }
+        [data-theme="dark"] .theme-toggle-header .moon-icon { display: none; }
+
+        .user-profile { display: flex; align-items: center; gap: 10px; }
+        .user-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: var(--avatar-bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--avatar-color);
+            font-weight: 600;
+            font-size: 0.8rem;
+            flex-shrink: 0;
+        }
+        .user-info .user-name { font-size: 0.8rem; font-weight: 600; color: var(--text-primary); }
+        .user-info .user-role { font-size: 0.65rem; color: var(--text-muted); }
+
+        .profile-container { padding: 20px 24px; max-width: 1200px; margin: 0 auto; }
+
+        .profile-header-card {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 28px 32px;
+            border: 1px solid var(--border-color);
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .profile-avatar-large {
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            background: var(--text-primary);
+            color: var(--bg-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.4rem;
+            font-weight: 700;
+            flex-shrink: 0;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .profile-info h2 { font-size: 1.3rem; font-weight: 700; color: var(--text-primary); }
+        .profile-info .text-muted { color: var(--text-muted); margin-top: 2px; font-size: 0.85rem; }
+
+        .profile-badges { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+        .profile-badges .badge-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 500;
+            background: var(--bg-hover);
+            color: var(--text-secondary);
+        }
+
+        .stats-grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 20px 24px;
+            border: 1px solid var(--border-color);
+            margin-bottom: 20px;
+        }
+        .stat-item-center { text-align: center; }
+        .stat-item-center .stat-number { font-size: 1.3rem; font-weight: 700; color: var(--text-primary); }
+        .stat-item-center .stat-label { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+
+        .section-card {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 20px 24px;
+            border: 1px solid var(--border-color);
+            margin-bottom: 16px;
+        }
+        .section-card .section-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .section-card .section-title i { color: var(--text-muted); }
+        .section-card .section-title .sub-text {
+            font-size: 0.7rem;
+            font-weight: 400;
+            color: var(--text-muted);
+            margin-left: 4px;
+        }
+
+        .salary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .salary-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 16px;
+            background: var(--bg-hover);
+            border-radius: 10px;
+            border-left: 4px solid #007aff;
+            transition: all 0.2s ease;
+        }
+        .salary-item:hover { transform: translateX(4px); }
+        .salary-item .info .label { font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+        .salary-item .info .value { font-size: 1rem; font-weight: 700; }
+        .salary-item.full-width { grid-column: 1 / -1; }
+        .salary-item.border-blue { border-left-color: #007aff; }
+        .salary-item.border-green { border-left-color: var(--cf-green-bottom); }
+        .salary-item.border-orange { border-left-color: #ff9500; }
+        .salary-item.border-purple { border-left-color: var(--text-primary); }
+        .salary-item.border-red { border-left-color: #ff6b6b; }
+        .salary-item .color-blue { color: #007aff; }
+        .salary-item .color-green { color: var(--cf-green-text); }
+        .salary-item .color-orange { color: #ff9500; }
+        .salary-item .color-purple { color: var(--text-primary); }
+        .salary-item .color-red { color: #ff6b6b; }
+
+        .empty-state { text-align: center; padding: 24px 16px; color: var(--text-muted); }
+        .empty-state i { font-size: 2rem; display: block; margin-bottom: 8px; opacity: 0.3; }
+
+        .theme-toggle { display: none !important; }
+
+        /* ============================================================
+           ⭐ XARITA (MapLibre GL) CSS — staff-profile bilan bir xil
+           ============================================================ */
+
+        .map-section {
+            padding: 20px 24px;
+            background: var(--g-card-bg);
+            border-radius: 12px;
+            border: 1px solid var(--g-card-border);
+            box-shadow: var(--g-card-shadow);
+            margin-bottom: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .map-section .section-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .map-section .section-title i { color: var(--text-muted); }
+
+        .map-container {
+            position: relative;
+            width: 100%;
+            height: 480px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--g-card-border);
+            margin-bottom: 16px;
+            background: var(--bg-hover);
+            isolation: isolate;
+            z-index: 1;
+        }
+
+        @media (max-width: 768px) { .map-container { height: 420px; } }
+        @media (max-width: 480px) { .map-container { height: 360px; } }
+
+        #studentMap {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Markerlar */
+        .staff-pin,
+        .user-dot {
+            background: transparent;
+            border: none;
+            cursor: grab;
+        }
+
+        .staff-pin:active { cursor: grabbing; }
+
+        .user-dot {
+            width: 24px;
+            height: 24px;
+            position: relative;
+            cursor: default;
+        }
+
+        .user-dot::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 24px;
+            height: 24px;
+            margin: -12px 0 0 -12px;
+            background: rgba(17, 17, 17, 0.25);
+            border-radius: 50%;
+            animation: pulseUser 2s infinite;
+        }
+
+        .user-dot::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            background: #111111;
+            border: 3px solid #ffffff;
+            border-radius: 50%;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+            box-sizing: content-box;
+            width: 8px;
+            height: 8px;
+            margin: -7px 0 0 -7px;
+        }
+
+        @keyframes pulseUser {
+            0% { transform: scale(0.8); opacity: 0.9; }
+            100% { transform: scale(2); opacity: 0; }
+        }
+
+        /* MapLibre boshqaruv tugmalari */
+        .maplibregl-ctrl-group {
+            border-radius: 8px !important;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18) !important;
+            background: linear-gradient(180deg, var(--btn-secondary-top), var(--btn-secondary-bottom)) !important;
+            background-color: var(--bg-card) !important;
+            border: 1px solid var(--btn-secondary-border);
+        }
+
+        .maplibregl-ctrl-group button {
+            width: 38px !important;
+            height: 38px !important;
+            background-color: transparent !important;
+            color: var(--text-primary);
+        }
+
+        .maplibregl-ctrl-group button + button {
+            border-top: 1px solid var(--btn-secondary-border) !important;
+        }
+
+        .maplibregl-ctrl-group button:hover {
+            background-color: var(--g-ghost-hover) !important;
+        }
+
+        .maplibregl-ctrl-group button i {
+            font-size: 16px;
+            pointer-events: none;
+        }
+
+        [data-theme="dark"] .maplibregl-ctrl-group {
+            background-color: #1c1c1e !important;
+        }
+
+        [data-theme="dark"] .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+            filter: invert(1);
+        }
+
+        .maplibregl-ctrl-attrib {
+            background: rgba(255, 255, 255, 0.85) !important;
+            color: #555 !important;
+            font-size: 10px !important;
+            border-radius: 6px 0 0 0 !important;
+        }
+
+        .maplibregl-ctrl-attrib a { color: #333 !important; }
+
+        [data-theme="dark"] .maplibregl-ctrl-attrib {
+            background: rgba(28, 28, 30, 0.85) !important;
+            color: #aaa !important;
+        }
+
+        [data-theme="dark"] .maplibregl-ctrl-attrib a { color: #ccc !important; }
+
+        .maplibregl-popup-content {
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border-radius: 10px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+            padding: 12px 16px;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.85rem;
+        }
+
+        .maplibregl-popup-anchor-top .maplibregl-popup-tip,
+        .maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+        .maplibregl-popup-anchor-top-right .maplibregl-popup-tip { border-bottom-color: var(--bg-card); }
+        .maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+        .maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+        .maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip { border-top-color: var(--bg-card); }
+        .maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: var(--bg-card); }
+        .maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: var(--bg-card); }
+
+        .maplibregl-popup-close-button { color: var(--text-muted); }
+
+        /* MAP SEARCH */
+        .map-search-wrapper {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            right: 12px;
+            z-index: 10;
+            display: flex;
+            gap: 8px;
+            align-items: stretch;
+            max-width: 480px;
+            pointer-events: none;
+        }
+
+        .map-search-input-group {
+            position: relative;
+            flex: 1;
+            min-width: 0;
+            pointer-events: auto;
+            display: flex;
+            align-items: center;
+        }
+
+        .map-search-icon {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .map-search-input {
+            width: 100%;
+            padding: 0 14px 0 40px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: linear-gradient(180deg, var(--input-top), var(--input-bottom));
+            color: var(--text-primary);
+            font-size: 0.85rem;
+            font-family: inherit;
+            outline: none;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+            height: 42px;
+            box-sizing: border-box;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .map-search-input:focus {
+            border-color: var(--g-input-border-focus);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12), var(--g-ring);
+        }
+
+        .map-search-btn {
+            padding: 0 16px;
+            border: 1px solid var(--btn-primary-border);
+            border-radius: 8px;
+            background: linear-gradient(180deg, var(--btn-primary-top), var(--btn-primary-bottom));
+            color: var(--btn-primary-text);
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+            box-shadow: inset 0 1px 0 var(--btn-primary-highlight), 0 4px 16px rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            white-space: nowrap;
+            height: 42px;
+            flex-shrink: 0;
+            pointer-events: auto;
+            transition: background 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+        }
+
+        .map-search-btn:hover {
+            background: linear-gradient(180deg, var(--btn-primary-top-hover), var(--btn-primary-bottom-hover));
+        }
+
+        .map-search-btn:active { filter: brightness(0.94); }
+
+        .map-search-results {
+            position: absolute;
+            top: 62px;
+            left: 12px;
+            right: 12px;
+            max-width: 480px;
+            z-index: 11;
+            background: var(--g-card-bg);
+            background-color: var(--bg-card);
+            border-radius: 10px;
+            border: 1px solid var(--g-card-border);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            max-height: 280px;
+            overflow-y: auto;
+            display: none;
+        }
+
+        .map-search-results.show { display: block; }
+
+        .map-search-result-item {
+            padding: 12px 16px;
+            cursor: pointer;
+            border-bottom: 1px solid var(--g-card-border);
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            font-size: 0.85rem;
+            color: var(--text-primary);
+        }
+
+        .map-search-result-item:last-child { border-bottom: none; }
+        .map-search-result-item:hover { background: var(--bg-hover); }
+        .map-search-result-item i { color: var(--text-primary); margin-top: 2px; flex-shrink: 0; }
+        .map-search-result-item .result-name { font-weight: 600; display: block; }
+        .map-search-result-item .result-detail { font-size: 0.75rem; color: var(--text-muted); display: block; }
+
+        .map-search-loading, .map-search-empty {
+            padding: 16px;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        /* MAP TYPE SWITCHER (Rasm / Sputnik) */
+        .map-type-switcher {
+            position: absolute;
+            bottom: 12px;
+            left: 12px;
+            z-index: 10;
+            display: flex;
+            gap: 6px;
+            background: var(--g-card-bg);
+            background-color: var(--bg-card);
+            border-radius: 10px;
+            padding: 4px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+            border: 1px solid var(--g-card-border);
+        }
+
+        .map-type-btn {
+            padding: 6px 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border: 1px solid transparent;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--text-muted);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-family: inherit;
+            transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .map-type-btn:hover { background: var(--g-ghost-hover); color: var(--text-primary); }
+        .map-type-btn.active {
+            background: linear-gradient(180deg, var(--btn-primary-top), var(--btn-primary-bottom));
+            border-color: var(--btn-primary-border);
+            box-shadow: inset 0 1px 0 var(--btn-primary-highlight), var(--btn-primary-shadow);
+            color: var(--btn-primary-text);
+        }
+
+        /* MAP INPUTS */
+        .map-inputs {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .map-input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-width: 0;
+        }
+
+        .map-input-group label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .map-input-group input {
+            padding: 10px 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 0.85rem;
+            background: linear-gradient(180deg, var(--input-top), var(--input-bottom));
+            box-shadow: var(--input-inset);
+            color: var(--text-primary);
+            outline: none;
+            font-family: inherit;
+            width: 100%;
+            box-sizing: border-box;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .map-input-group input:focus {
+            border-color: var(--g-input-border-focus);
+            box-shadow: var(--input-inset), var(--g-ring);
+        }
+
+        .map-input-group input[readonly] {
+            background: var(--bg-hover);
+            cursor: not-allowed;
+        }
+
+        /* SAVE BUTTON */
+        .map-actions-wrapper {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 4px;
+        }
+
+        .map-save-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 11px 28px;
+            background: linear-gradient(180deg, var(--btn-primary-top), var(--btn-primary-bottom));
+            color: var(--btn-primary-text);
+            border: 1px solid var(--btn-primary-border);
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+            white-space: nowrap;
+            box-shadow: inset 0 1px 0 var(--btn-primary-highlight), var(--btn-primary-shadow);
+            transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+        }
+
+        .map-save-btn:hover {
+            background: linear-gradient(180deg, var(--btn-primary-top-hover), var(--btn-primary-bottom-hover));
+            box-shadow: inset 0 1px 0 var(--btn-primary-highlight), var(--btn-primary-shadow-hover);
+        }
+
+        .map-save-btn:active { filter: brightness(0.94); }
+
+        .map-save-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .map-save-status.success { background: linear-gradient(180deg, var(--cf-green-soft-top), var(--cf-green-soft-bottom)); color: var(--cf-green-text); border: 1px solid var(--cf-green-border-soft); }
+        .map-save-status.error { background: #fef2f2; color: #ff3b30; border: 1px solid #fecaca; }
+        .map-save-status.loading { background: #fff3e0; color: #ff9500; border: 1px solid #ffcc80; }
+
+        [data-theme="dark"] .map-save-status.success { background: linear-gradient(180deg, var(--cf-green-soft-top), var(--cf-green-soft-bottom)); color: var(--cf-green-text); border-color: var(--cf-green-border); }
+        [data-theme="dark"] .map-save-status.error { background: #3a1a1a; color: #ff3b30; border-color: #ff3b30; }
+        [data-theme="dark"] .map-save-status.loading { background: #3a2a1a; color: #ff9a4a; border-color: #ff9500; }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 32px;
+            height: 32px;
+            border: 3px solid var(--border-color);
+            border-top-color: var(--text-primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        @media (max-width: 768px) {
+            .header-left h2 i { display: none; }
+            .header-left .text-muted { display: none; }
+            .header-right .user-info { display: none; }
+            .profile-container { padding: 12px 16px; }
+            .profile-header-card { flex-direction: column; text-align: center; padding: 20px; }
+            .profile-avatar-large { width: 72px; height: 72px; font-size: 1.8rem; }
+            .stats-grid-3 { grid-template-columns: 1fr; padding: 16px; }
+            .salary-grid { grid-template-columns: 1fr; }
+            .salary-item.full-width { grid-column: 1; }
+            .section-card { padding: 16px; }
+            .map-section { padding: 16px; }
+            .map-inputs { grid-template-columns: 1fr; gap: 10px; }
+            .map-actions-wrapper { justify-content: stretch; gap: 10px; }
+            .map-save-btn { width: 100%; }
+            .map-save-status { width: 100%; justify-content: center; }
+        }
+
+        @media (max-width: 640px) {
+            .map-search-wrapper { flex-direction: column; align-items: stretch; gap: 8px; }
+            .map-search-btn { width: 100%; justify-content: center; height: 42px; }
+            .map-search-results { top: 108px; }
+        }
+
+        @media (max-width: 480px) {
+            .map-section { padding: 12px; }
+            .map-search-input { font-size: 0.8rem; padding: 0 14px 0 38px; height: 40px; }
+            .map-search-icon { left: 12px; font-size: 0.85rem; }
+            .map-search-btn { font-size: 0.75rem; height: 40px; }
+            .map-input-group label { font-size: 0.7rem; }
+            .map-input-group input { padding: 8px 12px; font-size: 0.8rem; }
+            .map-save-btn { padding: 10px 20px; font-size: 0.85rem; }
+            .map-type-switcher { bottom: 8px; left: 8px; padding: 3px; }
+            .map-type-btn { padding: 5px 10px; font-size: 0.7rem; }
+        }
+
+        /* ============================================================
+           ⭐ 【entity-APPLE¦canonical_name=APPLE】 × CLOUDFLARE — oq/qora neytral + yaltiroq yashil
+           (siyohrang ranglar olib tashlandi)
+           ============================================================ */
+        :root {
+            --cf-green-top: #46d783;
+            --cf-green-bottom: #1ba34f;
+            --cf-green-border: #14883f;
+            --cf-green-border-soft: rgba(20, 136, 63, 0.35);
+            --cf-green-text: #0d7a37;
+            --cf-green-soft-top: #f0fdf5;
+            --cf-green-soft-bottom: #d5f6e3;
+            --cf-green-hl: rgba(255, 255, 255, 0.85);
+            --cf-green-glow: rgba(27, 163, 79, 0.45);
+        }
+
+        [data-theme="dark"] {
+            --cf-green-top: #34c777;
+            --cf-green-bottom: #1f9d55;
+            --cf-green-border: #25b565;
+            --cf-green-border-soft: rgba(52, 199, 119, 0.4);
+            --cf-green-text: #5be39b;
+            --cf-green-soft-top: rgba(52, 199, 119, 0.22);
+            --cf-green-soft-bottom: rgba(31, 157, 85, 0.12);
+            --cf-green-hl: rgba(255, 255, 255, 0.12);
+            --cf-green-glow: rgba(52, 199, 119, 0.5);
+        }
+
+        /* Yaltiroq yashil belgilar (Cloudflare uslubi) */
+        .status-badge.active,
+        .status-badge.present,
+        .status-badge.paid,
+        .badge-item.status-active,
+        .att-status-badge.present,
+        .payment-status-badge.paid,
+        .map-save-status.success {
+            background: linear-gradient(180deg, var(--cf-green-soft-top), var(--cf-green-soft-bottom)) !important;
+            color: var(--cf-green-text) !important;
+            border: 1px solid var(--cf-green-border-soft) !important;
+            box-shadow: inset 0 1px 0 var(--cf-green-hl), 0 1px 2px rgba(0, 0, 0, 0.06);
+        }
+
+        /* Dars jadvali: yashil belgi va rangli o'rdak */
+        .status-svg-present,
+        .lesson-status-badge.present { color: var(--cf-green-bottom); }
+        .lesson-status-badge.present .status-svg { filter: drop-shadow(0 1px 2px var(--cf-green-glow)); }
+        .timetable-column-empty .zzz-svg { opacity: 1 !important; }
+
+        /* ============================================================
+           ⭐ KALENDAR TUGMASI (date input)
+           — input ichida, vertikal markazda turadi (sahifaga yoyilmaydi)
+           — yorug' rejimda qora, dark rejimda oq ko'rinadi
+           ============================================================ */
+        .attendance-filter input[type="date"],
+        #attendanceDate {
+            position: relative !important;
+            padding-right: 44px !important;
+            color-scheme: light;
+            cursor: pointer;
+            min-height: 38px;
+            font-family: inherit;
+        }
+
+        [data-theme="dark"] .attendance-filter input[type="date"],
+        [data-theme="dark"] #attendanceDate {
+            color-scheme: dark;
+        }
+
+        .attendance-filter input[type="date"]::-webkit-calendar-picker-indicator,
+        #attendanceDate::-webkit-calendar-picker-indicator {
+            position: absolute !important;
+            top: 50% !important;
+            right: 12px !important;
+            bottom: auto !important;
+            left: auto !important;
+            transform: translateY(-50%) !important;
+            display: block !important;
+            width: 18px !important;
+            height: 18px !important;
+            margin: 0 !important;
+            padding: 4px !important;
+            opacity: 1 !important;
+            cursor: pointer;
+            filter: none !important;
+            -webkit-mask: none !important;
+            mask: none !important;
+            border-radius: 6px;
+            background-color: transparent !important;
+            background-repeat: no-repeat !important;
+            background-position: center !important;
+            background-size: 16px 16px !important;
+            background-image: url("data:image/svg+xml;utf8,[STRIPPED]") !important;
+        }
+
+        [data-theme="dark"] .attendance-filter input[type="date"]::-webkit-calendar-picker-indicator,
+        [data-theme="dark"] #attendanceDate::-webkit-calendar-picker-indicator {
+            background-image: url("data:image/svg+xml;utf8,[STRIPPED]") !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-icon"><i class="fas fa-crown"></i></div>
+                <div class="brand-text">
+                    <span class="brand-name">Admin Customer</span>
+                    <span class="brand-version">v1.0</span>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+              
+                <a href="dashboard.html" class="nav-link">
+                    <i class="fas fa-chart-pie"></i> <span data-i18n="dashboard">Dashboard</span>
+                </a>
+                <a href="staff.html" class="nav-link">
+                    <i class="fas fa-users"></i> <span data-i18n="staff">Xodimlar</span>
+                </a>
+                <a href="teachers.html" class="nav-link">
+                    <i class="fas fa-chalkboard-teacher"></i> <span data-i18n="teachers">O'qituvchilar</span>
+                </a>
+                <a href="students.html" class="nav-link">
+                    <i class="fas fa-graduation-cap"></i> <span data-i18n="students">O'quvchilar</span>
+                </a>
+                <a href="groups.html" class="nav-link">
+                    <i class="fas fa-users-cog"></i> <span>Guruhlar</span>
+                </a>
+                 <a href="payments.html" class="nav-link">
+                    <i class="fas fa-money-bill"></i> <span data-i18n="payments">To'lovlar</span>
+                </a>
+                <a href="attendance.html" class="nav-link">
+                    <i class="fas fa-calendar-check"></i> <span data-i18n="attendance">Davomat</span>
+                </a>
+                <a href="reports.html" class="nav-link">
+                    <i class="fas fa-file-alt"></i> <span data-i18n="reports">Hisobotlar</span>
+                </a>
+                <a href="subjects.html" class="nav-link">
+                    <i class="fas fa-book"></i> <span data-i18n="subjects">Fanlar</span>
+                </a>
+               
+                <a href="all.html" class="nav-link">
+                    <i class="fas fa-th-list"></i> <span data-i18n="all">Barchasi</span>
+                </a>
+                <a href="settings.html" class="nav-link">
+                    <i class="fas fa-cog"></i> <span data-i18n="settings">Sozlamalar</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <button id="logoutBtn" class="btn-logout" type="button">
+                    <i class="fas fa-sign-out-alt"></i> <span data-i18n="logout">Chiqish</span>
+                </button>
+            </div>
+        </aside>
+
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+        <div class="header-divider" id="headerDivider"></div>
+
+        <main class="main-content">
+            <header class="top-header">
+                <div class="header-left">
+                    <button id="backButton" class="back-button" type="button" title="Orqaga">
+                        <i class="fas fa-arrow-left"></i>
+                    </button>
+                    <div>
+                        <h2><i class="fas fa-user-circle"></i> O'quvchi profili</h2>
+                        <p class="text-muted" id="studentProfileName">O'quvchi ma'lumotlari</p>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <button class="theme-toggle-header" id="themeToggleHeader" type="button" aria-label="Toggle theme">
+                        <i class="fas fa-moon moon-icon"></i>
+                        <i class="fas fa-sun sun-icon"></i>
+                    </button>
+                    <div class="user-profile">
+                        <div class="user-avatar"><span id="userInitial">A</span></div>
+                        <div class="user-info">
+                            <p class="user-name" id="userName">Admin</p>
+                            <p class="user-role text-muted">Admin Customer</p>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="profile-container" id="profileContainer">
+
+                <!-- PROFILE HEADER -->
+                <div class="profile-header-card">
+                    <div class="profile-avatar-large" id="studentAvatar">A</div>
+                    <div class="profile-info">
+                        <h2 id="studentFullName">-</h2>
+                        <p class="text-muted" id="studentEmail">-</p>
+                        <p class="text-muted" id="studentPhone" style="font-size:0.8rem;"><i class="fas fa-phone"></i> -</p>
+                        <div class="profile-badges">
+                            <span class="badge-item" id="studentStatus"><i class="fas fa-circle" style="color: var(--cf-green-text);"></i> Faol</span>
+                            <span class="badge-item" id="studentGroup"><i class="fas fa-users"></i> -</span>
+                            <span class="badge-item" id="studentXP"><i class="fas fa-star"></i> 0 XP</span>
+                            <span class="badge-item" id="studentAge"><i class="fas fa-calendar"></i> -</span>
+                            <span class="badge-item" id="studentTeacher"><i class="fas fa-chalkboard-teacher"></i> -</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STATS -->
+                <div class="stats-grid-3">
+                    <div class="stat-item-center">
+                        <div class="stat-number" id="statXP">0</div>
+                        <div class="stat-label"><i class="fas fa-star"></i> XP</div>
+                    </div>
+                    <div class="stat-item-center">
+                        <div class="stat-number" id="statAge">-</div>
+                        <div class="stat-label"><i class="fas fa-calendar"></i> Yosh</div>
+                    </div>
+                    <div class="stat-item-center">
+                        <div class="stat-number" id="statStatus">-</div>
+                        <div class="stat-label"><i class="fas fa-circle"></i> Holati</div>
+                    </div>
+                </div>
+
+                <!-- TO'LOV MA'LUMOTLARI -->
+                <div class="section-card">
+                    <div class="section-title">
+                        <i class="fas fa-money-bill-wave"></i> To'lov ma'lumotlari
+                        <span class="sub-text">(Oylik asosida)</span>
+                    </div>
+                    <div class="salary-grid">
+                        <div class="salary-item border-blue">
+                            <div class="info">
+                                <div class="label">Oylik to'lov</div>
+                                <div class="value color-blue" id="studentMonthlyPaymentDisplay">0 so'm</div>
+                            </div>
+                        </div>
+                        <div class="salary-item border-green">
+                            <div class="info">
+                                <div class="label">To'langan</div>
+                                <div class="value color-green" id="studentTotalPaidDisplay">0 so'm</div>
+                            </div>
+                        </div>
+                        <div class="salary-item border-orange">
+                            <div class="info">
+                                <div class="label">Qolgan qarz</div>
+                                <div class="value color-orange" id="studentRemainingDisplay">0 so'm</div>
+                            </div>
+                        </div>
+                        <div class="salary-item border-purple">
+                            <div class="info">
+                                <div class="label">Yillik to'lov</div>
+                                <div class="value color-purple" id="studentYearlyPaymentDisplay">0 so'm</div>
+                            </div>
+                        </div>
+                        <div class="salary-item border-red full-width">
+                            <div class="info">
+                                <div class="label">Kunlik to'lov (30 kun)</div>
+                                <div class="value color-red" id="studentDailyPaymentDisplay">0 so'm</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- IZOH -->
+                <div class="section-card" id="studentCommentSection" style="display:none;">
+                    <div class="section-title"><i class="fas fa-comment"></i> Izoh</div>
+                    <div id="studentComment" class="description-text"></div>
+                </div>
+
+                <!-- ⭐ HAFTALIK DARS JADVALI -->
+                <div class="section-card" id="weeklyTimetableSection">
+                    <div class="section-title">
+                        <i class="fas fa-calendar-week"></i> Haftalik dars jadvali
+                        <span class="sub-text" id="timetableStats">(0 ta dars)</span>
+                    </div>
+
+                    <!-- Jadval (7 kun) -->
+                    <div class="weekly-timetable-wrapper" id="timetableWrapper">
+                        <div class="weekly-timetable" id="weeklyTimetable"></div>
+                    </div>
+
+                    <div class="timetable-empty" id="timetableEmpty" style="display:none;">
+                        <i class="fas fa-calendar-times"></i>
+                        <p>Darslar mavjud emas</p>
+                    </div>
+                </div>
+
+                <!-- DAVOMAT (bir kunlik) -->
+                <div class="section-card">
+                    <div class="section-title">
+                        <i class="fas fa-calendar-check"></i> Davomat
+                        <span class="sub-text">(Kunni tanlang)</span>
+                    </div>
+
+                    <div class="attendance-filter" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;padding:12px 16px;background:var(--bg-hover);border-radius:10px;">
+                        <label for="attendanceDate" style="font-weight:500;font-size:0.85rem;color:var(--text-secondary);"><i class="fas fa-calendar-day"></i> Sana:</label>
+                        <input type="date" id="attendanceDate" style="padding:8px 14px;border:2px solid var(--border-color);border-radius:8px;font-size:0.85rem;background:var(--bg-input);color:var(--text-primary);outline:none;" />
+                        <button type="button" id="viewAttendanceBtn" style="padding:8px 18px;background:linear-gradient(180deg,var(--btn-primary-top),var(--btn-primary-bottom));color:var(--btn-primary-text);border:1px solid var(--btn-primary-border);box-shadow:inset 0 1px 0 var(--btn-primary-highlight);border-radius:8px;font-size:0.8rem;cursor:pointer;display:flex;align-items:center;gap:6px;">
+                            <i class="fas fa-search"></i> Ko'rish
+                        </button>
+                        <button type="button" id="todayAttendanceBtn" style="padding:8px 18px;background:var(--bg-hover);color:var(--text-primary);border:none;border-radius:8px;font-size:0.8rem;cursor:pointer;display:flex;align-items:center;gap:6px;">
+                            <i class="fas fa-undo"></i> Bugun
+                        </button>
+                    </div>
+
+                    <div id="selectedDayInfo" style="padding:14px 16px;background:var(--bg-hover);border-radius:10px;min-height:70px;">
+                        <div style="text-align:center;padding:20px;color:var(--text-muted);">
+                            <i class="fas fa-spinner fa-spin"></i>
+                            <p>Yuklanmoqda...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- XARITA -->
+                <div class="map-section" id="mapSection">
+                    <div class="section-title">
+                        <i class="fas fa-map-marked-alt"></i> O'quvchi uy manzili
+                    </div>
+
+                    <div style="position:relative;">
+                        <div class="map-container">
+                            <div class="map-search-wrapper">
+                                <div class="map-search-input-group">
+                                    <i class="fas fa-search map-search-icon"></i>
+                                    <input type="text" class="map-search-input" id="mapSearchInput" placeholder="Manzil yoki joy nomini kiriting..." autocomplete="off" />
+                                </div>
+                                <button class="map-search-btn" id="mapSearchBtn" type="button">
+                                    <i class="fas fa-search"></i> <span>Qidirish</span>
+                                </button>
+                            </div>
+
+                            <div class="map-search-results" id="mapSearchResults"></div>
+                            <div id="studentMap"></div>
+
+                            <div class="map-type-switcher">
+                                <button class="map-type-btn active" id="mapTypeStandard" type="button">
+                                    <i class="fas fa-map"></i> <span>Rasm</span>
+                                </button>
+                                <button class="map-type-btn" id="mapTypeSatellite" type="button">
+                                    <i class="fas fa-satellite"></i> <span>Sputnik</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="map-inputs">
+                        <div class="map-input-group">
+                            <label for="studentLatitude"><i class="fas fa-globe"></i> Kenglik</label>
+                            <input type="text" id="studentLatitude" placeholder="40.629296" readonly />
+                        </div>
+                        <div class="map-input-group">
+                            <label for="studentLongitude"><i class="fas fa-globe"></i> Uzunlik</label>
+                            <input type="text" id="studentLongitude" placeholder="72.513269" readonly />
+                        </div>
+                        <div class="map-input-group">
+                            <label for="studentRadius"><i class="fas fa-circle-notch"></i> Radius (m)</label>
+                            <input type="number" id="studentRadius" placeholder="100" value="100" min="10" max="5000" />
+                        </div>
+                    </div>
+
+                    <div class="map-actions-wrapper">
+                        <span class="map-save-status" id="mapSaveStatus" style="display:none;"></span>
+                        <button class="map-save-btn" id="saveMapBtn" type="button">
+                            <i class="fas fa-save"></i> Saqlash
+                        </button>
+                    </div>
+                </div>
+
+                <!-- TO'LOV TARIXI VA QARZLAR -->
+                <div class="payments-section" id="studentPaymentsSection">
+                    <div class="section-title"><i class="fas fa-history"></i> To'lovlar tarixi <button type="button" id="studentPayBtn" class="btn-primary">To'lov qilish</button></div>
+                    <div id="studentPaymentsList"><p>Yuklanmoqda...</p></div>
+                </div>
+                <div class="section-card" id="studentDebtsSection">
+                    <div class="section-title"><i class="fas fa-hand-holding-usd"></i> Qarzlar</div>
+                    <div id="studentDebtsList"><p>Yuklanmoqda...</p></div>
+                </div>
+        </main>
+    </div>
+
+    <script>
+        window.__API_BASE_URL__ = 'https://cloud-api-lb.xojiakbarxasanboyev28.workers.dev';
+
+        function updateDivider() {
+            var brand = document.querySelector('.sidebar-brand');
+            var divider = document.getElementById('headerDivider');
+            if (brand && divider) {
+                var rect = brand.getBoundingClientRect();
+                divider.style.top = rect.bottom + 'px';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            updateDivider();
+            setTimeout(updateDivider, 100);
+            window.addEventListener('resize', updateDivider);
+        });
+    </script>
+
+    <!-- ⭐ MAPLIBRE GL JS (xarita) -->
+    <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/theme.js"></script>
+    <script src="js/i18n.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/avatar-upload.js"></script>
+    <script src="js/student-profile.js"></script>
+    <script src="js/avatar-media.js"></script>
+</body>
+</html>

@@ -1,0 +1,835 @@
+/* ============================================================
+   THEME - LIGHT / DARK (TO'LIQ)
+   Cloudflare uslubi, oq-qora yaltiroq palitra
+   Rang va gradientlar faqat CSS o'zgaruvchilarida (:root / dark)
+   ESLATMA: bu faylni boshqa CSS fayllardan KEYIN ulang.
+   ============================================================ */
+
+:root {
+    /* ---------- mavjud o'zgaruvchilar (o'zgarmagan) ---------- */
+    --bg-primary: #f5f5f7;
+    --bg-secondary: #ffffff;
+    --bg-card: #ffffff;
+    --bg-sidebar: #ffffff;
+    --bg-header: #ffffff;
+    --bg-input: #ffffff;
+    --bg-hover: #f1f1f3;
+    --bg-active: #e8e8ed;
+    --bg-modal: #ffffff;
+    --bg-modal-overlay: rgba(0, 0, 0, 0.4);
+    --text-primary: #1c1c1e;
+    --text-secondary: #48484a;
+    --text-muted: #8e8e93;
+    --border-color: #d1d1d6;
+    --border-focus: #1c1c1e;
+    --shadow-focus: 0 0 0 4px rgba(0, 0, 0, 0.05);
+    --shadow: 0 2px 16px rgba(0,0,0,0.06);
+    --shadow-hover: 0 8px 30px rgba(0,0,0,0.08);
+    --shadow-modal: 0 20px 60px rgba(0,0,0,0.15);
+    --radius: 16px;
+    --radius-sm: 10px;
+    --transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    --color-success: #34c759;
+    --color-danger: #ff3b30;
+    --color-warning: #ff9500;
+    --color-blue: #007aff;
+    --color-green: #34c759;
+    --color-purple: #7c3aed;
+    --color-orange: #ff9500;
+    --color-red: #ff3b30;
+    --sidebar-width: 220px;
+    --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+    --bg-gradient-start: #e8f0fe;
+    --bg-gradient-end: #f5f5f7;
+
+    /* ---------- yaltiroq (glossy) tizim ---------- */
+    --g-radius: 8px;
+    --g-radius-lg: 12px;
+    --g-highlight: rgba(255, 255, 255, 0.9);
+    --g-ring: 0 0 0 3px rgba(24, 24, 27, 0.14);
+    --g-ring-blue: 0 0 0 3px rgba(26, 127, 224, 0.28);
+    --g-ring-red: 0 0 0 3px rgba(224, 49, 49, 0.28);
+    --g-ghost-hover: rgba(0, 0, 0, 0.05);
+    --g-ghost-bg: rgba(0, 0, 0, 0.05);
+    --g-line: rgba(0, 0, 0, 0.12);
+    --g-line-strong: rgba(0, 0, 0, 0.45);
+
+    --g-card-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(246, 246, 248, 0.88) 100%);
+    --g-card-border: #dcdce0;
+    --g-card-border-hover: #b4b4bb;
+    --g-card-shadow: inset 0 1px 0 var(--g-highlight), 0 1px 2px rgba(0, 0, 0, 0.05), 0 4px 16px rgba(0, 0, 0, 0.05);
+    --g-toolbar-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.85) 0%, rgba(244, 244, 247, 0.75) 100%);
+    --g-header-bg: linear-gradient(180deg, #ffffff 0%, #f8f8fa 100%);
+    --g-modal-bg: linear-gradient(180deg, #ffffff 0%, #f6f6f8 100%);
+    --g-modal-shadow: inset 0 1px 0 var(--g-highlight), 0 20px 60px rgba(0, 0, 0, 0.35);
+    --g-input-bg: linear-gradient(180deg, #f7f7f9 0%, #ffffff 100%);
+    --g-input-border: #d4d4d8;
+    --g-input-border-focus: #18181b;
+    --g-input-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.06);
+
+    /* asosiy tugma (qora) */
+    --btn-primary-bg: linear-gradient(180deg, #3b3b3f 0%, #121214 100%);
+    --btn-primary-bg-hover: linear-gradient(180deg, #4b4b50 0%, #1c1c1f 100%);
+    --btn-primary-border: #000000;
+    --btn-primary-color: #ffffff;
+    --btn-primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 2px rgba(0, 0, 0, 0.28);
+    --btn-primary-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 2px 8px rgba(0, 0, 0, 0.32);
+
+    /* ikkinchi darajali tugma (oq / och kulrang) */
+    --btn-secondary-bg: linear-gradient(180deg, #ffffff 0%, #f0f0f3 100%);
+    --btn-secondary-bg-hover: linear-gradient(180deg, #ffffff 0%, #e6e6ea 100%);
+    --btn-secondary-border: #d4d4d8;
+    --btn-secondary-border-hover: #a1a1aa;
+    --btn-secondary-color: #18181b;
+    --btn-secondary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 1px 2px rgba(0, 0, 0, 0.07);
+    --btn-secondary-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 1), 0 2px 6px rgba(0, 0, 0, 0.1);
+
+    /* Telegram tugmalari (ko'k) */
+    --btn-telegram-bg: linear-gradient(180deg, #4aa8ff 0%, #1a7fe0 100%);
+    --btn-telegram-bg-hover: linear-gradient(180deg, #5cb3ff 0%, #2b8cee 100%);
+    --btn-telegram-border: #1668c0;
+    --btn-telegram-color: #ffffff;
+    --btn-telegram-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 1px 2px rgba(22, 104, 192, 0.35);
+    --btn-telegram-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 2px 10px rgba(22, 104, 192, 0.4);
+
+    /* o'chirish tugmalari (qizil) */
+    --btn-danger-bg: linear-gradient(180deg, #ff6b6b 0%, #e03131 100%);
+    --btn-danger-bg-hover: linear-gradient(180deg, #ff7c7c 0%, #ea4040 100%);
+    --btn-danger-border: #c42828;
+    --btn-danger-color: #ffffff;
+    --btn-danger-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 1px 2px rgba(196, 40, 40, 0.35);
+    --btn-danger-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 2px 10px rgba(196, 40, 40, 0.4);
+}
+
+[data-theme="dark"] {
+    /* ---------- mavjud o'zgaruvchilar (o'zgarmagan) ---------- */
+    --bg-primary: #000000;
+    --bg-secondary: #0a0a0a;
+    --bg-card: #1c1c1e;
+    --bg-sidebar: #1c1c1e;
+    --bg-header: #1c1c1e;
+    --bg-input: #2c2c2e;
+    --bg-hover: #2c2c2e;
+    --bg-active: #3a3a3c;
+    --bg-modal: #1c1c1e;
+    --bg-modal-overlay: rgba(0, 0, 0, 0.7);
+    --text-primary: #ffffff;
+    --text-secondary: #aeaeb2;
+    --text-muted: #636366;
+    --border-color: #3a3a3c;
+    --border-focus: #ffffff;
+    --shadow-focus: 0 0 0 4px rgba(255, 255, 255, 0.05);
+    --shadow: 0 2px 16px rgba(0,0,0,0.3);
+    --shadow-hover: 0 8px 30px rgba(0,0,0,0.4);
+    --shadow-modal: 0 20px 60px rgba(0,0,0,0.5);
+    --bg-gradient-start: #0a0a0a;
+    --bg-gradient-end: #1c1c1e;
+
+    /* ---------- yaltiroq (glossy) tizim ---------- */
+    --g-highlight: rgba(255, 255, 255, 0.1);
+    --g-ring: 0 0 0 3px rgba(255, 255, 255, 0.2);
+    --g-ring-blue: 0 0 0 3px rgba(74, 168, 255, 0.35);
+    --g-ring-red: 0 0 0 3px rgba(242, 85, 85, 0.35);
+    --g-ghost-hover: rgba(255, 255, 255, 0.07);
+    --g-ghost-bg: rgba(255, 255, 255, 0.07);
+    --g-line: rgba(255, 255, 255, 0.18);
+    --g-line-strong: rgba(255, 255, 255, 0.55);
+
+    --g-card-bg: linear-gradient(180deg, rgba(44, 44, 48, 0.85) 0%, rgba(28, 28, 30, 0.8) 100%);
+    --g-card-border: rgba(255, 255, 255, 0.12);
+    --g-card-border-hover: rgba(255, 255, 255, 0.26);
+    --g-card-shadow: inset 0 1px 0 var(--g-highlight), 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 24px rgba(0, 0, 0, 0.4);
+    --g-toolbar-bg: linear-gradient(180deg, rgba(40, 40, 44, 0.7) 0%, rgba(28, 28, 30, 0.6) 100%);
+    --g-header-bg: linear-gradient(180deg, #232326 0%, #1c1c1e 100%);
+    --g-modal-bg: linear-gradient(180deg, #2a2a2e 0%, #1c1c1e 100%);
+    --g-modal-shadow: inset 0 1px 0 var(--g-highlight), 0 20px 60px rgba(0, 0, 0, 0.7);
+    --g-input-bg: linear-gradient(180deg, rgba(0, 0, 0, 0.35) 0%, rgba(255, 255, 255, 0.04) 100%);
+    --g-input-border: rgba(255, 255, 255, 0.16);
+    --g-input-border-focus: #ffffff;
+    --g-input-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+
+    --btn-primary-bg: linear-gradient(180deg, #ffffff 0%, #d9d9de 100%);
+    --btn-primary-bg-hover: linear-gradient(180deg, #ffffff 0%, #e8e8ec 100%);
+    --btn-primary-border: #ffffff;
+    --btn-primary-color: #000000;
+    --btn-primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(0, 0, 0, 0.45);
+    --btn-primary-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 1), 0 2px 10px rgba(255, 255, 255, 0.18);
+
+    --btn-secondary-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.05) 100%);
+    --btn-secondary-bg-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.09) 100%);
+    --btn-secondary-border: rgba(255, 255, 255, 0.16);
+    --btn-secondary-border-hover: rgba(255, 255, 255, 0.32);
+    --btn-secondary-color: #f4f4f5;
+    --btn-secondary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 2px rgba(0, 0, 0, 0.4);
+    --btn-secondary-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 2px 8px rgba(0, 0, 0, 0.5);
+
+    --btn-telegram-bg: linear-gradient(180deg, #3a9bf5 0%, #1565c0 100%);
+    --btn-telegram-bg-hover: linear-gradient(180deg, #4aa8ff 0%, #1c72d0 100%);
+    --btn-telegram-border: #0f4f9a;
+    --btn-telegram-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 1px 3px rgba(0, 0, 0, 0.5);
+    --btn-telegram-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.36), 0 2px 12px rgba(26, 127, 224, 0.45);
+
+    --btn-danger-bg: linear-gradient(180deg, #f25555 0%, #c62828 100%);
+    --btn-danger-bg-hover: linear-gradient(180deg, #ff6666 0%, #d63434 100%);
+    --btn-danger-border: #9f1f1f;
+    --btn-danger-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 1px 3px rgba(0, 0, 0, 0.5);
+    --btn-danger-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.36), 0 2px 12px rgba(220, 53, 53, 0.45);
+}
+
+/* ============================================================
+   DARK THEME - QO'SHIMCHA ELEMENTLAR
+   ============================================================ */
+
+[data-theme="dark"] .logo-icon {
+    background: var(--btn-primary-bg);
+    border: 1px solid var(--btn-primary-border);
+    box-shadow: var(--btn-primary-shadow);
+}
+
+[data-theme="dark"] .logo-icon i {
+    color: var(--bg-primary);
+}
+
+[data-theme="dark"] .brand-icon {
+    background: var(--text-primary);
+}
+
+[data-theme="dark"] .brand-icon i {
+    color: var(--bg-primary);
+}
+
+/* ⭐ SIDEBAR - DARK */
+[data-theme="dark"] .sidebar {
+    background: var(--bg-sidebar);
+    border-right-color: var(--border-color);
+}
+
+[data-theme="dark"] .sidebar-brand {
+    border-bottom-color: var(--border-color);
+}
+
+[data-theme="dark"] .sidebar-footer {
+    border-top-color: var(--border-color);
+}
+
+[data-theme="dark"] .nav-link {
+    color: var(--text-muted);
+}
+
+[data-theme="dark"] .nav-link i {
+    color: var(--text-muted);
+}
+
+[data-theme="dark"] .nav-link:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+[data-theme="dark"] .nav-link:hover i {
+    color: var(--text-primary);
+}
+
+[data-theme="dark"] .nav-link.active {
+    background: var(--bg-active);
+    color: var(--text-primary);
+}
+
+[data-theme="dark"] .nav-link.active i {
+    color: var(--text-primary);
+}
+
+[data-theme="dark"] .btn-logout:hover {
+    background: #3a1a1a;
+    color: var(--color-danger);
+}
+
+/* ⭐ TOP HEADER - DARK */
+[data-theme="dark"] .top-header {
+    background: var(--g-header-bg);
+    border-bottom-color: var(--border-color);
+}
+
+[data-theme="dark"] .header-left h2 {
+    color: var(--text-primary);
+}
+
+[data-theme="dark"] .header-left .text-muted {
+    color: var(--text-muted);
+}
+
+/* ⭐ MAIN CONTENT - DARK */
+[data-theme="dark"] .main-content {
+    background: var(--bg-primary);
+    background: linear-gradient(180deg, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 100%);
+}
+
+/* ⭐ STAT CARDS - DARK (matn ranglari) */
+[data-theme="dark"] .stat-card .stat-info .stat-label {
+    color: var(--text-muted);
+}
+
+[data-theme="dark"] .stat-card .stat-info .stat-value {
+    color: var(--text-primary);
+}
+
+[data-theme="dark"] .stat-card .card-bg-icon {
+    color: var(--text-primary);
+}
+
+/* ⭐ SUBSCRIPTION CARD - DARK (ichki bloklar) */
+[data-theme="dark"] .sub-item {
+    background: var(--bg-hover);
+}
+
+[data-theme="dark"] .sub-item:hover {
+    background: var(--bg-active);
+}
+
+[data-theme="dark"] .sub-item .label {
+    color: var(--text-muted);
+}
+
+[data-theme="dark"] .sub-item .value {
+    color: var(--text-primary);
+}
+
+[data-theme="dark"] .sub-item .value.status-active {
+    color: var(--text-primary);
+    font-weight: 700;
+}
+
+[data-theme="dark"] .sub-item .value.status-inactive {
+    color: var(--text-muted);
+}
+
+[data-theme="dark"] .sub-item .value.status-expired {
+    color: var(--text-secondary);
+    text-decoration: line-through;
+}
+
+/* ⭐ CHART CARD - DARK (matn ranglari) */
+[data-theme="dark"] .chart-header h3 {
+    color: var(--text-primary);
+}
+
+[data-theme="dark"] .chart-header .chart-legend .legend-item {
+    color: var(--text-muted);
+}
+
+/* ⭐ TABLE - DARK */
+[data-theme="dark"] .staff-table thead {
+    background: var(--bg-hover);
+}
+
+[data-theme="dark"] .staff-table th {
+    color: var(--text-muted);
+    border-bottom-color: var(--border-color);
+}
+
+[data-theme="dark"] .staff-table td {
+    color: var(--text-secondary);
+    border-bottom-color: var(--border-color);
+}
+
+[data-theme="dark"] .staff-table tbody tr:hover {
+    background: var(--bg-hover);
+}
+
+/* ⭐ MODAL - DARK (matn ranglari) */
+[data-theme="dark"] .modal-overlay {
+    background: var(--bg-modal-overlay);
+}
+
+[data-theme="dark"] .modal-header {
+    border-bottom-color: var(--border-color);
+}
+
+[data-theme="dark"] .modal-header h3 {
+    color: var(--text-primary);
+}
+
+[data-theme="dark"] .modal-body {
+    color: var(--text-secondary);
+}
+
+[data-theme="dark"] .modal-footer {
+    border-top-color: var(--border-color);
+}
+
+/* ⭐ FORM - DARK (matn ranglari) */
+[data-theme="dark"] .input-wrapper input::placeholder {
+    color: var(--text-muted);
+}
+
+[data-theme="dark"] .form-group label {
+    color: var(--text-secondary);
+}
+
+[data-theme="dark"] .input-help {
+    color: var(--text-muted);
+}
+
+/* ⭐ STAFF STAT CARDS - DARK (matn ranglari) */
+[data-theme="dark"] .staff-stat-card .stat-info .stat-label {
+    color: var(--text-muted);
+}
+
+[data-theme="dark"] .staff-stat-card .stat-info .stat-value {
+    color: var(--text-primary);
+}
+
+/* ⭐ STAFF PROFILE - DARK */
+[data-theme="dark"] .staff-profile-card .profile-details .detail-item {
+    background: var(--bg-hover);
+}
+
+[data-theme="dark"] .staff-profile-card .profile-details .detail-item .label {
+    color: var(--text-muted);
+}
+
+[data-theme="dark"] .staff-profile-card .profile-details .detail-item .value {
+    color: var(--text-primary);
+}
+
+[data-theme="dark"] .staff-profile-card .salary-breakdown {
+    background: var(--bg-hover);
+}
+
+[data-theme="dark"] .staff-profile-card .salary-breakdown .title {
+    color: var(--text-muted);
+}
+
+[data-theme="dark"] .staff-profile-card .salary-breakdown .row .label {
+    color: var(--text-muted);
+}
+
+[data-theme="dark"] .staff-profile-card .salary-breakdown .row .value {
+    color: var(--text-primary);
+}
+
+/* ⭐ TOOLBAR - DARK */
+[data-theme="dark"] .staff-toolbar .search-box .shortcut {
+    color: var(--text-muted);
+    background: var(--bg-hover);
+    border-color: var(--border-color);
+}
+
+/* ⭐ USER PROFILE */
+[data-theme="dark"] .user-avatar {
+    background: var(--text-primary);
+    color: var(--bg-primary);
+}
+
+[data-theme="dark"] .user-info .user-name {
+    color: var(--text-primary);
+}
+
+[data-theme="dark"] .user-info .user-role {
+    color: var(--text-muted);
+}
+
+/* ============================================================
+   YALTIROQ QATLAM — ikkala tema uchun (o'zgaruvchilar orqali)
+   ============================================================ */
+
+/* ═══ TUGMALAR ═══ */
+:root .btn-primary,
+:root .btn-secondary,
+:root .btn-warning,
+:root .btn-danger,
+:root .btn-delete,
+:root .btn-remove,
+:root .btn-send-telegram,
+:root .btn-telegram {
+    border-width: 1px;
+    border-style: solid;
+    border-radius: var(--g-radius);
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease, filter 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+:root .btn-primary:active,
+:root .btn-secondary:active,
+:root .btn-warning:active,
+:root .btn-danger:active,
+:root .btn-delete:active,
+:root .btn-remove:active,
+:root .btn-send-telegram:active,
+:root .btn-telegram:active {
+    filter: brightness(0.94);
+}
+
+:root .btn-primary i {
+    color: inherit;
+}
+
+:root .btn-primary {
+    background: var(--btn-primary-bg);
+    border-color: var(--btn-primary-border);
+    color: var(--btn-primary-color);
+    box-shadow: var(--btn-primary-shadow);
+}
+
+:root .btn-primary:hover:not(:disabled) {
+    background: var(--btn-primary-bg-hover);
+    border-color: var(--btn-primary-border);
+    box-shadow: var(--btn-primary-shadow-hover);
+}
+
+:root .btn-primary:focus-visible { outline: none; box-shadow: var(--btn-primary-shadow), var(--g-ring); }
+
+:root .btn-secondary,
+:root .btn-warning {
+    background: var(--btn-secondary-bg);
+    border-color: var(--btn-secondary-border);
+    color: var(--btn-secondary-color);
+    box-shadow: var(--btn-secondary-shadow);
+}
+
+:root .btn-secondary:hover:not(:disabled),
+:root .btn-warning:hover:not(:disabled) {
+    background: var(--btn-secondary-bg-hover);
+    border-color: var(--btn-secondary-border-hover);
+    box-shadow: var(--btn-secondary-shadow-hover);
+}
+
+:root .btn-secondary:focus-visible,
+:root .btn-warning:focus-visible { outline: none; box-shadow: var(--btn-secondary-shadow), var(--g-ring); }
+
+:root .btn-danger,
+:root .btn-delete,
+:root .btn-remove {
+    background: var(--btn-danger-bg);
+    border-color: var(--btn-danger-border);
+    color: var(--btn-danger-color);
+    box-shadow: var(--btn-danger-shadow);
+}
+
+:root .btn-danger:hover:not(:disabled),
+:root .btn-delete:hover:not(:disabled),
+:root .btn-remove:hover:not(:disabled) {
+    background: var(--btn-danger-bg-hover);
+    border-color: var(--btn-danger-border);
+    box-shadow: var(--btn-danger-shadow-hover);
+}
+
+:root .btn-danger:focus-visible,
+:root .btn-delete:focus-visible,
+:root .btn-remove:focus-visible { outline: none; box-shadow: var(--btn-danger-shadow), var(--g-ring-red); }
+
+:root .btn-send-telegram,
+:root .btn-telegram {
+    background: var(--btn-telegram-bg);
+    border-color: var(--btn-telegram-border);
+    color: var(--btn-telegram-color);
+    box-shadow: var(--btn-telegram-shadow);
+}
+
+:root .btn-send-telegram:hover:not(:disabled),
+:root .btn-telegram:hover:not(:disabled) {
+    background: var(--btn-telegram-bg-hover);
+    border-color: var(--btn-telegram-border);
+    box-shadow: var(--btn-telegram-shadow-hover);
+}
+
+:root .btn-send-telegram:focus-visible,
+:root .btn-telegram:focus-visible { outline: none; box-shadow: var(--btn-telegram-shadow), var(--g-ring-blue); }
+
+:root .btn-primary:disabled,
+:root .btn-secondary:disabled,
+:root .btn-warning:disabled,
+:root .btn-danger:disabled,
+:root .btn-delete:disabled,
+:root .btn-remove:disabled,
+:root .btn-send-telegram:disabled,
+:root .btn-telegram:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    filter: none;
+}
+
+/* ═══ CARDLAR (gradient + tepada yorug' chiziq) ═══ */
+:root .stat-card,
+:root .staff-stat-card,
+:root .subscription-card,
+:root .chart-card,
+:root .settings-card,
+:root .staff-table-wrapper,
+:root .staff-profile-card,
+:root .app-form,
+:root .login-card {
+    background: var(--g-card-bg);
+    border: 1px solid var(--g-card-border);
+    border-radius: var(--g-radius-lg);
+    box-shadow: var(--g-card-shadow);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+:root .stat-card:hover,
+:root .staff-stat-card:hover {
+    border-color: var(--g-card-border-hover);
+}
+
+/* ═══ TOOLBAR / HEADER ═══ */
+:root .toolbar,
+:root .staff-toolbar {
+    background: var(--g-toolbar-bg);
+    border-color: var(--g-card-border);
+    box-shadow: inset 0 1px 0 var(--g-highlight);
+}
+
+:root .top-header {
+    background: var(--g-header-bg);
+    box-shadow: inset 0 1px 0 var(--g-highlight);
+}
+
+/* ═══ MODAL ═══ */
+:root .modal {
+    background: var(--g-modal-bg);
+    border: 1px solid var(--g-card-border);
+    border-radius: var(--g-radius-lg);
+    box-shadow: var(--g-modal-shadow);
+}
+
+/* ═══ INPUTLAR (1px border, 8px radius, 3px halqa) ═══ */
+:root .input-wrapper input,
+:root .input-wrapper select,
+:root .input-wrapper textarea,
+:root .staff-toolbar .search-box input,
+:root .staff-toolbar .filter-box select,
+:root .filter-box select {
+    background: var(--g-input-bg);
+    color: var(--text-primary);
+    border: 1px solid var(--g-input-border);
+    border-radius: var(--g-radius);
+    box-shadow: var(--g-input-shadow);
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+:root .input-wrapper input:hover,
+:root .input-wrapper select:hover,
+:root .input-wrapper textarea:hover,
+:root .staff-toolbar .search-box input:hover,
+:root .staff-toolbar .filter-box select:hover,
+:root .filter-box select:hover {
+    border-color: var(--btn-secondary-border-hover);
+}
+
+:root .input-wrapper input:focus,
+:root .input-wrapper select:focus,
+:root .input-wrapper textarea:focus,
+:root .staff-toolbar .search-box input:focus,
+:root .staff-toolbar .filter-box select:focus,
+:root .filter-box select:focus {
+    border-color: var(--g-input-border-focus);
+    box-shadow: var(--g-input-shadow), var(--g-ring);
+}
+
+/* ═══ STAT ICONLAR (barcha ranglar -> oq-qora) ═══ */
+:root .stat-icon,
+:root .stat-icon.blue,
+:root .stat-icon.green,
+:root .stat-icon.purple,
+:root .stat-icon.orange,
+:root .stat-icon.red,
+:root .stat-icon.teal {
+    background: var(--btn-secondary-bg);
+    border: 1px solid var(--btn-secondary-border);
+    color: var(--text-primary);
+    box-shadow: var(--btn-secondary-shadow);
+}
+
+/* ═══ BADGELAR (rang o'rniga: to'q / kontur / och) ═══ */
+
+/* obuna turlari: oy -> 6 oy -> yil (intensivlik oshadi) */
+:root .subscription-badge.monthly {
+    background: var(--btn-secondary-bg);
+    color: var(--btn-secondary-color);
+    box-shadow: inset 0 0 0 1px var(--btn-secondary-border);
+}
+
+:root .subscription-badge.sixmonths {
+    background: var(--g-ghost-bg);
+    color: var(--text-primary);
+    box-shadow: inset 0 0 0 1px var(--g-line-strong);
+}
+
+:root .subscription-badge.yearly {
+    background: var(--btn-primary-bg);
+    color: var(--btn-primary-color);
+    box-shadow: var(--btn-primary-shadow);
+}
+
+/* ijobiy holat: to'q (qora temada oq) */
+:root .status-badge.active,
+:root .status-badge.present,
+:root .payment-status.paid {
+    background: var(--btn-primary-bg);
+    color: var(--btn-primary-color);
+    box-shadow: var(--btn-primary-shadow);
+}
+
+/* salbiy holat: kontur */
+:root .subscription-badge.expired,
+:root .status-badge.blocked,
+:root .status-badge.absent,
+:root .payment-status.unpaid {
+    background: transparent;
+    color: var(--text-primary);
+    box-shadow: inset 0 0 0 1px var(--g-line-strong);
+}
+
+:root .subscription-badge.expired {
+    color: var(--text-secondary);
+    text-decoration: line-through;
+}
+
+/* faol emas: och */
+:root .subscription-badge.inactive,
+:root .status-badge.inactive {
+    background: var(--g-ghost-bg);
+    color: var(--text-muted);
+    box-shadow: inset 0 0 0 1px var(--g-line);
+}
+
+/* kutilmoqda / sababli: och kontur */
+:root .status-badge.absent-reason,
+:root .payment-status.pending {
+    background: var(--g-ghost-bg);
+    color: var(--text-secondary);
+    box-shadow: inset 0 0 0 1px var(--g-line);
+}
+
+/* ═══ OGOHLANTIRISHLAR (oq-qora) ═══ */
+:root .staff-profile-card .payment-warning,
+:root .salary-warning {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+    border-left-color: var(--text-primary);
+    box-shadow: inset 0 1px 0 var(--g-highlight);
+}
+
+:root .staff-profile-card .payment-warning .title {
+    color: var(--text-primary);
+}
+
+:root .staff-profile-card .payment-warning .text {
+    color: var(--text-secondary);
+}
+
+/* ═══ TEMA TANLASH VA BILDIRISHNOMA TUGMALARI ═══ */
+:root .theme-option {
+    background: var(--btn-secondary-bg);
+    border: 1px solid var(--btn-secondary-border);
+    border-radius: var(--g-radius);
+    color: var(--btn-secondary-color);
+    box-shadow: var(--btn-secondary-shadow);
+    transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+:root .theme-option:hover {
+    background: var(--btn-secondary-bg-hover);
+    border-color: var(--btn-secondary-border-hover);
+    box-shadow: var(--btn-secondary-shadow-hover);
+}
+
+:root .theme-option:active { filter: brightness(0.94); }
+
+:root .theme-option.active {
+    background: var(--btn-primary-bg);
+    border-color: var(--btn-primary-border);
+    color: var(--btn-primary-color);
+    box-shadow: var(--btn-primary-shadow);
+}
+
+:root .notification-link {
+    background: var(--btn-secondary-bg);
+    border: 1px solid var(--btn-secondary-border);
+    border-radius: var(--g-radius);
+    color: var(--btn-secondary-color);
+    box-shadow: var(--btn-secondary-shadow);
+    transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+:root .notification-link:hover {
+    background: var(--btn-secondary-bg-hover);
+    border-color: var(--btn-secondary-border-hover);
+    box-shadow: var(--btn-secondary-shadow-hover);
+}
+
+:root .notification-link:active { filter: brightness(0.94); }
+
+/* ============================================================
+   THEME TOGGLE BTN - DUMALOQ VA TO'G'RI ICONLAR
+   ============================================================ */
+
+.theme-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1px solid var(--btn-secondary-border);
+    background: var(--btn-secondary-bg);
+    color: var(--btn-secondary-color);
+    box-shadow: var(--btn-secondary-shadow);
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+}
+
+.theme-toggle-btn:hover {
+    background: var(--btn-secondary-bg-hover);
+    border-color: var(--btn-secondary-border-hover);
+    box-shadow: var(--btn-secondary-shadow-hover);
+}
+
+.theme-toggle-btn:active {
+    filter: brightness(0.94);
+}
+
+.theme-toggle-btn:focus-visible {
+    outline: none;
+    box-shadow: var(--btn-secondary-shadow), var(--g-ring);
+}
+
+/* ⭐ LIGHT THEME - OY KO'RINADI, QUYOSH YASHIRIN */
+.theme-toggle-btn .sun-icon {
+    display: none;
+}
+.theme-toggle-btn .moon-icon {
+    display: block;
+}
+
+/* ⭐ DARK THEME - QUYOSH KO'RINADI, OY YASHIRIN */
+[data-theme="dark"] .theme-toggle-btn .sun-icon {
+    display: block;
+}
+[data-theme="dark"] .theme-toggle-btn .moon-icon {
+    display: none;
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 768px) {
+    .theme-toggle-btn {
+        width: 36px;
+        height: 36px;
+        font-size: 0.95rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .theme-toggle-btn {
+        width: 32px;
+        height: 32px;
+        font-size: 0.85rem;
+    }
+}

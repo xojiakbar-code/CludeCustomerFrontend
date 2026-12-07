@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="uz" data-theme="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
+    <title>Admin Customer - Fanlar</title>
+
+    <!-- ⭐ THEME: Sahifa ochilishdayoq saqlangan theme ni qo'yamiz — miltillash yo'q -->
+    <script>
+      try {
+        var saved = localStorage.getItem('theme') || 'dark';
+        if (saved !== 'dark' && saved !== 'light') saved = 'dark';
+        document.documentElement.setAttribute('data-theme', saved);
+        document.documentElement.style.colorScheme = saved;
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    </script>
+
+    <link rel="icon" type="image/jpeg" href="https://i.ibb.co/gZjYk8w1/logo.jpg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/input.css" />
+    <link rel="stylesheet" href="css/theme.css" />
+    <link rel="stylesheet" href="css/responsive.css" />
+    <link rel="stylesheet" href="css/sidebar.css" />
+    
+    <style>
+        /* ⭐ CHIZIQLARNI TENG QILISH */
+        .header-divider {
+            position: fixed;
+            top: 73px;
+            left: 220px;
+            right: 0;
+            height: 1px;
+            background: var(--border-color);
+            z-index: 99;
+            pointer-events: none;
+        }
+        @media (max-width: 768px) { .header-divider { top: 65px; left: 0; } }
+
+        .top-header {
+            height: 73px !important;
+            min-height: 73px !important;
+            padding: 0 32px !important;
+            box-sizing: border-box !important;
+            border-bottom: 1px solid var(--border-color) !important;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: var(--bg-header);
+        }
+
+        .sidebar-brand {
+            height: 73px !important;
+            min-height: 73px !important;
+            padding: 0 16px !important;
+            box-sizing: border-box !important;
+            border-bottom: 1px solid var(--border-color) !important;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 0 !important;
+            flex-shrink: 0;
+        }
+
+        @media (max-width: 768px) {
+            .top-header, .sidebar-brand {
+                height: 65px !important;
+                min-height: 65px !important;
+            }
+            .top-header {
+                padding: 12px 16px !important;
+            }
+        }
+
+        /* ⭐ DARK MODE SELECT TUZATISH */
+        [data-theme="dark"] select {
+            color-scheme: dark;
+        }
+        [data-theme="dark"] select option {
+            background-color: #1c1c1e !important;
+            color: #ffffff !important;
+        }
+        [data-theme="light"] select option {
+            background-color: #ffffff;
+            color: #1c1c1e;
+        }
+
+        /* ⭐ KARTA VA SKELETON GRID: Chekkada bo'sh joy qolmaydi, barcha kartalar tekis */
+        .main-content .subjects-grid {
+            display: grid !important;
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            gap: 20px;
+            padding: 0 24px 24px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        @media (max-width: 1100px) {
+            .main-content .subjects-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            }
+        }
+
+        .subject-card {
+            background: var(--g-card-bg, var(--bg-card));
+            border: 1px solid var(--g-card-border, var(--border-color));
+            border-radius: 16px;
+            padding: 24px 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            width: 100%;
+            max-width: none;
+            min-width: 0;
+            min-height: 260px;
+            box-sizing: border-box;
+            box-shadow: var(--g-card-shadow, 0 2px 8px rgba(0,0,0,0.04));
+        }
+
+        .subjects-empty-state {
+            grid-column: 1 / -1;
+            width: 100%;
+            padding: 60px 16px;
+            text-align: center;
+        }
+
+        /* ⭐ SCROLL USLUBI: Raqamlar ko'payib ketsa kartani buzmaydi */
+        .scrollable-text {
+            overflow-x: auto;
+            white-space: nowrap;
+            max-width: 100%;
+            scrollbar-width: thin;
+        }
+        .scrollable-text::-webkit-scrollbar {
+            height: 4px;
+        }
+        .scrollable-text::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .scrollable-text::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 4px;
+        }
+        .scrollable-text::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+
+        /* ⭐ THEME TUGMASI DIZAYNI */
+        .theme-toggle-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 1px solid var(--btn-secondary-border, #d4d4d8);
+            background: var(--btn-secondary-bg, #f0f0f3);
+            color: var(--btn-secondary-color, #18181b);
+            cursor: pointer;
+            transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+            font-size: 1.1rem;
+            box-shadow: var(--btn-secondary-shadow, 0 1px 2px rgba(0,0,0,0.07));
+            flex-shrink: 0;
+        }
+        .theme-toggle-btn:hover {
+            background: var(--btn-secondary-bg-hover, #e6e6ea);
+            border-color: var(--btn-secondary-border-hover, #a1a1aa);
+            box-shadow: var(--btn-secondary-shadow-hover, 0 2px 6px rgba(0,0,0,0.1));
+        }
+        .theme-toggle-btn .sun-icon { display: none; }
+        .theme-toggle-btn .moon-icon { display: block; }
+        [data-theme="dark"] .theme-toggle-btn .sun-icon { display: block; }
+        [data-theme="dark"] .theme-toggle-btn .moon-icon { display: none; }
+
+        /* ⭐ QIDIRUV VA TUGMA */
+        .subjects-toolbar {
+            padding: 20px 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .subjects-toolbar .search-box {
+            position: relative;
+            flex: 1;
+            min-width: 240px;
+        }
+        .subjects-toolbar .search-box i {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+        .subjects-toolbar .search-box input {
+            width: 100%;
+            padding: 12px 14px 12px 40px;
+            border: 1px solid var(--g-input-border, var(--border-color));
+            border-radius: 10px;
+            background: var(--g-input-bg, var(--bg-card));
+            color: var(--text-primary);
+            box-shadow: var(--g-input-shadow, none);
+            outline: none;
+            font-size: 0.9rem;
+            font-family: inherit;
+        }
+        .subjects-toolbar .search-box input:focus {
+            border-color: var(--g-input-border-focus, var(--text-primary));
+            box-shadow: var(--g-input-shadow, none), var(--g-ring, 0 0 0 3px rgba(128,128,128,0.15));
+        }
+
+        .btn-add-subject {
+            padding: 12px 20px;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+            background: var(--btn-primary-bg);
+            color: var(--btn-primary-color);
+            border: 1px solid var(--btn-primary-border);
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+            font-family: inherit;
+            box-shadow: var(--btn-primary-shadow);
+            transition: background 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+        }
+        .btn-add-subject:hover {
+            background: var(--btn-primary-bg-hover);
+            box-shadow: var(--btn-primary-shadow-hover);
+        }
+        .btn-add-subject:active {
+            filter: brightness(0.94);
+        }
+
+        @media (max-width: 768px) {
+            .main-content .subjects-grid {
+                grid-template-columns: minmax(0, 1fr) !important;
+                padding: 0 16px 16px;
+            }
+            .subject-card { width: 100%; max-width: none; }
+            .subjects-toolbar {
+                padding: 16px;
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .subjects-toolbar .search-box {
+                min-width: 0;
+                width: 100%;
+            }
+            .btn-add-subject { justify-content: center; width: 100%; }
+        }
+
+        /* ============================================================
+           TUZATISH 1: chap chetdagi soya/chiziqlarni tozalash
+           ============================================================ */
+        html::before, html::after,
+        body::before, body::after,
+        .app-container::before, .app-container::after,
+        .sidebar::before, .sidebar::after,
+        .sidebar-brand::before, .sidebar-brand::after,
+        .sidebar-nav::before, .sidebar-nav::after,
+        .sidebar-footer::before, .sidebar-footer::after {
+            content: none !important;
+            display: none !important;
+        }
+
+        html, body, .app-container {
+            box-shadow: none !important;
+            border-left: 0 !important;
+            outline: 0 !important;
+        }
+
+        html[data-theme] .sidebar {
+            background: var(--bg-sidebar) !important;
+            box-shadow: none !important;
+            border-left: 0 !important;
+            outline: 0 !important;
+            filter: none !important;
+        }
+
+        html[data-theme] .sidebar-brand,
+        html[data-theme] .sidebar-nav,
+        html[data-theme] .sidebar-footer {
+            background: transparent !important;
+            box-shadow: none !important;
+        }
+
+        @media (max-width: 768px) {
+            html[data-theme] .sidebar.open { box-shadow: 4px 0 30px rgba(0,0,0,0.15) !important; }
+        }
+
+        /* ============================================================
+           TUZATISH 2: light va dark theme da tizim logosi to'g'ri ko'rinsin
+           ============================================================ */
+        #sidebar .sidebar-brand .brand-icon::before,
+        #sidebar .sidebar-brand .brand-icon::after {
+            content: none !important;
+        }
+
+        #sidebar .sidebar-brand .brand-icon:not(.has-logo) {
+            background: #1c1c1e !important;
+            border: 1px solid #1c1c1e !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+            filter: none !important;
+        }
+
+        #sidebar .sidebar-brand .brand-icon:not(.has-logo) i {
+            display: inline-block !important;
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff !important;
+            font-size: 18px !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+        }
+
+        html[data-theme="dark"] #sidebar .sidebar-brand .brand-icon:not(.has-logo) {
+            background: #ffffff !important;
+            border-color: #ffffff !important;
+        }
+
+        html[data-theme="dark"] #sidebar .sidebar-brand .brand-icon:not(.has-logo) i {
+            color: #000000 !important;
+            -webkit-text-fill-color: #000000 !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-icon"><i class="fas fa-crown"></i></div>
+                <div class="brand-text">
+                    <span class="brand-name">Admin Customer</span>
+                    <span class="brand-version">v1.0</span>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="dashboard.html" class="nav-link"><i class="fas fa-chart-pie"></i> <span>Dashboard</span></a>
+                <a href="staff.html" class="nav-link"><i class="fas fa-users"></i> <span>Xodimlar</span></a>
+                <a href="teachers.html" class="nav-link"><i class="fas fa-chalkboard-teacher"></i> <span>O'qituvchilar</span></a>
+                <a href="students.html" class="nav-link"><i class="fas fa-graduation-cap"></i> <span>O'quvchilar</span></a>
+                <a href="groups.html" class="nav-link"><i class="fas fa-users-cog"></i> <span>Guruhlar</span></a>
+                <a href="payments.html" class="nav-link"><i class="fas fa-money-bill"></i> <span>To'lovlar</span></a>
+                <a href="attendance.html" class="nav-link"><i class="fas fa-calendar-check"></i> <span>Davomat</span></a>
+                <a href="reports.html" class="nav-link"><i class="fas fa-file-alt"></i> <span>Hisobotlar</span></a>
+                <a href="subjects.html" class="nav-link active"><i class="fas fa-book"></i> <span>Fanlar</span></a>
+                <a href="all.html" class="nav-link"><i class="fas fa-th-list"></i> <span>Barchasi</span></a>
+                <a href="settings.html" class="nav-link"><i class="fas fa-cog"></i> <span>Sozlamalar</span></a>
+            </nav>
+            <div class="sidebar-footer">
+                <button id="logoutBtn" class="btn-logout" type="button"><i class="fas fa-sign-out-alt"></i> <span>Chiqish</span></button>
+            </div>
+        </aside>
+
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+        <div class="header-divider" id="headerDivider"></div>
+
+        <main class="main-content">
+            <header class="top-header">
+                <div class="header-left">
+                    <button id="menuToggle" class="menu-toggle" aria-label="Menu" type="button">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <div>
+                        <h2><i class="fas fa-book"></i> <span>Fanlar</span></h2>
+                        <p class="text-muted">Fanlar va kurslar ro'yxati</p>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <button class="theme-toggle-btn" id="themeToggleHeader" type="button" aria-label="Toggle theme">
+                        <i class="fas fa-moon moon-icon"></i>
+                        <i class="fas fa-sun sun-icon"></i>
+                    </button>
+                    <div class="user-profile">
+                        <div class="user-avatar"><span id="userInitial">A</span></div>
+                        <div class="user-info">
+                            <p class="user-name" id="userName">Admin</p>
+                            <p class="user-role text-muted">Admin Customer</p>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="subjects-toolbar">
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="searchInput" placeholder="Qidirish (Ctrl + K)..." autocomplete="off" />
+                </div>
+                <button class="btn-add-subject" id="addSubjectBtn" type="button">
+                    <i class="fas fa-plus"></i> Yangi fan qo'shish
+                </button>
+            </div>
+
+            <div class="subjects-grid" id="subjectsGrid"></div>
+        </main>
+    </div>
+
+    <script>
+        window.__API_BASE_URL__ = 'https://cloud-api-lb.xojiakbarxasanboyev28.workers.dev';
+    </script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/theme.js"></script>
+    <script src="js/theme-swipe.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/subjects.js"></script>
+</body>
+</html>

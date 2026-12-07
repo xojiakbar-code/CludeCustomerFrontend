@@ -1,0 +1,423 @@
+/* ============================================================
+   SETTINGS - QURILMALAR (SESSIONS) STYLES
+   Loyiha: Admin-Customer Frontend
+   Fayl: css/settings.css
+   ⭐ Cloudflare uslubi, oq-qora yaltiroq (glossy) palitra
+   ⭐ O'chirish tugmalari — qizil, qolgan hamma narsa oq-qora
+   ⭐ Hover'da tugma/card QIMIRLAMAYDI (transform yo'q)
+   ⭐ Rang va gradientlar faqat CSS o'zgaruvchilarida
+   ============================================================ */
+
+:root {
+    /* --- umumiy --- */
+    --g-radius: 8px;
+    --g-radius-lg: 12px;
+    --g-highlight: rgba(255, 255, 255, 0.9);
+    --g-ring: 0 0 0 3px rgba(24, 24, 27, 0.14);
+    --g-current-border: #18181b;
+
+    /* --- card --- */
+    --g-card-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(246, 246, 248, 0.88) 100%);
+    --g-card-border: #dcdce0;
+    --g-card-shadow: inset 0 1px 0 var(--g-highlight), 0 1px 2px rgba(0, 0, 0, 0.05), 0 4px 16px rgba(0, 0, 0, 0.05);
+    --g-card-shadow-hover: inset 0 1px 0 var(--g-highlight), 0 2px 4px rgba(0, 0, 0, 0.07), 0 8px 24px rgba(0, 0, 0, 0.08);
+    --g-note-bg: linear-gradient(180deg, rgba(0, 0, 0, 0.025) 0%, rgba(0, 0, 0, 0.045) 100%);
+
+    /* --- asosiy tugma (qora) --- */
+    --btn-primary-bg: linear-gradient(180deg, #3b3b3f 0%, #121214 100%);
+    --btn-primary-bg-hover: linear-gradient(180deg, #4b4b50 0%, #1c1c1f 100%);
+    --btn-primary-border: #000000;
+    --btn-primary-color: #ffffff;
+    --btn-primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 2px rgba(0, 0, 0, 0.28);
+    --btn-primary-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 2px 8px rgba(0, 0, 0, 0.32);
+
+    /* --- ikkinchi darajali tugma (oq / och kulrang) --- */
+    --btn-secondary-bg: linear-gradient(180deg, #ffffff 0%, #f0f0f3 100%);
+    --btn-secondary-bg-hover: linear-gradient(180deg, #ffffff 0%, #e6e6ea 100%);
+    --btn-secondary-border: #d4d4d8;
+    --btn-secondary-border-hover: #a1a1aa;
+    --btn-secondary-color: #18181b;
+    --btn-secondary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 1px 2px rgba(0, 0, 0, 0.07);
+    --btn-secondary-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 1), 0 2px 6px rgba(0, 0, 0, 0.1);
+
+    /* --- o'chirish tugmalari (qizil) --- */
+    --btn-danger-bg: linear-gradient(180deg, #ff6b6b 0%, #e03131 100%);
+    --btn-danger-bg-hover: linear-gradient(180deg, #ff7c7c 0%, #ea4040 100%);
+    --btn-danger-border: #c42828;
+    --btn-danger-color: #ffffff;
+    --btn-danger-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 1px 2px rgba(196, 40, 40, 0.35);
+    --btn-danger-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 2px 10px rgba(196, 40, 40, 0.4);
+}
+
+[data-theme="dark"] {
+    --g-highlight: rgba(255, 255, 255, 0.1);
+    --g-ring: 0 0 0 3px rgba(255, 255, 255, 0.2);
+    --g-current-border: #ffffff;
+
+    --g-card-bg: linear-gradient(180deg, rgba(44, 44, 48, 0.85) 0%, rgba(28, 28, 30, 0.8) 100%);
+    --g-card-border: rgba(255, 255, 255, 0.12);
+    --g-card-shadow: inset 0 1px 0 var(--g-highlight), 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 24px rgba(0, 0, 0, 0.4);
+    --g-card-shadow-hover: inset 0 1px 0 var(--g-highlight), 0 2px 4px rgba(0, 0, 0, 0.5), 0 8px 28px rgba(0, 0, 0, 0.5);
+    --g-note-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.07) 100%);
+
+    --btn-primary-bg: linear-gradient(180deg, #ffffff 0%, #d9d9de 100%);
+    --btn-primary-bg-hover: linear-gradient(180deg, #ffffff 0%, #e8e8ec 100%);
+    --btn-primary-border: #ffffff;
+    --btn-primary-color: #000000;
+    --btn-primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(0, 0, 0, 0.45);
+    --btn-primary-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 1), 0 2px 10px rgba(255, 255, 255, 0.18);
+
+    --btn-secondary-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.05) 100%);
+    --btn-secondary-bg-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.09) 100%);
+    --btn-secondary-border: rgba(255, 255, 255, 0.16);
+    --btn-secondary-border-hover: rgba(255, 255, 255, 0.32);
+    --btn-secondary-color: #f4f4f5;
+    --btn-secondary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 1px 2px rgba(0, 0, 0, 0.4);
+    --btn-secondary-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 2px 8px rgba(0, 0, 0, 0.5);
+
+    --btn-danger-bg: linear-gradient(180deg, #f25555 0%, #c62828 100%);
+    --btn-danger-bg-hover: linear-gradient(180deg, #ff6666 0%, #d63434 100%);
+    --btn-danger-border: #9f1f1f;
+    --btn-danger-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 1px 3px rgba(0, 0, 0, 0.5);
+    --btn-danger-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.36), 0 2px 12px rgba(220, 53, 53, 0.45);
+}
+
+/* ============================================================
+   DEVICES (SESSIONS)
+   ============================================================ */
+
+.device-card {
+    background: var(--g-card-bg);
+    border-radius: var(--g-radius-lg);
+    padding: 14px 18px;
+    margin-bottom: 10px;
+    border: 1px solid var(--g-card-border);
+    box-shadow: var(--g-card-shadow);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.device-card:hover {
+    border-color: var(--btn-secondary-border-hover);
+    box-shadow: var(--g-card-shadow-hover);
+}
+
+.device-card.current {
+    border-color: var(--g-current-border);
+    background: var(--bg-active);
+}
+
+.device-card.current:hover {
+    border-color: var(--g-current-border);
+}
+
+/* ============================================================
+   DEVICE HEADER
+   ============================================================ */
+.device-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.device-icon {
+    font-size: 1.4rem;
+    width: 40px;
+    text-align: center;
+    flex-shrink: 0;
+    color: var(--text-muted);
+}
+
+.device-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.device-name {
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+/* "Joriy qurilma" nishoni — asosiy tugma uslubida */
+.badge-current {
+    font-size: 0.6rem;
+    background: var(--btn-primary-bg);
+    color: var(--btn-primary-color);
+    border: 1px solid var(--btn-primary-border);
+    box-shadow: var(--btn-primary-shadow);
+    padding: 1px 10px;
+    border-radius: 10px;
+    font-weight: 500;
+}
+
+.device-details {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+.device-details .device-app {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.device-details .device-location {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+/* ============================================================
+   DEVICE ACTIONS
+   ============================================================ */
+.device-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.btn-rename,
+.btn-terminate {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 5px 9px;
+    border-radius: var(--g-radius);
+    font-size: 0.85rem;
+    font-family: inherit;
+    line-height: 1.2;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.btn-rename:active,
+.btn-terminate:active,
+.btn-terminate-all:active {
+    filter: brightness(0.94);
+}
+
+/* Nomini o'zgartirish — oq-qora yaltiroq (secondary) */
+.btn-rename {
+    background: var(--btn-secondary-bg);
+    color: var(--btn-secondary-color);
+    border: 1px solid var(--btn-secondary-border);
+    box-shadow: var(--btn-secondary-shadow);
+}
+
+.btn-rename:hover {
+    background: var(--btn-secondary-bg-hover);
+    border-color: var(--btn-secondary-border-hover);
+    box-shadow: var(--btn-secondary-shadow-hover);
+    color: var(--btn-secondary-color);
+}
+
+/* Seansni tugatish — QIZIL yaltiroq */
+.btn-terminate {
+    background: var(--btn-danger-bg);
+    color: var(--btn-danger-color);
+    border: 1px solid var(--btn-danger-border);
+    box-shadow: var(--btn-danger-shadow);
+}
+
+.btn-terminate:hover {
+    background: var(--btn-danger-bg-hover);
+    box-shadow: var(--btn-danger-shadow-hover);
+    color: var(--btn-danger-color);
+}
+
+/* ============================================================
+   DEVICE FOOTER
+   ============================================================ */
+.device-footer {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--g-card-border);
+    font-size: 0.7rem;
+    color: var(--text-muted);
+}
+
+.device-footer span {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.device-footer .device-time {
+    color: var(--text-muted);
+}
+
+.device-footer .device-ip {
+    color: var(--text-muted);
+}
+
+.device-footer .device-mac {
+    color: var(--text-muted);
+}
+
+/* ============================================================
+   DEVICE DIVIDER
+   ============================================================ */
+.device-divider {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 16px 0 12px 0;
+    padding: 8px 0;
+    border-top: 1px solid var(--g-card-border);
+    border-bottom: 1px solid var(--g-card-border);
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--text-muted);
+}
+
+/* Barcha seanslarni tugatish — QIZIL yaltiroq */
+.btn-terminate-all {
+    background: var(--btn-danger-bg);
+    border: 1px solid var(--btn-danger-border);
+    color: var(--btn-danger-color);
+    box-shadow: var(--btn-danger-shadow);
+    padding: 4px 14px;
+    border-radius: var(--g-radius);
+    cursor: pointer;
+    font-size: 0.7rem;
+    font-weight: 600;
+    font-family: inherit;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.btn-terminate-all:hover {
+    background: var(--btn-danger-bg-hover);
+    box-shadow: var(--btn-danger-shadow-hover);
+    color: var(--btn-danger-color);
+}
+
+/* ============================================================
+   DEVICE FOOTER NOTE
+   ============================================================ */
+.device-footer-note {
+    margin-top: 16px;
+    padding: 12px 16px;
+    background: var(--g-note-bg);
+    border: 1px solid var(--g-card-border);
+    border-radius: var(--g-radius-lg);
+    box-shadow: inset 0 1px 0 var(--g-highlight);
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* ============================================================
+   EMPTY STATE
+   ============================================================ */
+.devices-empty {
+    text-align: center;
+    padding: 30px 20px;
+    color: var(--text-muted);
+}
+
+.devices-empty i {
+    font-size: 2.5rem;
+    display: block;
+    margin-bottom: 12px;
+    opacity: 0.3;
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 768px) {
+    .device-header {
+        flex-wrap: wrap;
+    }
+
+    .device-actions {
+        margin-left: auto;
+    }
+
+    .device-footer {
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .device-divider {
+        flex-direction: column;
+        gap: 8px;
+        align-items: stretch;
+        text-align: center;
+    }
+
+    .device-details {
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .device-card {
+        padding: 12px 14px;
+    }
+
+    .device-name {
+        font-size: 0.8rem;
+    }
+
+    .device-icon {
+        font-size: 1.2rem;
+        width: 32px;
+    }
+}
+
+@media (max-width: 480px) {
+    .device-card {
+        padding: 10px 12px;
+    }
+
+    .device-footer {
+        font-size: 0.6rem;
+        gap: 2px;
+    }
+
+    .device-actions .btn-rename,
+    .device-actions .btn-terminate {
+        padding: 3px 7px;
+        font-size: 0.7rem;
+    }
+
+    .badge-current {
+        font-size: 0.5rem;
+        padding: 1px 6px;
+    }
+
+    .device-divider {
+        font-size: 0.7rem;
+        padding: 6px 0;
+    }
+
+    .btn-terminate-all {
+        font-size: 0.6rem;
+        padding: 3px 10px;
+    }
+}
+
+/* ============================================================
+   DARK THEME
+   (asosiy ranglar yuqoridagi [data-theme="dark"] o'zgaruvchilarida)
+   ============================================================ */
+[data-theme="dark"] .device-card.current {
+    background: var(--bg-active);
+}
