@@ -1,21 +1,14 @@
 // ============================================================
-// STAFF PROFILE - XODIM PROFILI (TO'LIQ TUZATILGAN v3.1)
-// ⭐ Video va GIF avatarlar CHEKSIZ aylanishi (loop)
-// ⭐ Davomatda "Tahrirlangan" yozuvini ko'rsatish
-// ⭐ ODDIY 2D XARITA (MapLibre GL, rastr plitkalar)
-// ⭐ To'lovlar tarixi, davomat tarixi
-// ⭐ YANGI: Skeleton Loading (faqat kontent qismi)
-// ⭐ YANGI: Glassmorphism xabar (Yuklandi)
-// ⭐ Kerak: js/avatar-media.js oldin ulangan bo'lishi shart
+// STAFF PROFILE - XODIM PROFILI (v4.0)
+// ⭐ Jonli sekundlik taymer, Rejim tafsilotlari, To'lov qilish modali
+// ⭐ "To'lovlar tarixi" ENG PASTDA, "Qarzlar" shundoq uning OSTIDA
+// ⭐ 2D Xarita (MapLibre), Davomat tarixi, Video/GIF Loop, Skeleton
 // ============================================================
 
-// ============================================================
-// GLOBAL O'ZGARUVCHILAR
-// ============================================================
 let staffId = null;
 let currentStaff = null;
 
-// ⭐ XARITA
+// XARITA
 let map2d = null;
 let mapMarker = null;
 let userMarker = null;
@@ -24,7 +17,6 @@ let mapPos = { lat: 41.2995, lng: 69.2401 };
 let currentMapType = 'standard';
 let searchDebounceTimer = null;
 let searchPopup = null;
-
 let tileErrorCount = 0;
 let usingFallbackTiles = false;
 let tileWarningShown = false;
@@ -32,10 +24,23 @@ let tileWarningShown = false;
 let staffPaymentsData = [];
 let staffAttendanceData = [];
 let staffAttendanceFilterDate = new Date().toISOString().split('T')[0];
+let profileCountdownInterval = null;
+let lastDueCountRendered = -1;
 
-// ============================================================
-// 3D TUGMASINI DARHOL YASHIRISH
-// ============================================================
+const TASHKENT_OFFSET_MS = 5 * 60 * 60 * 1000;
+
+function getApiBaseUrl() {
+    const raw = window.__API_BASE_URL__ || (typeof API !== 'undefined' && API.baseURL) || '';
+    if (!raw || raw.includes('onrender.com')) {
+        return 'https://cloud-api-lb.xojiakbarxasanboyev28.workers.dev';
+    }
+    return raw.replace(/\/+$/, '');
+}
+
+function getAuthToken() {
+    return localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken') || '';
+}
+
 (function hide3DBtnEarly() {
     const hide = () => {
         const btn3d = document.getElementById('mapToggle3D');
@@ -48,9 +53,6 @@ let staffAttendanceFilterDate = new Date().toISOString().split('T')[0];
     window.addEventListener('load', hide);
 })();
 
-// ============================================================
-// TO'LOV USULLARI
-// ============================================================
 const PAYMENT_METHODS = {
     cash: { id: 'cash', name: 'Naqd pul', emoji: '💵', icon: 'https://www.gazeta.uz/sp/32221828/img/tild3365-3235-4161-a437-316637323436__banknoti-uzb.png' },
     click: { id: 'click', name: 'Click', emoji: '📱', icon: 'https://minora.uz/images/logo/click-logo.png' },
@@ -63,9 +65,6 @@ const PAYMENT_METHODS = {
     other: { id: 'other', name: 'Boshqa', emoji: '💳', icon: 'https://png.pngtree.com/png-clipart/20211017/original/pngtree-credit-card-vector-illustration-png-image_6857353.png' }
 };
 
-// ============================================================
-// SVG ICONS
-// ============================================================
 const SVG_ICONS = {
     phone: '<svg class="icon-svg" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>',
     salary: '<svg class="icon-svg" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>',
@@ -82,10 +81,7 @@ const SVG_ICONS = {
     user: '<svg class="icon-svg" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
     arrowLeft: '<svg class="icon-svg" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>',
     edit: '<svg class="icon-svg" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>',
-    trash: '<svg class="icon-svg" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
-    money: '<svg class="icon-svg" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>',
-    search: '<svg class="icon-svg" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
-    filter: '<svg class="icon-svg" viewBox="0 0 24 24"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>'
+    trash: '<svg class="icon-svg" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>'
 };
 
 // ============================================================
@@ -95,55 +91,43 @@ function formatMoney(amount) {
     if (!amount && amount !== 0) return '0 so\'m';
     const num = typeof amount === 'string' ? parseFloat(amount) : amount;
     if (isNaN(num)) return '0 so\'m';
-    return num.toLocaleString('uz-UZ') + ' so\'m';
+    return Math.round(num).toLocaleString('uz-UZ') + ' so\'m';
 }
 
 function formatDate(date) {
     if (!date) return '-';
     const d = new Date(date);
     if (isNaN(d.getTime())) return '-';
-    return d.toLocaleDateString('uz-UZ', {
-        year: 'numeric', month: 'long', day: 'numeric',
-        hour: '2-digit', minute: '2-digit'
-    });
+    return d.toLocaleDateString('uz-UZ', { timeZone: 'Asia/Tashkent', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
 function formatBirthDate(date) {
     if (!date) return '-';
-    try {
-        const d = new Date(date);
-        if (isNaN(d.getTime())) return '-';
-        return d.toLocaleDateString('uz-UZ', {
-            year: 'numeric', month: 'long', day: 'numeric'
-        });
-    } catch (error) {
-        return '-';
-    }
+    const d = new Date(date);
+    if (isNaN(d.getTime())) return '-';
+    return d.toLocaleDateString('uz-UZ', { year: 'numeric', month: 'long', day: 'numeric' });
 }
 
 function formatDateTimeFull(date) {
     if (!date) return 'Noma\'lum vaqt';
-    try {
-        const d = new Date(date);
-        if (isNaN(d.getTime())) return 'Noma\'lum vaqt';
-        return d.toLocaleString('uz-UZ', {
-            timeZone: 'Asia/Tashkent',
-            year: 'numeric', month: '2-digit', day: '2-digit',
-            hour: '2-digit', minute: '2-digit', second: '2-digit',
-            hour12: false
-        });
-    } catch (error) {
-        return 'Noma\'lum vaqt';
-    }
+    const d = new Date(date);
+    if (isNaN(d.getTime())) return 'Noma\'lum vaqt';
+    return d.toLocaleString('uz-UZ', {
+        timeZone: 'Asia/Tashkent', year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+    });
+}
+
+function formatShortTashkent(ms) {
+    const d = new Date(ms);
+    return d.toLocaleDateString('uz-UZ', { timeZone: 'Asia/Tashkent', day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
 function formatDateUz(dateStr) {
     if (!dateStr) return '';
     const d = new Date(dateStr);
     if (isNaN(d.getTime())) return dateStr;
-    return d.toLocaleDateString('uz-UZ', {
-        year: 'numeric', month: '2-digit', day: '2-digit'
-    }).replace(/\//g, '.');
+    return d.toLocaleDateString('uz-UZ', { year: 'numeric', month: '2-digit', day: '2-digit' }).replace(/\//g, '.');
 }
 
 function formatMonthName(month) {
@@ -154,36 +138,25 @@ function formatMonthName(month) {
         '09': 'Sentabr', '10': 'Oktabr', '11': 'Noyabr', '12': 'Dekabr'
     };
     const parts = month.split('-');
-    if (parts.length === 2) {
-        return (monthNames[parts[1]] || parts[1]) + ' ' + parts[0];
-    }
+    if (parts.length === 2) return (monthNames[parts[1]] || parts[1]) + ' ' + parts[0];
     return month;
 }
 
 function escapeHtml(str) {
     if (str === null || str === undefined) return '';
-    return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+    return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
-// ============================================================
-// ⭐ SUPABASE MOSLIGI
-// ============================================================
-// ID: Supabase UUID yoki eski MongoDB ID
 function isValidId(id) {
     return /^([0-9a-f]{24}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.test(id || '');
 }
 
-// Bazadagi kichik harfli nomlarni sahifa kutgan nomlarga o'tkazadi
 const FIELD_NAMES = {
     fullname: 'fullName', birthdate: 'birthDate', workdays: 'workDays',
     paidamount: 'paidAmount', lastpayment: 'lastPayment',
     createdat: 'createdAt', updatedat: 'updatedAt',
-    paymentmethod: 'paymentMethod', paidat: 'paidAt'
+    paymentmethod: 'paymentMethod', paidat: 'paidAt',
+    salarytype: 'salaryType', paymenttiming: 'paymentTiming', workstartdate: 'workStartDate'
 };
 
 function normalizeRow(row) {
@@ -198,181 +171,269 @@ function normalizeRow(row) {
     return result;
 }
 
+// ============================================================
+// SIKL, TAYMER VA QARZ HISOBLAGICHI (Asia/Tashkent UTC+5)
+// ============================================================
+function addMonthsTashkent(baseMs, monthsToAdd) {
+    const t = new Date(baseMs + TASHKENT_OFFSET_MS);
+    const totalMonths = t.getUTCMonth() + monthsToAdd;
+    const ny = t.getUTCFullYear() + Math.floor(totalMonths / 12);
+    const nm = ((totalMonths % 12) + 12) % 12;
+    const lastDay = new Date(Date.UTC(ny, nm + 1, 0)).getUTCDate();
+    const nd = Math.min(t.getUTCDate(), lastDay);
+    return Date.UTC(ny, nm, nd, t.getUTCHours(), t.getUTCMinutes(), t.getUTCSeconds()) - TASHKENT_OFFSET_MS;
+}
+
+function calculateStaffCycle(staff, payments = [], nowMs = Date.now()) {
+    if (!staff) return { dueCount: 0, totalDebt: 0, totalPaid: 0, nextDueAt: null, msUntilNextDue: null, periods: [] };
+    if (window.PayrollEngine && typeof window.PayrollEngine.calculateCycleStatus === 'function') {
+        return window.PayrollEngine.calculateCycleStatus(staff, payments, nowMs);
+    }
+
+    const status = (staff.status || 'active').toLowerCase();
+    const salaryType = (staff.salaryType || staff.salarytype || 'monthly').toLowerCase() === 'daily' ? 'daily' : 'monthly';
+    const paymentTiming = (staff.paymentTiming || staff.paymenttiming || 'end').toLowerCase() === 'advance' ? 'advance' : 'end';
+    const periodAmount = Number(staff.salary || 0) || 0;
+
+    if (status === 'frozen' || status === 'inactive' || periodAmount <= 0) {
+        return { salaryType, paymentTiming, periodAmount, dueCount: 0, totalDebt: 0, totalPaid: 0, nextDueAt: null, msUntilNextDue: null, periods: [] };
+    }
+
+    const startRaw = staff.workStartDate || staff.workstartdate || staff.createdAt || staff.createdat;
+    let startMs = startRaw ? new Date(startRaw).getTime() : nowMs;
+    if (isNaN(startMs)) startMs = nowMs;
+
+    const getBoundary = (k) => salaryType === 'daily' ? startMs + k * 86400000 : addMonthsTashkent(startMs, k);
+    const paidTotal = payments && payments.length > 0
+        ? payments.filter(p => (p.status || '') === 'paid').reduce((sum, p) => sum + (Number(p.amount) || 0), 0)
+        : (Number(staff.paidAmount ?? staff.paidamount ?? 0) || 0);
+
+    if (nowMs < startMs) {
+        const firstDueAt = paymentTiming === 'advance' ? startMs : getBoundary(1);
+        return {
+            salaryType, paymentTiming, periodAmount,
+            dueCount: 0, totalDebt: 0, totalPaid: paidTotal,
+            nextDueAt: firstDueAt, msUntilNextDue: Math.max(0, firstDueAt - nowMs),
+            periods: []
+        };
+    }
+
+    let completedCycles = 0;
+    while (getBoundary(completedCycles + 1) <= nowMs && completedCycles < 1200) {
+        completedCycles++;
+    }
+
+    const duePeriods = paymentTiming === 'advance' ? completedCycles + 1 : completedCycles;
+    let remainingPaid = paidTotal;
+    const periods = [];
+    let dueCount = 0;
+
+    for (let i = 0; i < duePeriods; i++) {
+        const fromMs = getBoundary(i);
+        const toMs = getBoundary(i + 1);
+        const dueAtMs = paymentTiming === 'advance' ? fromMs : toMs;
+        const allocated = Math.min(periodAmount, Math.max(0, remainingPaid));
+        remainingPaid -= allocated;
+        const debt = Math.max(0, periodAmount - allocated);
+        if (debt > 0) dueCount++;
+
+        const unit = salaryType === 'daily' ? 'kun' : 'oy';
+        periods.push({
+            index: i + 1,
+            periodLabel: `${i + 1}-${unit} (${formatShortTashkent(fromMs)} — ${formatShortTashkent(toMs)})`,
+            dueAtMs,
+            expected: periodAmount,
+            paid: allocated,
+            debt
+        });
+    }
+
+    const totalDebt = Math.max(0, duePeriods * periodAmount - paidTotal);
+
+    let nextCycleIndex = completedCycles + 1;
+    while (nextCycleIndex < 1200) {
+        const requiredByThen = (paymentTiming === 'advance' ? nextCycleIndex + 1 : nextCycleIndex) * periodAmount;
+        if (requiredByThen > paidTotal) break;
+        nextCycleIndex++;
+    }
+    const nextDueAt = getBoundary(nextCycleIndex);
+
+    return {
+        salaryType, paymentTiming, periodAmount,
+        dueCount, totalDebt, totalPaid: paidTotal,
+        nextDueAt, msUntilNextDue: Math.max(0, nextDueAt - nowMs),
+        periods
+    };
+}
+
+function formatCountdown(ms) {
+    if (ms === null || ms === undefined) return 'To\'xtatilgan';
+    const totalSec = Math.max(0, Math.floor(ms / 1000));
+    const days = Math.floor(totalSec / 86400);
+    const hours = Math.floor((totalSec % 86400) / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const secs = totalSec % 60;
+    const pad = (n) => String(n).padStart(2, '0');
+    if (days > 0) return `${days} kun ${pad(hours)}:${pad(mins)}:${pad(secs)}`;
+    return `${pad(hours)}:${pad(mins)}:${pad(secs)}`;
+}
+
+// ============================================================
+// BO'LIMLAR TARTIBI: TO'LOVLAR ENG PASTDA, QARZLAR UNING OSTIDA
+// ============================================================
+function ensureProfileSectionsOrderAndStyles() {
+    if (!document.getElementById('staffProfilePayrollStyles')) {
+        const style = document.createElement('style');
+        style.id = 'staffProfilePayrollStyles';
+        style.textContent = `
+            .payroll-live-banner {
+                display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+                margin: 16px 0; padding: 16px 18px; border-radius: 12px;
+                background: var(--bg-hover, rgba(255,255,255,0.04));
+                border: 1px solid var(--border-color);
+            }
+            .payroll-live-banner.overdue {
+                background: rgba(255, 59, 48, 0.08);
+                border-color: rgba(255, 59, 48, 0.35);
+            }
+            .payroll-countdown-box {
+                font-family: 'SF Mono', 'Consolas', monospace;
+                font-size: 1.25rem; font-weight: 700;
+                color: var(--text-primary);
+            }
+            .debts-section {
+                background: var(--bg-card); border: 1px solid var(--border-color);
+                border-radius: 12px; padding: 20px 24px; margin-top: 20px; margin-bottom: 24px;
+            }
+            .debt-card-item {
+                display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+                padding: 14px 16px; border-radius: 10px;
+                background: var(--bg-hover); border: 1px solid rgba(255, 59, 48, 0.25);
+                margin-bottom: 10px;
+            }
+            .debt-summary-grid {
+                display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+                gap: 12px; margin: 14px 0 18px;
+            }
+            .debt-summary-box {
+                padding: 14px; border-radius: 10px; background: var(--bg-hover);
+                border: 1px solid var(--border-color);
+            }
+            .btn-pay-now {
+                display: inline-flex; align-items: center; gap: 8px;
+                padding: 9px 16px; border-radius: 8px; border: none; cursor: pointer;
+                background: #28a745; color: #fff; font-weight: 600; font-size: 0.85rem;
+            }
+            .btn-pay-now:hover { filter: brightness(1.08); }
+            .profile-pay-backdrop {
+                position: fixed; inset: 0; z-index: 100001;
+                background: rgba(0,0,0,0.55); backdrop-filter: blur(6px);
+                display: flex; align-items: center; justify-content: center; padding: 16px;
+            }
+            .profile-pay-modal {
+                width: 100%; max-width: 450px; background: var(--bg-card, #1c1c1e);
+                border: 1px solid var(--border-color); border-radius: 14px; padding: 22px;
+                color: var(--text-primary); box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+            }
+            .profile-pay-field { margin-bottom: 12px; display: flex; flex-direction: column; gap: 6px; }
+            .profile-pay-field label { font-size: 0.8rem; color: var(--text-muted); font-weight: 600; }
+            .profile-pay-field input, .profile-pay-field select {
+                width: 100%; padding: 10px 12px; border-radius: 8px;
+                border: 1px solid var(--border-color); background: var(--input-bg, var(--bg-hover));
+                color: var(--text-primary); font-size: 0.9rem; outline: none;
+            }
+        `;
+        document.head.appendChild(style);
+    }
+
+    const container = document.getElementById('profileContainer') || document.querySelector('.profile-container');
+    if (!container) return;
+
+    const paymentsSection = document.getElementById('paymentsSection');
+    let debtsSection = document.getElementById('debtsSection');
+
+    if (!debtsSection) {
+        debtsSection = document.createElement('div');
+        debtsSection.id = 'debtsSection';
+        debtsSection.className = 'section-card debts-section';
+    }
+
+    // To'lovlar eng pastga (xarita va davomatdan keyin), Qarzlar esa uning shundoq ostiga!
+    if (paymentsSection) container.appendChild(paymentsSection);
+    container.appendChild(debtsSection);
+}
+
+// ============================================================
+// AVATAR, STATUS, TOAST, SKELETON
+// ============================================================
 function getProfileAvatarHtml(staff) {
     const initial = (staff.fullName || 'A').charAt(0).toUpperCase();
     const avatar = (staff.avatar || '').trim();
-
-    if (!avatar) {
-        return `<span>${initial}</span>`;
-    }
-
+    if (!avatar) return `<span>${initial}</span>`;
     if (/\.(mp4|webm)(\?|#|$)/i.test(avatar)) {
-        return `<video src="${avatar}" 
-                       autoplay loop muted playsinline preload="auto"
-                       class="profile-avatar-img media-loop-video"
-                       data-media-loop="video"
-                       onloadeddata="this.play().catch(function(){})"
-                       onended="this.currentTime=0; this.play().catch(function(){})"
-                       style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block;"></video>`;
+        return `<video src="${avatar}" autoplay loop muted playsinline preload="auto" class="profile-avatar-img media-loop-video" data-media-loop="video" onloadeddata="this.play().catch(function(){})" onended="this.currentTime=0;this.play().catch(function(){})" style="width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;"></video>`;
     }
-
     if (/\.gif(\?|#|$)/i.test(avatar)) {
-        return `<img src="${avatar}" 
-                     class="profile-avatar-img media-loop-gif"
-                     data-media-loop="gif"
-                     data-gif-src="${avatar}"
-                     alt="${escapeHtml(staff.fullName)}"
-                     onerror="this.parentElement.innerHTML = '<span>${initial.replace(/'/g, "\\'")}</span>';" />`;
+        return `<img src="${avatar}" class="profile-avatar-img media-loop-gif" data-media-loop="gif" data-gif-src="${avatar}" alt="${escapeHtml(staff.fullName)}" onerror="this.parentElement.innerHTML='<span>${initial.replace(/'/g, "\\'")}</span>';" />`;
     }
-
-    return `<img src="${avatar}" 
-                 class="profile-avatar-img" 
-                 alt="${escapeHtml(staff.fullName)}"
-                 onerror="this.parentElement.innerHTML = '<span>${initial.replace(/'/g, "\\'")}</span>';" />`;
+    return `<img src="${avatar}" class="profile-avatar-img" alt="${escapeHtml(staff.fullName)}" onerror="this.parentElement.innerHTML='<span>${initial.replace(/'/g, "\\'")}</span>';" />`;
 }
 
 function getPaymentStatusClass(status) {
-    const map = { 'paid': 'paid', 'pending': 'pending', 'unpaid': 'unpaid', 'failed': 'unpaid' };
-    return map[status] || 'unpaid';
+    return ({ paid: 'paid', pending: 'pending', unpaid: 'unpaid', failed: 'unpaid' })[status] || 'unpaid';
 }
 
 function formatPaymentStatus(status) {
-    const map = {
-        'paid': '✅ To\'langan',
-        'pending': '⏳ Kutilmoqda',
-        'unpaid': '❌ To\'lanmagan',
-        'failed': '❌ Bekor qilingan'
-    };
-    return map[status] || status;
+    return ({ paid: '✅ To\'langan', pending: '⏳ Kutilmoqda', unpaid: '❌ To\'lanmagan', failed: '❌ Bekor qilingan' })[status] || status;
 }
 
 function renderPaymentMethodDisplay(methodId) {
     const method = PAYMENT_METHODS[methodId] || PAYMENT_METHODS.cash;
     return `
         <span style="display:inline-flex;align-items:center;gap:6px;font-size:0.75rem;">
-            <img src="${method.icon}" 
-                 style="width:22px;height:22px;object-fit:contain;border-radius:4px;background:white;padding:2px;border:1px solid var(--border-color);"
-                 onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-block';">
+            <img src="${method.icon}" style="width:22px;height:22px;object-fit:contain;border-radius:4px;background:white;padding:2px;border:1px solid var(--border-color);" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-block';">
             <span style="display:none;font-size:1rem;">${method.emoji}</span>
             <span style="font-weight:500;">${method.name}</span>
         </span>
     `;
 }
 
-function toLocalDateTimeString(date) {
-    const d = date || new Date();
-    const pad = (n) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-}
-
 const positionLabels = {
-    'tozalovchi': 'Tozalovchi', 'tamirlovchi': 'Tamirlovchi',
-    'haydovchi': 'Haydovchi', 'oshpaz': 'Oshpaz', 'farrosh': 'Farrosh',
-    'qorovul': 'Qorovul', 'ofitsiant': 'Ofitsiant', 'administrator': 'Administrator',
-    'buxgalter': 'Buxgalter', 'kotib': 'Kotib', 'menejer': 'Menejer',
-    'xodim': 'Xodim', 'mutaxassis': 'Mutaxassis', 'yordamchi': 'Yordamchi'
+    tozalovchi: 'Tozalovchi', tamirlovchi: 'Tamirlovchi', haydovchi: 'Haydovchi',
+    oshpaz: 'Oshpaz', farrosh: 'Farrosh', qorovul: 'Qorovul',
+    ofitsiant: 'Ofitsiant', administrator: 'Administrator', buxgalter: 'Buxgalter',
+    kotib: 'Kotib', menejer: 'Menejer', xodim: 'Xodim',
+    mutaxassis: 'Mutaxassis', yordamchi: 'Yordamchi'
 };
 
-// ============================================================
-// TOAST
-// ============================================================
 function showToast(msg, type) {
     document.querySelectorAll('.custom-toast').forEach(t => t.remove());
-
     const isMobile = window.innerWidth <= 480;
-    const colors = {
-        error: { bg: '#fef2f2', border: '#fecaca', color: '#dc2626', icon: 'fa-exclamation-circle' },
-        success: { bg: '#ecfdf5', border: '#a7f3d0', color: '#065f46', icon: 'fa-check-circle' }
-    };
-    const c = colors[type] || colors.error;
+    const c = type === 'success'
+        ? { bg: '#ecfdf5', border: '#a7f3d0', color: '#065f46', icon: 'fa-check-circle' }
+        : { bg: '#fef2f2', border: '#fecaca', color: '#dc2626', icon: 'fa-exclamation-circle' };
 
     const div = document.createElement('div');
     div.className = 'custom-toast';
-    div.style.cssText = `
-        position: fixed;
-        top: ${isMobile ? '70px' : '20px'};
-        right: ${isMobile ? '12px' : '20px'};
-        left: ${isMobile ? '12px' : 'auto'};
-        z-index: 99999;
-        padding: 14px 18px;
-        background: ${c.bg};
-        border: 1px solid ${c.border};
-        border-radius: 10px;
-        color: ${c.color};
-        max-width: ${isMobile ? 'none' : '400px'};
-        box-shadow: 0 10px 40px rgba(0,0,0,0.1);
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        font-size: 0.85rem;
-        font-family: 'Inter', sans-serif;
-        animation: toastSlideIn 0.3s ease;
-    `;
-    div.innerHTML = `
-        <i class="fas ${c.icon}"></i>
-        <span style="flex:1;word-break:break-word;">${escapeHtml(msg)}</span>
-        <button onclick="this.parentElement.remove()" style="background: none; border: none; color: ${c.color}; cursor: pointer; font-size: 1.1rem; padding: 0 4px;">×</button>
-    `;
+    div.style.cssText = `position:fixed;top:${isMobile ? '70px' : '20px'};right:${isMobile ? '12px' : '20px'};left:${isMobile ? '12px' : 'auto'};z-index:99999;padding:14px 18px;background:${c.bg};border:1px solid ${c.border};border-radius:10px;color:${c.color};max-width:${isMobile ? 'none' : '400px'};box-shadow:0 10px 40px rgba(0,0,0,0.1);display:flex;align-items:center;gap:10px;font-size:0.85rem;`;
+    div.innerHTML = `<i class="fas ${c.icon}"></i><span style="flex:1;">${escapeHtml(msg)}</span><button onclick="this.parentElement.remove()" style="background:none;border:none;color:${c.color};cursor:pointer;font-size:1.1rem;">×</button>`;
     document.body.appendChild(div);
-
-    if (!document.getElementById('toastAnimStyle')) {
-        const style = document.createElement('style');
-        style.id = 'toastAnimStyle';
-        style.textContent = `@keyframes toastSlideIn { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }`;
-        document.head.appendChild(style);
-    }
-
-    setTimeout(() => {
-        if (div.parentElement) {
-            div.style.opacity = '0';
-            div.style.transition = 'opacity 0.3s ease';
-            setTimeout(() => div.remove(), 300);
-        }
-    }, type === 'success' ? 3000 : 5000);
+    setTimeout(() => div.remove(), type === 'success' ? 3000 : 5000);
 }
-
 function showError(msg) { showToast(msg, 'error'); }
 function showSuccess(msg) { showToast(msg, 'success'); }
 
-// ============================================================
-// ⭐ YANGI: SKELETON LOADING FUNKSIYALARI
-// ============================================================
 function injectProfileSkeletonStyles() {
     if (document.getElementById('profileSkeletonStyles')) return;
     const style = document.createElement('style');
     style.id = 'profileSkeletonStyles';
     style.textContent = `
-        .skeleton-box {
-            background: var(--bg-hover, #2c2c2e);
-            border-radius: 8px;
-            position: relative;
-            overflow: hidden;
-        }
-        .skeleton-box::after {
-            content: "";
-            position: absolute;
-            top: 0; right: 0; bottom: 0; left: 0;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent);
-            transform: translateX(-100%);
-            animation: shimmerProfile 1.5s infinite;
-        }
-        [data-theme="light"] .skeleton-box::after {
-            background: linear-gradient(90deg, transparent, rgba(0,0,0,0.05), transparent);
-        }
-        @keyframes shimmerProfile {
-            100% { transform: translateX(100%); }
-        }
-        .skeleton-profile-header {
-            display: flex; gap: 24px; align-items: center;
-            padding: 28px 32px; background: var(--bg-card);
-            border-radius: 12px; border: 1px solid var(--border-color);
-            margin-bottom: 20px;
-        }
+        .skeleton-box { background: var(--bg-hover, #2c2c2e); border-radius: 8px; position: relative; overflow: hidden; }
+        .skeleton-box::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent); transform: translateX(-100%); animation: shimmerProfile 1.5s infinite; }
+        @keyframes shimmerProfile { 100% { transform: translateX(100%); } }
+        .skeleton-profile-header { display: flex; gap: 24px; align-items: center; padding: 28px 32px; background: var(--bg-card); border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 20px; }
         .skeleton-circle { width: 90px; height: 90px; border-radius: 50%; }
-        .skeleton-section {
-            background: var(--bg-card); border-radius: 12px; padding: 20px 24px;
-            border: 1px solid var(--border-color); margin-bottom: 20px;
-        }
+        .skeleton-section { background: var(--bg-card); border-radius: 12px; padding: 20px 24px; border: 1px solid var(--border-color); margin-bottom: 20px; }
         .skeleton-line { height: 14px; border-radius: 6px; margin-bottom: 10px; }
         .skeleton-input { height: 50px; border-radius: 10px; }
     `;
@@ -381,214 +442,82 @@ function injectProfileSkeletonStyles() {
 
 function showProfileSkeleton() {
     injectProfileSkeletonStyles();
-
     const container = document.querySelector('.profile-container');
     if (!container) return;
 
-    const elementsToHide = ['profileCard', 'paymentsSection', 'staffAttendanceSection', 'mapSection'];
-    elementsToHide.forEach(id => {
+    ['profileCard', 'paymentsSection', 'debtsSection', 'staffAttendanceSection', 'mapSection'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.style.display = 'none';
     });
-
     if (document.getElementById('staffProfileSkeleton')) return;
 
     const skeleton = document.createElement('div');
     skeleton.id = 'staffProfileSkeleton';
-    skeleton.style.cssText = 'width: 100%; animation: fadeInSkeleton 0.3s ease;';
-
-    let headerHtml = `
+    skeleton.innerHTML = `
         <div class="skeleton-profile-header">
             <div class="skeleton-box skeleton-circle"></div>
-            <div style="flex: 1;">
-                <div class="skeleton-box skeleton-line" style="width: 40%; height: 24px; margin-bottom: 12px;"></div>
-                <div class="skeleton-box skeleton-line" style="width: 30%;"></div>
-                <div style="display: flex; gap: 10px; margin-top: 16px;">
-                    <div class="skeleton-box skeleton-line" style="width: 60px; height: 20px; border-radius: 10px;"></div>
-                    <div class="skeleton-box skeleton-line" style="width: 80px; height: 20px; border-radius: 10px;"></div>
-                </div>
-            </div>
-            <div style="display: flex; gap: 10px;">
-                <div class="skeleton-box" style="width: 100px; height: 38px; border-radius: 8px;"></div>
-                <div class="skeleton-box" style="width: 100px; height: 38px; border-radius: 8px;"></div>
-            </div>
+            <div style="flex:1;"><div class="skeleton-box skeleton-line" style="width:40%;height:24px;"></div><div class="skeleton-box skeleton-line" style="width:30%;"></div></div>
         </div>
+        <div class="skeleton-section"><div class="skeleton-box skeleton-input" style="height:120px;"></div></div>
+        <div class="skeleton-section"><div class="skeleton-box skeleton-input" style="height:120px;"></div></div>
     `;
-
-    let detailsHtml = `
-        <div class="skeleton-section" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px;">
-            <div class="skeleton-box skeleton-input"></div>
-            <div class="skeleton-box skeleton-input"></div>
-            <div class="skeleton-box skeleton-input"></div>
-        </div>
-    `;
-
-    let sectionsHtml = '';
-    for (let i = 0; i < 3; i++) {
-        sectionsHtml += `
-            <div class="skeleton-section">
-                <div class="skeleton-box skeleton-line" style="width: 25%; margin-bottom: 16px;"></div>
-                <div class="skeleton-box skeleton-input" style="height: 120px;"></div>
-            </div>
-        `;
-    }
-
-    skeleton.innerHTML = headerHtml + detailsHtml + sectionsHtml;
-
-    if (!document.getElementById('fadeInSkeletonStyle')) {
-        const style = document.createElement('style');
-        style.id = 'fadeInSkeletonStyle';
-        style.textContent = `@keyframes fadeInSkeleton { from { opacity: 0; } to { opacity: 1; } }`;
-        document.head.appendChild(style);
-    }
-
     container.appendChild(skeleton);
 }
 
 function hideProfileSkeleton() {
-    const skeleton = document.getElementById('staffProfileSkeleton');
-    if (skeleton) skeleton.remove();
-
-    const elementsToShow = ['profileCard', 'paymentsSection', 'staffAttendanceSection', 'mapSection'];
-    elementsToShow.forEach(id => {
+    document.getElementById('staffProfileSkeleton')?.remove();
+    ['profileCard', 'staffAttendanceSection', 'mapSection', 'paymentsSection', 'debtsSection'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.style.display = 'block';
     });
-
-    // Xarita uchun maxsus resize (skelet yo'qolgach xarita to'liq ochilishi uchun)
-    if (map2d) {
-        setTimeout(() => {
-            map2d.resize();
-        }, 100);
-    }
+    if (map2d) setTimeout(() => map2d.resize(), 100);
 }
 
-// ============================================================
-// ⭐ YANGI: GLASSMORPHISM TOAST
-// ============================================================
 function showGlassToast(message) {
-    const existing = document.querySelector('.glass-toast');
-    if (existing) existing.remove();
-
+    document.querySelector('.glass-toast')?.remove();
     const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-    
     const toast = document.createElement('div');
     toast.className = 'glass-toast';
     toast.style.cssText = `
-        position: fixed; top: 85px; left: 50%; transform: translateX(-50%) translateY(-20px);
-        z-index: 100000;
-        padding: 12px 24px;
-        background: ${isDark ? 'rgba(30, 30, 35, 0.6)' : 'rgba(255, 255, 255, 0.6)'};
-        backdrop-filter: blur(16px) saturate(180%);
-        -webkit-backdrop-filter: blur(16px) saturate(180%);
-        border: 1px solid ${isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(255, 255, 255, 0.4)'};
-        border-radius: 30px;
-        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.15);
-        color: var(--text-primary);
-        font-family: 'Inter', sans-serif;
-        font-size: 0.9rem; font-weight: 600;
-        display: flex; align-items: center; gap: 10px;
-        opacity: 0;
-        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        position:fixed;top:85px;left:50%;transform:translateX(-50%) translateY(-20px);z-index:100000;padding:12px 24px;
+        background:${isDark ? 'rgba(30,30,35,0.6)' : 'rgba(255,255,255,0.6)'};
+        backdrop-filter:blur(16px) saturate(180%);border:1px solid ${isDark ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.4)'};
+        border-radius:30px;box-shadow:0 8px 32px rgba(0,0,0,0.15);color:var(--text-primary);font-size:0.9rem;font-weight:600;
+        display:flex;align-items:center;gap:10px;opacity:0;transition:all 0.4s ease;
     `;
-
-    toast.innerHTML = `
-        <i class="fas fa-check-circle" style="color: #34c759; font-size: 1.2rem;"></i> 
-        <span>${message}</span>
-    `;
+    toast.innerHTML = `<i class="fas fa-check-circle" style="color:#34c759;font-size:1.2rem;"></i> <span>${escapeHtml(message)}</span>`;
     document.body.appendChild(toast);
-
-    setTimeout(() => {
-        toast.style.opacity = '1';
-        toast.style.transform = 'translateX(-50%) translateY(0)';
-    }, 50);
-
-    setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transform = 'translateX(-50%) translateY(-20px)';
-        setTimeout(() => toast.remove(), 400);
-    }, 3000);
+    setTimeout(() => { toast.style.opacity = '1'; toast.style.transform = 'translateX(-50%) translateY(0)'; }, 50);
+    setTimeout(() => { toast.style.opacity = '0'; toast.style.transform = 'translateX(-50%) translateY(-20px)'; setTimeout(() => toast.remove(), 400); }, 3000);
 }
 
 // ============================================================
-// ODDIY 2D XARITA (MapLibre GL, rastr plitkalar)
+// ODDIY 2D XARITA (MapLibre GL)
 // ============================================================
 const DEFAULT_CENTER = [41.2995, 69.2401];
-
-const STYLE_OSM = {
-    version: 8,
-    sources: {
-        base: {
-            type: 'raster',
-            tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
-            tileSize: 256,
-            maxzoom: 19,
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        }
-    },
-    layers: [{ id: 'base', type: 'raster', source: 'base' }]
-};
-
-const STYLE_CARTO = {
-    version: 8,
-    sources: {
-        base: {
-            type: 'raster',
-            tiles: [
-                'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
-                'https://b.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',
-                'https://c.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png'
-            ],
-            tileSize: 256,
-            maxzoom: 19,
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-        }
-    },
-    layers: [{ id: 'base', type: 'raster', source: 'base' }]
-};
-
-const STYLE_SATELLITE = {
-    version: 8,
-    sources: {
-        base: {
-            type: 'raster',
-            tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
-            tileSize: 256,
-            maxzoom: 18,
-            attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community'
-        }
-    },
-    layers: [{ id: 'base', type: 'raster', source: 'base' }]
-};
+const STYLE_OSM = { version: 8, sources: { base: { type: 'raster', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 19, attribution: '&copy; OpenStreetMap' } }, layers: [{ id: 'base', type: 'raster', source: 'base' }] };
+const STYLE_CARTO = { version: 8, sources: { base: { type: 'raster', tiles: ['https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png', 'https://b.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 19, attribution: '&copy; OpenStreetMap &copy; CARTO' } }, layers: [{ id: 'base', type: 'raster', source: 'base' }] };
+const STYLE_SATELLITE = { version: 8, sources: { base: { type: 'raster', tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 18, attribution: 'Tiles &copy; Esri' } }, layers: [{ id: 'base', type: 'raster', source: 'base' }] };
 
 function getMapStyle(type) {
     if (type === 'satellite') return STYLE_SATELLITE;
     return usingFallbackTiles ? STYLE_CARTO : STYLE_OSM;
 }
 
-function circleGeoJSON(lng, lat, radius, steps) {
-    const n = steps || 72;
+function circleGeoJSON(lng, lat, radius, steps = 72) {
     const coords = [];
     const dLat = radius / 110574;
     const dLng = radius / (111320 * Math.cos(lat * Math.PI / 180));
-    for (let i = 0; i <= n; i++) {
-        const a = (i / n) * 2 * Math.PI;
+    for (let i = 0; i <= steps; i++) {
+        const a = (i / steps) * 2 * Math.PI;
         coords.push([lng + dLng * Math.cos(a), lat + dLat * Math.sin(a)]);
     }
-    if (coords.length > 0) coords.push(coords[0]);
-    return {
-        type: 'FeatureCollection',
-        features: [{
-            type: 'Feature',
-            properties: {},
-            geometry: { type: 'Polygon', coordinates: [coords] }
-        }]
-    };
+    return { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [coords] } }] };
 }
 
 function getRadiusValue() {
     const el = document.getElementById('staffRadius');
-    let r = el ? parseInt(el.value) : 100;
+    let r = el ? parseInt(el.value, 10) : 100;
     if (isNaN(r)) r = 100;
     return Math.min(50000, Math.max(10, r));
 }
@@ -598,25 +527,7 @@ function createMarkerEl() {
     el.className = 'staff-pin';
     el.style.width = '44px';
     el.style.height = '54px';
-    el.innerHTML = `
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 54" width="44" height="54" style="filter: drop-shadow(0 4px 10px rgba(0,0,0,0.45)); display:block;">
-            <defs>
-                <linearGradient id="pinGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stop-color="#4b4b50"/>
-                    <stop offset="100%" stop-color="#0a0a0a"/>
-                </linearGradient>
-            </defs>
-            <path d="M22 2 C12 2 4 10 4 20 C4 34 22 52 22 52 C22 52 40 34 40 20 C40 10 32 2 22 2 Z"
-                  fill="url(#pinGrad)" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"/>
-            <circle cx="22" cy="20" r="7" fill="#ffffff" opacity="0.95"/>
-        </svg>
-    `;
-    return el;
-}
-
-function createUserDotEl() {
-    const el = document.createElement('div');
-    el.className = 'user-dot';
+    el.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 54" width="44" height="54" style="filter:drop-shadow(0 4px 10px rgba(0,0,0,0.45));display:block;"><path d="M22 2 C12 2 4 10 4 20 C4 34 22 52 22 52 C22 52 40 34 40 20 C40 10 32 2 22 2 Z" fill="#1c1c1e" stroke="#ffffff" stroke-width="3"/><circle cx="22" cy="20" r="7" fill="#ffffff"/></svg>`;
     return el;
 }
 
@@ -628,700 +539,219 @@ class LocationControl {
         const b = document.createElement('button');
         b.type = 'button';
         b.title = 'Joylashuvimni aniqlash';
-        b.setAttribute('aria-label', 'Joylashuvimni aniqlash');
         b.innerHTML = '<i class="fas fa-location-crosshairs"></i>';
-        b.addEventListener('click', function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            detectUserLocation();
-        });
+        b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); detectUserLocation(); });
         c.appendChild(b);
         this._container = c;
         return c;
     }
-    onRemove() {
-        if (this._container && this._container.parentNode) {
-            this._container.parentNode.removeChild(this._container);
-        }
-        this._map = undefined;
-    }
+    onRemove() { this._container?.parentNode?.removeChild(this._container); this._map = undefined; }
 }
 
 function ensureOverlayLayers() {
-    if (!map2d) return;
-    if (!map2d.isStyleLoaded()) return;
-
+    if (!map2d || !map2d.isStyleLoaded()) return;
     const color = '#007aff';
-    const radius = getRadiusValue();
-    const geojsonData = circleGeoJSON(mapPos.lng, mapPos.lat, radius);
-
-    try {
-        if (map2d.getLayer('radius-fill')) map2d.removeLayer('radius-fill');
-        if (map2d.getLayer('radius-line')) map2d.removeLayer('radius-line');
-        if (map2d.getLayer('radius-line-glow')) map2d.removeLayer('radius-line-glow');
-        if (map2d.getSource('radius-src')) map2d.removeSource('radius-src');
-
-        if (userPos) {
-            if (map2d.getLayer('user-acc-fill')) map2d.removeLayer('user-acc-fill');
-            if (map2d.getSource('user-acc-src')) map2d.removeSource('user-acc-src');
-        }
-    } catch(e) {
-        console.warn('Overlay tozalashda xatolik:', e);
-    }
+    const geojsonData = circleGeoJSON(mapPos.lng, mapPos.lat, getRadiusValue());
+    ['radius-fill', 'radius-line', 'radius-line-glow', 'user-acc-fill'].forEach(l => { if (map2d.getLayer(l)) map2d.removeLayer(l); });
+    ['radius-src', 'user-acc-src'].forEach(s => { if (map2d.getSource(s)) map2d.removeSource(s); });
 
     map2d.addSource('radius-src', { type: 'geojson', data: geojsonData });
-
-    map2d.addLayer({
-        id: 'radius-fill',
-        type: 'fill',
-        source: 'radius-src',
-        paint: { 'fill-color': color, 'fill-opacity': 0.15 }
-    });
-
-    map2d.addLayer({
-        id: 'radius-line',
-        type: 'line',
-        source: 'radius-src',
-        paint: {
-            'line-color': color,
-            'line-width': 2.5,
-            'line-dasharray': [2, 2],
-            'line-opacity': 1
-        }
-    });
-
-    if (currentMapType === 'satellite') {
-        map2d.addLayer({
-            id: 'radius-line-glow',
-            type: 'line',
-            source: 'radius-src',
-            paint: {
-                'line-color': '#ffffff',
-                'line-width': 4.5,
-                'line-dasharray': [2, 2],
-                'line-opacity': 0.6
-            }
-        }, 'radius-line');
-    }
-
+    map2d.addLayer({ id: 'radius-fill', type: 'fill', source: 'radius-src', paint: { 'fill-color': color, 'fill-opacity': 0.15 } });
+    map2d.addLayer({ id: 'radius-line', type: 'line', source: 'radius-src', paint: { 'line-color': color, 'line-width': 2.5, 'line-dasharray': [2, 2] } });
     if (userPos) {
-        const userData = circleGeoJSON(userPos.lng, userPos.lat, userPos.acc || 30);
-        map2d.addSource('user-acc-src', { type: 'geojson', data: userData });
-        map2d.addLayer({
-            id: 'user-acc-fill',
-            type: 'fill',
-            source: 'user-acc-src',
-            paint: { 'fill-color': color, 'fill-opacity': 0.15 }
-        });
+        map2d.addSource('user-acc-src', { type: 'geojson', data: circleGeoJSON(userPos.lng, userPos.lat, userPos.acc || 30) });
+        map2d.addLayer({ id: 'user-acc-fill', type: 'fill', source: 'user-acc-src', paint: { 'fill-color': color, 'fill-opacity': 0.15 } });
     }
 }
 
 function updateRadiusSource() {
     if (!map2d) return;
     const src = map2d.getSource('radius-src');
-    if (src) {
-        src.setData(circleGeoJSON(mapPos.lng, mapPos.lat, getRadiusValue()));
-    } else {
-        ensureOverlayLayers();
-    }
-}
-
-function handleMapError(e) {
-    if (!e) return;
-    const isTileError = e.sourceId === 'base' || (e.tile !== undefined) ||
-        (e.error && /tile|404|403|429|Failed to fetch|NetworkError|AJAXError/i.test(String(e.error.message || e.error)));
-    if (!isTileError) return;
-
-    tileErrorCount++;
-
-    if (tileErrorCount === 6) {
-        if (currentMapType === 'standard' && !usingFallbackTiles) {
-            usingFallbackTiles = true;
-            console.warn('⚠️ OSM plitkalari yuklanmadi, zaxira (CARTO) xaritaga o\'tildi');
-            if (map2d) map2d.setStyle(getMapStyle('standard'));
-            tileErrorCount = 0;
-        } else if (currentMapType === 'satellite') {
-            console.warn('⚠️ Sputnik plitkalari yuklanmadi, oddiy xaritaga qaytildi');
-            switchMapType('standard');
-            if (!tileWarningShown) {
-                tileWarningShown = true;
-                showError('Sputnik rasmi hozir mavjud emas. Oddiy xarita ko\'rsatilmoqda.');
-            }
-            tileErrorCount = 0;
-        } else if (!tileWarningShown) {
-            tileWarningShown = true;
-            showError('Xarita plitkalari yuklanmayapti. Internet aloqasini tekshiring.');
-        }
-    }
+    if (src) src.setData(circleGeoJSON(mapPos.lng, mapPos.lat, getRadiusValue()));
+    else ensureOverlayLayers();
 }
 
 function initMap(lat, lng, radius) {
-    console.log('🗺️ Xarita yaratilmoqda...');
-
-    if (map2d) {
-        try { map2d.remove(); } catch (e) { console.warn('Eski xaritani o\'chirishda xatolik:', e); }
-        map2d = null;
-    }
-    mapMarker = null;
-    userMarker = null;
-    userPos = null;
-    currentMapType = 'standard';
-    tileErrorCount = 0;
-    tileWarningShown = false;
-
+    if (map2d) { try { map2d.remove(); } catch (e) {} map2d = null; }
     const mapEl = document.getElementById('staffMap');
-    if (!mapEl) return;
-
-    if (typeof maplibregl === 'undefined') {
-        console.error('❌ MapLibre kutubxonasi yuklanmagan!');
-        mapEl.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--text-muted);"><p>Xarita kutubxonasi yuklanmadi</p></div>';
-        return;
-    }
+    if (!mapEl || typeof maplibregl === 'undefined') return;
 
     const safeLat = (typeof lat === 'number' && !isNaN(lat)) ? lat : DEFAULT_CENTER[0];
     const safeLng = (typeof lng === 'number' && !isNaN(lng)) ? lng : DEFAULT_CENTER[1];
     const safeRadius = (typeof radius === 'number' && !isNaN(radius)) ? radius : 100;
 
     mapPos = { lat: safeLat, lng: safeLng };
-    updateInputs(safeLat, safeLng, safeRadius);
+    const latInput = document.getElementById('staffLatitude');
+    const lngInput = document.getElementById('staffLongitude');
+    const radInput = document.getElementById('staffRadius');
+    if (latInput) latInput.value = safeLat.toFixed(6);
+    if (lngInput) lngInput.value = safeLng.toFixed(6);
+    if (radInput) radInput.value = safeRadius;
 
-    const std = document.getElementById('mapTypeStandard');
-    const sat = document.getElementById('mapTypeSatellite');
-    const btn3d = document.getElementById('mapToggle3D');
-    const divider = document.querySelector('.map-type-divider');
-    if (std) std.classList.add('active');
-    if (sat) sat.classList.remove('active');
-    if (btn3d) btn3d.style.display = 'none';
-    if (divider) divider.style.display = 'none';
+    map2d = new maplibregl.Map({
+        container: 'staffMap',
+        style: getMapStyle('standard'),
+        center: [safeLng, safeLat],
+        zoom: 16,
+        pitch: 0, maxPitch: 0, dragRotate: false,
+        attributionControl: { compact: true }
+    });
+    map2d.addControl(new LocationControl(), 'bottom-right');
+    map2d.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+    map2d.on('load', ensureOverlayLayers);
+    map2d.on('style.load', ensureOverlayLayers);
+    map2d.on('error', (e) => {
+        tileErrorCount++;
+        if (tileErrorCount === 6 && !usingFallbackTiles) {
+            usingFallbackTiles = true;
+            map2d.setStyle(getMapStyle('standard'));
+        }
+    });
 
-    try {
-        map2d = new maplibregl.Map({
-            container: 'staffMap',
-            style: getMapStyle('standard'),
-            center: [safeLng, safeLat],
-            zoom: 16,
-            minZoom: 2,
-            maxZoom: 19,
-            pitch: 0,
-            bearing: 0,
-            dragRotate: false,
-            pitchWithRotate: false,
-            touchPitch: false,
-            maxPitch: 0,
-            renderWorldCopies: false,
-            fadeDuration: 150,
-            attributionControl: { compact: true }
-        });
+    mapMarker = new maplibregl.Marker({ element: createMarkerEl(), draggable: true, anchor: 'bottom' }).setLngLat([safeLng, safeLat]).addTo(map2d);
+    mapMarker.on('drag', () => { const p = mapMarker.getLngLat(); setPosition(p.lat, p.lng, false); });
+    map2d.on('click', (e) => setPosition(e.lngLat.lat, e.lngLat.lng, true));
 
-        map2d.touchZoomRotate.disableRotation();
-        map2d.addControl(new LocationControl(), 'bottom-right');
-        map2d.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
-
-        map2d.on('load', ensureOverlayLayers);
-        map2d.on('style.load', ensureOverlayLayers);
-        map2d.on('error', handleMapError);
-
-        mapMarker = new maplibregl.Marker({
-            element: createMarkerEl(),
-            draggable: true,
-            anchor: 'bottom'
-        }).setLngLat([safeLng, safeLat]).addTo(map2d);
-
-        mapMarker.on('drag', function() {
-            const p = mapMarker.getLngLat();
-            setPosition(p.lat, p.lng, false);
-        });
-
-        mapMarker.on('dragend', function() {
-            const p = mapMarker.getLngLat();
-            setPosition(p.lat, p.lng, false);
-        });
-
-        map2d.on('click', function(e) {
-            setPosition(e.lngLat.lat, e.lngLat.lng, true);
-        });
-
-        setupMapTypeSwitcher();
-        setupMapSearch();
-        setupRadiusListener();
-
-        console.log('✅ Xarita yaratildi');
-    } catch (error) {
-        console.error('❌ Xarita yaratish xatosi:', error);
-        mapEl.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--text-muted);"><p>Xarita yuklanmadi</p></div>';
-    }
+    setupMapTypeSwitcher();
+    setupMapSearch();
+    setupRadiusListener();
 }
 
 function setPosition(lat, lng, move) {
-    mapPos = { lat: lat, lng: lng };
+    mapPos = { lat, lng };
     if (move && mapMarker) mapMarker.setLngLat([lng, lat]);
     updateRadiusSource();
-
     const latInput = document.getElementById('staffLatitude');
     const lngInput = document.getElementById('staffLongitude');
     if (latInput) latInput.value = lat.toFixed(6);
     if (lngInput) lngInput.value = lng.toFixed(6);
 }
 
-function updateInputs(lat, lng, radius) {
-    const latInput = document.getElementById('staffLatitude');
-    const lngInput = document.getElementById('staffLongitude');
-    const radiusInput = document.getElementById('staffRadius');
-
-    if (latInput) latInput.value = parseFloat(lat).toFixed(6);
-    if (lngInput) lngInput.value = parseFloat(lng).toFixed(6);
-    if (radiusInput) radiusInput.value = radius;
-}
-
 let radiusListenerBound = false;
 function setupRadiusListener() {
-    const radiusInput = document.getElementById('staffRadius');
-    if (!radiusInput || radiusListenerBound) return;
+    const el = document.getElementById('staffRadius');
+    if (!el || radiusListenerBound) return;
     radiusListenerBound = true;
-
-    radiusInput.addEventListener('input', function() {
-        updateRadiusSource();
-    });
-
-    radiusInput.addEventListener('blur', function() {
-        let radius = parseInt(this.value) || 100;
-        if (radius < 10) radius = 10;
-        if (radius > 50000) radius = 50000;
-        this.value = radius;
-        updateRadiusSource();
-    });
+    el.addEventListener('input', updateRadiusSource);
 }
 
 function detectUserLocation() {
-    console.log('📍 Joylashuv aniqlanmoqda...');
-
-    if (!navigator.geolocation) {
-        showGpsStatus('❌ Brauzeringiz joylashuvni qo\'llab-quvvatlamaydi!', 'error');
-        return;
-    }
-
-    if (!map2d) {
-        showGpsStatus('❌ Xarita yuklanmagan!', 'error');
-        return;
-    }
-
-    if (window.location.protocol !== 'https:' &&
-        window.location.hostname !== 'localhost' &&
-        window.location.hostname !== '127.0.0.1') {
-        showGpsStatus('❌ Joylashuv faqat HTTPS orqali ishlaydi!', 'error');
-        return;
-    }
-
-    showGpsStatus('📍 Joylashuv aniqlanmoqda...', 'loading');
-
-    navigator.geolocation.getCurrentPosition(
-        function(position) {
-            const userLat = position.coords.latitude;
-            const userLng = position.coords.longitude;
-            const accuracy = position.coords.accuracy;
-
-            console.log('✅ Joylashuv aniqlandi:', userLat, userLng);
-
-            userPos = { lat: userLat, lng: userLng, acc: accuracy };
-
-            if (userMarker) {
-                userMarker.setLngLat([userLng, userLat]);
-            } else {
-                userMarker = new maplibregl.Marker({ element: createUserDotEl(), anchor: 'center' })
-                    .setLngLat([userLng, userLat])
-                    .addTo(map2d);
-            }
-
-            ensureOverlayLayers();
-
-            new maplibregl.Popup({ offset: 16, closeButton: true })
-                .setLngLat([userLng, userLat])
-                .setHTML(`
-                    <div style="text-align:center;">
-                        <strong>📍 Sizning joylashuvingiz</strong><br>
-                        <small>${userLat.toFixed(6)}, ${userLng.toFixed(6)}</small>
-                    </div>
-                `)
-                .addTo(map2d);
-
-            map2d.flyTo({ center: [userLng, userLat], zoom: 17, duration: 1000, essential: true });
-
-            showGpsStatus('✅ Joylashuvingiz topildi!', 'success');
-
-            setTimeout(function() {
-                if (confirm('📍 Joylashuvingizni xodim manzili sifatida belgilashni xohlaysizmi?')) {
-                    setPosition(userLat, userLng, true);
-                    showGpsStatus('✅ Joylashuv belgilandi! Saqlash tugmasini bosing.', 'success');
-                }
-            }, 800);
-        },
-        function(error) {
-            console.error('❌ Joylashuv xatosi:', error);
-
-            let errorMsg = 'Joylashuvni aniqlab bo\'lmadi!';
-            if (error.code === error.PERMISSION_DENIED) {
-                errorMsg = '❌ Joylashuvga ruxsat berilmadi!';
-            } else if (error.code === error.POSITION_UNAVAILABLE) {
-                errorMsg = '❌ Joylashuv mavjud emas!';
-            } else if (error.code === error.TIMEOUT) {
-                errorMsg = '❌ Vaqt tugadi! Qayta urinib ko\'ring.';
-            }
-
-            showGpsStatus(errorMsg, 'error');
-        },
-        {
-            enableHighAccuracy: true,
-            timeout: 10000,
-            maximumAge: 0
+    if (!navigator.geolocation || !map2d) return;
+    navigator.geolocation.getCurrentPosition((pos) => {
+        const userLat = pos.coords.latitude, userLng = pos.coords.longitude;
+        userPos = { lat: userLat, lng: userLng, acc: pos.coords.accuracy };
+        if (userMarker) userMarker.setLngLat([userLng, userLat]);
+        else {
+            const dot = document.createElement('div');
+            dot.className = 'user-dot';
+            userMarker = new maplibregl.Marker({ element: dot, anchor: 'center' }).setLngLat([userLng, userLat]).addTo(map2d);
         }
-    );
-}
-
-function showGpsStatus(message, type) {
-    const statusEl = document.getElementById('gpsStatus');
-    if (!statusEl) {
-        console.log('[GPS]', type, message);
-        if (type === 'error') showError(message);
-        else if (type === 'success') showSuccess(message);
-        return;
-    }
-    statusEl.textContent = message;
-    statusEl.className = 'gps-status show ' + type;
-
-    if (type === 'success') {
-        setTimeout(() => statusEl.classList.remove('show'), 4000);
-    }
+        ensureOverlayLayers();
+        map2d.flyTo({ center: [userLng, userLat], zoom: 17 });
+        setTimeout(() => {
+            if (confirm('Joylashuvingizni xodim manzili sifatida belgilaysizmi?')) {
+                setPosition(userLat, userLng, true);
+            }
+        }, 600);
+    }, () => showError('Joylashuvni aniqlab bo\'lmadi!'), { enableHighAccuracy: true, timeout: 10000 });
 }
 
 let switcherBound = false;
 function setupMapTypeSwitcher() {
     if (switcherBound) return;
     switcherBound = true;
-
-    const standardBtn = document.getElementById('mapTypeStandard');
-    const satelliteBtn = document.getElementById('mapTypeSatellite');
-
-    if (standardBtn) standardBtn.addEventListener('click', () => switchMapType('standard'));
-    if (satelliteBtn) satelliteBtn.addEventListener('click', () => switchMapType('satellite'));
-}
-
-function switchMapType(type) {
-    if (!map2d || type === currentMapType) return;
-
-    const standardBtn = document.getElementById('mapTypeStandard');
-    const satelliteBtn = document.getElementById('mapTypeSatellite');
-
-    if (standardBtn && satelliteBtn) {
-        standardBtn.classList.toggle('active', type === 'standard');
-        satelliteBtn.classList.toggle('active', type === 'satellite');
-    }
-
-    currentMapType = type;
-    tileErrorCount = 0;
-
-    map2d.setStyle(getMapStyle(type));
-
-    setTimeout(() => {
-        if (map2d && map2d.isStyleLoaded()) {
-            ensureOverlayLayers();
-        }
-    }, 500);
+    document.getElementById('mapTypeStandard')?.addEventListener('click', () => {
+        currentMapType = 'standard';
+        document.getElementById('mapTypeStandard')?.classList.add('active');
+        document.getElementById('mapTypeSatellite')?.classList.remove('active');
+        map2d?.setStyle(getMapStyle('standard'));
+    });
+    document.getElementById('mapTypeSatellite')?.addEventListener('click', () => {
+        currentMapType = 'satellite';
+        document.getElementById('mapTypeSatellite')?.classList.add('active');
+        document.getElementById('mapTypeStandard')?.classList.remove('active');
+        map2d?.setStyle(getMapStyle('satellite'));
+    });
 }
 
 let searchBound = false;
 function setupMapSearch() {
     if (searchBound) return;
     searchBound = true;
-
-    const searchBtn = document.getElementById('mapSearchBtn');
-    const searchInput = document.getElementById('mapSearchInput');
-
-    if (searchBtn) {
-        searchBtn.addEventListener('click', function(e) {
-            e.preventDefault();
-            performSearch();
-        });
-    }
-
-    if (searchInput) {
-        searchInput.addEventListener('keydown', function(e) {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                performSearch();
-            }
-        });
-
-        searchInput.addEventListener('input', function() {
-            clearTimeout(searchDebounceTimer);
-            const query = this.value.trim();
-            if (query.length < 3) {
-                hideSearchResults();
-                return;
-            }
-            searchDebounceTimer = setTimeout(() => performSearch(), 600);
-        });
-    }
-
-    document.addEventListener('click', function(e) {
-        const results = document.getElementById('mapSearchResults');
-        const wrapper = document.querySelector('.map-search-wrapper');
-        if (results && wrapper && !wrapper.contains(e.target) && !results.contains(e.target)) {
-            hideSearchResults();
-        }
-    });
-}
-
-function performSearch() {
-    const searchInput = document.getElementById('mapSearchInput');
-    const searchBtn = document.getElementById('mapSearchBtn');
+    const input = document.getElementById('mapSearchInput');
+    const btn = document.getElementById('mapSearchBtn');
     const resultsEl = document.getElementById('mapSearchResults');
+    if (!input || !resultsEl) return;
 
-    if (!searchInput || !resultsEl) return;
-
-    const query = searchInput.value.trim();
-
-    if (!query || query.length < 2) {
-        showSearchMessage('Iltimos, kamida 2 ta belgi kiriting', 'empty');
-        return;
-    }
-
-    if (searchBtn) {
-        searchBtn.disabled = true;
-        searchBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Qidirilmoqda...</span>';
-    }
-
-    resultsEl.innerHTML = '<div class="map-search-loading"><i class="fas fa-spinner fa-spin"></i> Qidirilmoqda...</div>';
-    resultsEl.classList.add('show');
-
-    const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=5&accept-language=uz,ru,en`;
-
-    fetch(url)
-        .then(response => response.json())
-        .then(data => {
-            if (!data || data.length === 0) {
-                showSearchMessage('Hech narsa topilmadi.', 'empty');
-                return;
-            }
-            renderSearchResults(data);
-        })
-        .catch(error => {
-            console.error('❌ Qidiruv xatosi:', error);
-            showSearchMessage('Qidiruvda xatolik.', 'empty');
-        })
-        .finally(() => {
-            if (searchBtn) {
-                searchBtn.disabled = false;
-                searchBtn.innerHTML = '<i class="fas fa-search"></i> <span>Qidirish</span>';
-            }
-        });
-}
-
-function renderSearchResults(results) {
-    const resultsEl = document.getElementById('mapSearchResults');
-    if (!resultsEl) return;
-
-    resultsEl.innerHTML = results.map(item => {
-        const name = item.display_name.split(',')[0] || item.display_name;
-        const detail = item.display_name.split(',').slice(1).join(',').trim();
-        const lat = parseFloat(item.lat);
-        const lon = parseFloat(item.lon);
-
-        return `
-            <div class="map-search-result-item" 
-                 data-lat="${lat}" data-lng="${lon}"
-                 data-name="${escapeHtml(name)}">
-                <i class="fas fa-map-marker-alt"></i>
-                <div class="result-info">
-                    <span class="result-name">${escapeHtml(name)}</span>
-                    <span class="result-detail">${escapeHtml(detail)}</span>
-                </div>
-            </div>
-        `;
-    }).join('');
-
-    resultsEl.querySelectorAll('.map-search-result-item').forEach(item => {
-        item.addEventListener('click', function() {
-            const lat = parseFloat(this.dataset.lat);
-            const lng = parseFloat(this.dataset.lng);
-            const name = this.dataset.name;
-            goToLocation(lat, lng, name);
-            hideSearchResults();
-        });
-    });
-}
-
-function goToLocation(lat, lng, name) {
-    if (!map2d) return;
-
-    setPosition(lat, lng, true);
-
-    map2d.flyTo({ center: [lng, lat], zoom: 17, duration: 1000, essential: true });
-
-    if (searchPopup) {
-        try { searchPopup.remove(); } catch (e) {}
-    }
-
-    searchPopup = new maplibregl.Popup({ offset: [0, -50], closeButton: true })
-        .setLngLat([lng, lat])
-        .setHTML(`<strong>${escapeHtml(name)}</strong><br><small>${lat.toFixed(6)}, ${lng.toFixed(6)}</small>`)
-        .addTo(map2d);
-}
-
-function showSearchMessage(message, type) {
-    const resultsEl = document.getElementById('mapSearchResults');
-    if (!resultsEl) return;
-    resultsEl.innerHTML = `<div class="map-search-${type}">${message}</div>`;
-    resultsEl.classList.add('show');
-}
-
-function hideSearchResults() {
-    const resultsEl = document.getElementById('mapSearchResults');
-    if (resultsEl) resultsEl.classList.remove('show');
+    const search = () => {
+        const q = input.value.trim();
+        if (q.length < 2) return;
+        fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&limit=5&accept-language=uz,ru,en`)
+            .then(r => r.json())
+            .then(data => {
+                if (!data || !data.length) { resultsEl.innerHTML = '<div class="map-search-empty">Hech narsa topilmadi</div>'; resultsEl.classList.add('show'); return; }
+                resultsEl.innerHTML = data.map(item => `<div class="map-search-result-item" data-lat="${item.lat}" data-lng="${item.lon}"><i class="fas fa-map-marker-alt"></i><div class="result-info"><span class="result-name">${escapeHtml(item.display_name.split(',')[0])}</span></div></div>`).join('');
+                resultsEl.classList.add('show');
+                resultsEl.querySelectorAll('.map-search-result-item').forEach(el => {
+                    el.addEventListener('click', function() {
+                        const lat = parseFloat(this.dataset.lat), lng = parseFloat(this.dataset.lng);
+                        setPosition(lat, lng, true);
+                        map2d?.flyTo({ center: [lng, lat], zoom: 17 });
+                        resultsEl.classList.remove('show');
+                    });
+                });
+            }).catch(() => {});
+    };
+    btn?.addEventListener('click', search);
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); search(); } });
 }
 
 async function saveMapLocation() {
-    const latInput = document.getElementById('staffLatitude');
-    const lngInput = document.getElementById('staffLongitude');
-    const radiusInput = document.getElementById('staffRadius');
+    const lat = parseFloat(document.getElementById('staffLatitude')?.value);
+    const lng = parseFloat(document.getElementById('staffLongitude')?.value);
+    const radius = parseInt(document.getElementById('staffRadius')?.value, 10) || 100;
+    if (isNaN(lat) || isNaN(lng)) return showError('Koordinata xato!');
+
     const saveBtn = document.getElementById('saveMapBtn');
-    const statusEl = document.getElementById('mapSaveStatus');
-
-    if (!latInput || !lngInput || !radiusInput) return;
-
-    const latitude = parseFloat(latInput.value);
-    const longitude = parseFloat(lngInput.value);
-    const radius = parseInt(radiusInput.value) || 100;
-
-    if (isNaN(latitude) || isNaN(longitude)) {
-        showMapStatus('❌ Kenglik yoki uzunlik xato!', 'error');
-        return;
-    }
-
-    if (latitude < -90 || latitude > 90) {
-        showMapStatus('❌ Kenglik -90 va 90 orasida!', 'error');
-        return;
-    }
-
-    if (longitude < -180 || longitude > 180) {
-        showMapStatus('❌ Uzunlik -180 va 180 orasida!', 'error');
-        return;
-    }
-
-    if (radius < 10 || radius > 50000) {
-        showMapStatus('❌ Radius 10-50000 metr!', 'error');
-        return;
-    }
-
-    if (saveBtn) {
-        saveBtn.disabled = true;
-        saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saqlanmoqda...';
-    }
-
-    showMapStatus('⏳ Saqlanmoqda...', 'loading');
+    if (saveBtn) { saveBtn.disabled = true; saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saqlanmoqda...'; }
 
     try {
-        const token = localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken');
-        const baseUrl = window.__API_BASE_URL__ || (typeof API !== 'undefined' ? API.baseURL : '');
-
-        const response = await fetch(baseUrl + '/api/staff/' + staffId + '/location', {
+        const res = await fetch(`${getApiBaseUrl()}/api/staff/${staffId}/location`, {
             method: 'PUT',
-            headers: {
-                'Authorization': 'Bearer ' + token,
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ latitude, longitude, radius })
+            headers: { 'Authorization': 'Bearer ' + getAuthToken(), 'Content-Type': 'application/json' },
+            body: JSON.stringify({ latitude: lat, longitude: lng, radius })
         });
-
-        const data = await response.json();
-
-        if (data.success) {
-            showMapStatus('✅ Manzil saqlandi!', 'success');
-            if (currentStaff) {
-                currentStaff.location = { latitude, longitude, radius };
-            }
-        } else {
-            showMapStatus('❌ ' + (data.message || 'Xatolik!'), 'error');
-        }
-    } catch (error) {
-        console.error('❌ Saqlash xatosi:', error);
-        showMapStatus('❌ Tarmoq xatosi!', 'error');
+        const data = await res.json();
+        if (data.success) showSuccess('Manzil saqlandi!');
+        else showError(data.message || 'Xatolik!');
+    } catch (e) {
+        showError('Tarmoq xatosi!');
     } finally {
-        if (saveBtn) {
-            saveBtn.disabled = false;
-            saveBtn.innerHTML = '<i class="fas fa-save"></i> Saqlash';
-        }
-        setTimeout(() => {
-            if (statusEl) statusEl.style.display = 'none';
-        }, 3000);
+        if (saveBtn) { saveBtn.disabled = false; saveBtn.innerHTML = '<i class="fas fa-save"></i> Saqlash'; }
     }
-}
-
-function showMapStatus(message, type) {
-    const statusEl = document.getElementById('mapSaveStatus');
-    if (!statusEl) return;
-    statusEl.textContent = message;
-    statusEl.className = 'map-save-status ' + type;
-    statusEl.style.display = 'inline-flex';
 }
 
 // ============================================================
 // DAVOMAT
 // ============================================================
 async function loadStaffAttendance(date = null) {
+    const container = document.getElementById('staffAttendanceList');
+    if (!container) return;
     try {
-        const container = document.getElementById('staffAttendanceList');
-        if (!container) return;
-
-        container.innerHTML = `
-            <div class="empty-state">
-                <div class="loading-spinner"></div>
-                <p>Yuklanmoqda...</p>
-            </div>
-        `;
-
-        const token = localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken');
-        const baseUrl = window.__API_BASE_URL__ || (typeof API !== 'undefined' ? API.baseURL : '');
-
         const params = new URLSearchParams();
         if (date) params.append('date', date);
         params.append('limit', '100');
 
-        const url = `${baseUrl}/api/staff/${staffId}/attendance?${params.toString()}`;
-
-        console.log('📅 Davomat yuklanmoqda:', url);
-
-        const response = await fetch(url, {
-            headers: {
-                'Authorization': 'Bearer ' + token,
-                'Content-Type': 'application/json'
-            }
+        const res = await fetch(`${getApiBaseUrl()}/api/staff/${staffId}/attendance?${params.toString()}`, {
+            headers: { 'Authorization': 'Bearer ' + getAuthToken() }
         });
-
-        const data = await response.json();
-        console.log('📥 Davomat javobi:', data);
-
+        const data = await res.json();
         if (data.success) {
             staffAttendanceData = (data.data || []).map(normalizeRow);
             renderStaffAttendance(staffAttendanceData, data.stats);
-        } else {
-            container.innerHTML = `
-                <div class="empty-state">
-                    <i class="fas fa-exclamation-circle" style="color: var(--color-danger);"></i>
-                    <p>${data.message || 'Ma\'lumot yuklanmadi'}</p>
-                </div>
-            `;
         }
-    } catch (error) {
-        console.error('❌ Davomat yuklash xatosi:', error);
-        const container = document.getElementById('staffAttendanceList');
-        if (container) {
-            container.innerHTML = `
-                <div class="empty-state">
-                    <i class="fas fa-exclamation-circle" style="color: var(--color-danger);"></i>
-                    <p>Tarmoq xatosi!</p>
-                </div>
-            `;
-        }
+    } catch (e) {
+        container.innerHTML = '<div class="empty-state"><p>Davomat yuklanmadi</p></div>';
     }
 }
 
@@ -1339,94 +769,28 @@ function renderStaffAttendance(attendances, stats) {
     }
 
     if (!attendances || attendances.length === 0) {
-        container.innerHTML = `
-            <div class="empty-state">
-                <i class="fas fa-calendar-times"></i>
-                <p>Davomat ma'lumotlari mavjud emas</p>
-                <p style="font-size:0.75rem;margin-top:6px;color:var(--text-muted);">
-                    ${staffAttendanceFilterDate ? formatDateUz(staffAttendanceFilterDate) : 'Oxirgi 30 kun'} uchun
-                </p>
-            </div>
-        `;
+        container.innerHTML = `<div class="empty-state"><i class="fas fa-calendar-times"></i><p>Davomat ma'lumotlari mavjud emas</p></div>`;
         return;
     }
 
-    const statusIcons = {
-        present: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-            <polyline points="22 4 12 14.01 9 11.01"/>
-        </svg>`,
-        absent_reason: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <line x1="12" y1="8" x2="12" y2="12"/>
-            <line x1="12" y1="16" x2="12.01" y2="16"/>
-        </svg>`,
-        absent: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/>
-            <line x1="15" y1="9" x2="9" y2="15"/>
-            <line x1="9" y1="9" x2="15" y2="15"/>
-        </svg>`
-    };
-
-    const statusLabels = {
-        present: 'Keldi',
-        absent_reason: 'Sababli',
-        absent: 'Kelmadi'
-    };
-
-    const statusClasses = {
-        present: 'present',
-        absent_reason: 'reason',
-        absent: 'absent'
-    };
-
+    const statusLabels = { present: 'Keldi', absent_reason: 'Sababli', absent: 'Kelmadi' };
+    const statusClasses = { present: 'present', absent_reason: 'reason', absent: 'absent' };
     const dayNames = ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba'];
 
     container.innerHTML = attendances.map(att => {
-        const status = att.attendance || 'not_marked';
-        const statusClass = statusClasses[status] || 'not-marked';
-        const statusLabel = statusLabels[status] || 'Belgilanmagan';
-        const statusIcon = statusIcons[status] || '';
-
+        const st = att.attendance || 'not_marked';
         const dateObj = new Date(att.date);
-        const dayName = dayNames[dateObj.getDay()];
-        const dateDisplay = att.date ? att.date.split('-').reverse().join('.') : '-';
-
-        let isEdited = false;
-        if (att.updatedAt && att.createdAt) {
-            if (new Date(att.updatedAt).getTime() - new Date(att.createdAt).getTime() > 2000) isEdited = true;
-        }
-        const editedText = isEdited ? '<span style="font-size:0.65rem;color:#ff9500;background:rgba(255,149,0,0.1);padding:2px 6px;border-radius:6px;margin-left:6px;"><i class="fas fa-pen"></i> Tahrirlangan</span>' : '';
-
-        const reasonHtml = att.reason
-            ? `<div class="attendance-history-reason">
-                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                       <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-                   </svg>
-                   ${escapeHtml(att.reason)}
-               </div>`
-            : '';
-
+        const dayName = isNaN(dateObj.getTime()) ? '' : dayNames[dateObj.getDay()];
+        const isEdited = att.updatedAt && att.createdAt && (new Date(att.updatedAt).getTime() - new Date(att.createdAt).getTime() > 2000);
+        const editedBadge = isEdited ? '<span style="font-size:0.65rem;color:#ff9500;background:rgba(255,149,0,0.1);padding:2px 6px;border-radius:6px;margin-left:6px;"><i class="fas fa-pen"></i> Tahrirlangan</span>' : '';
         return `
-            <div class="attendance-history-item ${statusClass}">
+            <div class="attendance-history-item ${statusClasses[st] || 'not-marked'}">
                 <div class="attendance-history-left">
-                    <div class="attendance-history-date">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-                            <line x1="16" y1="2" x2="16" y2="6"/>
-                            <line x1="8" y1="2" x2="8" y2="6"/>
-                            <line x1="3" y1="10" x2="21" y2="10"/>
-                        </svg>
-                        ${dateDisplay}
-                        <span class="attendance-history-day">(${dayName})</span> ${editedText}
-                    </div>
-                    ${reasonHtml}
+                    <div class="attendance-history-date">${att.date ? att.date.split('-').reverse().join('.') : '-'} <span class="attendance-history-day">(${dayName})</span> ${editedBadge}</div>
+                    ${att.reason ? `<div class="attendance-history-reason">${escapeHtml(att.reason)}</div>` : ''}
                 </div>
                 <div class="attendance-history-status">
-                    <span class="att-status-badge ${statusClass}">
-                        ${statusIcon}
-                        ${statusLabel}
-                    </span>
+                    <span class="att-status-badge ${statusClasses[st] || 'not-marked'}">${statusLabels[st] || 'Belgilanmagan'}</span>
                 </div>
             </div>
         `;
@@ -1437,115 +801,56 @@ function setupAttendanceFilter() {
     const dateInput = document.getElementById('attendanceDateFilter');
     const filterBtn = document.getElementById('filterAttendanceBtn');
     const resetBtn = document.getElementById('resetAttendanceBtn');
-
     if (!dateInput || !filterBtn || !resetBtn) return;
 
     const today = new Date().toISOString().split('T')[0];
     dateInput.value = today;
     staffAttendanceFilterDate = today;
 
-    function openNativeDatePicker() {
-        if (typeof dateInput.showPicker === 'function') {
-            try { dateInput.showPicker(); } catch (e) { dateInput.focus(); }
-        } else {
-            dateInput.focus();
-        }
-    }
-
-    dateInput.addEventListener('click', openNativeDatePicker);
-    dateInput.addEventListener('focus', openNativeDatePicker);
-
-    dateInput.addEventListener('change', function() {
-        if (dateInput.value) {
-            staffAttendanceFilterDate = dateInput.value;
-        }
-    });
-
     filterBtn.addEventListener('click', () => {
-        if (!dateInput.value) {
-            showError('Iltimos, avval sanani tanlang!');
-            openNativeDatePicker();
-            return;
-        }
+        if (!dateInput.value) return showError('Iltimos, sanani tanlang!');
         staffAttendanceFilterDate = dateInput.value;
         loadStaffAttendance(staffAttendanceFilterDate);
     });
-
     resetBtn.addEventListener('click', () => {
         const t = new Date().toISOString().split('T')[0];
         dateInput.value = t;
         staffAttendanceFilterDate = t;
         loadStaffAttendance(t);
     });
-
-    dateInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            staffAttendanceFilterDate = dateInput.value;
-            loadStaffAttendance(staffAttendanceFilterDate);
-        }
-    });
 }
 
 // ============================================================
-// TO'LOVLAR
+// TO'LOVLAR TARIXI (ENG PASTDA) VA QARZLAR (UNING OSTIDA)
 // ============================================================
 async function loadStaffPayments() {
     try {
-        console.log('📡 To\'lovlar yuklanmoqda:', staffId);
-
-        const token = localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken');
-        const baseUrl = window.__API_BASE_URL__ || (typeof API !== 'undefined' ? API.baseURL : '');
-
-        const response = await fetch(baseUrl + '/api/staff/' + staffId + '/payments', {
-            headers: {
-                'Authorization': 'Bearer ' + token,
-                'Content-Type': 'application/json'
-            }
+        const res = await fetch(`${getApiBaseUrl()}/api/staff/${staffId}/payments`, {
+            headers: { 'Authorization': 'Bearer ' + getAuthToken(), 'Content-Type': 'application/json' }
         });
-
-        if (!response.ok) {
-            console.warn('⚠️ To\'lovlar endpoint javob bermadi:', response.status);
+        if (!res.ok) {
             staffPaymentsData = [];
-            renderPaymentsSection();
-            return;
-        }
-
-        const data = await response.json();
-
-        if (data.success && Array.isArray(data.data)) {
-            staffPaymentsData = data.data.map(normalizeRow);
         } else {
-            staffPaymentsData = [];
+            const data = await res.json();
+            staffPaymentsData = (data.success && Array.isArray(data.data)) ? data.data.map(normalizeRow) : [];
         }
-
-        renderPaymentsSection();
-    } catch (error) {
-        console.error('❌ To\'lovlarni yuklash xatosi:', error);
+    } catch (e) {
         staffPaymentsData = [];
-        renderPaymentsSection();
     }
+    ensureProfileSectionsOrderAndStyles();
+    renderPaymentsSection();
+    renderDebtsSection();
+    updateLiveProfileBanner();
 }
 
 function renderPaymentsSection() {
     const container = document.getElementById('paymentsSection');
     if (!container) return;
 
-    const totalPaid = staffPaymentsData
-        .filter(p => p.status === 'paid')
-        .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
-
-    const totalPending = staffPaymentsData
-        .filter(p => p.status === 'pending')
-        .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
-
-    const totalUnpaid = staffPaymentsData
-        .filter(p => p.status === 'unpaid' || p.status === 'failed')
-        .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
-
-    const monthlySalary = currentStaff?.salary || 0;
-    const paidAmount = currentStaff?.paidAmount || 0;
-    const remaining = Math.max(0, monthlySalary - paidAmount);
+    const cycle = calculateStaffCycle(currentStaff, staffPaymentsData, Date.now());
+    const totalPaid = staffPaymentsData.filter(p => p.status === 'paid').reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+    const totalPending = staffPaymentsData.filter(p => p.status === 'pending').reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+    const totalUnpaid = staffPaymentsData.filter(p => p.status === 'unpaid' || p.status === 'failed').reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
 
     let html = `
         <div class="payments-header">
@@ -1553,93 +858,266 @@ function renderPaymentsSection() {
                 <span class="payments-title">To'lovlar tarixi</span>
                 <span class="payments-count">(${staffPaymentsData.length} ta)</span>
             </div>
+            <button type="button" class="btn-pay-now" onclick="openStaffPayModal()">
+                <i class="fas fa-plus"></i> To'lov qilish
+            </button>
         </div>
 
         <div class="payments-stats-grid">
             <div class="payment-stat-card">
-                <div class="stat-icon-payment paid">
-                    <i class="fas fa-check-circle"></i>
-                </div>
+                <div class="stat-icon-payment paid"><i class="fas fa-check-circle"></i></div>
                 <div class="stat-info-payment">
                     <div class="stat-label-payment">To'langan</div>
                     <div class="stat-value-payment paid">${formatMoney(totalPaid)}</div>
                 </div>
             </div>
             <div class="payment-stat-card">
-                <div class="stat-icon-payment pending">
-                    <i class="fas fa-clock"></i>
-                </div>
+                <div class="stat-icon-payment pending"><i class="fas fa-clock"></i></div>
                 <div class="stat-info-payment">
                     <div class="stat-label-payment">Kutilmoqda</div>
                     <div class="stat-value-payment pending">${formatMoney(totalPending)}</div>
                 </div>
             </div>
             <div class="payment-stat-card">
-                <div class="stat-icon-payment unpaid">
-                    <i class="fas fa-times-circle"></i>
-                </div>
+                <div class="stat-icon-payment unpaid"><i class="fas fa-times-circle"></i></div>
                 <div class="stat-info-payment">
-                    <div class="stat-label-payment">To'lanmagan</div>
+                    <div class="stat-label-payment">Bekor / To'lanmagan</div>
                     <div class="stat-value-payment unpaid">${formatMoney(totalUnpaid)}</div>
                 </div>
             </div>
             <div class="payment-stat-card">
-                <div class="stat-icon-payment remaining">
-                    <i class="fas fa-exclamation-triangle"></i>
-                </div>
+                <div class="stat-icon-payment remaining"><i class="fas fa-exclamation-triangle"></i></div>
                 <div class="stat-info-payment">
-                    <div class="stat-label-payment">Qolgan qarz</div>
-                    <div class="stat-value-payment remaining">${formatMoney(remaining)}</div>
+                    <div class="stat-label-payment">Jami qolgan qarz</div>
+                    <div class="stat-value-payment remaining">${formatMoney(cycle.totalDebt)}</div>
                 </div>
             </div>
         </div>
     `;
 
     if (staffPaymentsData.length === 0) {
-        html += `
-            <div class="payments-empty">
-                <i class="fas fa-money-bill-wave"></i>
-                <p>To'lovlar mavjud emas</p>
-            </div>
-        `;
+        html += `<div class="payments-empty"><i class="fas fa-money-bill-wave"></i><p>To'lovlar mavjud emas</p></div>`;
     } else {
-        html += `<div class="payments-list">`;
-
-        staffPaymentsData.forEach((payment) => {
+        html += '<div class="payments-list">';
+        staffPaymentsData.forEach(payment => {
             const amount = Number(payment.amount) || 0;
-            const status = payment.status || 'unpaid';
-            const statusClass = getPaymentStatusClass(status);
-            const statusLabel = formatPaymentStatus(status);
-            const methodDisplay = renderPaymentMethodDisplay(payment.paymentMethod);
-            const month = payment.month || '-';
-            const monthFormatted = formatMonthName(month);
+            const st = payment.status || 'unpaid';
             const paidAt = payment.paidAt ? formatDateTimeFull(payment.paidAt) : formatDateTimeFull(payment.createdAt);
-            const note = payment.note || '';
-
             html += `
                 <div class="payment-item-full">
                     <div class="payment-info">
                         <span class="payment-name">${formatMoney(amount)}</span>
                         <span class="payment-date">
-                            <i class="fas fa-calendar-alt"></i> ${monthFormatted}
+                            <i class="fas fa-calendar-alt"></i> ${formatMonthName(payment.month || '-')}
                             <span style="margin:0 6px;color:var(--text-muted);">•</span>
-                            ${methodDisplay}
+                            ${renderPaymentMethodDisplay(payment.paymentMethod)}
                             <span style="margin:0 6px;color:var(--text-muted);">•</span>
                             <i class="fas fa-clock"></i> ${paidAt}
                         </span>
-                        ${note ? `<span style="font-size:0.72rem;color:var(--text-muted);margin-top:4px;"><i class="fas fa-comment"></i> ${escapeHtml(note)}</span>` : ''}
+                        ${payment.note ? `<span style="font-size:0.72rem;color:var(--text-muted);margin-top:4px;"><i class="fas fa-comment"></i> ${escapeHtml(payment.note)}</span>` : ''}
                     </div>
                     <div class="payment-amount-box">
-                        <span class="payment-status-badge ${statusClass}">${statusLabel}</span>
+                        <span class="payment-status-badge ${getPaymentStatusClass(st)}">${formatPaymentStatus(st)}</span>
                     </div>
                 </div>
             `;
         });
+        html += '</div>';
+    }
+    container.innerHTML = html;
+}
 
-        html += `</div>`;
+function renderDebtsSection() {
+    const container = document.getElementById('debtsSection');
+    if (!container || !currentStaff) return;
+
+    const cycle = calculateStaffCycle(currentStaff, staffPaymentsData, Date.now());
+    lastDueCountRendered = cycle.dueCount;
+    const unpaidPeriods = (cycle.periods || []).filter(p => p.debt > 0);
+
+    let html = `
+        <div class="payments-header" style="margin-bottom: 12px;">
+            <div class="payments-header-left">
+                <span class="payments-title" style="color: ${cycle.totalDebt > 0 ? '#ff3b30' : '#34c759'};">
+                    <i class="fas fa-file-invoice-dollar"></i> Qarzlar
+                </span>
+                <span class="payments-count">(${unpaidPeriods.length} ta davr)</span>
+            </div>
+            ${cycle.totalDebt > 0 ? `
+                <button type="button" class="btn-pay-now" onclick="openStaffPayModal(${cycle.totalDebt}, 'Barcha qarzlarni yopish')">
+                    <i class="fas fa-check-double"></i> Hammasini to'lash (${formatMoney(cycle.totalDebt)})
+                </button>
+            ` : ''}
+        </div>
+
+        <div class="debt-summary-grid">
+            <div class="debt-summary-box">
+                <div style="font-size:0.75rem;color:var(--text-muted);">Jami qarzdorlik</div>
+                <div style="font-size:1.15rem;font-weight:700;color:${cycle.totalDebt > 0 ? '#ff3b30' : '#34c759'};margin-top:4px;">${formatMoney(cycle.totalDebt)}</div>
+            </div>
+            <div class="debt-summary-box">
+                <div style="font-size:0.75rem;color:var(--text-muted);">To'lanishi kerak davrlar</div>
+                <div style="font-size:1.15rem;font-weight:700;margin-top:4px;">${cycle.dueCount} ta</div>
+            </div>
+            <div class="debt-summary-box">
+                <div style="font-size:0.75rem;color:var(--text-muted);">Jami to'langan</div>
+                <div style="font-size:1.15rem;font-weight:700;color:#34c759;margin-top:4px;">${formatMoney(cycle.totalPaid)}</div>
+            </div>
+        </div>
+    `;
+
+    if (unpaidPeriods.length === 0) {
+        html += `
+            <div class="payments-empty" style="padding: 20px;">
+                <i class="fas fa-check-circle" style="color:#34c759;"></i>
+                <p>Xodimda hech qanday qarz yo'q</p>
+            </div>
+        `;
+    } else {
+        html += unpaidPeriods.map(p => `
+            <div class="debt-card-item">
+                <div>
+                    <div style="font-weight:700;font-size:0.92rem;">${escapeHtml(p.periodLabel)}</div>
+                    <div style="font-size:0.78rem;color:var(--text-muted);margin-top:4px;">
+                        To'lov vaqti: ${formatDateTimeFull(p.dueAtMs)} •
+                        Belgilangan: ${formatMoney(p.expected)} •
+                        To'langan: ${formatMoney(p.paid)}
+                    </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:12px;">
+                    <span style="font-weight:700;color:#ff3b30;">${formatMoney(p.debt)}</span>
+                    <button type="button" class="btn-pay-now" onclick="openStaffPayModal(${p.debt}, '${escapeHtml(p.periodLabel)}')">
+                        <i class="fas fa-money-bill-wave"></i> To'lash
+                    </button>
+                </div>
+            </div>
+        `).join('');
     }
 
     container.innerHTML = html;
+}
+
+// ============================================================
+// PROFIL TO'LOV MODALI
+// ============================================================
+window.openStaffPayModal = function(prefillAmount = null, prefillNote = '') {
+    if (!currentStaff) return;
+    document.getElementById('profileStaffPayModal')?.remove();
+
+    const cycle = calculateStaffCycle(currentStaff, staffPaymentsData, Date.now());
+    const amountVal = prefillAmount !== null ? prefillAmount : (cycle.totalDebt > 0 ? cycle.totalDebt : (currentStaff.salary || 0));
+    const nowTashkent = new Date(Date.now() + TASHKENT_OFFSET_MS);
+    const pad = (n) => String(n).padStart(2, '0');
+    const monthVal = `${nowTashkent.getUTCFullYear()}-${pad(nowTashkent.getUTCMonth() + 1)}`;
+
+    const backdrop = document.createElement('div');
+    backdrop.id = 'profileStaffPayModal';
+    backdrop.className = 'profile-pay-backdrop';
+    backdrop.innerHTML = `
+        <div class="profile-pay-modal">
+            <h3 style="margin:0 0 14px;display:flex;align-items:center;gap:8px;">
+                <i class="fas fa-money-bill-wave" style="color:#34c759;"></i> Xodimga to'lov qilish
+            </h3>
+            <form id="profilePayForm">
+                <div class="profile-pay-field">
+                    <label>Summa (so'm)</label>
+                    <input type="number" id="ppAmount" value="${amountVal}" min="1" required />
+                </div>
+                <div class="profile-pay-field">
+                    <label>Oy</label>
+                    <input type="month" id="ppMonth" value="${monthVal}" required />
+                </div>
+                <div class="profile-pay-field">
+                    <label>To'lov usuli</label>
+                    <select id="ppMethod">
+                        <option value="cash">Naqd pul</option>
+                        <option value="click">Click</option>
+                        <option value="payme">Payme</option>
+                        <option value="uzum">Uzum</option>
+                        <option value="uzcard">Uzcard</option>
+                        <option value="humo">Humo</option>
+                        <option value="paynet">Paynet</option>
+                        <option value="other">Boshqa</option>
+                    </select>
+                </div>
+                <div class="profile-pay-field">
+                    <label>Izoh</label>
+                    <input type="text" id="ppNote" value="${escapeHtml(prefillNote)}" placeholder="Izoh kiriting..." />
+                </div>
+                <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;">
+                    <button type="button" class="btn-action btn-back" onclick="document.getElementById('profileStaffPayModal').remove()">Bekor qilish</button>
+                    <button type="submit" class="btn-pay-now" id="ppSubmitBtn"><i class="fas fa-check"></i> Saqlash</button>
+                </div>
+            </form>
+        </div>
+    `;
+    document.body.appendChild(backdrop);
+
+    backdrop.addEventListener('click', (e) => { if (e.target === backdrop) backdrop.remove(); });
+    document.getElementById('profilePayForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('ppSubmitBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saqlanmoqda...';
+
+        try {
+            const res = await fetch(`${getApiBaseUrl()}/api/staff/${staffId}/payments`, {
+                method: 'POST',
+                headers: { 'Authorization': 'Bearer ' + getAuthToken(), 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    amount: parseFloat(document.getElementById('ppAmount').value),
+                    month: document.getElementById('ppMonth').value,
+                    paymentMethod: document.getElementById('ppMethod').value,
+                    note: document.getElementById('ppNote').value.trim(),
+                    status: 'paid',
+                    paidAt: new Date().toISOString()
+                })
+            });
+            const json = await res.json();
+            if (!json.success) throw new Error(json.message || 'Xatolik!');
+
+            backdrop.remove();
+            showSuccess('To\'lov saqlandi!');
+            window.dispatchEvent(new CustomEvent('crm:payroll-updated'));
+            await loadStaffProfile(staffId);
+        } catch (err) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-check"></i> Saqlash';
+            showError(err.message || 'Server xatosi!');
+        }
+    });
+};
+
+// ============================================================
+// JONLI BANNER VA SEKUNDLIK TAYMER
+// ============================================================
+function updateLiveProfileBanner() {
+    if (!currentStaff) return;
+    const cycle = calculateStaffCycle(currentStaff, staffPaymentsData, Date.now());
+    const banner = document.getElementById('profilePayrollBanner');
+    const countdownEl = document.getElementById('profilePayrollCountdown');
+    const dueBadgeEl = document.getElementById('profilePayrollDueBadge');
+
+    if (countdownEl) countdownEl.textContent = formatCountdown(cycle.msUntilNextDue);
+    if (banner) banner.classList.toggle('overdue', cycle.dueCount > 0);
+    if (dueBadgeEl) {
+        if (cycle.dueCount > 0) {
+            dueBadgeEl.innerHTML = `<span style="color:#ff3b30;font-weight:700;">⚠️ ${cycle.dueCount} ta to'lov vaqti kelgan • Qarz: ${formatMoney(cycle.totalDebt)}</span>`;
+        } else {
+            dueBadgeEl.innerHTML = `<span style="color:#34c759;font-weight:600;">✅ Hozircha qarzdorlik yo'q</span>`;
+        }
+    }
+
+    if (lastDueCountRendered !== -1 && cycle.dueCount !== lastDueCountRendered) {
+        renderDebtsSection();
+        renderPaymentsSection();
+        window.dispatchEvent(new CustomEvent('crm:payroll-updated'));
+    }
+}
+
+function startProfileCountdownTicker() {
+    if (profileCountdownInterval) clearInterval(profileCountdownInterval);
+    profileCountdownInterval = setInterval(updateLiveProfileBanner, 1000);
 }
 
 // ============================================================
@@ -1649,149 +1127,91 @@ function renderProfile(staff) {
     const container = document.getElementById('profileCard');
     document.getElementById('profileName').textContent = staff.fullName || 'Xodim';
 
+    const cycle = calculateStaffCycle(staff, staffPaymentsData, Date.now());
     const salary = staff.salary || 0;
-    const yearly = salary * 12;
-    const daily = Math.round(salary / 30);
-    const paidAmount = staff.paidAmount || 0;
-    const remaining = Math.max(0, salary - paidAmount);
+    const isDaily = (staff.salaryType || staff.salarytype || 'monthly') === 'daily';
+    const isAdvance = (staff.paymentTiming || staff.paymenttiming || 'end') === 'advance';
+    const workStart = staff.workStartDate || staff.workstartdate || staff.createdAt;
+    const monthly = isDaily ? salary * 30 : salary;
+    const yearly = isDaily ? salary * 365 : salary * 12;
+    const daily = isDaily ? salary : Math.round(salary / 30);
 
     const statusMap = {
-        'active': { class: 'status-active', label: 'Faol' },
-        'inactive': { class: 'status-inactive', label: 'Faol emas' },
-        'frozen': { class: 'status-frozen', label: 'Muzlatilgan' }
+        active: { class: 'status-active', label: 'Faol' },
+        inactive: { class: 'status-inactive', label: 'Faol emas' },
+        frozen: { class: 'status-frozen', label: 'Muzlatilgan' }
     };
     const statusInfo = statusMap[staff.status] || statusMap.inactive;
 
     let genderHtml = '';
     if (staff.gender) {
-        const genderMap = {
-            'erkak': { class: 'gender-male', label: 'Erkak' },
-            'ayol': { class: 'gender-female', label: 'Ayol' }
-        };
-        const genderInfo = genderMap[staff.gender.toLowerCase()] || null;
-        if (genderInfo) {
-            genderHtml = `<span class="badge-item ${genderInfo.class}">${SVG_ICONS.user} ${genderInfo.label}</span>`;
-        } else {
-            genderHtml = `<span class="badge-item" style="background:var(--bg-hover);">${escapeHtml(staff.gender)}</span>`;
-        }
+        const g = staff.gender.toLowerCase();
+        if (g === 'erkak') genderHtml = `<span class="badge-item gender-male">${SVG_ICONS.user} Erkak</span>`;
+        else if (g === 'ayol') genderHtml = `<span class="badge-item gender-female">${SVG_ICONS.user} Ayol</span>`;
     }
 
-    const birthDateDisplay = formatBirthDate(staff.birthDate);
+    const workDaysHtml = (staff.workDays && Array.isArray(staff.workDays) && staff.workDays.length > 0)
+        ? `<div class="work-days-section"><div class="section-title">${SVG_ICONS.workDays} Ish kunlari</div>${staff.workDays.map(d => `<div class="work-day-item"><span class="day-name">${d.day || '-'}</span><span><span class="day-time">${d.startTime || '-'} — ${d.endTime || '-'}</span>${d.subject ? `<span class="day-subject">| ${escapeHtml(d.subject)}</span>` : ''}</span></div>`).join('')}</div>`
+        : `<div class="work-days-section"><div class="section-title">${SVG_ICONS.workDays} Ish kunlari</div><div class="work-day-item"><span class="day-name" style="color:var(--text-muted);">Ish kunlari belgilanmagan</span></div></div>`;
 
-    let workDaysHtml = '';
-    if (staff.workDays && Array.isArray(staff.workDays) && staff.workDays.length > 0) {
-        const days = staff.workDays.map(day => `
-            <div class="work-day-item">
-                <span class="day-name">${day.day || '-'}</span>
-                <span>
-                    <span class="day-time">${day.startTime || '-'} — ${day.endTime || '-'}</span>
-                    ${day.subject ? `<span class="day-subject">| ${escapeHtml(day.subject)}</span>` : ''}
-                </span>
-            </div>
-        `).join('');
-        workDaysHtml = `
-            <div class="work-days-section">
-                <div class="section-title">${SVG_ICONS.workDays} Ish kunlari</div>
-                ${days}
-            </div>
-        `;
-    } else {
-        workDaysHtml = `
-            <div class="work-days-section">
-                <div class="section-title">${SVG_ICONS.workDays} Ish kunlari</div>
-                <div class="work-day-item">
-                    <span class="day-name" style="color:var(--text-muted);">Ish kunlari belgilanmagan</span>
-                </div>
-            </div>
-        `;
-    }
-
-    let descriptionHtml = '';
-    if (staff.description && staff.description.trim() !== '' && staff.description !== 'null' && staff.description !== 'undefined') {
-        descriptionHtml = `
-            <div class="description-section">
-                <div class="section-title">${SVG_ICONS.description} Qisqacha tavsif</div>
-                <div class="desc-text">${escapeHtml(staff.description)}</div>
-            </div>
-        `;
-    } else {
-        descriptionHtml = `
-            <div class="description-section">
-                <div class="section-title">${SVG_ICONS.description} Qisqacha tavsif</div>
-                <div class="desc-text empty">Tavsif kiritilmagan</div>
-            </div>
-        `;
-    }
+    const descriptionHtml = (staff.description && staff.description.trim() !== '' && staff.description !== 'null')
+        ? `<div class="description-section"><div class="section-title">${SVG_ICONS.description} Qisqacha tavsif</div><div class="desc-text">${escapeHtml(staff.description)}</div></div>`
+        : `<div class="description-section"><div class="section-title">${SVG_ICONS.description} Qisqacha tavsif</div><div class="desc-text empty">Tavsif kiritilmagan</div></div>`;
 
     container.innerHTML = `
         <div class="profile-header">
             <div class="profile-avatar" id="profileAvatarClickable" title="Rasm yuklash uchun bosing">
                 ${getProfileAvatarHtml(staff)}
-                <div class="avatar-upload-overlay">
-                    <i class="fas fa-camera"></i>
-                    <span>Rasm</span>
-                </div>
+                <div class="avatar-upload-overlay"><i class="fas fa-camera"></i><span>Rasm</span></div>
             </div>
             <div class="profile-info">
                 <h2>${escapeHtml(staff.fullName || '-')}</h2>
-                <div class="position-text">${positionLabels[staff.position] || staff.position || '-'}</div>
+                <div class="position-text">${escapeHtml(positionLabels[staff.position] || staff.position || '-')}</div>
                 <div class="profile-badges">
                     <span class="badge-item ${statusInfo.class}">${statusInfo.label}</span>
                     ${genderHtml}
-                    ${staff._id ? `<span class="badge-item" style="background:var(--bg-hover); color:var(--text-muted); font-size:0.6rem;">${SVG_ICONS.id} ${staff._id.slice(-6)}</span>` : ''}
+                    <span class="badge-item" style="background:var(--bg-hover);">${isDaily ? 'Kunlik' : 'Oylik'} · ${isAdvance ? 'Oldidan' : 'Oxirida'}</span>
                 </div>
             </div>
             <div class="profile-actions">
+                <button type="button" class="btn-pay-now" onclick="openStaffPayModal()"><i class="fas fa-money-bill-wave"></i> To'lov qilish</button>
                 <a href="staff.html" class="btn-action btn-back">${SVG_ICONS.arrowLeft} Orqaga</a>
                 <a href="staff-add.html?id=${staff._id}" class="btn-action btn-edit">${SVG_ICONS.edit} Tahrirlash</a>
                 <button class="btn-action btn-delete" onclick="deleteStaff('${staff._id}')">${SVG_ICONS.trash} O'chirish</button>
             </div>
         </div>
 
+        <div id="profilePayrollBanner" class="payroll-live-banner ${cycle.dueCount > 0 ? 'overdue' : ''}">
+            <div>
+                <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:4px;">
+                    Ish boshlash: <strong>${formatDateTimeFull(workStart)}</strong> • Rejim: <strong>${isDaily ? 'Kunlik' : 'Oylik'} (${isAdvance ? 'Oldidan' : 'Oxirida'})</strong>
+                </div>
+                <div id="profilePayrollDueBadge"></div>
+            </div>
+            <div style="text-align:right;">
+                <div style="font-size:0.72rem;color:var(--text-muted);">Keyingi to'lovgacha qolgan vaqt</div>
+                <div id="profilePayrollCountdown" class="payroll-countdown-box">${formatCountdown(cycle.msUntilNextDue)}</div>
+            </div>
+        </div>
+
         <div class="details-grid">
-            <div class="detail-item">
-                <div class="detail-label">${SVG_ICONS.phone} Telefon</div>
-                <div class="detail-value">${escapeHtml(staff.phone || '-')}</div>
-            </div>
-            <div class="detail-item">
-                <div class="detail-label">${SVG_ICONS.salary} Oylik maosh</div>
-                <div class="detail-value" style="color: var(--color-success);">${formatMoney(salary)}</div>
-            </div>
-            <div class="detail-item">
-                <div class="detail-label">${SVG_ICONS.calendar} Tug'ilgan sana</div>
-                <div class="detail-value">${birthDateDisplay}</div>
-            </div>
-            <div class="detail-item">
-                <div class="detail-label">${SVG_ICONS.clock} Qo'shilgan sana</div>
-                <div class="detail-value">${formatDate(staff.createdAt)}</div>
-            </div>
-            <div class="detail-item" style="grid-column: 1 / -1;">
-                <div class="detail-label">${SVG_ICONS.id} ID</div>
-                <div class="detail-value id-value">${staff._id || '-'}</div>
-            </div>
+            <div class="detail-item"><div class="detail-label">${SVG_ICONS.phone} Telefon</div><div class="detail-value">${escapeHtml(staff.phone || '-')}</div></div>
+            <div class="detail-item"><div class="detail-label">${SVG_ICONS.salary} ${isDaily ? 'Kunlik maosh' : 'Oylik maosh'}</div><div class="detail-value" style="color:var(--color-success);">${formatMoney(salary)}</div></div>
+            <div class="detail-item"><div class="detail-label">${SVG_ICONS.calendar} Tug'ilgan sana</div><div class="detail-value">${formatBirthDate(staff.birthDate)}</div></div>
+            <div class="detail-item"><div class="detail-label">${SVG_ICONS.clock} Ishga tushgan vaqt</div><div class="detail-value">${formatDateTimeFull(workStart)}</div></div>
+            <div class="detail-item" style="grid-column:1/-1;"><div class="detail-label">${SVG_ICONS.id} ID</div><div class="detail-value id-value">${staff._id || '-'}</div></div>
         </div>
 
         <div class="salary-breakdown">
             <div class="section-title">${SVG_ICONS.salary} Maosh tafsilotlari</div>
-            <div class="salary-row">
-                <span class="row-label">${SVG_ICONS.monthly} Oylik</span>
-                <span class="row-value monthly">${formatMoney(salary)}</span>
+            <div class="salary-row"><span class="row-label">${SVG_ICONS.monthly} Oylik</span><span class="row-value monthly">${formatMoney(monthly)}</span></div>
+            <div class="salary-row"><span class="row-label">${SVG_ICONS.yearly} Yillik</span><span class="row-value yearly">${formatMoney(yearly)}</span></div>
+            <div class="salary-row"><span class="row-label">${SVG_ICONS.daily} Kunlik</span><span class="row-value daily">${formatMoney(daily)}</span></div>
+            <div class="salary-row" style="border-top:1px solid var(--border-color);margin-top:8px;padding-top:8px;">
+                <span class="row-label">${SVG_ICONS.check} Jami to'langan</span><span class="row-value" style="color:var(--color-success);">${formatMoney(cycle.totalPaid)}</span>
             </div>
             <div class="salary-row">
-                <span class="row-label">${SVG_ICONS.yearly} Yillik</span>
-                <span class="row-value yearly">${formatMoney(yearly)}</span>
-            </div>
-            <div class="salary-row">
-                <span class="row-label">${SVG_ICONS.daily} Kunlik (30 kun)</span>
-                <span class="row-value daily">${formatMoney(daily)}</span>
-            </div>
-            <div class="salary-row" style="border-top: 1px solid var(--border-color); margin-top: 8px; padding-top: 8px;">
-                <span class="row-label">${SVG_ICONS.check} To'langan</span>
-                <span class="row-value" style="color: var(--color-success);">${formatMoney(paidAmount)}</span>
-            </div>
-            <div class="salary-row">
-                <span class="row-label">${SVG_ICONS.warning} Qolgan qarz</span>
-                <span class="row-value" style="color: ${remaining > 0 ? 'var(--color-danger)' : 'var(--color-success)'};">${formatMoney(remaining)}</span>
+                <span class="row-label">${SVG_ICONS.warning} Jami qolgan qarz</span><span class="row-value" style="color:${cycle.totalDebt > 0 ? 'var(--color-danger)' : 'var(--color-success)'};">${formatMoney(cycle.totalDebt)}</span>
             </div>
         </div>
 
@@ -1799,112 +1219,72 @@ function renderProfile(staff) {
         ${descriptionHtml}
     `;
 
-    // ⭐ VIDEO VA GIF'LARNI CHEKSIZ AYLANTIRISH
-    if (window.MediaLoop) {
-        MediaLoop.scan(container);
-    }
+    if (window.MediaLoop) MediaLoop.scan(container);
 
-    const avatarEl = document.getElementById('profileAvatarClickable');
-    if (avatarEl) {
-        avatarEl.addEventListener('click', function() {
-            openAvatarModal(staff);
-        });
-    }
+    document.getElementById('profileAvatarClickable')?.addEventListener('click', () => {
+        if (typeof AvatarUpload === 'undefined') return showError('Rasm yuklash moduli yuklanmagan!');
+        AvatarUpload.open('staff', staff._id, staff.avatar || null);
+    });
 
-    const location = staff.location || {};
-    const lat = (typeof location.latitude === 'number' && !isNaN(location.latitude)) ? location.latitude : DEFAULT_CENTER[0];
-    const lng = (typeof location.longitude === 'number' && !isNaN(location.longitude)) ? location.longitude : DEFAULT_CENTER[1];
-    const radius = (typeof location.radius === 'number' && !isNaN(location.radius)) ? location.radius : 100;
-
-    setTimeout(() => {
-        initMap(lat, lng, radius);
-    }, 200);
-}
-
-function openAvatarModal(staff) {
-    const oldModal = document.getElementById('avatarUploadModal');
-    if (oldModal) oldModal.remove();
-
-    if (typeof AvatarUpload === 'undefined') {
-        showError('Rasm yuklash moduli yuklanmagan!');
-        return;
-    }
-
-    AvatarUpload.open('staff', staff._id, staff.avatar || null);
+    const loc = staff.location || {};
+    const lat = (typeof loc.latitude === 'number' && !isNaN(loc.latitude)) ? loc.latitude : DEFAULT_CENTER[0];
+    const lng = (typeof loc.longitude === 'number' && !isNaN(loc.longitude)) ? loc.longitude : DEFAULT_CENTER[1];
+    const rad = (typeof loc.radius === 'number' && !isNaN(loc.radius)) ? loc.radius : 100;
+    setTimeout(() => initMap(lat, lng, rad), 200);
 }
 
 // ============================================================
-// ASOSIY YUKLASH (Skelet va Glass xabar bilan)
+// ASOSIY YUKLASH
 // ============================================================
 async function loadStaffProfile(id) {
-    showProfileSkeleton(); // ⭐ Skeletni ko'rsatish
-
+    showProfileSkeleton();
     try {
-        console.log('📡 Staff ma\'lumotlarini yuklash:', id);
-
-        const token = localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken');
-        const baseUrl = window.__API_BASE_URL__ || (typeof API !== 'undefined' ? API.baseURL : '');
-
-        const response = await fetch(baseUrl + '/api/staff/' + id, {
-            headers: {
-                'Authorization': 'Bearer ' + token,
-                'Content-Type': 'application/json'
-            }
+        const res = await fetch(`${getApiBaseUrl()}/api/staff/${id}`, {
+            headers: { 'Authorization': 'Bearer ' + getAuthToken(), 'Content-Type': 'application/json' }
         });
-
-        const data = await response.json();
+        const data = await res.json();
 
         if (data.success && data.data) {
             currentStaff = normalizeRow(data.data);
+            ensureProfileSectionsOrderAndStyles();
             renderProfile(currentStaff);
             await loadStaffPayments();
+            renderProfile(currentStaff); // qarz va taymer bilan yangilash
 
             setupAttendanceFilter();
             await loadStaffAttendance(staffAttendanceFilterDate);
 
-            // ⭐ Skeletni yashirish va xabar berish
             hideProfileSkeleton();
+            startProfileCountdownTicker();
+            updateLiveProfileBanner();
             showGlassToast('Xodim profili yuklandi');
-
         } else {
             hideProfileSkeleton();
             showError(data.message || 'Xodim topilmadi!');
             setTimeout(() => window.location.href = 'staff.html', 2000);
         }
     } catch (error) {
-        console.error('❌ Staff profil yuklash xatosi:', error);
+        console.error('❌ Staff profil xatosi:', error);
         hideProfileSkeleton();
         showError('Server xatosi!');
-        document.getElementById('profileCard').innerHTML = `
-            <div class="empty-state">
-                <div class="loading-spinner"></div>
-                <p>Xodim ma'lumotlari yuklanmadi</p>
-            </div>
-        `;
     }
 }
 
 async function deleteStaff(id) {
     if (!confirm('Haqiqatan ham bu xodimni o\'chirmoqchimisiz?')) return;
-
     try {
-        const token = localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken');
-        const baseUrl = window.__API_BASE_URL__ || (typeof API !== 'undefined' ? API.baseURL : '');
-
-        const response = await fetch(baseUrl + '/api/staff/' + id, {
+        const res = await fetch(`${getApiBaseUrl()}/api/staff/${id}`, {
             method: 'DELETE',
-            headers: { 'Authorization': 'Bearer ' + token }
+            headers: { 'Authorization': 'Bearer ' + getAuthToken() }
         });
-
-        const result = await response.json();
-
+        const result = await res.json();
         if (result.success) {
             showSuccess('Xodim o\'chirildi!');
             setTimeout(() => window.location.href = 'staff.html', 1000);
         } else {
             showError(result.message || 'Xatolik!');
         }
-    } catch (error) {
+    } catch (e) {
         showError('Server xatosi!');
     }
 }
@@ -1913,72 +1293,27 @@ async function deleteStaff(id) {
 // DOMContentLoaded
 // ============================================================
 document.addEventListener('DOMContentLoaded', function() {
-    const token = localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken');
-    if (!token) {
-        window.location.href = 'index.html';
-        return;
-    }
+    if (!getAuthToken()) { window.location.href = 'index.html'; return; }
 
     const user = Auth.getUser();
     if (user) {
-        document.getElementById('userName').textContent = user.fullName || 'Admin';
-        document.getElementById('userInitial').textContent = Auth.getUserInitial();
-    }
-
-    const themeBtn = document.getElementById('themeToggleBtn');
-    if (themeBtn) {
-        themeBtn.addEventListener('click', function() {
-            const html = document.documentElement;
-            const newTheme = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-            html.setAttribute('data-theme', newTheme);
-            localStorage.setItem('theme', newTheme);
-
-            const moon = themeBtn.querySelector('.moon-icon');
-            const sun = themeBtn.querySelector('.sun-icon');
-            if (newTheme === 'dark') {
-                if (moon) moon.style.display = 'none';
-                if (sun) sun.style.display = 'block';
-            } else {
-                if (moon) moon.style.display = 'block';
-                if (sun) sun.style.display = 'none';
-            }
-        });
+        const nameEl = document.getElementById('userName');
+        const initEl = document.getElementById('userInitial');
+        if (nameEl) nameEl.textContent = user.fullName || 'Admin';
+        if (initEl) initEl.textContent = Auth.getUserInitial();
     }
 
     const menuToggle = document.getElementById('menuToggle');
     const sidebar = document.getElementById('sidebar');
     const overlay = document.getElementById('sidebarOverlay');
+    menuToggle?.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); sidebar?.classList.toggle('open'); overlay?.classList.toggle('show'); });
+    overlay?.addEventListener('click', () => { sidebar?.classList.remove('open'); overlay?.classList.remove('show'); });
 
-    if (menuToggle && sidebar) {
-        menuToggle.addEventListener('click', function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            sidebar.classList.toggle('open');
-            if (overlay) overlay.classList.toggle('show');
-        });
-    }
-    if (overlay) {
-        overlay.addEventListener('click', function() {
-            sidebar.classList.remove('open');
-            overlay.classList.remove('show');
-        });
-    }
-
-    const saveMapBtn = document.getElementById('saveMapBtn');
-    if (saveMapBtn) {
-        saveMapBtn.addEventListener('click', saveMapLocation);
-    }
+    document.getElementById('saveMapBtn')?.addEventListener('click', saveMapLocation);
 
     const params = new URLSearchParams(window.location.search);
     staffId = params.get('id');
-
-    if (!staffId) {
-        showError('Xodim ID topilmadi!');
-        setTimeout(() => window.location.href = 'staff.html', 2000);
-        return;
-    }
-
-    if (!isValidId(staffId)) {
+    if (!staffId || !isValidId(staffId)) {
         showError('Noto\'g\'ri xodim ID!');
         setTimeout(() => window.location.href = 'staff.html', 2000);
         return;
@@ -1987,18 +1322,8 @@ document.addEventListener('DOMContentLoaded', function() {
     loadStaffProfile(staffId);
 
     let resizeTimeout;
-    window.addEventListener('resize', function() {
+    window.addEventListener('resize', () => {
         clearTimeout(resizeTimeout);
-        resizeTimeout = setTimeout(() => {
-            if (map2d) map2d.resize();
-        }, 250);
-    });
-
-    window.addEventListener('orientationchange', function() {
-        setTimeout(() => {
-            if (map2d) map2d.resize();
-        }, 300);
+        resizeTimeout = setTimeout(() => { if (map2d) map2d.resize(); }, 250);
     });
 });
-
-console.log('✅ staff-profile.js yuklandi (Skelet va Glass xabar bilan)');
