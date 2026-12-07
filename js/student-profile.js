@@ -1232,21 +1232,4 @@ function setupListeners() {
     if (saveBtn) saveBtn.addEventListener('click', saveMapLocation);
 }
 
-// ============================================================
-// PAYROLL INTEGRATION
-// ============================================================
-(function initStudentPayrollProfile(){
-    async function refresh(){
-        if(!currentStudent||!studentId)return;
-        const payRes=await API.getPayments({studentId:studentId,limit:1000});
-        const payments=(payRes.data||[]).filter(p=>(p.paymenttype||p.paymentType||'student_fee')!=='teacher_salary');
-        const status=PayrollEngine.calculateCycleStatus(currentStudent,payments,Date.now(),'student');
-        const history=document.getElementById('studentPaymentsList'); if(history){history.innerHTML=payments.length?payments.map(p=>`<div style="padding:8px;border-bottom:1px solid var(--border-color)">${p.paidat||p.createdat||''} — ${(p.amount||0).toLocaleString('uz-UZ')} so'm</div>`).join(''):'<p>To‘lovlar tarixi yo‘q</p>';}
-        const profile=document.getElementById('profileCard')||document.querySelector('.profile-card');
-        if(profile){let live=profile.querySelector('[data-payroll-live]');if(!live){live=document.createElement('div');live.setAttribute('data-payroll-live','');live.style.cssText='margin-top:12px;padding:10px;border-radius:10px;background:var(--bg-hover);';profile.appendChild(live);}live.innerHTML=`<strong>${currentStudent.salaryType||currentStudent.salarytype||'monthly'} · ${currentStudent.paymentTiming||currentStudent.paymenttiming||'end'}</strong><br>Keyingi: ${status.nextDueAt?PayrollEngine.formatCountdown(status.msUntilNextDue):'—'} ${status.dueCount?`<span style="color:#fff;background:#ef4444;border-radius:999px;padding:2px 8px">${status.dueCount} ta to'lov vaqti kelgan</span>`:''}`;}
-        const box=document.getElementById('studentDebtsList'); if(box){box.innerHTML=`<b>Jami qarz: ${status.totalDebt.toLocaleString('uz-UZ')} so'm · ${status.dueCount} ta davr</b>`+(status.periods.filter(p=>p.debt>0).map(p=>`<div style="padding:10px;border-bottom:1px solid var(--border-color)">${p.periodLabel} — Belgilangan: ${p.expected.toLocaleString('uz-UZ')}, To'langan: ${p.paid.toLocaleString('uz-UZ')}, Qarz: ${p.debt.toLocaleString('uz-UZ')} <button type="button" onclick="window.__payStudentPeriod=${p.debt};document.getElementById('studentPayBtn').click()">To'lash</button></div>`).join('')||'<p>Qarzdorlik yo‘q</p>');}
-    }
-    document.getElementById('studentPayBtn')?.addEventListener('click',async()=>{const amount=window.__payStudentPeriod||(currentStudent?.monthlyPayment||0);if(!amount||amount<=0)return;const r=await API.createPayment({studentId:studentId,paymentType:'student_fee',amount,status:'paid',paidAt:new Date().toISOString(),paymentMethod:'cash',month:new Date().toLocaleDateString('uz-UZ')});if(r.success){window.__payStudentPeriod=0;window.dispatchEvent(new CustomEvent('crm:payroll-updated'));await refresh();}});
-    refresh();setInterval(refresh,1000);
-})();
 console.log('✅ student-profile.js yuklandi (Fixed Skeleton + Theme + Glassmorphism)');

@@ -1475,10 +1475,9 @@ async function loadTeacherPayments() {
     try {
         var data = await API.getPayments({ teacherId: teacherId });
         if (data.success) {
-            var salaryPayments=(data.data||[]).filter(function(p){var pt=p.paymenttype||p.paymentType||'';return pt==='teacher_salary';});
-            renderPayments(salaryPayments);
-            if (currentTeacher && salaryPayments.length > 0) {
-                var tp = salaryPayments.filter(function(p) { return p.status === 'paid' || p.status === 'Paid'; }).reduce(function(s, p) { return s + (p.amount || 0); }, 0);
+            renderPayments(data.data || []);
+            if (currentTeacher && data.data && data.data.length > 0) {
+                var tp = data.data.filter(function(p) { return p.status === 'paid' || p.status === 'Paid'; }).reduce(function(s, p) { return s + (p.amount || 0); }, 0);
                 currentTeacher.totalPaid = tp;
                 updateTeacherSalary(currentTeacher);
             }
@@ -1515,19 +1514,4 @@ function setupListeners() {
     setupAttendanceFilter();
 }
 
-// ============================================================
-// PAYROLL INTEGRATION
-// ============================================================
-(function initTeacherPayrollProfile(){
-    async function refresh(){
-        if(!currentTeacher||!teacherId)return;
-        const payRes=await API.getPayments({teacherId:teacherId,limit:1000});
-        const payments=(payRes.data||[]).filter(p=>(p.paymenttype||p.paymentType)==='teacher_salary');
-        const status=PayrollEngine.calculateCycleStatus(currentTeacher,payments,Date.now(),'teacher');
-        const profile=document.getElementById('profileCard')||document.querySelector('.profile-card');
-        if(profile){let live=profile.querySelector('[data-payroll-live]');if(!live){live=document.createElement('div');live.setAttribute('data-payroll-live','');live.style.cssText='margin-top:12px;padding:10px;border-radius:10px;background:var(--bg-hover);';profile.appendChild(live);}live.innerHTML=`<strong>${currentTeacher.salaryType||currentTeacher.salarytype||'monthly'} · ${currentTeacher.paymentTiming||currentTeacher.paymenttiming||'end'}</strong><br>Keyingi: ${status.nextDueAt?PayrollEngine.formatCountdown(status.msUntilNextDue):'—'} ${status.dueCount?`<span style="color:#fff;background:#ef4444;border-radius:999px;padding:2px 8px">${status.dueCount} ta to'lov vaqti kelgan</span>`:''}`;}
-        const box=document.getElementById('teacherDebtsList'); if(box){box.innerHTML=`<b>Jami qarz: ${status.totalDebt.toLocaleString('uz-UZ')} so'm · ${status.dueCount} ta davr</b>`+(status.periods.filter(p=>p.debt>0).map(p=>`<div style="padding:10px;border-bottom:1px solid var(--border-color)">${p.periodLabel} — Belgilangan: ${p.expected.toLocaleString('uz-UZ')}, To'langan: ${p.paid.toLocaleString('uz-UZ')}, Qarz: ${p.debt.toLocaleString('uz-UZ')} <button type="button" onclick="window.__payTeacherPeriod=${p.debt};document.getElementById('teacherPayBtn').click()">To'lash</button></div>`).join('')||'<p>Qarzdorlik yo‘q</p>');}
-    }
-    document.getElementById('teacherPayBtn')?.addEventListener('click',async()=>{const amount=window.__payTeacherPeriod||(currentTeacher?.salary||0);if(!amount||amount<=0)return;const r=await API.createPayment({teacherId:teacherId,paymentType:'teacher_salary',amount,status:'paid',paidAt:new Date().toISOString(),paymentMethod:'cash',month:new Date().toLocaleDateString('uz-UZ')});if(r.success){window.__payTeacherPeriod=0;window.dispatchEvent(new CustomEvent('crm:payroll-updated'));await refresh();await loadTeacherPayments();}});
-    refresh();setInterval(refresh,1000);
-})();
+console.log('✅ teacher-profile.js yuklandi (UUID + Skeleton Loading + Glassmorphism)');

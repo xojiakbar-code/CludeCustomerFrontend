@@ -456,11 +456,7 @@ async function saveStaff() {
 
     try {
         const token = localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken');
-        const data = { fullName, position, gender, phone, birthDate, salary, description, status, workDays,
-            salaryType: document.getElementById('salaryType')?.value || 'monthly',
-            paymentTiming: document.getElementById('paymentTiming')?.value || 'end',
-            workStartDate: document.getElementById('workStartDate')?.value || null
-        };
+        const data = { fullName, position, gender, phone, birthDate, salary, description, status, workDays };
 
         if (window._staffBotData) {
             Object.assign(data, window._staffBotData);
@@ -554,12 +550,6 @@ async function loadStaffData(id) {
             document.getElementById('phone').value = staff.phone || '';
             document.getElementById('birthDate').value = staff.birthDate || '';
             document.getElementById('salary').value = staff.salary || '';
-            document.getElementById('salaryType').value = staff.salaryType || staff.salarytype || 'monthly';
-            document.getElementById('paymentTiming').value = staff.paymentTiming || staff.paymenttiming || 'end';
-            if (staff.workStartDate || staff.workstartdate) {
-                const d=new Date(staff.workStartDate||staff.workstartdate); const w=new Date(d.getTime()+5*3600000);
-                document.getElementById('workStartDate').value=`${w.getUTCFullYear()}-${String(w.getUTCMonth()+1).padStart(2,'0')}-${String(w.getUTCDate()).padStart(2,'0')}T${String(w.getUTCHours()).padStart(2,'0')}:${String(w.getUTCMinutes()).padStart(2,'0')}`;
-            }
             document.getElementById('description').value = staff.description || '';
             document.getElementById('status').value = staff.status || 'active';
 
@@ -836,12 +826,6 @@ document.addEventListener('DOMContentLoaded', async function() {
             calculateSalary();
             showGlassToast('Yangi xodim qo\'shishga tayyor');
         }, 400);
-    }
-
-    const ws=document.getElementById('workStartDate'); 
-    if(ws&&!ws.value){
-        const d=new Date(Date.now()+5*3600000);
-        ws.value=`${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}T${String(d.getUTCHours()).padStart(2,'0')}:${String(d.getUTCMinutes()).padStart(2,'0')}`;
     }
 });
 

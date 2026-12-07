@@ -942,7 +942,7 @@ function showAddStudentModal() {
                         <div class="form-group">
                             <label>Email</label>
                             <input type="email" id="studentEmail" placeholder="email@example.com"
-                                   style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var,--text-primary);box-sizing:border-box;" />
+                                   style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);box-sizing:border-box;" />
                         </div>
                     </div>
                     <div class="student-form-grid">
@@ -960,14 +960,14 @@ function showAddStudentModal() {
                         <div class="form-group">
                             <label>Telefon</label>
                             <input type="text" id="studentPhone" placeholder="+998 90 123 45 67"
-                                   style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var,--text-primary);box-sizing:border-box;" />
+                                   style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);box-sizing:border-box;" />
                         </div>
                     </div>
                     <div class="student-form-grid">
                         <div class="form-group">
                             <label>O'qituvchi *</label>
                             <select id="studentTeacher" required
-                                    style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var,--text-primary);box-sizing:border-box;">
+                                    style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);box-sizing:border-box;">
                                 <option value="">O'qituvchi tanlang</option>
                                 ${teachersData.map(t => `<option value="${escapeHtml(getTeacherId(t))}">${escapeHtml(t.fullName || t.fullname)}</option>`).join('')}
                             </select>
@@ -975,19 +975,19 @@ function showAddStudentModal() {
                         <div class="form-group">
                             <label>Tug'ilgan sana</label>
                             <input type="date" id="studentBirthDate"
-                                   style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var,--text-primary);box-sizing:border-box;" />
+                                   style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);box-sizing:border-box;" />
                         </div>
                     </div>
                     <div class="student-form-grid">
                         <div class="form-group">
                             <label>Oylik to'lov (so'm)</label>
                             <input type="number" id="studentMonthlyPayment" placeholder="0" value="0" min="0"
-                                   style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var,--text-primary);box-sizing:border-box;" />
+                                   style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);box-sizing:border-box;" />
                         </div>
                         <div class="form-group">
                             <label>Guruh</label>
                             <select id="studentGroup"
-                                    style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var,--text-primary);box-sizing:border-box;">
+                                    style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);box-sizing:border-box;">
                                 ${buildGroupSelectOptions('')}
                             </select>
                         </div>
@@ -996,7 +996,7 @@ function showAddStudentModal() {
                     <div class="form-group">
                         <label>${SVG_ICONS.comment} Izoh (ixtiyoriy)</label>
                         <textarea id="studentComment" placeholder="O'quvchi haqida qo'shimcha ma'lumot..." rows="3"
-                                  style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var,--text-primary);resize:vertical;font-family:inherit;box-sizing:border-box;"></textarea>
+                                  style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);resize:vertical;font-family:inherit;box-sizing:border-box;"></textarea>
                     </div>
 
                     ${getPaymentCardHTML('add', 0)}
@@ -1089,14 +1089,10 @@ function showAddStudentModal() {
         submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saqlanmoqda...';
 
         try {
-            const payroll = PayrollEngine.getPayrollValues(modal.querySelector('#addStudentForm'), 'addStudent');
             const studentData = await API.createStudent({
                 fullName, email, phone, password, teacherId,
                 birthDate, monthlyPayment, group, comment,
-                workingHours: totalHours,
-                salaryType: payroll.salaryType,
-                paymentTiming: payroll.paymentTiming,
-                workStartDate: payroll.workStartDate
+                workingHours: totalHours
             });
 
             if (studentData.success) {
@@ -1242,19 +1238,19 @@ async function editStudent(id) {
                         <div class="form-group">
                             <label>Email</label>
                             <input type="email" id="editStudentEmail" value="${escapeHtml(email)}" placeholder="email@example.com"
-                                   style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var,--text-primary);box-sizing:border-box;" />
+                                   style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);box-sizing:border-box;" />
                         </div>
                     </div>
                     <div class="student-form-grid">
                         <div class="form-group">
                             <label>Telefon</label>
                             <input type="text" id="editStudentPhone" value="${escapeHtml(student.phone || '')}"
-                                   style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var,--text-primary);box-sizing:border-box;" />
+                                   style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);box-sizing:border-box;" />
                         </div>
                         <div class="form-group">
                             <label>O'qituvchi *</label>
                             <select id="editStudentTeacher" required
-                                    style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var,--text-primary);box-sizing:border-box;">
+                                    style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);box-sizing:border-box;">
                                 ${!hasTeacherInList && currentTeacherId ? `<option value="${escapeHtml(currentTeacherId)}" selected>${escapeHtml(student.teacherName || 'Joriy o\'qituvchi')}</option>` : ''}
                                 ${teachersData.map(t => `<option value="${escapeHtml(getTeacherId(t))}" ${getTeacherId(t) === currentTeacherId ? 'selected' : ''}>${escapeHtml(t.fullName || t.fullname)}</option>`).join('')}
                             </select>
@@ -1264,26 +1260,26 @@ async function editStudent(id) {
                         <div class="form-group">
                             <label>Tug'ilgan sana</label>
                             <input type="date" id="editStudentBirthDate" value="${escapeHtml(birthDate)}"
-                                   style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var,--text-primary);box-sizing:border-box;" />
+                                   style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);box-sizing:border-box;" />
                         </div>
                         <div class="form-group">
                             <label>Oylik to'lov (so'm)</label>
                             <input type="number" id="editStudentMonthlyPayment" value="${monthlyPayment}" min="0"
-                                   style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var,--text-primary);box-sizing:border-box;" />
+                                   style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);box-sizing:border-box;" />
                         </div>
                     </div>
                     <div class="student-form-grid">
                         <div class="form-group">
                             <label>Guruh</label>
                             <select id="editStudentGroup"
-                                    style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var,--text-primary);box-sizing:border-box;">
+                                    style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);box-sizing:border-box;">
                                 ${buildGroupSelectOptions(currentGroup)}
                             </select>
                         </div>
                         <div class="form-group">
                             <label>Holati</label>
                             <select id="editStudentStatus"
-                                    style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var,--text-primary);box-sizing:border-box;">
+                                    style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);box-sizing:border-box;">
                                 <option value="active" ${student.status === 'active' ? 'selected' : ''}>Faol</option>
                                 <option value="inactive" ${student.status === 'inactive' ? 'selected' : ''}>Faol emas</option>
                             </select>
@@ -1310,7 +1306,7 @@ async function editStudent(id) {
                     <div class="form-group">
                         <label>${SVG_ICONS.comment} Izoh (ixtiyoriy)</label>
                         <textarea id="editStudentComment" placeholder="O'quvchi haqida qo'shimcha ma'lumot..." rows="3"
-                                  style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var,--text-primary);resize:vertical;font-family:inherit;box-sizing:border-box;">${escapeHtml(comment)}</textarea>
+                                  style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);resize:vertical;font-family:inherit;box-sizing:border-box;">${escapeHtml(comment)}</textarea>
                     </div>
 
                     ${getPaymentCardHTML('edit', monthlyPayment)}
@@ -1581,17 +1577,5 @@ function showSuccess(msg) {
     document.body.appendChild(div);
     setTimeout(() => div.remove(), 3000);
 }
-
-(function initStudentPayrollFields(){
-    const add=()=>{
-        const addForm=document.querySelector('#addStudentForm');
-        if(addForm)PayrollEngine.injectPayrollFields(addForm,'addStudent','Qachondan darsga tushsin?');
-        const editForm=document.querySelector('#editStudentForm');
-        if(editForm)PayrollEngine.injectPayrollFields(editForm,'editStudent','Qachondan darsga tushsin?');
-    }; add();
-    if(window.MutationObserver)new MutationObserver(add).observe(document.body,{childList:true,subtree:true});
-})();
-
-(function initStudentPayrollList(){async function refresh(){const r=await API.getStudents({},false),p=await API.getPayments({limit:1000});const list=r.data||[];const pays=(p.data||[]).filter(x=>(x.paymenttype||x.paymentType||'student_fee')!=='teacher_salary');let due=0,amount=0;list.forEach(e=>{const c=PayrollEngine.calculateCycleStatus(e,pays,Date.now(),'student');due+=c.dueCount;amount+=c.totalDebt;});let panel=document.getElementById('studentPayrollPanel');if(!panel){panel=document.createElement('div');panel.id='studentPayrollPanel';panel.style.cssText='margin:12px 0;padding:12px;border-radius:12px;background:var(--bg-card);border:1px solid var(--border-color);';(document.querySelector('main')||document.body).prepend(panel);}panel.innerHTML=`<b>Jami to'lovga kelgan: ${due} ta</b> · <b>Jami qarz: ${amount.toLocaleString('uz-UZ')} so'm</b>`;}refresh();setInterval(refresh,1000);})();
 
 console.log('✅ students.js yuklandi (v2.4 — Dars jadvali + Kun mosligi + Modal Scroll)');

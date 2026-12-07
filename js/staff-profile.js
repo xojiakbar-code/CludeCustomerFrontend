@@ -385,7 +385,7 @@ function showProfileSkeleton() {
     const container = document.querySelector('.profile-container');
     if (!container) return;
 
-    const elementsToHide = ['profileCard', 'paymentsSection', 'debtsSection', 'staffAttendanceSection', 'mapSection'];
+    const elementsToHide = ['profileCard', 'paymentsSection', 'staffAttendanceSection', 'mapSection'];
     elementsToHide.forEach(id => {
         const el = document.getElementById(id);
         if (el) el.style.display = 'none';
@@ -449,7 +449,7 @@ function hideProfileSkeleton() {
     const skeleton = document.getElementById('staffProfileSkeleton');
     if (skeleton) skeleton.remove();
 
-    const elementsToShow = ['profileCard', 'paymentsSection', 'debtsSection', 'staffAttendanceSection', 'mapSection'];
+    const elementsToShow = ['profileCard', 'paymentsSection', 'staffAttendanceSection', 'mapSection'];
     elementsToShow.forEach(id => {
         const el = document.getElementById(id);
         if (el) el.style.display = 'block';
@@ -1401,7 +1401,7 @@ function renderStaffAttendance(attendances, stats) {
         const reasonHtml = att.reason
             ? `<div class="attendance-history-reason">
                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                       <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v16z"/>
+                       <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
                    </svg>
                    ${escapeHtml(att.reason)}
                </div>`
@@ -1548,8 +1548,7 @@ function renderPaymentsSection() {
     const remaining = Math.max(0, monthlySalary - paidAmount);
 
     let html = `
-       
-        <div
+        <div class="payments-header">
             <div class="payments-header-left">
                 <span class="payments-title">To'lovlar tarixi</span>
                 <span class="payments-count">(${staffPaymentsData.length} ta)</span>
@@ -2003,12 +2002,3 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 console.log('✅ staff-profile.js yuklandi (Skelet va Glass xabar bilan)');
-
-// ============================================================
-// STAFF PAYROLL - XODIM MAOSH PROFILI (YANGILANGAN)
-// ⭐ Jonli hisob-kitob va qarzlarni ko'rsatish
-// ============================================================
-(function initStaffPayrollProfile(){
- async function refresh(){if(!currentStaff||!staffId)return;const payRes=await API.getStaffPayments(staffId);const payments=payRes.data||payRes||[];const status=PayrollEngine.calculateCycleStatus(currentStaff,payments,Date.now(),'staff');const profile=document.getElementById('profileCard');if(profile){let live=profile.querySelector('[data-payroll-live]');if(!live){live=document.createElement('div');live.setAttribute('data-payroll-live','');live.style.cssText='margin-top:12px;padding:10px;border-radius:10px;background:var(--bg-hover);';profile.appendChild(live);}live.innerHTML=`<strong>${currentStaff.salaryType||currentStaff.salarytype||'monthly'} · ${currentStaff.paymentTiming||currentStaff.paymenttiming||'end'}</strong><br>Keyingi: ${status.nextDueAt?PayrollEngine.formatCountdown(status.msUntilNextDue):'—'} ${status.dueCount?`<span style="color:#fff;background:#ef4444;border-radius:999px;padding:2px 8px">${status.dueCount} ta to'lov vaqti kelgan</span>`:''}`;}const box=document.getElementById('staffDebtsList');if(box){box.innerHTML=`<b>Jami qarz: ${status.totalDebt.toLocaleString('uz-UZ')} so'm · ${status.dueCount} ta davr</b>`+(status.periods.filter(p=>p.debt>0).map(p=>`<div style="padding:10px;border-bottom:1px solid var(--border-color)">${p.periodLabel} — Belgilangan: ${p.expected.toLocaleString('uz-UZ')}, To'langan: ${p.paid.toLocaleString('uz-UZ')}, Qarz: ${p.debt.toLocaleString('uz-UZ')} <button type="button" onclick="API.createStaffPayment('${staffId}',{amount:${p.debt},month:'${p.periodLabel}',paymentMethod:'cash',status:'paid'}).then(()=>window.dispatchEvent(new CustomEvent('crm:payroll-updated')))" >To'lash</button></div>`).join('')||'<p>Qarzdorlik yo‘q</p>');}}
- refresh();setInterval(refresh,1000);
-})();

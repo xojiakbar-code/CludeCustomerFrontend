@@ -821,8 +821,3 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 console.log('✅ staff.js yuklandi (v3.0 — Skeleton Loading va Glassmorphism)');
-
-// ============================================================
-// STAFF MAOSH RO'YXATI (YANGI FUNKSIYA)
-// ============================================================
-(function initStaffPayrollList(){async function refresh(){const s=await API.getStaff({},false),sp=await API.getAllStaffPayments({limit:1000});const staff=s.data||[];const pays=sp.data||[];let panel=document.getElementById('staffPayrollPanel');if(!panel){panel=document.createElement('div');panel.id='staffPayrollPanel';panel.style.cssText='margin:12px 0;padding:12px;border-radius:12px;background:var(--bg-card);border:1px solid var(--border-color);display:flex;gap:16px;flex-wrap:wrap';const main=document.querySelector('main')||document.body;main.prepend(panel);}let due=0,amount=0;staff.forEach(e=>{const r=PayrollEngine.calculateCycleStatus(e,pays,Date.now(),'staff');due+=r.dueCount;amount+=r.totalDebt;});panel.innerHTML=`<b>Jami to'lovga kelgan: ${due} ta</b><b>Jami qarz: ${amount.toLocaleString('uz-UZ')} so'm</b>`;}refresh();setInterval(refresh,1000);})();

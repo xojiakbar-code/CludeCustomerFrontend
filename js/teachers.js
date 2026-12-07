@@ -1156,7 +1156,6 @@ function showAddTeacherModal() {
             return;
         }
 
-        const payroll = PayrollEngine.getPayrollValues(modal.querySelector('#addTeacherForm'), 'addTeacher');
         const submitBtn = e.target.querySelector('[type="submit"]');
         submitBtn.disabled = true;
         submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saqlanmoqda...';
@@ -1168,10 +1167,7 @@ function showAddTeacherModal() {
                 fullName, email, password, phone, subject,
                 birthDate, salary, status, gender, description,
                 workingHours: totalHours,
-                lessons,
-                salaryType: payroll.salaryType,
-                paymentTiming: payroll.paymentTiming,
-                workStartDate: payroll.workStartDate
+                lessons
             });
 
             if (teacherData.success) {
@@ -1487,7 +1483,6 @@ async function editTeacher(id) {
         const newPassword = modal.querySelector('#editTeacherPassword')?.value?.trim() || '';
         const gender = modal.querySelector('input[name="editTeacherGender"]:checked')?.value || teacher.gender || 'male';
         const description = modal.querySelector('#editTeacherDescription').value.trim();
-        const payroll = PayrollEngine.getPayrollValues(modal.querySelector('#editTeacherForm'), 'editTeacher');
 
         if (!fullName || !email) { showError('F.I.SH va Email majburiy!'); return; }
 
@@ -1512,10 +1507,7 @@ async function editTeacher(id) {
             const updateData = {
                 fullName, email, phone, subject, birthDate, salary, status,
                 gender, description, workingHours: totalHours,
-                lessons,
-                salaryType: payroll.salaryType,
-                paymentTiming: payroll.paymentTiming,
-                workStartDate: payroll.workStartDate
+                lessons
             };
 
             if (newPassword && newPassword.length >= 6) {
@@ -1624,9 +1616,3 @@ function showSuccess(msg) {
 }
 
 console.log('✅ teachers.js yuklandi (Fixed lessons + Sticky modal ×/Bekor qilish)');
-
-// Payroll fields injection
-(function(){const scan=()=>{const a=document.querySelector('#addTeacherForm'),e=document.querySelector('#editTeacherForm');if(a&&PayrollEngine)PayrollEngine.injectPayrollFields(a,'addTeacher','Qachondan darsga tushsin?');if(e&&PayrollEngine)PayrollEngine.injectPayrollFields(e,'editTeacher','Qachondan darsga tushsin?')};scan();new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});})();
-
-// Teacher payroll summary panel
-(function initTeacherPayrollList(){async function refresh(){const r=await API.getTeachers({},false),p=await API.getPayments({limit:1000});const list=r.data||[];const pays=(p.data||[]).filter(x=>(x.paymenttype||x.paymentType)==='teacher_salary');let due=0,amount=0;list.forEach(e=>{const c=PayrollEngine.calculateCycleStatus(e,pays,Date.now(),'teacher');due+=c.dueCount;amount+=c.totalDebt;});let panel=document.getElementById('teacherPayrollPanel');if(!panel){panel=document.createElement('div');panel.id='teacherPayrollPanel';panel.style.cssText='margin:12px 0;padding:12px;border-radius:12px;background:var(--bg-card);border:1px solid var(--border-color);';(document.querySelector('main')||document.body).prepend(panel);}panel.innerHTML=`<b>Jami to'lovga kelgan: ${due} ta</b> · <b>Jami qarz: ${amount.toLocaleString('uz-UZ')} so'm</b>`;}refresh();setInterval(refresh,1000);})();
