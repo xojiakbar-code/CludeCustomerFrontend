@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="uz" data-theme="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Customer - Xodimlar</title>
+
+    <!-- ⭐ THEME: Sahifa ochilishdayoq saqlangan theme ni qo'yamiz — miltillash yo'q -->
+    <script>
+      try {
+        var saved = localStorage.getItem('theme') || 'dark';
+        if (saved !== 'dark' && saved !== 'light') saved = 'dark';
+        document.documentElement.setAttribute('data-theme', saved);
+        document.documentElement.style.colorScheme = saved;
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    </script>
+    
+    <link rel="icon" type="image/jpeg" href="https://i.ibb.co/gZjYk8w1/logo.jpg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/input.css" />
+    <link rel="stylesheet" href="css/theme.css" />
+    <link rel="stylesheet" href="css/responsive.css" />
+    <link rel="stylesheet" href="css/avatar.css" />
+    <link rel="stylesheet" href="css/sidebar.css" />
+
+    <!-- ⭐ SheetJS — Excel XLSX -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+    <style>
+        /* ============================================================
+           ⭐ GLOSSY O'ZGARUVCHILAR (dashboard.html bilan bir xil)
+           ============================================================ */
+        :root {
+            --g-highlight: rgba(255, 255, 255, 0.9);
+            --g-card-bg: linear-gradient(180deg, #ffffff 0%, #f7f7f9 100%);
+            --g-card-border: #dcdce0;
+            --g-card-shadow: inset 0 1px 0 var(--g-highlight), 0 1px 2px rgba(0, 0, 0, 0.05), 0 4px 16px rgba(0, 0, 0, 0.05);
+            --g-card-shadow-hover: inset 0 1px 0 var(--g-highlight), 0 2px 4px rgba(0, 0, 0, 0.07), 0 8px 24px rgba(0, 0, 0, 0.08);
+            --g-soft-bg: linear-gradient(180deg, rgba(0, 0, 0, 0.02) 0%, rgba(0, 0, 0, 0.05) 100%);
+            --g-head-bg: linear-gradient(180deg, #f3f3f5 0%, #ececef 100%);
+            --g-row-hover: rgba(0, 0, 0, 0.03);
+            --g-cell-border: #e4e4e8;
+
+            /* ⭐ Yon panel */
+            --g-side-bg: linear-gradient(180deg, #ffffff 0%, #f7f7f9 100%);
+            --g-side-border: #dcdce0;
+        }
+
+        [data-theme="dark"] {
+            --g-highlight: rgba(255, 255, 255, 0.07);
+            --g-card-bg: linear-gradient(180deg, #121214 0%, #0a0a0b 100%);
+            --g-card-border: rgba(255, 255, 255, 0.12);
+            --g-card-shadow: inset 0 1px 0 var(--g-highlight), 0 1px 2px rgba(0, 0, 0, 0.5);
+            --g-card-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 2px 12px rgba(0, 0, 0, 0.6);
+            --g-soft-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0.07) 100%);
+            --g-head-bg: linear-gradient(180deg, #0d0d0f 0%, #070708 100%);
+            --g-row-hover: rgba(255, 255, 255, 0.04);
+            --g-cell-border: rgba(255, 255, 255, 0.08);
+
+            --g-side-bg: linear-gradient(180deg, #0b0b0c 0%, #000000 100%);
+            --g-side-border: rgba(255, 255, 255, 0.1);
+        }
+
+        /* ============================================================
+           HEADER  (o'lchamlari o'zgartirilmagan)
+           ============================================================ */
+        .header-divider {
+            position: fixed;
+            top: 73px;
+            left: 220px;
+            right: 0;
+            height: 1px;
+            background: var(--border-color);
+            z-index: 99;
+            pointer-events: none;
+        }
+        @media (max-width: 768px) { .header-divider { top: 65px; left: 0; } }
+
+        .top-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 32px;
+            background: var(--bg-header);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            border-bottom: 1px solid var(--border-color);
+            height: 73px;
+            min-height: 73px;
+        }
+        @media (max-width: 768px) {
+            .top-header { height: 65px; min-height: 65px; padding: 12px 16px; }
+        }
+
+        /* ============================================================
+           ⭐ SIDEBAR — Cloudflare uslubi (yaltiroq, qimirlamaydi)
+           O'lchamlari (kenglik, brand balandligi) o'zgarmagan
+           ============================================================ */
+        .sidebar,
+        [data-theme="light"] .app-container .sidebar,
+        [data-theme="dark"] .app-container .sidebar {
+            background: var(--g-side-bg) !important;
+            border-right: 1px solid var(--g-side-border);
+            box-shadow: inset -1px 0 0 var(--g-highlight);
+        }
+
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 20px 16px 16px 16px;
+            border-bottom: 1px solid var(--g-side-border);
+            flex-shrink: 0;
+            height: 73px;
+            min-height: 73px;
+            box-shadow: inset 0 -1px 0 var(--g-highlight);
+        }
+        @media (max-width: 768px) {
+            .sidebar-brand { height: 65px; min-height: 65px; padding: 14px 16px; }
+        }
+
+        /* Logo — asosiy yaltiroq tugma uslubida */
+        .sidebar-brand .brand-icon {
+            background: linear-gradient(180deg, var(--btn-primary-top), var(--btn-primary-bottom));
+            border: 1px solid var(--btn-primary-border);
+            box-shadow: inset 0 1px 0 var(--btn-primary-highlight), var(--btn-primary-shadow);
+            border-radius: 8px;
+            box-sizing: border-box;
+        }
+        .sidebar-brand .brand-icon i {
+            color: var(--btn-primary-text);
+        }
+
+        .sidebar-nav {
+            padding: 12px 10px;
+            gap: 4px;
+        }
+
+        /* Menyu bandi */
+        .sidebar-nav .nav-link {
+            border: 1px solid transparent;
+            border-radius: 8px;
+            color: var(--text-muted);
+            transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease, filter 0.2s ease;
+            box-sizing: border-box;
+        }
+        .sidebar-nav .nav-link i {
+            color: var(--text-muted);
+            transition: color 0.2s ease;
+        }
+
+        /* Hover — yengil yaltiroq (ikkinchi darajali tugma) */
+        .sidebar-nav .nav-link:hover {
+            background: linear-gradient(180deg, var(--btn-secondary-top), var(--btn-secondary-bottom));
+            border-color: var(--btn-secondary-border);
+            box-shadow: inset 0 1px 0 var(--btn-secondary-highlight), var(--btn-secondary-shadow);
+            color: var(--text-primary);
+        }
+        .sidebar-nav .nav-link:hover i {
+            color: var(--text-primary);
+        }
+        .sidebar-nav .nav-link:active {
+            filter: brightness(0.94);
+        }
+
+        /* Faol band — yaltiroq, qalinroq chegara */
+        .sidebar-nav .nav-link.active {
+            background: linear-gradient(180deg, var(--btn-secondary-top), var(--btn-secondary-bottom));
+            border-color: var(--btn-secondary-border-hover);
+            box-shadow: inset 0 1px 0 var(--btn-secondary-highlight), var(--btn-secondary-shadow-hover);
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+        .sidebar-nav .nav-link.active i {
+            color: var(--text-primary);
+        }
+
+        .sidebar-footer {
+            border-top: 1px solid var(--g-side-border);
+            box-shadow: inset 0 1px 0 var(--g-highlight);
+        }
+
+        /* Chiqish — hover'da qizil yaltiroq */
+        .sidebar-footer .btn-logout {
+            border: 1px solid transparent;
+            border-radius: 8px;
+            color: var(--text-muted);
+            transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease, filter 0.2s ease;
+            box-sizing: border-box;
+        }
+        .sidebar-footer .btn-logout:hover,
+        [data-theme="dark"] .sidebar-footer .btn-logout:hover {
+            background: linear-gradient(180deg, var(--btn-danger-top), var(--btn-danger-bottom));
+            border-color: var(--btn-danger-border);
+            box-shadow: inset 0 1px 0 var(--btn-danger-highlight), var(--btn-danger-shadow);
+            color: var(--btn-danger-text);
+        }
+        .sidebar-footer .btn-logout:hover i {
+            color: var(--btn-danger-text);
+        }
+        .sidebar-footer .btn-logout:active {
+            filter: brightness(0.94);
+        }
+
+        /* ============================================================
+           CONTAINER
+           ============================================================ */
+        .staff-container {
+            padding: 16px 24px 24px 24px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* ============================================================
+           ⭐ STATISTIKA CARDLARI (dashboard uslubida)
+           ============================================================ */
+        .staff-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .staff-stat-card {
+            background: var(--g-card-bg);
+            border-radius: 12px;
+            padding: 16px 20px;
+            border: 1px solid var(--g-card-border);
+            box-shadow: var(--g-card-shadow);
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .staff-stat-card:hover {
+            border-color: rgba(128, 128, 128, 0.45);
+            box-shadow: var(--g-card-shadow-hover);
+        }
+        .staff-stat-card .card-bg-icon {
+            position: absolute;
+            right: -5px;
+            bottom: -10px;
+            font-size: 5rem;
+            opacity: 0.06;
+            pointer-events: none;
+            color: var(--text-primary);
+        }
+        [data-theme="dark"] .staff-stat-card .card-bg-icon { opacity: 0.08; }
+
+        .staff-stat-card .stat-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            position: relative;
+            z-index: 1;
+        }
+        .staff-stat-card .stat-icon svg {
+            width: 22px;
+            height: 22px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        /* ⭐ Barcha ikonkalar — oq-qora yaltiroq */
+        .staff-stat-card .stat-icon.blue,
+        .staff-stat-card .stat-icon.green,
+        .staff-stat-card .stat-icon.orange,
+        .staff-stat-card .stat-icon.red {
+            background: linear-gradient(180deg, var(--btn-secondary-top), var(--btn-secondary-bottom));
+            border: 1px solid var(--btn-secondary-border);
+            box-shadow: inset 0 1px 0 var(--btn-secondary-highlight), var(--btn-secondary-shadow);
+            color: var(--btn-primary);
+        }
+
+        .staff-stat-card .stat-info { position: relative; z-index: 1; flex: 1; }
+        .staff-stat-card .stat-info .stat-label { font-size: 0.7rem; font-weight: 500; color: var(--text-muted); }
+        .staff-stat-card .stat-info .stat-value { font-size: 1.4rem; font-weight: 700; color: var(--text-primary); }
+
+        /* ============================================================
+           TOOLBAR
+           ⭐ Orqasidagi noma'lum rang butunlay olib tashlandi
+           ============================================================ */
+        .staff-toolbar,
+        [data-theme="dark"] .staff-toolbar,
+        [data-theme="light"] .staff-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+            padding: 0 !important;
+            background: transparent !important;
+            background-image: none !important;
+            border: none !important;
+            box-shadow: none !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+        }
+        .staff-toolbar::before,
+        .staff-toolbar::after {
+            display: none !important;
+            content: none !important;
+        }
+        .staff-toolbar .filter-box,
+        .staff-toolbar .actions,
+        .staff-toolbar .search-box {
+            background: transparent !important;
+            box-shadow: none !important;
+            border: none !important;
+        }
+
+        .staff-toolbar .search-box { flex: 1; min-width: 250px; position: relative; }
+        .staff-toolbar .search-box i {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            pointer-events: none;
+            z-index: 2;
+        }
+        .staff-toolbar .search-box input {
+            width: 100%;
+            padding: 10px 14px 10px 40px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 0.875rem;
+            background: linear-gradient(180deg, var(--input-top), var(--input-bottom));
+            box-shadow: var(--input-inset);
+            color: var(--text-primary);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+            outline: none;
+        }
+        .staff-toolbar .search-box input:hover {
+            border-color: var(--text-muted);
+        }
+        .staff-toolbar .search-box input:focus {
+            border-color: var(--border-focus);
+            box-shadow: var(--input-inset), var(--shadow-focus);
+        }
+        .staff-toolbar .search-box .shortcut {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            background: var(--bg-hover);
+            padding: 2px 8px;
+            border-radius: 4px;
+            border: 1px solid var(--border-color);
+            pointer-events: none;
+        }
+
+        .staff-toolbar .filter-box { display: flex; gap: 8px; flex-wrap: wrap; }
+        .staff-toolbar .filter-box select {
+            padding: 10px 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 0.8rem;
+            background-color: var(--bg-input);
+            color: var(--text-primary);
+            cursor: pointer;
+            outline: none;
+            min-width: 140px;
+            appearance: none;
+            -webkit-appearance: none;
+            background-image: var(--select-arrow), linear-gradient(180deg, var(--input-top), var(--input-bottom));
+            background-repeat: no-repeat, no-repeat;
+            background-position: right 12px center, 0 0;
+            padding-right: 34px;
+            box-shadow: var(--input-inset);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .staff-toolbar .filter-box select:hover {
+            border-color: var(--text-muted);
+        }
+        .staff-toolbar .filter-box select:focus {
+            border-color: var(--border-focus);
+            box-shadow: var(--input-inset), var(--shadow-focus);
+        }
+
+        /* ⭐ Select ochilganda chiqadigan ro'yxat (oq fon + oq yozuv muammosi) */
+        [data-theme="dark"] select {
+            color-scheme: dark;
+        }
+        [data-theme="dark"] select option {
+            background-color: #1c1c1e;
+            color: #ffffff;
+        }
+        [data-theme="light"] select option {
+            background-color: #ffffff;
+            color: #1c1c1e;
+        }
+
+        .staff-toolbar .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+        .staff-toolbar .actions .btn-primary,
+        .staff-toolbar .actions .btn-secondary {
+            width: auto;
+            padding: 10px 18px;
+            font-size: 0.8rem;
+        }
+
+        /* ============================================================
+           ⭐ JADVAL (dashboard cardlari uslubida)
+           ============================================================ */
+        .staff-table-wrapper {
+            overflow-x: auto;
+            border: 1px solid var(--g-card-border);
+            border-radius: 12px;
+            background: var(--g-card-bg);
+            box-shadow: var(--g-card-shadow);
+        }
+        .staff-table { width: 100%; border-collapse: collapse; min-width: 900px; }
+        .staff-table thead { background: var(--g-head-bg); }
+        .staff-table th {
+            padding: 12px 16px;
+            text-align: left;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            color: var(--text-muted);
+            background: var(--g-head-bg);
+            border-bottom: 1px solid var(--g-card-border);
+            white-space: nowrap;
+        }
+        .staff-table th svg {
+            width: 14px;
+            height: 14px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+            vertical-align: middle;
+            margin-right: 4px;
+        }
+        .staff-table td {
+            padding: 12px 16px;
+            font-size: 0.85rem;
+            background: transparent;
+            border-bottom: 1px solid var(--g-cell-border);
+            color: var(--text-primary);
+            vertical-align: middle;
+        }
+        .staff-table tbody tr {
+            background: transparent;
+            transition: background 0.15s ease;
+        }
+        .staff-table tbody tr:hover,
+        .staff-table tbody tr:hover td { background: var(--g-row-hover); }
+        .staff-table tbody tr:last-child td { border-bottom: none; }
+
+        /* ⭐ YUKLANMOQDA */
+        .loading-row td {
+            text-align: center !important;
+            padding: 60px 20px !important;
+        }
+
+        .loading-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            padding: 40px 20px;
+        }
+
+        .loading-state .loading-spinner {
+            width: 48px;
+            height: 48px;
+            border: 4px solid var(--border-color);
+            border-top-color: var(--text-primary);
+            border-radius: 50%;
+            animation: staffSpin 0.8s linear infinite;
+            display: block;
+        }
+
+        .loading-state .loading-text {
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .loading-state .loading-text i {
+            color: var(--text-muted);
+            animation: staffPulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes staffSpin {
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes staffPulse {
+            0%, 100% { opacity: 0.5; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.1); }
+        }
+
+        /* ⭐ TELEFON va OYLIK */
+        .phone-text,
+        .salary-text {
+            display: inline-flex;
+            align-items: center;
+            font-variant-numeric: tabular-nums;
+            font-size: 0.85rem;
+            white-space: nowrap;
+            font-weight: 600;
+            line-height: 1.3;
+            color: var(--text-primary);
+        }
+
+        .salary-text {
+            color: var(--color-success);
+            font-weight: 700;
+            letter-spacing: 0.3px;
+        }
+
+        .empty-state-wrapper {
+            padding: 60px 20px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+        }
+        .empty-state-wrapper .empty-icon {
+            width: 64px;
+            height: 64px;
+            stroke: var(--text-muted);
+            fill: none;
+            stroke-width: 1.5;
+            margin-bottom: 16px;
+            opacity: 0.4;
+        }
+        .empty-state-wrapper .empty-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+        .empty-state-wrapper .empty-sub {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .staff-table .status-badge {
+            font-size: 0.7rem;
+            padding: 3px 10px;
+        }
+        .staff-table .status-badge.frozen {
+            background: var(--g-soft-bg);
+            color: var(--text-secondary);
+            box-shadow: inset 0 0 0 1px var(--g-card-border);
+        }
+
+        /* ============================================================
+           AMALLAR TUGMALARI — Cloudflare uslubi (yaltiroq, qimirlamaydi)
+           Ko'rish / Tahrirlash — oq-qora, O'chirish — qizil
+           ============================================================ */
+        .staff-table .actions-cell {
+            display: flex;
+            gap: 4px;
+            flex-wrap: nowrap;
+        }
+        .staff-table .actions-cell .btn-icon {
+            padding: 4px 10px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            border-radius: 8px;
+            border: 1px solid var(--btn-secondary-border);
+            background: linear-gradient(180deg, var(--btn-secondary-top), var(--btn-secondary-bottom));
+            box-shadow: inset 0 1px 0 var(--btn-secondary-highlight), var(--btn-secondary-shadow);
+            color: var(--btn-secondary-text);
+            cursor: pointer;
+            transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-family: inherit;
+            text-decoration: none;
+        }
+        .staff-table .actions-cell .btn-icon svg {
+            width: 14px;
+            height: 14px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+        }
+        .staff-table .actions-cell .btn-icon:active {
+            filter: brightness(0.94);
+        }
+
+        /* Ko'rish va Tahrirlash — oq-qora yaltiroq */
+        .staff-table .actions-cell .btn-icon.view:hover,
+        .staff-table .actions-cell .btn-icon.edit:hover {
+            background: linear-gradient(180deg, var(--btn-secondary-top-hover), var(--btn-secondary-bottom-hover));
+            border-color: var(--btn-secondary-border-hover);
+            box-shadow: inset 0 1px 0 var(--btn-secondary-highlight), var(--btn-secondary-shadow-hover);
+        }
+
+        /* O'chirish — qizil yaltiroq */
+        .staff-table .actions-cell .btn-icon.delete {
+            background: linear-gradient(180deg, var(--btn-danger-top), var(--btn-danger-bottom));
+            border-color: var(--btn-danger-border);
+            color: var(--btn-danger-text);
+            box-shadow: inset 0 1px 0 var(--btn-danger-highlight), var(--btn-danger-shadow);
+        }
+        .staff-table .actions-cell .btn-icon.delete:hover {
+            background: linear-gradient(180deg, var(--btn-danger-top-hover), var(--btn-danger-bottom-hover));
+            box-shadow: inset 0 1px 0 var(--btn-danger-highlight), var(--btn-danger-shadow-hover);
+        }
+
+        .salary-warning {
+            background: #fff3e0;
+            color: #e65100;
+            padding: 12px 16px;
+            border-radius: 8px;
+            border-left: 4px solid #ff9500;
+            margin-bottom: 16px;
+            display: none;
+            font-size: 0.85rem;
+        }
+        .salary-warning.show { display: block; }
+        [data-theme="dark"] .salary-warning {
+            background: #3a2a1a;
+            color: #ff9a4a;
+            border-left-color: #ff9500;
+        }
+
+        /* ============================================================
+           TEMA TUGMASI (qimirlamaydi)
+           ============================================================ */
+        .theme-toggle-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 1px solid var(--btn-secondary-border);
+            background: linear-gradient(180deg, var(--btn-secondary-top), var(--btn-secondary-bottom));
+            box-shadow: inset 0 1px 0 var(--btn-secondary-highlight), var(--btn-secondary-shadow);
+            color: var(--btn-secondary-text);
+            cursor: pointer;
+            font-size: 1.1rem;
+            flex-shrink: 0;
+            transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+        }
+        .theme-toggle-btn:hover {
+            background: linear-gradient(180deg, var(--btn-secondary-top-hover), var(--btn-secondary-bottom-hover));
+            border-color: var(--btn-secondary-border-hover);
+            box-shadow: inset 0 1px 0 var(--btn-secondary-highlight), var(--btn-secondary-shadow-hover);
+        }
+        .theme-toggle-btn:active { filter: brightness(0.94); }
+        .theme-toggle-btn .sun-icon { display: none; }
+        .theme-toggle-btn .moon-icon { display: block; }
+        [data-theme="dark"] .theme-toggle-btn .sun-icon { display: block; }
+        [data-theme="dark"] .theme-toggle-btn .moon-icon { display: none; }
+
+        /* ============================================================
+           RESPONSIVE
+           ============================================================ */
+        @media (max-width: 1024px) { .staff-stats { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 768px) {
+            .staff-container { padding: 12px 16px 16px 16px; }
+            .staff-stats { grid-template-columns: 1fr 1fr; }
+            .staff-stat-card { padding: 12px 16px; }
+            .staff-stat-card .stat-info .stat-value { font-size: 1.1rem; }
+            .staff-stat-card .card-bg-icon { font-size: 3.5rem; }
+
+            /* ⭐ TUZATILDI: [data-theme] li selektorlar bilan bir xil kuchda,
+               shuning uchun align-items: center endi stretch ni bosib qolmaydi */
+            .staff-toolbar,
+            [data-theme="dark"] .staff-toolbar,
+            [data-theme="light"] .staff-toolbar {
+                flex-direction: column;
+                align-items: stretch;
+                flex-wrap: nowrap;
+            }
+            .staff-toolbar .search-box,
+            .staff-toolbar .filter-box,
+            .staff-toolbar .actions {
+                width: 100%;
+                box-sizing: border-box;
+                flex: none;
+                min-width: 0;
+            }
+            .staff-toolbar .filter-box { flex-direction: column; flex-wrap: nowrap; }
+            .staff-toolbar .filter-box select { width: 100%; min-width: 0; box-sizing: border-box; }
+            .staff-toolbar .actions { flex-direction: column; flex-wrap: nowrap; }
+            .staff-toolbar .actions .btn-primary,
+            .staff-toolbar .actions .btn-secondary {
+                width: 100%;
+                box-sizing: border-box;
+                justify-content: center;
+            }
+
+            .staff-table th, .staff-table td { padding: 8px 10px; font-size: 0.75rem; }
+            .staff-table .actions-cell .btn-icon { padding: 3px 6px; font-size: 0.6rem; }
+            .staff-table .actions-cell .btn-icon span { display: none; }
+            .empty-state-wrapper { padding: 40px 16px; }
+        }
+        @media (max-width: 480px) {
+            .staff-stats { grid-template-columns: 1fr; }
+            .staff-stat-card { padding: 10px 14px; }
+        }
+        /* ============================================================
+           TUZATISH 1: chap chetdagi ko'k soyani o'chirish
+           (shu blok <style> oxirida turishi kerak)
+           ============================================================ */
+        html::before, html::after,
+        body::before, body::after,
+        .app-container::before, .app-container::after,
+        .sidebar::before, .sidebar::after,
+        .sidebar-brand::before, .sidebar-brand::after,
+        .sidebar-nav::before, .sidebar-nav::after,
+        .sidebar-footer::before, .sidebar-footer::after {
+            content: none !important;
+            display: none !important;
+        }
+
+        html, body, .app-container {
+            box-shadow: none !important;
+            border-left: 0 !important;
+            outline: 0 !important;
+        }
+
+        html[data-theme] .sidebar {
+            background: var(--bg-sidebar) !important;
+            box-shadow: none !important;
+            border-left: 0 !important;
+            outline: 0 !important;
+            filter: none !important;
+        }
+
+        html[data-theme] .sidebar-brand,
+        html[data-theme] .sidebar-nav,
+        html[data-theme] .sidebar-footer {
+            background: transparent !important;
+            box-shadow: none !important;
+        }
+
+        @media (max-width: 768px) {
+            html[data-theme] .sidebar.open { box-shadow: 4px 0 30px rgba(0,0,0,0.15) !important; }
+        }
+
+        /* ============================================================
+           TUZATISH 2: light va dark theme da tizim logosi ko'rinsin
+           ============================================================ */
+        #sidebar .sidebar-brand .brand-icon::before,
+        #sidebar .sidebar-brand .brand-icon::after {
+            content: none !important;
+        }
+
+        /* Ranglar o'zgaruvchisiz yozilgan: tashqi CSS --logo-bg ni o'zgartirsa ham ta'sir qilmaydi */
+        #sidebar .sidebar-brand .brand-icon:not(.has-logo) {
+            background: #1c1c1e !important;
+            border: 1px solid #1c1c1e !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+            filter: none !important;
+        }
+
+        #sidebar .sidebar-brand .brand-icon:not(.has-logo) i {
+            display: inline-block !important;
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff !important;
+            font-size: 18px !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+        }
+
+        html[data-theme="dark"] #sidebar .sidebar-brand .brand-icon:not(.has-logo) {
+            background: #ffffff !important;
+            border-color: #ffffff !important;
+        }
+
+        html[data-theme="dark"] #sidebar .sidebar-brand .brand-icon:not(.has-logo) i {
+            color: #000000 !important;
+            -webkit-text-fill-color: #000000 !important;
+        }
+
+        /* ============================================================
+           BO'SH HOLAT va YUKLANMOQDA — card markazida
+           ============================================================ */
+        .staff-table td[colspan] { text-align: center; }
+        .staff-table td[colspan]:hover,
+        .staff-table tbody tr:hover td[colspan] { background: transparent; }
+        .staff-table td[colspan] > * { margin-left: auto; margin-right: auto; box-sizing: border-box; }
+        .staff-table:has(tbody td[colspan]) { min-width: 0; }
+        .staff-table:has(tbody td[colspan]) th { white-space: normal; }
+        @media (max-width: 768px) {
+            .staff-table:has(tbody td[colspan]) thead { display: none; }
+        }
+
+        /* ⭐ Jadval ekranga sig'adi */
+        .staff-table:not(:has(tbody td[colspan])) { min-width: 820px; }
+        .staff-table th, .staff-table td { padding-left: 10px; padding-right: 10px; }
+        .staff-table th.col-num,
+        .staff-table tbody td:first-child:not([colspan]) { width: 44px; text-align: center; }
+        .staff-table th.col-num { padding-left: 12px; }
+        .staff-table tbody td:last-child, .staff-table thead th:last-child { white-space: nowrap; width: 1%; }
+        @media (min-width: 769px) and (max-width: 1500px) {
+            .staff-table .actions-cell .btn-icon span { display: none; }
+            .staff-table .actions-cell .btn-icon { padding: 6px 8px; }
+        }
+        .other-empty { padding: 40px 20px; text-align: center; color: var(--text-muted); font-size: 0.9rem; }
+        .other-empty[hidden] { display: none; }
+
+        /* ⭐ Filtr nomi to'liq ko'rinadi, jadvalda yon surgich chiqmaydi */
+        @media (min-width: 769px) {
+            .staff-toolbar .filter-box select { min-width: 200px; }
+            .staff-toolbar .search-box { min-width: 200px; }
+            .staff-table:not(:has(tbody td[colspan])) { min-width: 0; }
+            .staff-table th, .staff-table td { padding-left: 8px; padding-right: 8px; }
+            .staff-table th.col-num, .staff-table tbody td:first-child:not([colspan]) { width: 36px; }
+            .staff-table tbody td:nth-child(2) { white-space: normal; overflow-wrap: anywhere; min-width: 190px; }
+            .staff-table tbody td:nth-child(4), .staff-table tbody td:nth-child(5) { white-space: nowrap; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-icon"><i class="fas fa-crown"></i></div>
+                <div class="brand-text">
+                    <span class="brand-name">Admin Customer</span>
+                    <span class="brand-version">v1.0</span>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+            
+                <a href="dashboard.html" class="nav-link">
+                    <i class="fas fa-chart-pie"></i> <span data-i18n="dashboard">Dashboard</span>
+                </a>
+                <a href="staff.html" class="nav-link active">
+                    <i class="fas fa-users"></i> <span data-i18n="staff">Xodimlar</span>
+                </a>
+                <a href="teachers.html" class="nav-link">
+                    <i class="fas fa-chalkboard-teacher"></i> <span data-i18n="teachers">O'qituvchilar</span>
+                </a>
+                <a href="students.html" class="nav-link">
+                    <i class="fas fa-graduation-cap"></i> <span data-i18n="students">O'quvchilar</span>
+                </a>
+                <a href="groups.html" class="nav-link">
+                    <i class="fas fa-users-cog"></i> <span>Guruhlar</span>
+                </a>
+                 <a href="payments.html" class="nav-link">
+                    <i class="fas fa-money-bill"></i> <span data-i18n="payments">To'lovlar</span>
+                </a>
+                <a href="attendance.html" class="nav-link">
+                    <i class="fas fa-calendar-check"></i> <span data-i18n="attendance">Davomat</span>
+                </a>
+                <a href="reports.html" class="nav-link">
+                    <i class="fas fa-file-alt"></i> <span data-i18n="reports">Hisobotlar</span>
+                </a>
+                <a href="subjects.html" class="nav-link">
+                    <i class="fas fa-book"></i> <span data-i18n="subjects">Fanlar</span>
+                </a>
+               
+                <a href="all.html" class="nav-link">
+                    <i class="fas fa-th-list"></i> <span data-i18n="all">Barchasi</span>
+                </a>
+                <a href="settings.html" class="nav-link">
+                    <i class="fas fa-cog"></i> <span data-i18n="settings">Sozlamalar</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <button id="logoutBtn" class="btn-logout" type="button">
+                    <i class="fas fa-sign-out-alt"></i> <span data-i18n="logout">Chiqish</span>
+                </button>
+            </div>
+        </aside>
+
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+        <div class="header-divider" id="headerDivider"></div>
+
+        <main class="main-content">
+            <header class="top-header">
+                <div class="header-left">
+                    <button id="menuToggle" class="menu-toggle" type="button"><i class="fas fa-bars"></i></button>
+                    <div>
+                        <h2><i class="fas fa-users"></i> Xodimlar</h2>
+                        <p class="text-muted">Barcha xodimlarni boshqaring</p>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <button class="theme-toggle-btn" id="themeToggleHeader" type="button" aria-label="Toggle theme">
+                        <i class="fas fa-moon moon-icon"></i>
+                        <i class="fas fa-sun sun-icon"></i>
+                    </button>
+                    <div class="user-profile">
+                        <div class="user-avatar"><span id="userInitial">A</span></div>
+                        <div class="user-info">
+                            <p class="user-name" id="userName">Admin</p>
+                            <p class="user-role text-muted">Admin Customer</p>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <section class="staff-container">
+                <div class="staff-stats">
+                    <div class="staff-stat-card">
+                        <div class="card-bg-icon"><i class="fas fa-users"></i></div>
+                        <div class="stat-icon blue">
+                            <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-label">Jami Xodimlar</div>
+                            <div class="stat-value" id="totalStaff">0</div>
+                        </div>
+                    </div>
+                    <div class="staff-stat-card">
+                        <div class="card-bg-icon"><i class="fas fa-user-check"></i></div>
+                        <div class="stat-icon green">
+                            <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-label">Faol Xodimlar</div>
+                            <div class="stat-value" id="activeStaff">0</div>
+                        </div>
+                    </div>
+                    <div class="staff-stat-card">
+                        <div class="card-bg-icon"><i class="fas fa-user-clock"></i></div>
+                        <div class="stat-icon orange">
+                            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-label">Faol emas</div>
+                            <div class="stat-value" id="inactiveStaff">0</div>
+                        </div>
+                    </div>
+                    <div class="staff-stat-card">
+                        <div class="card-bg-icon"><i class="fas fa-snowflake"></i></div>
+                        <div class="stat-icon red">
+                            <svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20"/><path d="M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/></svg>
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-label">Muzlatilgan</div>
+                            <div class="stat-value" id="frozenStaff">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="salary-warning" id="salaryWarning">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <span id="salaryWarningText"></span>
+                </div>
+
+                <div class="staff-toolbar">
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="searchInput" placeholder="Ism, lavozim, ID bo'yicha qidirish..." />
+                        <span class="shortcut">Ctrl+K</span>
+                    </div>
+                    <div class="filter-box">
+                        <select id="positionFilter">
+                            <option value="all">Barcha lavozimlar</option>
+                            <option value="tozalovchi">Tozalovchi</option>
+                            <option value="tamirlovchi">Tamirlovchi</option>
+                            <option value="haydovchi">Haydovchi</option>
+                            <option value="oshpaz">Oshpaz</option>
+                            <option value="farrosh">Farrosh</option>
+                            <option value="qorovul">Qorovul</option>
+                            <option value="ofitsiant">Ofitsiant</option>
+                            <option value="administrator">Administrator</option>
+                            <option value="buxgalter">Buxgalter</option>
+                            <option value="kotib">Kotib</option>
+                            <option value="menejer">Menejer</option>
+                            <option value="xodim">Xodim</option>
+                            <option value="mutaxassis">Mutaxassis</option>
+                            <option value="yordamchi">Yordamchi</option>
+                            <option value="other">Boshqa</option>
+                        </select>
+                        <select id="statusFilter">
+                            <option value="all">Barcha holat</option>
+                            <option value="active">Faol</option>
+                            <option value="inactive">Faol emas</option>
+                            <option value="frozen">Muzlatilgan</option>
+                        </select>
+                    </div>
+                    <div class="actions">
+                        <a href="staff-add.html" class="btn-primary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+                            <i class="fas fa-plus"></i> Yangi xodim
+                        </a>
+                        <button class="btn-secondary" id="exportBtn" type="button">
+                            <i class="fas fa-file-excel"></i> Excel
+                        </button>
+                    </div>
+                </div>
+
+                <div class="staff-table-wrapper">
+                    <table class="staff-table">
+                        <thead>
+                            <tr>
+                                <th class="col-num">№</th>
+                                <th>
+                                    <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                    Xodim
+                                </th>
+                                <th>
+                                    <svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                                    Lavozim
+                                </th>
+                                <th>
+                                    <svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                    Telefon
+                                </th>
+                                <th>
+                                    <svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/></svg>
+                                    Oylik
+                                </th>
+                                <th>
+                                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+                                    Holat
+                                </th>
+                                <th>
+                                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>
+                                    Amallar
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody id="staffTableBody">
+                            <!-- ⭐ YUKLANMOQDA -->
+                            <tr class="loading-row">
+                                <td colspan="7">
+                                    <div class="loading-state">
+                                        <div class="loading-spinner"></div>
+                                        <div class="loading-text">
+                                            <i class="fas fa-hourglass-half"></i>
+                                            Yuklanmoqda...
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="other-empty" id="otherEmpty" hidden>"Boshqa" lavozimidagi xodimlar topilmadi</div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        window.__API_BASE_URL__ = 'https://cloud-api-lb.xojiakbarxasanboyev28.workers.dev';
+
+        function updateDivider() {
+            const brand = document.querySelector('.sidebar-brand');
+            const divider = document.getElementById('headerDivider');
+            if (brand && divider) {
+                const rect = brand.getBoundingClientRect();
+                divider.style.top = rect.bottom + 'px';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const menuToggle = document.getElementById('menuToggle');
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+
+            if (menuToggle && sidebar) {
+                menuToggle.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    sidebar.classList.toggle('open');
+                    if (overlay) overlay.classList.toggle('show');
+                });
+            }
+            if (overlay) {
+                overlay.addEventListener('click', function() {
+                    sidebar.classList.remove('open');
+                    overlay.classList.remove('show');
+                });
+            }
+            document.addEventListener('click', function(e) {
+                if (window.innerWidth <= 768) {
+                    const isSidebar = sidebar && sidebar.contains(e.target);
+                    const isToggle = menuToggle && menuToggle.contains(e.target);
+                    if (!isSidebar && !isToggle && sidebar && sidebar.classList.contains('open')) {
+                        sidebar.classList.remove('open');
+                        if (overlay) overlay.classList.remove('show');
+                    }
+                }
+            });
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape' && sidebar && sidebar.classList.contains('open')) {
+                    sidebar.classList.remove('open');
+                    if (overlay) overlay.classList.remove('show');
+                }
+            });
+            window.addEventListener('resize', function() {
+                if (window.innerWidth > 768 && sidebar && sidebar.classList.contains('open')) {
+                    sidebar.classList.remove('open');
+                    if (overlay) overlay.classList.remove('show');
+                }
+                updateDivider();
+            });
+            if (window.innerWidth <= 768) {
+                sidebar.classList.remove('open');
+                if (overlay) overlay.classList.remove('show');
+            }
+            updateDivider();
+            setTimeout(updateDivider, 100);
+        });
+    </script>
+    <script>
+        // Bo'sh/yuklanish qatori doim jadvalning butun enini egallaydi
+        (function () {
+            const body = document.getElementById('staffTableBody');
+            const count = document.querySelectorAll('.staff-table thead th').length;
+            const fit = () => body.querySelectorAll('td[colspan]').forEach(td => {
+                if (td.parentElement.cells.length === 1) td.colSpan = count;
+            });
+            new MutationObserver(fit).observe(body, { childList: true, subtree: true });
+            fit();
+        })();
+    </script>
+    <script>
+    // ⭐ FILTRLAR: "Boshqa" lavozimi va ro'yxat nomlari
+    (function () {
+        const select = document.getElementById('positionFilter');
+        const status = document.getElementById('statusFilter');
+        const body = document.getElementById('staffTableBody');
+        const empty = document.getElementById('otherEmpty');
+        const native = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+        const standard = new Set();
+        Array.from(select.options).forEach(o => {
+            if (o.value !== 'all' && o.value !== 'other') {
+                standard.add(o.value.toLowerCase());
+                standard.add(o.textContent.trim().toLowerCase());
+            }
+        });
+
+        // "Boshqa" tanlansa, staff.js hammasini chizadi, keraksizlari shu yerda yashiriladi
+        Object.defineProperty(select, 'value', {
+            configurable: true,
+            get() { const v = native.get.call(this); return v === 'other' ? 'all' : v; },
+            set(v) { native.set.call(this, v); }
+        });
+
+        function apply() {
+            const isOther = native.get.call(select) === 'other';
+            let rows = 0, shown = 0;
+            Array.from(body.rows).forEach(row => {
+                if (row.cells.length < 3) { row.style.display = ''; return; } // yuklanish / bo'sh qator
+                const position = row.cells[2].textContent.trim().toLowerCase();
+                const visible = !isOther || !standard.has(position);
+                row.style.display = visible ? '' : 'none';
+                rows++;
+                if (visible) shown++;
+            });
+            empty.hidden = !(isOther && rows > 0 && shown === 0);
+        }
+
+        select.addEventListener('change', () => setTimeout(apply, 0));
+        new MutationObserver(apply).observe(body, { childList: true, subtree: true });
+
+        // Tarjima moduli ikkala ro'yxatga "Barchasi" deb yozib qo'yadi
+        [[select, 'Barcha lavozimlar'], [status, 'Barcha holat']].forEach(([list, text]) => {
+            const fix = () => {
+                const option = list.querySelector('option[value="all"]');
+                if (option && option.textContent !== text) option.textContent = text;
+            };
+            new MutationObserver(fix).observe(list, { childList: true, subtree: true, characterData: true });
+            document.addEventListener('DOMContentLoaded', () => setTimeout(fix, 0));
+            window.addEventListener('load', fix);
+        });
+    })();
+    </script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/theme.js"></script>
+    <script src="js/theme-swipe.js"></script>
+    <script src="js/i18n.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/staff.js"></script>
+    <script src="js/avatar-media.js"></script>
+</body>
+</html>

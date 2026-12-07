@@ -1,0 +1,1618 @@
+// ============================================================
+// TEACHERS - ADMIN CUSTOMER (TO'LIQ + DOIRA CROPPER)
+// ⭐ TUZATILDI: Tahrirlashda darslar yo'qolib ketishi (race condition, vaqt/fan normalizatsiya)
+// ⭐ TUZATILDI: Sticky modal-header (×) va modal-footer (Bekor qilish / Saqlash)
+// ⭐ TUZATILDI: Student paneli uslubidagi Dars jadvali va qizil × tugmasi
+// ⭐ TUZATILDI: Kamera preview ID (addTeacherAvatarPreview) va Theme sinxronizatsiyasi
+// ============================================================
+
+let teachersData = [];
+let subjectsList = [];
+
+const TEACHER_DAYS = ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'];
+
+// ═══════════════════════════════════════════════════════════
+// YORDAMCHI FUNKSIYALAR
+// ═══════════════════════════════════════════════════════════
+function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function formatMoney(amount) {
+    if (!amount && amount !== 0) return '0';
+    const num = typeof amount === 'string' ? parseFloat(amount) : amount;
+    if (isNaN(num)) return '0';
+    return num.toLocaleString('uz-UZ');
+}
+
+function getGenderBadge(gender) {
+    if (gender === 'male') return '<span class="gender-badge male"><i class="fas fa-mars"></i> Erkak</span>';
+    if (gender === 'female') return '<span class="gender-badge female"><i class="fas fa-venus"></i> Ayol</span>';
+    return '-';
+}
+
+function normalizeTimeValue(timeStr, fallback = '09:00') {
+    if (!timeStr) return fallback;
+    const match = String(timeStr).trim().match(/^(\d{1,2}):(\d{1,2})/);
+    if (!match) return fallback;
+    const hh = String(Math.min(23, Math.max(0, parseInt(match[1], 10)))).padStart(2, '0');
+    const mm = String(Math.min(59, Math.max(0, parseInt(match[2], 10)))).padStart(2, '0');
+    return `${hh}:${mm}`;
+}
+
+function normalizeDayName(day) {
+    const clean = String(day || '').trim().toLowerCase();
+    return TEACHER_DAYS.find(d => d.toLowerCase() === clean) || '';
+}
+
+function normalizeTeacherLesson(lesson, fallbackSubject = '') {
+    if (!lesson || typeof lesson !== 'object') return null;
+    const day = normalizeDayName(lesson.day);
+    if (!day) return null;
+    return {
+        day,
+        startTime: normalizeTimeValue(lesson.startTime || lesson.starttime, '09:00'),
+        endTime: normalizeTimeValue(lesson.endTime || lesson.endtime, '10:00'),
+        subject: String(lesson.subject || lesson.subjectName || fallbackSubject || '').trim(),
+        group: String(lesson.group || lesson.groupName || 'A').trim() || 'A'
+    };
+}
+
+function timeToMinutes(timeStr) {
+    if (!timeStr) return 0;
+    const parts = String(timeStr).split(':');
+    if (parts.length >= 2) return (parseInt(parts[0], 10) || 0) * 60 + (parseInt(parts[1], 10) || 0);
+    return 0;
+}
+
+function minutesToTime(totalMinutes) {
+    if (totalMinutes <= 0) return '0:00';
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    return hours + ':' + minutes.toString().padStart(2, '0');
+}
+
+function calculateTotalHours(lessons) {
+    if (!lessons || lessons.length === 0) return '0:00';
+    let totalMinutes = 0;
+    lessons.forEach(lesson => {
+        const st = lesson.startTime || lesson.starttime;
+        const et = lesson.endTime || lesson.endtime;
+        if (st && et) {
+            const startMin = timeToMinutes(st);
+            const endMin = timeToMinutes(et);
+            if (endMin > startMin) totalMinutes += (endMin - startMin);
+        }
+    });
+    return minutesToTime(totalMinutes);
+}
+
+function renderWorkingHours(lessons) {
+    if (!lessons || !Array.isArray(lessons) || lessons.length === 0) {
+        return '<span class="text-muted" style="font-size:0.7rem;">-</span>';
+    }
+    const totalHours = calculateTotalHours(lessons);
+    return '<span style="font-size:0.85rem;font-weight:600;color:var(--color-purple);background:var(--bg-hover);padding:2px 10px;border-radius:12px;display:inline-block;">' + totalHours + '</span>';
+}
+
+function getInitials(name) {
+    if (!name) return 'A';
+    const parts = name.trim().split(/\s+/);
+    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+    return name.trim()[0].toUpperCase();
+}
+
+function getAvatarHtml(entity) {
+    const fullName = escapeHtml(entity.fullName || '');
+    const initial = escapeHtml((entity.fullName || 'A').charAt(0).toUpperCase());
+    if (entity.avatar) {
+        const safeUrl = escapeHtml(entity.avatar);
+        if (entity.avatar.match(/\.(mp4|webm)(\?|#|$)/i)) {
+            return `<video src="${safeUrl}" autoplay loop muted playsinline class="list-avatar" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid var(--border-color);flex-shrink:0;"></video>`;
+        }
+        return `<img src="${safeUrl}" class="list-avatar" alt="${fullName}" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='inline-flex';" /><span class="list-avatar-initials" style="display:none;">${initial}</span>`;
+    }
+    return `<span class="list-avatar-initials">${initial}</span>`;
+}
+
+function previewAvatarFile(containerId, file) {
+    const previewEl = document.getElementById(containerId);
+    if (!previewEl) return;
+
+    if (file.type.startsWith('video/')) {
+        const url = URL.createObjectURL(file);
+        previewEl.innerHTML = `<video src="${url}" autoplay loop muted playsinline style="width:100%;height:100%;object-fit:cover;"></video>`;
+    } else if (file.type === 'image/gif') {
+        const url = URL.createObjectURL(file);
+        previewEl.innerHTML = `<img src="${url}" style="width:100%;height:100%;object-fit:cover;">`;
+    } else {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            previewEl.innerHTML = `<img src="${ev.target.result}" style="width:100%;height:100%;object-fit:cover;">`;
+        };
+        reader.readAsDataURL(file);
+    }
+}
+
+// ═══════════════════════════════════════════════════════════
+// SKELETON LOADING (Desktop + Mobile moslashuvchan)
+// ═══════════════════════════════════════════════════════════
+function injectTeacherSkeletonStyles() {
+    if (document.getElementById('teacherSkeletonStyles')) return;
+    const style = document.createElement('style');
+    style.id = 'teacherSkeletonStyles';
+    style.textContent = `
+        #teacherSkeleton {
+            padding: 0 32px 24px;
+            margin-top: 20px;
+            animation: fadeInTeacherSkeleton 0.3s ease;
+        }
+        .teacher-skeleton-toolbar {
+            display: grid;
+            grid-template-columns: 1fr 160px 150px;
+            gap: 12px;
+            margin-bottom: 18px;
+            align-items: center;
+        }
+        .skeleton-box {
+            background: var(--bg-hover, #2c2c2e);
+            border-radius: 8px;
+            position: relative;
+            overflow: hidden;
+        }
+        .skeleton-box::after {
+            content: "";
+            position: absolute;
+            top: 0; right: 0; bottom: 0; left: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent);
+            transform: translateX(-100%);
+            animation: shimmerTeacher 1.5s infinite;
+        }
+        [data-theme="light"] .skeleton-box::after {
+            background: linear-gradient(90deg, transparent, rgba(0,0,0,0.05), transparent);
+        }
+        @keyframes shimmerTeacher {
+            100% { transform: translateX(100%); }
+        }
+        @keyframes fadeInTeacherSkeleton {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .skeleton-line {
+            height: 12px;
+            border-radius: 6px;
+        }
+        .skeleton-circle {
+            border-radius: 50%;
+        }
+        .skeleton-table-row {
+            display: grid;
+            grid-template-columns: 28px 36px 1.4fr 1.2fr 1fr 0.8fr 110px;
+            gap: 14px;
+            align-items: center;
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .skeleton-table-row:last-child {
+            border-bottom: none;
+        }
+        @media (max-width: 900px) {
+            .skeleton-table-row {
+                grid-template-columns: 24px 36px 1.2fr 1fr 90px;
+            }
+            .skeleton-table-row .sk-hide-md {
+                display: none;
+            }
+        }
+        @media (max-width: 768px) {
+            #teacherSkeleton {
+                padding: 0 16px 20px;
+                margin-top: 14px;
+            }
+            .teacher-skeleton-toolbar {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+            .skeleton-table-row {
+                grid-template-columns: 36px 1fr 76px;
+                gap: 10px;
+                padding: 12px 14px;
+            }
+            .skeleton-table-row .sk-hide-sm {
+                display: none;
+            }
+        }
+    `;
+    document.head.appendChild(style);
+}
+
+function showTeacherSkeleton() {
+    injectTeacherSkeletonStyles();
+
+    const toolbar = document.querySelector('.toolbar');
+    const tableContainer = document.querySelector('.table-container');
+
+    if (toolbar) toolbar.style.display = 'none';
+    if (tableContainer) tableContainer.style.display = 'none';
+
+    if (document.getElementById('teacherSkeleton')) return;
+
+    const mainContent = document.querySelector('.main-content');
+    if (!mainContent) return;
+
+    const skeleton = document.createElement('div');
+    skeleton.id = 'teacherSkeleton';
+
+    const toolbarSkeleton = `
+        <div class="teacher-skeleton-toolbar">
+            <div class="skeleton-box" style="height:40px;"></div>
+            <div class="skeleton-box" style="height:40px;"></div>
+            <div class="skeleton-box" style="height:40px;"></div>
+        </div>
+    `;
+
+    let tableRows = '';
+    for (let i = 0; i < 6; i++) {
+        tableRows += `
+            <div class="skeleton-table-row">
+                <div class="skeleton-box skeleton-line sk-hide-sm"></div>
+                <div class="skeleton-box skeleton-circle" style="width:36px; height:36px;"></div>
+                <div class="skeleton-box skeleton-line"></div>
+                <div class="skeleton-box skeleton-line sk-hide-sm"></div>
+                <div class="skeleton-box skeleton-line sk-hide-md"></div>
+                <div class="skeleton-box skeleton-line sk-hide-md"></div>
+                <div class="skeleton-box skeleton-line" style="height:28px;"></div>
+            </div>
+        `;
+    }
+
+    const tableSkeleton = `
+        <div style="border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden; background: var(--bg-card);">
+            <div style="padding: 14px 20px; background: var(--bg-hover); border-bottom: 1px solid var(--border-color);">
+                <div class="skeleton-box skeleton-line" style="width: 100%; height: 14px;"></div>
+            </div>
+            <div>${tableRows}</div>
+        </div>
+    `;
+
+    skeleton.innerHTML = toolbarSkeleton + tableSkeleton;
+    mainContent.appendChild(skeleton);
+}
+
+function hideTeacherSkeleton() {
+    const skeleton = document.getElementById('teacherSkeleton');
+    if (skeleton) skeleton.remove();
+
+    const toolbar = document.querySelector('.toolbar');
+    const tableContainer = document.querySelector('.table-container');
+
+    if (toolbar) toolbar.style.display = '';
+    if (tableContainer) tableContainer.style.display = '';
+}
+
+// ═══════════════════════════════════════════════════════════
+// GLASSMORPHISM TOAST
+// ═══════════════════════════════════════════════════════════
+function showGlassToast(message) {
+    const existing = document.querySelector('.glass-toast');
+    if (existing) existing.remove();
+
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+
+    const toast = document.createElement('div');
+    toast.className = 'glass-toast';
+    toast.style.cssText = `
+        position: fixed; top: 85px; left: 50%; transform: translateX(-50%) translateY(-20px);
+        z-index: 100000;
+        padding: 12px 24px;
+        background: ${isDark ? 'rgba(30, 30, 35, 0.6)' : 'rgba(255, 255, 255, 0.6)'};
+        backdrop-filter: blur(16px) saturate(180%);
+        -webkit-backdrop-filter: blur(16px) saturate(180%);
+        border: 1px solid ${isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(255, 255, 255, 0.4)'};
+        border-radius: 30px;
+        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.15);
+        color: var(--text-primary);
+        font-family: 'Inter', sans-serif;
+        font-size: 0.9rem; font-weight: 600;
+        display: flex; align-items: center; gap: 10px;
+        opacity: 0;
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    `;
+
+    toast.innerHTML = `
+        <i class="fas fa-check-circle" style="color: #34c759; font-size: 1.2rem;"></i>
+        <span>${escapeHtml(message)}</span>
+    `;
+    document.body.appendChild(toast);
+
+    setTimeout(() => {
+        toast.style.opacity = '1';
+        toast.style.transform = 'translateX(-50%) translateY(0)';
+    }, 50);
+
+    setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateX(-50%) translateY(-20px)';
+        setTimeout(() => toast.remove(), 400);
+    }, 3000);
+}
+
+// ═══════════════════════════════════════════════════════════
+// DOIRA SHAKLIDA RASM KESISH MODALI (CROPPER)
+// ═══════════════════════════════════════════════════════════
+function openImageCropper(file, callback) {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        const cropperModal = document.createElement('div');
+        cropperModal.className = 'modal show';
+        cropperModal.style.zIndex = '99999';
+        cropperModal.innerHTML = `
+            <div class="modal-content teacher-modal-content" style="max-width: 500px;">
+                <div class="modal-header">
+                    <h3><i class="fas fa-crop-alt"></i> Rasmni moslashtirish</h3>
+                    <button type="button" class="modal-close" id="closeCropper" title="Yopish" aria-label="Yopish">×</button>
+                </div>
+
+                <div class="modal-body">
+                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">
+                        Rasmni sudrab yoki pastdagi slayder orqali kattalashtirib, <b>doira ichidagi</b> qismini tanlang.
+                    </p>
+
+                    <div style="background: #000; border-radius: 8px; overflow: hidden; margin-bottom: 16px; height: 320px; display: flex; align-items: center; justify-content: center;">
+                        <img id="imageToCrop" src="${e.target.result}" style="max-width: 100%; max-height: 100%; display: block;" />
+                    </div>
+
+                    <div style="display: flex; align-items: center; gap: 12px; padding: 0 10px;">
+                        <i class="fas fa-search-minus" style="color: var(--text-muted);"></i>
+                        <input type="range" id="zoomSlider" min="0.1" max="3" step="0.01" value="1"
+                               style="flex: 1; accent-color: var(--text-primary); cursor: pointer;" />
+                        <i class="fas fa-search-plus" style="color: var(--text-muted);"></i>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" id="cancelCrop" style="width: auto; padding: 8px 20px;">Bekor qilish</button>
+                    <button type="button" class="btn-primary" id="saveCrop" style="width: auto; padding: 8px 20px;"><i class="fas fa-check"></i> Tasdiqlash</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(cropperModal);
+
+        const image = cropperModal.querySelector('#imageToCrop');
+
+        const cropper = new Cropper(image, {
+            aspectRatio: 1,
+            viewMode: 1,
+            dragMode: 'move',
+            autoCropArea: 0.8,
+            restore: false,
+            guides: false,
+            center: false,
+            highlight: false,
+            cropBoxMovable: false,
+            cropBoxResizable: false,
+            toggleDragModeOnDblclick: false,
+            background: false,
+            ready() {
+                const zoomSlider = cropperModal.querySelector('#zoomSlider');
+                if (zoomSlider) zoomSlider.value = cropper.imageData.ratio;
+            },
+            zoom(event) {
+                const zoomSlider = cropperModal.querySelector('#zoomSlider');
+                if (zoomSlider) zoomSlider.value = event.detail.ratio;
+            }
+        });
+
+        const zoomSlider = cropperModal.querySelector('#zoomSlider');
+        zoomSlider.addEventListener('input', (ev) => {
+            cropper.zoomTo(parseFloat(ev.target.value));
+        });
+
+        const closeModal = () => {
+            cropper.destroy();
+            cropperModal.remove();
+        };
+
+        cropperModal.querySelector('#closeCropper').addEventListener('click', closeModal);
+        cropperModal.querySelector('#cancelCrop').addEventListener('click', closeModal);
+        cropperModal.addEventListener('click', (ev) => {
+            if (ev.target === cropperModal) closeModal();
+        });
+
+        cropperModal.querySelector('#saveCrop').addEventListener('click', () => {
+            const canvas = cropper.getCroppedCanvas({ width: 400, height: 400 });
+            canvas.toBlob((blob) => {
+                const croppedFile = new File([blob], file.name, { type: 'image/jpeg' });
+                closeModal();
+                callback(croppedFile);
+            }, 'image/jpeg', 0.9);
+        });
+    };
+    reader.readAsDataURL(file);
+}
+
+// ═══════════════════════════════════════════════════════════
+// SAHIFA YUKLANGANDA
+// ═══════════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', async () => {
+    const token = localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken');
+    if (!token) { window.location.href = 'index.html'; return; }
+
+    const user = Auth.getUser();
+    if (user) {
+        const userNameEl = document.getElementById('userName');
+        const userInitialEl = document.getElementById('userInitial');
+        if (userNameEl) userNameEl.textContent = user.fullName || 'Admin';
+        if (userInitialEl) userInitialEl.textContent = Auth.getUserInitial();
+    }
+
+    document.addEventListener('keydown', function(e) {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            const searchInput = document.getElementById('searchInput');
+            if (searchInput) { searchInput.focus(); searchInput.select(); }
+        }
+        if (e.key === 'Escape') {
+            const modals = document.querySelectorAll('.modal.show');
+            if (modals.length > 0) {
+                modals[modals.length - 1].remove();
+                return;
+            }
+            const searchInput = document.getElementById('searchInput');
+            if (searchInput && document.activeElement === searchInput) searchInput.blur();
+        }
+    });
+
+    initThemeToggle();
+    showTeacherSkeleton();
+
+    await loadSubjects();
+    await loadTeachers();
+    setupListeners();
+});
+
+function initThemeToggle() {
+    if (window.Theme) {
+        if (typeof Theme.bindButtons === 'function') Theme.bindButtons();
+        if (typeof Theme.updateToggleIcons === 'function') Theme.updateToggleIcons();
+        return;
+    }
+
+    const headerToggle = document.getElementById('themeToggleHeader');
+    const html = document.documentElement;
+
+    function updateIcons(theme) {
+        if (!headerToggle) return;
+        const moon = headerToggle.querySelector('.moon-icon');
+        const sun = headerToggle.querySelector('.sun-icon');
+        if (theme === 'dark') {
+            if (moon) moon.style.display = 'none';
+            if (sun) sun.style.display = 'block';
+        } else {
+            if (moon) moon.style.display = 'block';
+            if (sun) sun.style.display = 'none';
+        }
+    }
+
+    const savedTheme = localStorage.getItem('theme') || 'dark';
+    html.setAttribute('data-theme', savedTheme);
+    updateIcons(savedTheme);
+
+    if (headerToggle) {
+        headerToggle.addEventListener('click', function() {
+            const current = html.getAttribute('data-theme');
+            const newTheme = current === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateIcons(newTheme);
+        });
+    }
+}
+
+async function loadSubjects() {
+    try {
+        const data = await API.getSubjects();
+        subjectsList = data.success ? (data.data || []) : [];
+    } catch (error) {
+        console.error('❌ Fanlarni yuklash xatosi:', error);
+        subjectsList = [];
+    }
+}
+
+async function loadTeachers(options = {}) {
+    const { showToast = true } = options;
+    try {
+        const data = await API.getTeachers();
+        if (data.success) {
+            teachersData = data.data || [];
+
+            const CONCURRENT_LIMIT = 10;
+            for (let i = 0; i < teachersData.length; i += CONCURRENT_LIMIT) {
+                const batch = teachersData.slice(i, i + CONCURRENT_LIMIT);
+                await Promise.all(batch.map(async (teacher) => {
+                    try {
+                        const lessonsRes = await API.getTeacherLessons({ teacherId: teacher._id });
+                        if (lessonsRes.success && Array.isArray(lessonsRes.data)) {
+                            teacher.lessons = lessonsRes.data;
+                        } else if (!Array.isArray(teacher.lessons)) {
+                            teacher.lessons = [];
+                        }
+                    } catch (err) {
+                        if (!Array.isArray(teacher.lessons)) teacher.lessons = [];
+                    }
+                }));
+            }
+
+            hideTeacherSkeleton();
+            renderTeachers(teachersData);
+            if (showToast) {
+                setTimeout(() => showGlassToast('O\'qituvchilar yuklandi'), 300);
+            }
+        } else {
+            hideTeacherSkeleton();
+            renderTeachers([]);
+            showError(data.message || 'Ma\'lumotlarni yuklashda xatolik!');
+        }
+    } catch (error) {
+        hideTeacherSkeleton();
+        console.error('❌ O\'qituvchilarni yuklash xatosi:', error);
+        showError('Tarmoq xatosi!');
+        renderTeachers([]);
+    }
+}
+
+function renderTeachers(teachers) {
+    const tbody = document.getElementById('teachersBody');
+    if (!tbody) return;
+    if (!teachers || teachers.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="10" class="text-center text-muted">Ma\'lumot yo\'q</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = teachers.map((teacher, index) => {
+        const salary = teacher.salary || 0;
+        const safeId = escapeHtml(teacher._id);
+
+        return `
+            <tr>
+                <td>${index + 1}</td>
+                <td>
+                    <div class="teacher-name-cell">
+                        ${getAvatarHtml(teacher)}
+                        <strong>${escapeHtml(teacher.fullName || '-')}</strong>
+                    </div>
+                </td>
+                <td>${escapeHtml(teacher.email || '-')}</td>
+                <td>${escapeHtml(teacher.phone || '-')}</td>
+                <td>${escapeHtml(teacher.subject || '-')}</td>
+                <td>${getGenderBadge(teacher.gender)}</td>
+                <td>${renderWorkingHours(teacher.lessons || [])}</td>
+                <td>${formatMoney(salary)}</td>
+                <td><span class="status-badge ${Utils.getStatusClass(teacher.status)}">${Utils.formatStatus(teacher.status)}</span></td>
+                <td>
+                    <div class="actions-container">
+                        <button class="btn-view" onclick="viewTeacher('${safeId}')" title="Ko'rish">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        <button class="btn-secondary" onclick="editTeacher('${safeId}')" title="Tahrirlash">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn-danger" onclick="deleteTeacher('${safeId}')" title="O'chirish">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function viewTeacher(id) {
+    window.location.href = 'teacher-profile.html?id=' + encodeURIComponent(id);
+}
+
+// ═══════════════════════════════════════════════════════════
+// DARS JADVALI (STUDENT PANELI USLUBIDA — CLOUDFLARE STYLE)
+// ═══════════════════════════════════════════════════════════
+function getActiveTeacherSubject() {
+    const editEl = document.getElementById('editTeacherSubject');
+    if (editEl && editEl.value) return editEl.value;
+    const addEl = document.getElementById('teacherSubject');
+    if (addEl && addEl.value) return addEl.value;
+    return '';
+}
+
+function buildSubjectOptionsHtml(selectedVal) {
+    const rawTarget = String(selectedVal || '').trim();
+    const targetLower = rawTarget.toLowerCase();
+    let matched = false;
+    let html = '<option value="">Fan tanlang...</option>';
+
+    if (subjectsList && subjectsList.length > 0) {
+        subjectsList.forEach(subject => {
+            const val = String(subject.name || subject._id || subject.id || '').trim();
+            const label = String(subject.name || subject.title || 'Noma\'lum fan');
+            const isMatch = rawTarget !== '' && (
+                val.toLowerCase() === targetLower ||
+                String(subject.name || '').trim().toLowerCase() === targetLower ||
+                String(subject._id || subject.id || '').trim().toLowerCase() === targetLower ||
+                label.trim().toLowerCase() === targetLower
+            );
+            if (isMatch) matched = true;
+            html += `<option value="${escapeHtml(val)}" ${isMatch ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+        });
+    }
+
+    // ⭐ Agar bazadagi dars fani subjectsList da topilmasa ham yo'qolib ketmasin!
+    if (rawTarget !== '' && !matched) {
+        html += `<option value="${escapeHtml(rawTarget)}" selected>${escapeHtml(rawTarget)}</option>`;
+    }
+
+    return html;
+}
+
+function createDayBlock(day, existingLessons = [], fallbackSubject = '') {
+    const dayId = day.replace(/\s/g, '');
+    const normalizedLessons = (existingLessons || [])
+        .map(l => normalizeTeacherLesson(l, fallbackSubject))
+        .filter(Boolean);
+
+    const isChecked = normalizedLessons.length > 0;
+    const lessonsHtml = isChecked
+        ? normalizedLessons.map((l, i) => createLessonRow(day, l, i, fallbackSubject)).join('')
+        : '';
+
+    const dayTotal = calculateTotalHours(normalizedLessons);
+    const infoText = isChecked ? `${normalizedLessons.length} dars • ${dayTotal}` : '';
+
+    return `
+        <div class="day-block ${isChecked ? 'active' : ''}" data-day-id="${dayId}">
+            <div class="day-header">
+                <label class="day-header-left" for="daycheck_${dayId}">
+                    <input type="checkbox"
+                           class="day-check"
+                           id="daycheck_${dayId}"
+                           data-day="${day}"
+                           data-day-id="${dayId}"
+                           ${isChecked ? 'checked' : ''}
+                           onchange="toggleDayBlock(this, '${dayId}')" />
+                    <span class="day-name">${day}</span>
+                    <span id="dayinfo_${dayId}" class="day-info" style="${isChecked ? '' : 'display:none;'}">${infoText}</span>
+                </label>
+                <button type="button"
+                        class="day-add-btn"
+                        onclick="addLessonRow('${dayId}', '${day}')"
+                        title="Dars qo'shish">
+                    <i class="fas fa-plus"></i>
+                    <span>Dars qo'sh</span>
+                </button>
+            </div>
+            <div class="day-lessons" id="lessons_${dayId}" style="${isChecked ? '' : 'display:none;'}">
+                ${lessonsHtml}
+            </div>
+        </div>
+    `;
+}
+
+function createLessonRow(day, lessonData = null, index = 0, fallbackSubject = '') {
+    const startVal = lessonData ? normalizeTimeValue(lessonData.startTime || lessonData.starttime, '09:00') : '09:00';
+    const endVal = lessonData ? normalizeTimeValue(lessonData.endTime || lessonData.endtime, '10:00') : '10:00';
+    const subjVal = lessonData
+        ? (lessonData.subject || fallbackSubject || getActiveTeacherSubject())
+        : (fallbackSubject || getActiveTeacherSubject());
+    const grpVal = lessonData ? (lessonData.group || 'A') : 'A';
+    const dayId = day.replace(/\s/g, '');
+
+    return `
+        <div class="lesson-row" data-day="${day}">
+            <div class="lesson-time">
+                <input type="time"
+                       class="lesson-start"
+                       value="${escapeHtml(startVal)}"
+                       onchange="updateDayInfoLabel('${dayId}')" />
+                <span class="time-sep">—</span>
+                <input type="time"
+                       class="lesson-end"
+                       value="${escapeHtml(endVal)}"
+                       onchange="updateDayInfoLabel('${dayId}')" />
+            </div>
+            <select class="lesson-subject">
+                ${buildSubjectOptionsHtml(subjVal)}
+            </select>
+            <input type="text"
+                   class="lesson-group"
+                   placeholder="Guruh"
+                   value="${escapeHtml(grpVal)}" />
+            <button type="button"
+                    class="lesson-remove"
+                    onclick="removeLessonRow(this, '${day}')"
+                    title="Darsni o'chirish">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    `;
+}
+
+function updateDayInfoLabel(dayId) {
+    const lessonsDiv = document.getElementById('lessons_' + dayId);
+    const infoEl = document.getElementById('dayinfo_' + dayId);
+    if (!lessonsDiv || !infoEl) return;
+
+    const rows = lessonsDiv.querySelectorAll('.lesson-row');
+    if (rows.length === 0) {
+        infoEl.textContent = '';
+        infoEl.style.display = 'none';
+        return;
+    }
+
+    const dayBlock = lessonsDiv.closest('.day-block');
+    const lessons = collectLessonsFromBlock(dayBlock);
+    const total = calculateTotalHours(lessons);
+    infoEl.textContent = `${rows.length} dars • ${total}`;
+    infoEl.style.display = '';
+}
+
+function removeLessonRow(button, day) {
+    const dayId = day.replace(/\s/g, '');
+    const row = button.closest('.lesson-row');
+    const lessonsDiv = document.getElementById('lessons_' + dayId);
+    const checkbox = document.getElementById('daycheck_' + dayId);
+    const dayBlock = lessonsDiv ? lessonsDiv.closest('.day-block') : null;
+
+    if (row) row.remove();
+    const remaining = lessonsDiv ? lessonsDiv.querySelectorAll('.lesson-row').length : 0;
+
+    if (remaining === 0) {
+        if (checkbox) checkbox.checked = false;
+        if (lessonsDiv) {
+            lessonsDiv.style.display = 'none';
+            lessonsDiv.innerHTML = '';
+        }
+        if (dayBlock) dayBlock.classList.remove('active');
+    }
+    updateDayInfoLabel(dayId);
+}
+
+function collectLessonsFromBlock(block) {
+    const lessons = [];
+    if (!block) return lessons;
+    const checkbox = block.querySelector('.day-check');
+    const day = checkbox ? checkbox.dataset.day : '';
+    const fallbackSubj = getActiveTeacherSubject();
+
+    block.querySelectorAll('.lesson-row').forEach(row => {
+        const start = normalizeTimeValue(row.querySelector('.lesson-start')?.value, '');
+        const end = normalizeTimeValue(row.querySelector('.lesson-end')?.value, '');
+        const subjectSelect = row.querySelector('.lesson-subject');
+        const subj = (subjectSelect && subjectSelect.value ? subjectSelect.value : fallbackSubj).trim();
+        const grp = (row.querySelector('.lesson-group')?.value || 'A').trim() || 'A';
+        if (day && start && end) {
+            lessons.push({ day, startTime: start, endTime: end, subject: subj, group: grp });
+        }
+    });
+    return lessons;
+}
+
+function toggleDayBlock(checkbox, dayId) {
+    const lessonsDiv = document.getElementById('lessons_' + dayId);
+    const dayBlock = checkbox.closest('.day-block');
+    if (!lessonsDiv) return;
+
+    if (checkbox.checked) {
+        lessonsDiv.style.display = '';
+        if (dayBlock) dayBlock.classList.add('active');
+        if (!lessonsDiv.querySelector('.lesson-row')) {
+            const day = checkbox.dataset.day;
+            lessonsDiv.insertAdjacentHTML('beforeend', createLessonRow(day, null, 0, getActiveTeacherSubject()));
+        }
+    } else {
+        lessonsDiv.style.display = 'none';
+        lessonsDiv.innerHTML = '';
+        if (dayBlock) dayBlock.classList.remove('active');
+    }
+    updateDayInfoLabel(dayId);
+}
+
+function addLessonRow(dayId, day) {
+    const lessonsDiv = document.getElementById('lessons_' + dayId);
+    const checkbox = document.getElementById('daycheck_' + dayId);
+    const dayBlock = checkbox ? checkbox.closest('.day-block') : null;
+    if (!lessonsDiv) return;
+
+    lessonsDiv.insertAdjacentHTML(
+        'beforeend',
+        createLessonRow(day, null, lessonsDiv.querySelectorAll('.lesson-row').length, getActiveTeacherSubject())
+    );
+
+    if (checkbox) {
+        checkbox.checked = true;
+        lessonsDiv.style.display = '';
+    }
+    if (dayBlock) dayBlock.classList.add('active');
+    updateDayInfoLabel(dayId);
+
+    const rows = lessonsDiv.querySelectorAll('.lesson-row');
+    const lastRow = rows[rows.length - 1];
+    if (lastRow) {
+        const startInput = lastRow.querySelector('.lesson-start');
+        if (startInput) startInput.focus();
+    }
+}
+
+function collectLessons(scopeEl, fallbackSubject = '') {
+    const root = scopeEl || document;
+    const lessons = [];
+    const defaultSubject = (fallbackSubject || getActiveTeacherSubject() || '').trim();
+
+    root.querySelectorAll('.day-block').forEach(block => {
+        const checkbox = block.querySelector('.day-check');
+        if (!checkbox || !checkbox.checked) return;
+        const day = checkbox.dataset.day;
+
+        block.querySelectorAll('.lesson-row').forEach(row => {
+            const start = normalizeTimeValue(row.querySelector('.lesson-start')?.value, '');
+            const end = normalizeTimeValue(row.querySelector('.lesson-end')?.value, '');
+            const subjectSelect = row.querySelector('.lesson-subject');
+            const subj = (subjectSelect && subjectSelect.value ? subjectSelect.value : defaultSubject).trim();
+            const grp = (row.querySelector('.lesson-group')?.value || 'A').trim() || 'A';
+
+            if (day && start && end) {
+                lessons.push({ day, startTime: start, endTime: end, subject: subj, group: grp });
+            }
+        });
+    });
+    return lessons;
+}
+
+// ⭐ Darslarni race-condition xatosiz saqlash (atomik PUT yoki ketma-ket POST)
+async function syncTeacherLessons(teacherId, lessons) {
+    const normalized = (lessons || [])
+        .map(l => normalizeTeacherLesson(l))
+        .filter(Boolean);
+
+    // 1) Yangi atomik endpoint (1 ta so'rovda butun massivni yangilaydi)
+    try {
+        const batchRes = await API.put('/api/teacherlessons', { teacherId, lessons: normalized });
+        if (batchRes && batchRes.success) {
+            return { success: true, failedCount: 0 };
+        }
+        // Agar eski backend bo'lsa (404/405), zaxira ketma-ket usulga o'tamiz
+        if (batchRes && batchRes.status && batchRes.status !== 404 && batchRes.status !== 405) {
+            return { success: false, failedCount: normalized.length, message: batchRes.message };
+        }
+    } catch (e) {
+        // Fallback pastda
+    }
+
+    // 2) Fallback: avval tozalash, keyin KETMA-KET qo'shish (Promise.all emas!)
+    await API.deleteTeacherLessonsByTeacher(teacherId).catch(() => ({ success: false }));
+
+    let failedCount = 0;
+    for (const lesson of normalized) {
+        try {
+            const r = await API.createTeacherLesson({
+                teacherId,
+                day: lesson.day,
+                startTime: lesson.startTime,
+                endTime: lesson.endTime,
+                subject: lesson.subject,
+                group: lesson.group
+            });
+            if (!r || !r.success) failedCount++;
+        } catch (err) {
+            failedCount++;
+        }
+    }
+    return { success: failedCount === 0, failedCount };
+}
+
+function togglePassword(inputId, button) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    const icon = button.querySelector('i');
+    if (input.type === 'password') { input.type = 'text'; icon.className = 'fas fa-eye-slash'; }
+    else { input.type = 'password'; icon.className = 'fas fa-eye'; }
+}
+
+// ═══════════════════════════════════════════════════════════
+// O'QITUVCHI QO'SHISH MODALI
+// ═══════════════════════════════════════════════════════════
+function showAddTeacherModal() {
+    let selectedAvatarFile = null;
+
+    const modal = document.createElement('div');
+    modal.className = 'modal show';
+    modal.innerHTML = `
+        <div class="modal-content teacher-modal-content" style="max-width:720px;">
+            <div class="modal-header">
+                <h3><i class="fas fa-user-plus"></i> O'qituvchi qo'shish</h3>
+                <button type="button" class="modal-close" onclick="this.closest('.modal').remove()" title="Yopish" aria-label="Yopish">×</button>
+            </div>
+
+            <form id="addTeacherForm" class="teacher-modal-form">
+                <div class="modal-body">
+                    <div style="display:flex; align-items:center; gap:20px; margin-bottom:20px; padding:16px; background:var(--bg-hover); border-radius:12px; border:1px dashed var(--border-color);">
+                        <div id="addTeacherAvatarPreview" style="width:80px; height:80px; border-radius:50%; background:var(--btn-primary-bg); display:flex; align-items:center; justify-content:center; font-size:2rem; font-weight:bold; color:var(--btn-primary-color); overflow:hidden; flex-shrink:0; border:2px solid var(--border-color);">
+                            X
+                        </div>
+                        <div style="display:flex; flex-direction:column; gap:8px;">
+                            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                                <button type="button" id="btnCameraAvatarAdd" class="btn-secondary" style="padding:6px 12px; font-size:0.8rem; width:auto;">
+                                    <i class="fas fa-camera"></i> Kamera
+                                </button>
+                                <button type="button" id="btnUploadAvatarAdd" class="btn-secondary" style="padding:6px 12px; font-size:0.8rem; width:auto;">
+                                    <i class="fas fa-upload"></i> Galareya
+                                </button>
+                            </div>
+                            <span style="font-size:0.75rem; color:var(--text-muted);">Rasm, GIF, Video (20 sek) • 5 MB gacha</span>
+                        </div>
+                    </div>
+
+                    <div class="teacher-form-grid">
+                        <div class="form-group">
+                            <label>F.I.SH *</label>
+                            <input type="text" id="teacherName" placeholder="F.I.SH" required
+                                   style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);" />
+                        </div>
+                        <div class="form-group">
+                            <label>Email *</label>
+                            <input type="email" id="teacherEmail" placeholder="email@example.com" required
+                                   style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);" />
+                        </div>
+                    </div>
+                    <div class="teacher-form-grid">
+                        <div class="form-group">
+                            <label>Parol *</label>
+                            <div style="position:relative;">
+                                <input type="password" id="teacherPassword" placeholder="••••••" required
+                                       style="width:100%;padding:8px 36px 8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);box-sizing:border-box;" />
+                                <button type="button" onclick="togglePassword('teacherPassword',this)"
+                                        style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text-muted);">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Telefon</label>
+                            <input type="text" id="teacherPhone" placeholder="+998 90 123 45 67"
+                                   style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);" />
+                        </div>
+                    </div>
+                    <div class="teacher-form-grid">
+                        <div class="form-group">
+                            <label>Fan</label>
+                            <select id="teacherSubject"
+                                    style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);">
+                                ${buildSubjectOptionsHtml('')}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Tug'ilgan sana</label>
+                            <input type="date" id="teacherBirthDate"
+                                   style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);" />
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label><i class="fas fa-venus-mars"></i> Jinsi</label>
+                        <div class="gender-wrapper">
+                            <label class="gender-option active">
+                                <input type="radio" name="teacherGender" value="male" checked /> Erkak
+                            </label>
+                            <label class="gender-option">
+                                <input type="radio" name="teacherGender" value="female" /> Ayol
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label><i class="fas fa-money-bill"></i> Oylik maosh</label>
+                        <input type="number" id="teacherSalary" placeholder="0" value="0"
+                               style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);" />
+                    </div>
+
+                    <div class="form-group" style="background:var(--bg-hover);padding:12px;border-radius:8px;margin-bottom:16px;">
+                        <div style="display:flex;justify-content:space-between;font-size:0.9rem;padding:4px 0;">
+                            <span>Oylik maosh:</span>
+                            <span id="displayMonthlySalary" style="font-weight:600;">0</span>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;font-size:0.9rem;padding:4px 0;">
+                            <span>Yillik maosh:</span>
+                            <span id="displayYearlySalary" style="font-weight:600;">0</span>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;font-size:0.9rem;padding:4px 0;border-top:1px solid var(--border-color);padding-top:8px;margin-top:4px;">
+                            <span>Kunlik maosh:</span>
+                            <span id="displayDailySalary" style="font-weight:600;">0</span>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label><i class="fas fa-info-circle"></i> Ta'rif</label>
+                        <textarea id="teacherDescription" placeholder="O'qituvchi haqida qo'shimcha ma'lumot..."
+                                  style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);min-height:80px;resize:vertical;font-family:inherit;"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label style="display:flex;align-items:center;gap:6px;margin-bottom:8px;">
+                            <i class="fas fa-calendar-alt"></i> Dars jadvali
+                        </label>
+                        <div id="dayBlocksContainer">
+                            ${TEACHER_DAYS.map(day => createDayBlock(day, [])).join('')}
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label>Holati</label>
+                        <select id="teacherStatus"
+                                style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);">
+                            <option value="active">Faol</option>
+                            <option value="inactive">Faol emas</option>
+                            <option value="blocked">Bloklangan</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" onclick="this.closest('.modal').remove()"
+                            style="width:auto;padding:8px 20px;font-size:0.85rem;">Bekor qilish</button>
+                    <button type="submit" class="btn-primary"
+                            style="width:auto;padding:8px 20px;font-size:0.85rem;"><i class="fas fa-save"></i> Saqlash</button>
+                </div>
+            </form>
+        </div>
+    `;
+    document.body.appendChild(modal);
+
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) modal.remove();
+    });
+
+    modal.querySelector('#btnCameraAvatarAdd').addEventListener('click', () => {
+        if (typeof AvatarUpload === 'undefined') {
+            showError('Rasm yuklash moduli topilmadi!');
+            return;
+        }
+        AvatarUpload.openForNew('teacher', (file) => {
+            if (typeof AvatarMedia !== 'undefined') {
+                AvatarMedia.processFile(file, 'addTeacherAvatarPreview', (processedFile) => {
+                    selectedAvatarFile = processedFile;
+                });
+            } else {
+                openImageCropper(file, (croppedFile) => {
+                    selectedAvatarFile = croppedFile;
+                    previewAvatarFile('addTeacherAvatarPreview', croppedFile);
+                });
+            }
+        });
+    });
+
+    modal.querySelector('#btnUploadAvatarAdd').addEventListener('click', () => {
+        if (typeof AvatarUpload === 'undefined') {
+            showError('Rasm yuklash moduli topilmadi!');
+            return;
+        }
+        AvatarUpload.openFilePicker((file) => {
+            if (file.type.startsWith('video/') || file.type === 'image/gif') {
+                selectedAvatarFile = file;
+                previewAvatarFile('addTeacherAvatarPreview', file);
+            } else {
+                openImageCropper(file, (croppedFile) => {
+                    selectedAvatarFile = croppedFile;
+                    previewAvatarFile('addTeacherAvatarPreview', croppedFile);
+                });
+            }
+        });
+    });
+
+    modal.querySelectorAll('.gender-option').forEach(function(option) {
+        option.addEventListener('click', function() {
+            modal.querySelectorAll('.gender-option').forEach(o => o.classList.remove('active'));
+            this.classList.add('active');
+            const radio = this.querySelector('input[type="radio"]');
+            if (radio) radio.checked = true;
+        });
+    });
+
+    const salaryInput = modal.querySelector('#teacherSalary');
+    salaryInput.addEventListener('input', function() {
+        const monthly = parseInt(this.value, 10) || 0;
+        modal.querySelector('#displayMonthlySalary').textContent = formatMoney(monthly);
+        modal.querySelector('#displayYearlySalary').textContent = formatMoney(monthly * 12);
+        modal.querySelector('#displayDailySalary').textContent = formatMoney(Math.round(monthly / 30));
+    });
+
+    modal.querySelector('#addTeacherForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const fullName = modal.querySelector('#teacherName').value.trim();
+        const email = modal.querySelector('#teacherEmail').value.trim();
+        const password = modal.querySelector('#teacherPassword').value;
+        const phone = modal.querySelector('#teacherPhone').value.trim();
+        const subject = modal.querySelector('#teacherSubject').value.trim();
+        const birthDate = modal.querySelector('#teacherBirthDate').value;
+        const salary = parseInt(modal.querySelector('#teacherSalary').value, 10) || 0;
+        const status = modal.querySelector('#teacherStatus').value;
+        const gender = modal.querySelector('input[name="teacherGender"]:checked')?.value || 'male';
+        const description = modal.querySelector('#teacherDescription').value.trim();
+
+        if (!fullName || !email || !password) {
+            showError('F.I.SH, Email va Parol majburiy!');
+            return;
+        }
+        if (password.length < 6) {
+            showError('Parol kamida 6 ta belgi bo\'lishi kerak!');
+            return;
+        }
+
+        const lessons = collectLessons(modal, subject);
+        if (lessons.length === 0) {
+            showError('Hech bo\'lmaganda bitta dars qo\'shing!');
+            return;
+        }
+
+        const submitBtn = e.target.querySelector('[type="submit"]');
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saqlanmoqda...';
+
+        try {
+            const totalHours = calculateTotalHours(lessons);
+
+            const teacherData = await API.createTeacher({
+                fullName, email, password, phone, subject,
+                birthDate, salary, status, gender, description,
+                workingHours: totalHours,
+                lessons
+            });
+
+            if (teacherData.success) {
+                const teacherId = teacherData.data._id;
+
+                if (selectedAvatarFile) {
+                    await API.uploadAvatar('teacher', teacherId, selectedAvatarFile);
+                }
+
+                const syncRes = await syncTeacherLessons(teacherId, lessons);
+                modal.remove();
+
+                if (!syncRes.success) {
+                    showError('O\'qituvchi qo\'shildi, lekin ' + syncRes.failedCount + ' ta dars saqlanmadi.');
+                } else {
+                    showSuccess('O\'qituvchi qo\'shildi! ' + lessons.length + ' ta dars, jami ' + totalHours + ' soat.');
+                }
+                await loadTeachers({ showToast: false });
+            } else {
+                showError(teacherData.message || 'Xatolik yuz berdi!');
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fas fa-save"></i> Saqlash';
+            }
+        } catch (error) {
+            console.error('❌ Teacher yaratish xatosi:', error);
+            showError('Tarmoq xatosi!');
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<i class="fas fa-save"></i> Saqlash';
+        }
+    });
+}
+
+// ═══════════════════════════════════════════════════════════
+// O'QITUVCHINI TAHRIRLASH MODALI
+// ═══════════════════════════════════════════════════════════
+async function editTeacher(id) {
+    const teacher = teachersData.find(t => String(t._id) === String(id));
+    if (!teacher) { showError('O\'qituvchi topilmadi!'); return; }
+
+    let existingLessons = [];
+    try {
+        const lessonsRes = await API.getTeacherLessons({ teacherId: id });
+        if (lessonsRes.success && Array.isArray(lessonsRes.data)) {
+            existingLessons = lessonsRes.data;
+        }
+    } catch (error) {
+        console.error('Darslarni yuklash xatosi:', error);
+    }
+
+    // Agar API bo'sh qaytarsa yoki vaqtinchalik xato bo'lsa, xotiradagi darslarni olamiz
+    if ((!existingLessons || existingLessons.length === 0) && Array.isArray(teacher.lessons) && teacher.lessons.length > 0) {
+        existingLessons = teacher.lessons;
+    }
+
+    const lessonsByDay = {};
+    TEACHER_DAYS.forEach(d => { lessonsByDay[d] = []; });
+    (existingLessons || []).forEach(l => {
+        const norm = normalizeTeacherLesson(l, teacher.subject || '');
+        if (norm && lessonsByDay[norm.day]) {
+            lessonsByDay[norm.day].push(norm);
+        }
+    });
+
+    const salary = teacher.salary || 0;
+    const birthDateVal = teacher.birthDate ? String(teacher.birthDate).slice(0, 10) : '';
+
+    let selectedAvatarFile = null;
+    let removeAvatarFlag = false;
+    let currentAvatarUrl = teacher.avatar || null;
+
+    const modal = document.createElement('div');
+    modal.className = 'modal show';
+    modal.innerHTML = `
+        <div class="modal-content teacher-modal-content" style="max-width:720px;">
+            <div class="modal-header">
+                <h3><i class="fas fa-user-edit"></i> O'qituvchini tahrirlash</h3>
+                <button type="button" class="modal-close" onclick="this.closest('.modal').remove()" title="Yopish" aria-label="Yopish">×</button>
+            </div>
+
+            <form id="editTeacherForm" class="teacher-modal-form">
+                <div class="modal-body">
+                    <div style="display:flex; align-items:center; gap:20px; margin-bottom:20px; padding:16px; background:var(--bg-hover); border-radius:12px; border:1px dashed var(--border-color);">
+                        <div id="editTeacherAvatarPreview" style="width:80px; height:80px; border-radius:50%; background:var(--btn-primary-bg); display:flex; align-items:center; justify-content:center; font-size:2rem; font-weight:bold; color:var(--btn-primary-color); overflow:hidden; flex-shrink:0; border:2px solid var(--border-color);">
+                            ${currentAvatarUrl ? (
+                                currentAvatarUrl.match(/\.(mp4|webm)(\?|#|$)/i)
+                                ? `<video src="${escapeHtml(currentAvatarUrl)}" autoplay loop muted playsinline style="width:100%;height:100%;object-fit:cover;"></video>`
+                                : `<img src="${escapeHtml(currentAvatarUrl)}" style="width:100%;height:100%;object-fit:cover;">`
+                            ) : escapeHtml(getInitials(teacher.fullName))}
+                        </div>
+                        <div style="display:flex; flex-direction:column; gap:8px;">
+                            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                                <button type="button" id="btnCameraAvatar" class="btn-secondary" style="padding:6px 12px; font-size:0.8rem; width:auto;">
+                                    <i class="fas fa-camera"></i> Kamera
+                                </button>
+                                <button type="button" id="btnUploadAvatar" class="btn-secondary" style="padding:6px 12px; font-size:0.8rem; width:auto;">
+                                    <i class="fas fa-upload"></i> Galareya
+                                </button>
+                                <button type="button" id="btnRemoveAvatar" class="btn-danger" style="padding:6px 12px; font-size:0.8rem; width:auto; display:${currentAvatarUrl ? 'inline-flex' : 'none'};">
+                                    <i class="fas fa-trash"></i> O'chirish
+                                </button>
+                            </div>
+                            <span style="font-size:0.75rem; color:var(--text-muted);">Rasm, GIF, Video (20 sek) • 5 MB gacha</span>
+                        </div>
+                    </div>
+
+                    <div class="teacher-form-grid">
+                        <div class="form-group">
+                            <label>F.I.SH *</label>
+                            <input type="text" id="editTeacherName" value="${escapeHtml(teacher.fullName || '')}" required
+                                   style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);" />
+                        </div>
+                        <div class="form-group">
+                            <label>Email *</label>
+                            <input type="email" id="editTeacherEmail" value="${escapeHtml(teacher.email || '')}" required
+                                   style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);" />
+                        </div>
+                    </div>
+                    <div class="teacher-form-grid">
+                        <div class="form-group">
+                            <label>Telefon</label>
+                            <input type="text" id="editTeacherPhone" value="${escapeHtml(teacher.phone || '')}"
+                                   style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);" />
+                        </div>
+                        <div class="form-group">
+                            <label>Fan</label>
+                            <select id="editTeacherSubject"
+                                    style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);">
+                                ${buildSubjectOptionsHtml(teacher.subject || '')}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="teacher-form-grid">
+                        <div class="form-group">
+                            <label>Tug'ilgan sana</label>
+                            <input type="date" id="editTeacherBirthDate" value="${escapeHtml(birthDateVal)}"
+                                   style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);" />
+                        </div>
+                        <div class="form-group">
+                            <label>Oylik maosh</label>
+                            <input type="number" id="editTeacherSalary" value="${escapeHtml(String(teacher.salary || 0))}"
+                                   style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);" />
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label><i class="fas fa-venus-mars"></i> Jinsi</label>
+                        <div class="gender-wrapper">
+                            <label class="gender-option ${teacher.gender === 'male' ? 'active' : ''}">
+                                <input type="radio" name="editTeacherGender" value="male" ${teacher.gender === 'male' ? 'checked' : ''} /> Erkak
+                            </label>
+                            <label class="gender-option ${teacher.gender === 'female' ? 'active' : ''}">
+                                <input type="radio" name="editTeacherGender" value="female" ${teacher.gender === 'female' ? 'checked' : ''} /> Ayol
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="background:var(--bg-hover);padding:12px;border-radius:8px;margin-bottom:16px;">
+                        <div style="display:flex;justify-content:space-between;font-size:0.9rem;padding:4px 0;">
+                            <span>Oylik maosh:</span>
+                            <span id="editDisplayMonthlySalary" style="font-weight:600;">${formatMoney(salary)}</span>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;font-size:0.9rem;padding:4px 0;">
+                            <span>Yillik maosh:</span>
+                            <span id="editDisplayYearlySalary" style="font-weight:600;">${formatMoney(salary * 12)}</span>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;font-size:0.9rem;padding:4px 0;border-top:1px solid var(--border-color);padding-top:8px;margin-top:4px;">
+                            <span>Kunlik maosh:</span>
+                            <span id="editDisplayDailySalary" style="font-weight:600;">${formatMoney(Math.round(salary / 30))}</span>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Ta'rif</label>
+                        <textarea id="editTeacherDescription" placeholder="O'qituvchi haqida qo'shimcha ma'lumot..."
+                                  style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);min-height:80px;resize:vertical;font-family:inherit;">${escapeHtml(teacher.description || '')}</textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Yangi parol (ixtiyoriy)</label>
+                        <div style="position:relative;">
+                            <input type="password" id="editTeacherPassword" placeholder="Yangi parol kiriting..."
+                                   style="width:100%;padding:8px 36px 8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);box-sizing:border-box;" />
+                            <button type="button" onclick="togglePassword('editTeacherPassword',this)"
+                                    style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text-muted);">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                        <small style="font-size:0.7rem;color:var(--text-muted);">Bo'sh qoldirilsa eski parol saqlanadi</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Holati</label>
+                        <select id="editTeacherStatus"
+                                style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);">
+                            <option value="active" ${teacher.status === 'active' ? 'selected' : ''}>Faol</option>
+                            <option value="inactive" ${teacher.status === 'inactive' ? 'selected' : ''}>Faol emas</option>
+                            <option value="blocked" ${teacher.status === 'blocked' ? 'selected' : ''}>Bloklangan</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label style="display:flex;align-items:center;gap:6px;margin-bottom:8px;">
+                            <i class="fas fa-calendar-alt"></i> Dars jadvali
+                        </label>
+                        <div id="dayBlocksContainer">
+                            ${TEACHER_DAYS.map(day => createDayBlock(day, lessonsByDay[day] || [], teacher.subject || '')).join('')}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" onclick="this.closest('.modal').remove()"
+                            style="width:auto;padding:8px 20px;font-size:0.85rem;">Bekor qilish</button>
+                    <button type="submit" class="btn-primary"
+                            style="width:auto;padding:8px 20px;font-size:0.85rem;"><i class="fas fa-save"></i> Yangilash</button>
+                </div>
+            </form>
+        </div>
+    `;
+    document.body.appendChild(modal);
+
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) modal.remove();
+    });
+
+    function updateAvatarPreview(url, initial) {
+        const previewEl = modal.querySelector('#editTeacherAvatarPreview');
+        const removeBtn = modal.querySelector('#btnRemoveAvatar');
+        if (url) {
+            if (url.match(/\.(mp4|webm)(\?|#|$)/i)) {
+                previewEl.innerHTML = `<video src="${escapeHtml(url)}" autoplay loop muted playsinline style="width:100%;height:100%;object-fit:cover;"></video>`;
+            } else {
+                previewEl.innerHTML = `<img src="${escapeHtml(url)}" style="width:100%;height:100%;object-fit:cover;">`;
+            }
+            if (removeBtn) removeBtn.style.display = 'inline-flex';
+        } else {
+            previewEl.innerHTML = escapeHtml(initial);
+            if (removeBtn) removeBtn.style.display = 'none';
+        }
+    }
+
+    modal.querySelector('#btnCameraAvatar').addEventListener('click', () => {
+        if (typeof AvatarUpload === 'undefined') {
+            showError('Rasm yuklash moduli topilmadi!');
+            return;
+        }
+        AvatarUpload.openForNew('teacher', (file) => {
+            openImageCropper(file, (croppedFile) => {
+                selectedAvatarFile = croppedFile;
+                removeAvatarFlag = false;
+                previewAvatarFile('editTeacherAvatarPreview', croppedFile);
+                modal.querySelector('#btnRemoveAvatar').style.display = 'inline-flex';
+            });
+        });
+    });
+
+    modal.querySelector('#btnUploadAvatar').addEventListener('click', () => {
+        if (typeof AvatarUpload === 'undefined') {
+            showError('Rasm yuklash moduli topilmadi!');
+            return;
+        }
+        AvatarUpload.openFilePicker((file) => {
+            if (file.type.startsWith('video/') || file.type === 'image/gif') {
+                selectedAvatarFile = file;
+                removeAvatarFlag = false;
+                previewAvatarFile('editTeacherAvatarPreview', file);
+                modal.querySelector('#btnRemoveAvatar').style.display = 'inline-flex';
+            } else {
+                openImageCropper(file, (croppedFile) => {
+                    selectedAvatarFile = croppedFile;
+                    removeAvatarFlag = false;
+                    previewAvatarFile('editTeacherAvatarPreview', croppedFile);
+                    modal.querySelector('#btnRemoveAvatar').style.display = 'inline-flex';
+                });
+            }
+        });
+    });
+
+    modal.querySelector('#btnRemoveAvatar').addEventListener('click', () => {
+        selectedAvatarFile = null;
+        removeAvatarFlag = true;
+        currentAvatarUrl = null;
+        updateAvatarPreview(null, getInitials(teacher.fullName));
+    });
+
+    modal.querySelectorAll('.gender-option').forEach(function(option) {
+        option.addEventListener('click', function() {
+            modal.querySelectorAll('.gender-option').forEach(o => o.classList.remove('active'));
+            this.classList.add('active');
+            const radio = this.querySelector('input[type="radio"]');
+            if (radio) radio.checked = true;
+        });
+    });
+
+    const editSalaryInput = modal.querySelector('#editTeacherSalary');
+    editSalaryInput.addEventListener('input', function() {
+        const val = parseInt(this.value, 10) || 0;
+        modal.querySelector('#editDisplayMonthlySalary').textContent = formatMoney(val);
+        modal.querySelector('#editDisplayYearlySalary').textContent = formatMoney(val * 12);
+        modal.querySelector('#editDisplayDailySalary').textContent = formatMoney(Math.round(val / 30));
+    });
+
+    modal.querySelector('#editTeacherForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const fullName = modal.querySelector('#editTeacherName').value.trim();
+        const email = modal.querySelector('#editTeacherEmail').value.trim();
+        const phone = modal.querySelector('#editTeacherPhone').value.trim();
+        const subject = modal.querySelector('#editTeacherSubject').value.trim();
+        const birthDate = modal.querySelector('#editTeacherBirthDate').value;
+        const salary = parseInt(modal.querySelector('#editTeacherSalary').value, 10) || 0;
+        const status = modal.querySelector('#editTeacherStatus').value;
+        const newPassword = modal.querySelector('#editTeacherPassword')?.value?.trim() || '';
+        const gender = modal.querySelector('input[name="editTeacherGender"]:checked')?.value || teacher.gender || 'male';
+        const description = modal.querySelector('#editTeacherDescription').value.trim();
+
+        if (!fullName || !email) { showError('F.I.SH va Email majburiy!'); return; }
+
+        if (newPassword && newPassword.length < 6) {
+            showError('Yangi parol kamida 6 ta belgi bo\'lishi kerak!');
+            return;
+        }
+
+        const lessons = collectLessons(modal, subject || teacher.subject || '');
+        if (lessons.length === 0) {
+            showError('Hech bo\'lmaganda bitta dars qo\'shing!');
+            return;
+        }
+
+        const submitBtn = e.target.querySelector('[type="submit"]');
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Yangilanmoqda...';
+
+        try {
+            const totalHours = calculateTotalHours(lessons);
+
+            const updateData = {
+                fullName, email, phone, subject, birthDate, salary, status,
+                gender, description, workingHours: totalHours,
+                lessons
+            };
+
+            if (newPassword && newPassword.length >= 6) {
+                updateData.password = newPassword;
+            }
+
+            const teacherData = await API.updateTeacher(id, updateData);
+
+            if (teacherData.success) {
+                if (selectedAvatarFile) {
+                    await API.uploadAvatar('teacher', id, selectedAvatarFile);
+                } else if (removeAvatarFlag) {
+                    await API.deleteAvatar('teacher', id);
+                }
+
+                const syncRes = await syncTeacherLessons(id, lessons);
+                modal.remove();
+
+                if (!syncRes.success) {
+                    showError(syncRes.failedCount + ' ta dars saqlanmadi!');
+                } else {
+                    showSuccess('O\'qituvchi yangilandi! ' + lessons.length + ' ta dars.');
+                }
+                await loadTeachers({ showToast: false });
+            } else {
+                showError(teacherData.message || 'Xatolik yuz berdi!');
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fas fa-save"></i> Yangilash';
+            }
+        } catch (error) {
+            console.error('❌ Teacher yangilash xatosi:', error);
+            showError('Tarmoq xatosi!');
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<i class="fas fa-save"></i> Yangilash';
+        }
+    });
+}
+
+async function deleteTeacher(id) {
+    if (!confirm('Haqiqatan ham bu o\'qituvchini o\'chirmoqchimisiz?')) return;
+    try {
+        const data = await API.deleteTeacher(id);
+        if (data.success) {
+            showSuccess('O\'qituvchi o\'chirildi!');
+            await loadTeachers({ showToast: false });
+        } else {
+            showError(data.message || 'Xatolik yuz berdi!');
+        }
+    } catch (error) {
+        console.error('❌ Teacher o\'chirish xatosi:', error);
+        showError('Tarmoq xatosi!');
+    }
+}
+
+function filterTeachers() {
+    const search = (document.getElementById('searchInput')?.value || '').toLowerCase();
+    const status = document.getElementById('statusFilter')?.value || 'all';
+    let filtered = teachersData;
+    if (search) {
+        filtered = filtered.filter(t =>
+            (t.fullName || '').toLowerCase().includes(search) ||
+            (t.email || '').toLowerCase().includes(search) ||
+            (t.phone || '').toLowerCase().includes(search)
+        );
+    }
+    if (status !== 'all') filtered = filtered.filter(t => t.status === status);
+    renderTeachers(filtered);
+}
+
+function setupListeners() {
+    const searchInput = document.getElementById('searchInput');
+    if (searchInput) searchInput.addEventListener('input', filterTeachers);
+
+    const statusFilter = document.getElementById('statusFilter');
+    if (statusFilter) statusFilter.addEventListener('change', filterTeachers);
+
+    const addBtn = document.getElementById('addTeacherBtn');
+    if (addBtn) {
+        const newBtn = addBtn.cloneNode(true);
+        addBtn.parentNode.replaceChild(newBtn, addBtn);
+        newBtn.addEventListener('click', showAddTeacherModal);
+    }
+
+    const logoutBtn = document.getElementById('logoutBtn');
+    if (logoutBtn) {
+        const newBtn = logoutBtn.cloneNode(true);
+        logoutBtn.parentNode.replaceChild(newBtn, logoutBtn);
+        newBtn.addEventListener('click', () => Auth.logout());
+    }
+}
+
+function showError(msg) {
+    const div = document.createElement('div');
+    div.style.cssText = 'position:fixed;top:20px;right:20px;z-index:100001;padding:14px 18px;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;color:#dc2626;max-width:400px;box-shadow:0 10px 40px rgba(0,0,0,0.1);display:flex;align-items:center;gap:10px;font-size:0.85rem;';
+    div.innerHTML = '<i class="fas fa-exclamation-circle"></i><span>' + escapeHtml(msg) + '</span><button onclick="this.parentElement.remove()" style="margin-left:auto;background:none;border:none;color:#dc2626;cursor:pointer;font-size:1.1rem;">×</button>';
+    document.body.appendChild(div);
+    setTimeout(() => div.remove(), 5000);
+}
+
+function showSuccess(msg) {
+    const div = document.createElement('div');
+    div.style.cssText = 'position:fixed;top:20px;right:20px;z-index:100001;padding:14px 18px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;color:#065f46;max-width:400px;box-shadow:0 10px 40px rgba(0,0,0,0.1);display:flex;align-items:center;gap:10px;font-size:0.85rem;';
+    div.innerHTML = '<i class="fas fa-check-circle"></i><span>' + escapeHtml(msg) + '</span><button onclick="this.parentElement.remove()" style="margin-left:auto;background:none;border:none;color:#065f46;cursor:pointer;font-size:1.1rem;">×</button>';
+    document.body.appendChild(div);
+    setTimeout(() => div.remove(), 3000);
+}
+
+console.log('✅ teachers.js yuklandi (Fixed lessons + Sticky modal ×/Bekor qilish)');

@@ -1,0 +1,1695 @@
+<!DOCTYPE html>
+<html lang="uz" data-theme="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
+    <title>Admin Customer v1.0 - To'lovlar</title>
+
+    <!-- ⭐ THEME: Sahifa ochilishdayoq saqlangan theme ni qo'yamiz -->
+    <script>
+      try {
+        var saved = localStorage.getItem('theme') || 'dark';
+        if (saved !== 'dark' && saved !== 'light') saved = 'dark';
+        document.documentElement.setAttribute('data-theme', saved);
+        document.documentElement.style.colorScheme = saved;
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    </script>
+
+    <link rel="icon" type="image/jpeg" href="https://i.ibb.co/gZjYk8w1/logo.jpg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/sidebar.css" />
+
+    <style>
+        * { -webkit-tap-highlight-color: transparent; }
+
+        :root { color-scheme: light; }
+        [data-theme="dark"] { color-scheme: dark; }
+
+        select option,
+        select optgroup {
+            background-color: #ffffff;
+            color: #1d1d1f;
+        }
+
+        [data-theme="dark"] select option,
+        [data-theme="dark"] select optgroup {
+            background-color: #1c1c1f;
+            color: #f4f4f5;
+        }
+
+        :root {
+            --hl: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+            --hl-line: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.95), transparent);
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
+            --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.08);
+            --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.25);
+            --ring: rgba(0, 0, 0, 0.12);
+            --accent: #1d1d1f;
+            --accent-rgb: 29, 29, 31;
+
+            --surface-grad: linear-gradient(180deg, #ffffff 0%, #f7f7f8 100%);
+            --surface-grad-hover: linear-gradient(180deg, #ffffff 0%, #f1f1f3 100%);
+            --surface-border: #e4e4e7;
+            --surface-border-hover: #c9c9ce;
+            --surface-edge: rgba(0, 0, 0, 0.06);
+            --header-bg: linear-gradient(180deg, #ffffff 0%, #fafafa 100%);
+
+            --input-bg: linear-gradient(180deg, #fbfbfc 0%, #ffffff 100%);
+            --input-border: #d4d4d8;
+            --input-border-focus: #1d1d1f;
+
+            --btn-primary-bg: linear-gradient(180deg, #3b3b3f 0%, #111113 100%);
+            --btn-primary-bg-hover: linear-gradient(180deg, #4a4a4f 0%, #1b1b1e 100%);
+            --btn-primary-border: #000000;
+            --btn-primary-color: #ffffff;
+            --btn-primary-hl: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+            --btn-primary-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+            --btn-primary-shadow-hover: 0 2px 6px rgba(0, 0, 0, 0.32);
+
+            --btn-secondary-bg: linear-gradient(180deg, #ffffff 0%, #f1f1f3 100%);
+            --btn-secondary-bg-hover: linear-gradient(180deg, #ffffff 0%, #e8e8eb 100%);
+            --btn-secondary-border: #d4d4d8;
+            --btn-secondary-border-hover: #a1a1aa;
+            --btn-secondary-color: #1d1d1f;
+            --btn-secondary-hl: inset 0 1px 0 rgba(255, 255, 255, 1);
+            --btn-secondary-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+            --btn-secondary-shadow-hover: 0 2px 5px rgba(0, 0, 0, 0.12);
+
+            --btn-blue-bg: linear-gradient(180deg, #3fa0ff 0%, #0a66d9 100%);
+            --btn-blue-bg-hover: linear-gradient(180deg, #54acff 0%, #1272ea 100%);
+            --btn-blue-border: #0856b8;
+            --btn-blue-color: #ffffff;
+            --btn-blue-hl: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+            --btn-blue-shadow: 0 1px 2px rgba(10, 102, 217, 0.35);
+            --btn-blue-shadow-hover: 0 2px 8px rgba(10, 102, 217, 0.45);
+
+            --btn-red-bg: linear-gradient(180deg, #ff6b61 0%, #d92d20 100%);
+            --btn-red-bg-hover: linear-gradient(180deg, #ff7d74 0%, #e53a2d 100%);
+            --btn-red-border: #b42318;
+            --btn-red-color: #ffffff;
+            --btn-red-hl: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+            --btn-red-shadow: 0 1px 2px rgba(217, 45, 32, 0.35);
+            --btn-red-shadow-hover: 0 2px 8px rgba(217, 45, 32, 0.45);
+
+            --icon-bg: linear-gradient(180deg, #ffffff 0%, #ececef 100%);
+            --icon-border: #d4d4d8;
+            --icon-color: #1d1d1f;
+
+            --badge-paid-bg: linear-gradient(180deg, #3b3b3f 0%, #111113 100%);
+            --badge-paid-color: #ffffff;
+            --badge-paid-border: #000000;
+            --badge-pending-bg: linear-gradient(180deg, #ffffff 0%, #f1f1f3 100%);
+            --badge-pending-color: #3f3f46;
+            --badge-pending-border: #a1a1aa;
+            --badge-unpaid-bg: transparent;
+            --badge-unpaid-color: #52525b;
+            --badge-unpaid-border: #a1a1aa;
+            --badge-failed-bg: #e4e4e7;
+            --badge-failed-color: #71717a;
+            --badge-failed-border: #d4d4d8;
+
+            --overlay-bg: rgba(0, 0, 0, 0.4);
+        }
+
+        [data-theme="dark"] {
+            --hl: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            --hl-line: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.18), transparent);
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+            --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.5);
+            --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.6);
+            --ring: rgba(255, 255, 255, 0.18);
+            --accent: #ffffff;
+            --accent-rgb: 255, 255, 255;
+
+            --surface-grad: linear-gradient(180deg, #1f1f22 0%, #19191b 100%);
+            --surface-grad-hover: linear-gradient(180deg, #252528 0%, #1d1d20 100%);
+            --surface-border: #2e2e32;
+            --surface-border-hover: #46464c;
+            --surface-edge: rgba(255, 255, 255, 0.06);
+            --header-bg: linear-gradient(180deg, #1c1c1f 0%, #171719 100%);
+
+            --input-bg: linear-gradient(180deg, #151517 0%, #1a1a1d 100%);
+            --input-border: #3a3a40;
+            --input-border-focus: #ffffff;
+
+            --btn-primary-bg: linear-gradient(180deg, #ffffff 0%, #d4d4d8 100%);
+            --btn-primary-bg-hover: linear-gradient(180deg, #ffffff 0%, #e4e4e7 100%);
+            --btn-primary-border: #a1a1aa;
+            --btn-primary-color: #000000;
+            --btn-primary-hl: inset 0 1px 0 rgba(255, 255, 255, 1);
+            --btn-primary-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+            --btn-primary-shadow-hover: 0 2px 8px rgba(0, 0, 0, 0.6);
+
+            --btn-secondary-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.05) 100%);
+            --btn-secondary-bg-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.09) 100%);
+            --btn-secondary-border: rgba(255, 255, 255, 0.16);
+            --btn-secondary-border-hover: rgba(255, 255, 255, 0.32);
+            --btn-secondary-color: #f4f4f5;
+            --btn-secondary-hl: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+            --btn-secondary-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+            --btn-secondary-shadow-hover: 0 2px 6px rgba(0, 0, 0, 0.5);
+
+            --btn-blue-bg: linear-gradient(180deg, #3b93f5 0%, #0b5fcf 100%);
+            --btn-blue-bg-hover: linear-gradient(180deg, #4fa1ff 0%, #136ce0 100%);
+            --btn-blue-border: #0a4fa8;
+            --btn-blue-hl: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+            --btn-blue-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+            --btn-blue-shadow-hover: 0 2px 10px rgba(10, 102, 217, 0.5);
+
+            --btn-red-bg: linear-gradient(180deg, #f2574c 0%, #c4281c 100%);
+            --btn-red-bg-hover: linear-gradient(180deg, #ff6a5f 0%, #d3342a 100%);
+            --btn-red-border: #9f1e14;
+            --btn-red-hl: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+            --btn-red-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+            --btn-red-shadow-hover: 0 2px 10px rgba(217, 45, 32, 0.5);
+
+            --icon-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.05) 100%);
+            --icon-border: rgba(255, 255, 255, 0.16);
+            --icon-color: #ffffff;
+
+            --badge-paid-bg: linear-gradient(180deg, #ffffff 0%, #d4d4d8 100%);
+            --badge-paid-color: #000000;
+            --badge-paid-border: #a1a1aa;
+            --badge-pending-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.05) 100%);
+            --badge-pending-color: #d4d4d8;
+            --badge-pending-border: rgba(255, 255, 255, 0.3);
+            --badge-unpaid-bg: transparent;
+            --badge-unpaid-color: #a1a1aa;
+            --badge-unpaid-border: rgba(255, 255, 255, 0.28);
+            --badge-failed-bg: #2c2c2e;
+            --badge-failed-color: #8e8e93;
+            --badge-failed-border: #3a3a3c;
+
+            --overlay-bg: rgba(0, 0, 0, 0.6);
+        }
+
+        /* ═══════════════ HEADER ═══════════════ */
+        .header-divider {
+            position: fixed;
+            top: 73px;
+            left: 220px;
+            right: 0;
+            height: 1px;
+            background: var(--border-color);
+            z-index: 49;
+            pointer-events: none;
+        }
+        @media (max-width: 768px) { .header-divider { top: 65px; left: 0; } }
+
+        .top-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 32px;
+            background: var(--header-bg);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            border-bottom: 1px solid var(--surface-border);
+            box-shadow: var(--hl);
+            height: 73px;
+            min-height: 73px;
+            box-sizing: border-box;
+        }
+
+        @media (max-width: 768px) {
+            .top-header { height: 65px; min-height: 65px; padding: 0 16px; }
+            .sidebar { z-index: 9500 !important; }
+            .sidebar-overlay { z-index: 9499 !important; }
+        }
+
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 0 16px;
+            border-bottom: 1px solid var(--border-color);
+            flex-shrink: 0;
+            height: 73px;
+            min-height: 73px;
+            box-sizing: border-box;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar-brand { height: 65px; min-height: 65px; padding: 0 14px; }
+        }
+
+        /* ═══════════════ TUGMALAR ═══════════════ */
+        .btn-add-payment,
+        .btn-primary,
+        .btn-secondary,
+        .btn-telegram,
+        .btn-tg,
+        .btn-blue,
+        .btn-danger,
+        .btn-delete,
+        .btn-remove,
+        .detail-modal-close,
+        .theme-toggle-header,
+        .menu-toggle,
+        .modal-close,
+        .btn-icon-action,
+        .payment-type-btn,
+        .payment-method-btn,
+        .btn-fill-full,
+        .scheduled-quick-btn {
+            font-family: inherit;
+            cursor: pointer;
+            box-sizing: border-box;
+            transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease, filter 0.15s ease;
+        }
+
+        .btn-add-payment:active,
+        .btn-primary:active,
+        .btn-secondary:active,
+        .detail-modal-close:active,
+        .theme-toggle-header:active,
+        .modal-close:active,
+        .btn-icon-action:active,
+        .payment-type-btn:active,
+        .payment-method-btn:active,
+        .btn-fill-full:active,
+        .scheduled-quick-btn:active {
+            filter: brightness(0.94);
+        }
+
+        .btn-add-payment:focus-visible,
+        .btn-primary:focus-visible,
+        .btn-secondary:focus-visible,
+        .detail-modal-close:focus-visible,
+        .theme-toggle-header:focus-visible,
+        .modal-close:focus-visible,
+        .btn-icon-action:focus-visible,
+        .payment-type-btn:focus-visible,
+        .payment-method-btn:focus-visible,
+        .btn-fill-full:focus-visible {
+            outline: none;
+            box-shadow: 0 0 0 3px var(--ring);
+        }
+
+        .btn-add-payment,
+        .btn-primary,
+        .detail-modal-close {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 20px;
+            background: var(--btn-primary-bg);
+            color: var(--btn-primary-color);
+            border: 1px solid var(--btn-primary-border);
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            white-space: nowrap;
+            box-shadow: var(--btn-primary-hl), var(--btn-primary-shadow);
+        }
+
+        .btn-add-payment:hover,
+        .btn-primary:hover,
+        .detail-modal-close:hover {
+            background: var(--btn-primary-bg-hover);
+            box-shadow: var(--btn-primary-hl), var(--btn-primary-shadow-hover);
+        }
+
+        .btn-primary:disabled,
+        .btn-add-payment:disabled,
+        .btn-fill-full:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            filter: none;
+        }
+
+        .detail-modal-close { width: 100%; padding: 12px; font-size: 0.9rem; }
+
+        .btn-secondary,
+        .theme-toggle-header,
+        .menu-toggle,
+        .modal-close {
+            background: var(--btn-secondary-bg);
+            color: var(--btn-secondary-color);
+            border: 1px solid var(--btn-secondary-border);
+            box-shadow: var(--btn-secondary-hl), var(--btn-secondary-shadow);
+        }
+
+        .btn-secondary:hover,
+        .theme-toggle-header:hover,
+        .menu-toggle:hover,
+        .modal-close:hover {
+            background: var(--btn-secondary-bg-hover);
+            border-color: var(--btn-secondary-border-hover);
+            box-shadow: var(--btn-secondary-hl), var(--btn-secondary-shadow-hover);
+        }
+
+        .btn-secondary {
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .header-right { display: flex; align-items: center; gap: 12px; }
+
+        .theme-toggle-header {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 1.05rem;
+            flex-shrink: 0;
+        }
+
+        .theme-toggle-header .sun-icon { display: none; }
+        .theme-toggle-header .moon-icon { display: block; }
+        [data-theme="dark"] .theme-toggle-header .sun-icon { display: block; }
+        [data-theme="dark"] .theme-toggle-header .moon-icon { display: none; }
+
+        /* ═══════════════ TOOLBAR ═══════════════ */
+        .payments-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 20px 32px 0;
+            padding: 12px;
+            flex-wrap: wrap;
+            position: relative;
+            background: var(--surface-grad);
+            border: 1px solid var(--surface-border);
+            border-radius: 12px;
+            box-shadow: var(--hl), var(--shadow-sm);
+        }
+
+        .payments-toolbar::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 12px; right: 12px;
+            height: 1px;
+            background: var(--hl-line);
+            pointer-events: none;
+        }
+
+        @media (max-width: 768px) {
+            .payments-toolbar { margin: 12px 16px 0; padding: 10px; flex-direction: column; align-items: stretch; }
+        }
+
+        .payments-toolbar .search-box {
+            flex: 1;
+            min-width: 200px;
+            position: relative;
+        }
+
+        .payments-toolbar .search-box i {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .payments-toolbar .search-box input {
+            width: 100%;
+            padding: 10px 100px 10px 40px;
+            border: 1px solid var(--input-border);
+            border-radius: 8px;
+            font-size: 0.85rem;
+            background: var(--input-bg);
+            color: var(--text-primary);
+            outline: none;
+            font-family: inherit;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+            box-sizing: border-box;
+            box-shadow: var(--hl), var(--shadow-sm);
+        }
+
+        .payments-toolbar .search-box input:focus {
+            border-color: var(--input-border-focus);
+            box-shadow: 0 0 0 3px var(--ring);
+        }
+
+        .search-shortcut {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            pointer-events: none;
+            background: var(--btn-secondary-bg);
+            border: 1px solid var(--btn-secondary-border);
+            border-radius: 6px;
+            padding: 3px 8px;
+            line-height: 1;
+        }
+
+        .search-shortcut kbd {
+            background: var(--surface-grad);
+            border: 1px solid var(--surface-border);
+            border-radius: 4px;
+            padding: 1px 5px;
+            font-family: inherit;
+            font-size: 0.6rem;
+            color: var(--text-secondary);
+            box-shadow: 0 1px 1px rgba(0, 0, 0, 0.08);
+        }
+
+        @media (max-width: 640px) {
+            .search-shortcut { display: none; }
+            .payments-toolbar .search-box input { padding-right: 14px; }
+        }
+
+        .payments-filters { display: flex; gap: 8px; flex-wrap: wrap; }
+
+        .payments-filters select {
+            padding: 10px 14px;
+            border: 1px solid var(--input-border);
+            border-radius: 8px;
+            font-size: 0.85rem;
+            background: var(--input-bg);
+            color: var(--text-primary);
+            cursor: pointer;
+            outline: none;
+            font-family: inherit;
+            min-width: 150px;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+            box-sizing: border-box;
+            box-shadow: var(--hl), var(--shadow-sm);
+        }
+
+        .payments-filters select:focus {
+            border-color: var(--input-border-focus);
+            box-shadow: 0 0 0 3px var(--ring);
+        }
+
+        /* ═══════════════ STATS CARDS ═══════════════ */
+        .payments-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+            padding: 20px 32px 0;
+        }
+
+        @media (max-width: 1024px) {
+            .payments-stats-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (max-width: 768px) {
+            .payments-stats-grid { padding: 16px 16px 0; grid-template-columns: 1fr; gap: 10px; }
+        }
+
+        .payment-stat-card {
+            background: var(--surface-grad);
+            border: 1px solid var(--surface-border);
+            border-radius: 12px;
+            padding: 18px 22px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+            box-shadow: var(--hl), var(--shadow-sm);
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .payment-stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 12px; right: 12px;
+            height: 1px;
+            background: var(--hl-line);
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .payment-stat-card:hover {
+            background: var(--surface-grad-hover);
+            border-color: var(--surface-border-hover);
+            box-shadow: var(--hl), var(--shadow-md);
+        }
+
+        .payment-stat-card .card-bg-icon {
+            position: absolute;
+            right: -10px;
+            bottom: -15px;
+            font-size: 5rem;
+            opacity: 0.05;
+            pointer-events: none;
+            color: var(--text-primary);
+            line-height: 1;
+        }
+
+        [data-theme="dark"] .payment-stat-card .card-bg-icon { opacity: 0.07; }
+
+        .payment-stat-card .stat-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            flex-shrink: 0;
+            position: relative;
+            z-index: 1;
+            background: var(--icon-bg);
+            border: 1px solid var(--icon-border);
+            color: var(--icon-color);
+            box-shadow: var(--hl), var(--shadow-sm);
+        }
+
+        .payment-stat-card .stat-info { flex: 1; min-width: 0; position: relative; z-index: 1; }
+        .payment-stat-card .stat-label { font-size: 0.7rem; color: var(--text-muted); font-weight: 500; margin-bottom: 2px; }
+        .payment-stat-card .stat-value { font-size: 1.1rem; font-weight: 700; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        .payment-stat-card .stat-arrow {
+            position: absolute;
+            right: 16px;
+            top: 50%;
+            margin-top: -0.4em;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            opacity: 0.5;
+            transition: opacity 0.15s ease, color 0.15s ease;
+            z-index: 2;
+        }
+        .payment-stat-card:hover .stat-arrow { opacity: 1; color: var(--accent); }
+
+        /* ═══════════════ JAMI XARAJATLAR CARD ═══════════════ */
+        .payments-total-wrapper { padding: 14px 32px 0; }
+        @media (max-width: 768px) { .payments-total-wrapper { padding: 12px 16px 0; } }
+
+        .payment-total-card {
+            background: var(--surface-grad);
+            border: 1px solid var(--surface-border);
+            border-radius: 14px;
+            padding: 22px 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            box-shadow: var(--hl), var(--shadow-md);
+            user-select: none;
+        }
+
+        .payment-total-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 16px; right: 16px;
+            height: 1px;
+            background: var(--hl-line);
+            pointer-events: none;
+        }
+
+        .payment-total-card .total-left { display: flex; align-items: center; gap: 16px; position: relative; z-index: 1; min-width: 0; }
+        .payment-total-card .total-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 12px;
+            background: var(--btn-primary-bg);
+            border: 1px solid var(--btn-primary-border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: var(--btn-primary-color);
+            flex-shrink: 0;
+            box-shadow: var(--btn-primary-hl), var(--btn-primary-shadow);
+        }
+        .payment-total-card .total-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+        .payment-total-card .total-label { font-size: 0.8rem; font-weight: 700; color: var(--text-primary); text-transform: uppercase; letter-spacing: 1px; }
+        .payment-total-card .total-subtitle { font-size: 0.72rem; color: var(--text-muted); font-weight: 400; }
+        .payment-total-card .total-right { display: flex; align-items: center; gap: 16px; position: relative; z-index: 1; flex-shrink: 0; }
+        .payment-total-card .total-value { font-size: 1.9rem; font-weight: 800; color: var(--text-primary); letter-spacing: -0.5px; white-space: nowrap; max-width: 340px; overflow: hidden; text-overflow: ellipsis; }
+        .payment-total-card .total-arrow {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            background: var(--btn-secondary-bg);
+            border: 1px solid var(--btn-secondary-border);
+            box-shadow: var(--btn-secondary-hl), var(--btn-secondary-shadow);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            flex-shrink: 0;
+        }
+
+        @media (max-width: 768px) {
+            .payment-total-card { flex-direction: column; align-items: flex-start; gap: 16px; padding: 20px; border-radius: 12px; }
+            .payment-total-card .total-left { width: 100%; }
+            .payment-total-card .total-right { width: 100%; justify-content: space-between; margin-top: 8px; }
+            .payment-total-card .total-icon { width: 46px; height: 46px; border-radius: 10px; font-size: 1.2rem; }
+            .payment-total-card .total-value { font-size: 1.3rem; max-width: 100%; word-break: break-all; }
+            .payment-total-card .total-arrow { width: 34px; height: 34px; font-size: 0.8rem; }
+            .payment-total-card .total-label { font-size: 0.7rem; }
+            .payment-total-card .total-subtitle { display: none; }
+        }
+
+        /* ═══════════════ SECTION & TABLE ═══════════════ */
+        .payments-section { padding: 20px 32px; }
+        @media (max-width: 768px) { .payments-section { padding: 16px; } }
+
+        .payments-section-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--surface-border);
+        }
+
+        .payments-section-title i { color: var(--text-primary); font-size: 1rem; }
+
+        .payments-section-title .count-badge {
+            margin-left: auto;
+            background: var(--btn-secondary-bg);
+            color: var(--text-muted);
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 3px 10px;
+            border-radius: 8px;
+            border: 1px solid var(--btn-secondary-border);
+            box-shadow: var(--btn-secondary-hl);
+        }
+
+        .payments-table-wrapper {
+            background: var(--surface-grad);
+            border: 1px solid var(--surface-border);
+            border-radius: 12px;
+            overflow: hidden;
+            overflow-x: auto;
+            box-shadow: var(--hl), var(--shadow-sm);
+        }
+
+        .payments-table { width: 100%; border-collapse: collapse; min-width: 1200px; }
+
+        .payments-table th {
+            padding: 14px 18px;
+            text-align: left;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--surface-edge);
+            white-space: nowrap;
+        }
+
+        .payments-table td {
+            padding: 14px 18px;
+            font-size: 0.85rem;
+            color: var(--text-primary);
+            border-bottom: 1px solid var(--surface-edge);
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+
+        .payments-table td strong { font-weight: 600; color: var(--text-primary); }
+        .payments-table tbody tr:last-child td { border-bottom: none; }
+        .payments-table tbody tr:hover { background: rgba(var(--accent-rgb), 0.05); }
+
+        /* ═══════════════ STATUS & AMOUNT CHECK BADGES ═══════════════ */
+        .payment-status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 12px;
+            border-radius: 8px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            white-space: nowrap;
+            border: 1px solid transparent;
+        }
+
+        .payment-status-badge.paid {
+            background: var(--badge-paid-bg);
+            color: var(--badge-paid-color);
+            border-color: var(--badge-paid-border);
+            box-shadow: var(--btn-primary-hl);
+        }
+
+        .payment-status-badge.pending {
+            background: var(--badge-pending-bg);
+            color: var(--badge-pending-color);
+            border-color: var(--badge-pending-border);
+            box-shadow: var(--btn-secondary-hl);
+        }
+
+        .payment-status-badge.unpaid {
+            background: var(--badge-unpaid-bg);
+            color: var(--badge-unpaid-color);
+            border: 1px dashed var(--badge-unpaid-border);
+        }
+
+        .payment-status-badge.failed {
+            background: var(--badge-failed-bg);
+            color: var(--badge-failed-color);
+            border-color: var(--badge-failed-border);
+        }
+
+        .amount-cell-stack {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 4px;
+        }
+
+        .amount-check-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.66rem;
+            font-weight: 600;
+            padding: 2px 7px;
+            border-radius: 6px;
+            line-height: 1.2;
+        }
+
+        .amount-check-badge.exact {
+            background: rgba(52, 199, 89, 0.14);
+            color: #248a3d;
+            border: 1px solid rgba(52, 199, 89, 0.35);
+        }
+        [data-theme="dark"] .amount-check-badge.exact { color: #4cd964; }
+
+        .amount-check-badge.underpaid {
+            background: rgba(255, 149, 0, 0.14);
+            color: #c96400;
+            border: 1px solid rgba(255, 149, 0, 0.35);
+        }
+        [data-theme="dark"] .amount-check-badge.underpaid { color: #ffab2e; }
+
+        .amount-check-badge.overpaid {
+            background: rgba(10, 132, 255, 0.14);
+            color: #0066cc;
+            border: 1px solid rgba(10, 132, 255, 0.35);
+        }
+        [data-theme="dark"] .amount-check-badge.overpaid { color: #54a8ff; }
+
+        .scheduled-time-sub {
+            margin-top: 4px;
+            font-size: 0.68rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .scheduled-time-sub.auto-done {
+            color: #248a3d;
+        }
+        [data-theme="dark"] .scheduled-time-sub.auto-done { color: #4cd964; }
+
+        /* ═══════════════ TO'LOV USULI ═══════════════ */
+        .payment-method-display {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8rem;
+        }
+
+        .payment-method-display img {
+            width: 24px;
+            height: 24px;
+            object-fit: contain;
+            border-radius: 5px;
+            background: #fff;
+            padding: 2px;
+            border: 1px solid var(--surface-border);
+            flex-shrink: 0;
+        }
+
+        .payment-method-display .method-emoji { font-size: 1.1rem; }
+        .payment-method-display .method-name { font-weight: 500; color: var(--text-primary); white-space: nowrap; }
+
+        /* ═══════════════ AMALLAR TUGMALARI ═══════════════ */
+        .actions-container { display: flex; gap: 6px; align-items: center; }
+
+        .btn-icon-action {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            padding: 0;
+            flex-shrink: 0;
+        }
+
+        .btn-icon-action.edit,
+        .btn-icon-action.view,
+        .btn-icon-action.print {
+            background: var(--btn-secondary-bg);
+            color: var(--btn-secondary-color);
+            border: 1px solid var(--btn-secondary-border);
+            box-shadow: var(--btn-secondary-hl), var(--btn-secondary-shadow);
+        }
+
+        .btn-icon-action.edit:hover {
+            background: var(--btn-secondary-bg-hover);
+            border-color: var(--btn-secondary-border-hover);
+            box-shadow: var(--btn-secondary-hl), var(--btn-secondary-shadow-hover);
+        }
+
+        .btn-icon-action.delete {
+            background: var(--btn-red-bg);
+            color: var(--btn-red-color);
+            border: 1px solid var(--btn-red-border);
+            box-shadow: var(--btn-red-hl), var(--btn-red-shadow);
+        }
+
+        .btn-icon-action.delete:hover {
+            background: var(--btn-red-bg-hover);
+            box-shadow: var(--btn-red-hl), var(--btn-red-shadow-hover);
+        }
+
+        .payments-empty { padding: 40px 20px; text-align: center; color: var(--text-muted); }
+        .payments-empty i { font-size: 2.5rem; display: block; margin-bottom: 12px; opacity: 0.3; }
+        .payments-empty p { font-size: 0.9rem; margin-bottom: 4px; }
+        .payments-empty .sub { font-size: 0.75rem; color: var(--text-muted); }
+
+        /* ═══════════════ MODAL ═══════════════ */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: var(--overlay-bg);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 99999;
+            padding: 20px;
+            animation: modalFadeIn 0.2s ease;
+        }
+
+        .modal-overlay.active { display: flex; }
+        @keyframes modalFadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .modal-content,
+        .detail-modal-content {
+            position: relative;
+            background: var(--surface-grad);
+            border: 1px solid var(--surface-border);
+            border-radius: 14px;
+            max-width: 560px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: var(--hl), var(--shadow-lg);
+        }
+
+        .modal-content { padding: 28px; }
+
+        .modal-content::before,
+        .detail-modal-content::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 16px; right: 16px;
+            height: 1px;
+            background: var(--hl-line);
+            pointer-events: none;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--surface-border);
+        }
+
+        .modal-header h3 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 0;
+            letter-spacing: -0.3px;
+        }
+
+        .modal-close {
+            font-size: 1.4rem;
+            padding: 0;
+            width: 34px;
+            height: 34px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            line-height: 1;
+            color: var(--text-muted);
+        }
+
+        .detail-modal-content { max-width: 420px; padding: 32px; text-align: center; }
+
+        .detail-modal-icon {
+            width: 72px;
+            height: 72px;
+            border-radius: 14px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            margin-bottom: 18px;
+            background: var(--icon-bg);
+            border: 1px solid var(--icon-border);
+            color: var(--icon-color);
+            box-shadow: var(--hl), var(--shadow-sm);
+        }
+
+        .detail-modal-label { font-size: 0.85rem; color: var(--text-muted); font-weight: 500; margin-bottom: 8px; }
+        .detail-modal-value { font-size: 1.75rem; font-weight: 800; color: var(--text-primary); letter-spacing: -0.5px; word-break: break-word; line-height: 1.3; margin-bottom: 6px; }
+        .detail-modal-sub { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 24px; }
+
+        /* ═══════════════ FORM ═══════════════ */
+        .form-group { margin-bottom: 16px; }
+
+        .form-group label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+        .form-group label .required { color: var(--text-primary); margin-left: 2px; }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid var(--input-border);
+            border-radius: 8px;
+            font-size: 0.85rem;
+            background: var(--input-bg);
+            color: var(--text-primary);
+            outline: none;
+            font-family: inherit;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+            box-sizing: border-box;
+            box-shadow: var(--hl), var(--shadow-sm);
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            border-color: var(--input-border-focus);
+            box-shadow: 0 0 0 3px var(--ring);
+        }
+
+        .form-group textarea { resize: vertical; min-height: 60px; }
+
+        /* ⭐ SUMMA + TO'LIQ TUGMASI */
+        .amount-input-row {
+            display: flex;
+            align-items: stretch;
+            gap: 8px;
+        }
+
+        .amount-input-row input {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .btn-fill-full {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 0 16px;
+            min-width: 96px;
+            border-radius: 8px;
+            background: var(--btn-primary-bg);
+            color: var(--btn-primary-color);
+            border: 1px solid var(--btn-primary-border);
+            box-shadow: var(--btn-primary-hl), var(--btn-primary-shadow);
+            font-size: 0.82rem;
+            font-weight: 700;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .btn-fill-full:hover:not(:disabled) {
+            background: var(--btn-primary-bg-hover);
+            box-shadow: var(--btn-primary-hl), var(--btn-primary-shadow-hover);
+        }
+
+        .amount-profile-info {
+            margin-top: 8px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--surface-border);
+            background: var(--btn-secondary-bg);
+            font-size: 0.76rem;
+            line-height: 1.45;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .amount-profile-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            color: var(--text-secondary);
+        }
+
+        .btn-fill-remaining {
+            background: transparent;
+            border: 1px solid var(--surface-border-hover);
+            color: var(--text-primary);
+            border-radius: 6px;
+            padding: 2px 8px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .btn-fill-remaining:hover { background: rgba(var(--accent-rgb), 0.08); }
+
+        .amount-check-msg {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 600;
+        }
+        .amount-check-msg.exact { color: #248a3d; }
+        [data-theme="dark"] .amount-check-msg.exact { color: #4cd964; }
+        .amount-check-msg.underpaid { color: #c96400; }
+        [data-theme="dark"] .amount-check-msg.underpaid { color: #ffab2e; }
+        .amount-check-msg.overpaid { color: #0066cc; }
+        [data-theme="dark"] .amount-check-msg.overpaid { color: #54a8ff; }
+        .amount-check-msg.neutral { color: var(--text-muted); font-weight: 500; }
+
+        /* ⭐ REJALASHTIRILGAN SANA / VAQT / YIL (KUTILMOQDA) */
+        .scheduled-payment-box {
+            padding: 14px;
+            border-radius: 10px;
+            border: 1px dashed var(--surface-border-hover);
+            background: rgba(var(--accent-rgb), 0.03);
+        }
+
+        .scheduled-inputs-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 6px;
+        }
+
+        @media (max-width: 480px) {
+            .scheduled-inputs-grid { grid-template-columns: 1fr; }
+        }
+
+        .scheduled-field { display: flex; flex-direction: column; gap: 4px; }
+        .scheduled-sub-label { font-size: 0.7rem; color: var(--text-muted); font-weight: 500; }
+
+        .scheduled-quick-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 10px;
+        }
+
+        .scheduled-quick-btn {
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            background: var(--btn-secondary-bg);
+            color: var(--btn-secondary-color);
+            border: 1px solid var(--btn-secondary-border);
+        }
+
+        .scheduled-quick-btn:hover {
+            background: var(--btn-secondary-bg-hover);
+            border-color: var(--btn-secondary-border-hover);
+        }
+
+        .scheduled-preview {
+            margin-top: 10px;
+            font-size: 0.74rem;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: flex-start;
+            gap: 6px;
+            line-height: 1.4;
+        }
+
+        .payment-type-selector {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 480px) { .payment-type-selector { grid-template-columns: 1fr; } }
+
+        .payment-type-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            padding: 16px 10px;
+            background: var(--btn-secondary-bg);
+            border: 1px solid var(--btn-secondary-border);
+            border-radius: 8px;
+            color: var(--btn-secondary-color);
+            box-shadow: var(--btn-secondary-hl), var(--btn-secondary-shadow);
+        }
+
+        .payment-type-btn:hover {
+            background: var(--btn-secondary-bg-hover);
+            border-color: var(--btn-secondary-border-hover);
+            box-shadow: var(--btn-secondary-hl), var(--btn-secondary-shadow-hover);
+        }
+
+        .payment-type-btn.active {
+            background: var(--btn-primary-bg);
+            border-color: var(--btn-primary-border);
+            color: var(--btn-primary-color);
+            box-shadow: var(--btn-primary-hl), var(--btn-primary-shadow);
+        }
+
+        .payment-type-btn i { font-size: 1.4rem; }
+        .payment-type-btn span { font-size: 0.75rem; font-weight: 600; text-align: center; }
+
+        .payment-method-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        @media (max-width: 480px) { .payment-method-grid { grid-template-columns: repeat(2, 1fr); } }
+
+        .payment-method-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            padding: 10px 6px;
+            background: var(--btn-secondary-bg);
+            border: 1px solid var(--btn-secondary-border);
+            border-radius: 8px;
+            color: var(--btn-secondary-color);
+            min-height: 75px;
+            justify-content: center;
+            box-shadow: var(--btn-secondary-hl), var(--btn-secondary-shadow);
+        }
+
+        .payment-method-btn:hover {
+            background: var(--btn-secondary-bg-hover);
+            border-color: var(--btn-secondary-border-hover);
+            box-shadow: var(--btn-secondary-hl), var(--btn-secondary-shadow-hover);
+        }
+
+        .payment-method-btn.active {
+            border-color: var(--input-border-focus);
+            box-shadow: var(--btn-secondary-hl), 0 0 0 3px var(--ring);
+        }
+
+        .payment-method-btn img {
+            width: 32px;
+            height: 32px;
+            object-fit: contain;
+            border-radius: 6px;
+            background: #fff;
+            padding: 3px;
+            border: 1px solid var(--surface-border);
+        }
+
+        .payment-method-btn span { font-size: 0.65rem; font-weight: 500; text-align: center; line-height: 1.2; }
+
+        .modal-footer {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid var(--surface-border);
+        }
+
+        @media (max-width: 480px) {
+            .modal-footer { flex-direction: column-reverse; }
+            .modal-footer button { width: 100%; justify-content: center; }
+            .modal-content { padding: 20px; border-radius: 12px; }
+            .detail-modal-content { padding: 24px; border-radius: 12px; }
+            .detail-modal-value { font-size: 1.4rem; }
+        }
+
+        .custom-toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 99999;
+            padding: 14px 18px;
+            border-radius: 10px;
+            max-width: 400px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.85rem;
+            font-family: 'Inter', sans-serif;
+            animation: toastSlideIn 0.25s ease;
+        }
+
+        @keyframes toastSlideIn { from { opacity: 0; } to { opacity: 1; } }
+
+        @media (prefers-reduced-motion: reduce) {
+            * { transition: none !important; animation: none !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- SIDEBAR -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-icon"><i class="fas fa-crown"></i></div>
+                <div class="brand-text">
+                    <span class="brand-name">Admin Customer</span>
+                    <span class="brand-version">v1.0</span>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="dashboard.html" class="nav-link">
+                    <i class="fas fa-chart-pie"></i> <span data-i18n="dashboard">Dashboard</span>
+                </a>
+                <a href="staff.html" class="nav-link">
+                    <i class="fas fa-users"></i> <span data-i18n="staff">Xodimlar</span>
+                </a>
+                <a href="teachers.html" class="nav-link">
+                    <i class="fas fa-chalkboard-teacher"></i> <span data-i18n="teachers">O'qituvchilar</span>
+                </a>
+                <a href="students.html" class="nav-link">
+                    <i class="fas fa-graduation-cap"></i> <span data-i18n="students">O'quvchilar</span>
+                </a>
+                <a href="groups.html" class="nav-link">
+                    <i class="fas fa-users-cog"></i> <span>Guruhlar</span>
+                </a>
+                <a href="payments.html" class="nav-link active">
+                    <i class="fas fa-money-bill"></i> <span data-i18n="payments">To'lovlar</span>
+                </a>
+                <a href="attendance.html" class="nav-link">
+                    <i class="fas fa-calendar-check"></i> <span data-i18n="attendance">Davomat</span>
+                </a>
+                <a href="reports.html" class="nav-link">
+                    <i class="fas fa-file-alt"></i> <span data-i18n="reports">Hisobotlar</span>
+                </a>
+                <a href="subjects.html" class="nav-link">
+                    <i class="fas fa-book"></i> <span data-i18n="subjects">Fanlar</span>
+                </a>
+                <a href="all.html" class="nav-link">
+                    <i class="fas fa-th-list"></i> <span data-i18n="all">Barchasi</span>
+                </a>
+                <a href="settings.html" class="nav-link">
+                    <i class="fas fa-cog"></i> <span data-i18n="settings">Sozlamalar</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <button id="logoutBtn" class="btn-logout" type="button">
+                    <i class="fas fa-sign-out-alt"></i> <span data-i18n="logout">Chiqish</span>
+                </button>
+            </div>
+        </aside>
+
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+        <div class="header-divider" id="headerDivider"></div>
+
+        <!-- MAIN -->
+        <main class="main-content">
+            <header class="top-header">
+                <div class="header-left">
+                    <button id="menuToggle" class="menu-toggle" type="button"><i class="fas fa-bars"></i></button>
+                    <div>
+                        <h2><i class="fas fa-money-bill"></i> <span data-i18n="payments">To'lovlar</span></h2>
+                        <p class="text-muted">To'lovlarni boshqarish</p>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <button class="theme-toggle-header" id="themeToggleHeader" type="button" aria-label="Toggle theme">
+                        <i class="fas fa-moon moon-icon"></i>
+                        <i class="fas fa-sun sun-icon"></i>
+                    </button>
+                    <div class="user-profile">
+                        <div class="user-avatar"><span id="userInitial">A</span></div>
+                        <div class="user-info">
+                            <p class="user-name" id="userName">Admin</p>
+                            <p class="user-role text-muted">Admin Customer</p>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <section class="payments-toolbar">
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="searchInput" placeholder="Qidirish..." />
+                    <div class="search-shortcut"><kbd>Ctrl</kbd>+<kbd>K</kbd></div>
+                </div>
+                <div class="payments-filters">
+                    <select id="statusFilter">
+                        <option value="all">Barcha holat</option>
+                        <option value="paid">To'langan</option>
+                        <option value="pending">Kutilmoqda</option>
+                        <option value="unpaid">To'lanmagan</option>
+                    </select>
+                    <select id="paymentTypeFilter">
+                        <option value="all">Barcha tur</option>
+                        <option value="student_fee">O'quvchi to'lovi</option>
+                        <option value="teacher_salary">O'qituvchi maoshi</option>
+                        <option value="staff_salary">Xodim maoshi</option>
+                    </select>
+                </div>
+                <button class="btn-add-payment" id="addPaymentBtn" type="button">
+                    <i class="fas fa-plus"></i> To'lov qo'shish
+                </button>
+            </section>
+
+            <section class="payments-stats-grid">
+                <div class="payment-stat-card" data-stat="total" data-stat-icon="blue" data-stat-iconfa="fa-wallet">
+                    <div class="card-bg-icon"><i class="fas fa-wallet"></i></div>
+                    <div class="stat-icon blue"><i class="fas fa-wallet"></i></div>
+                    <div class="stat-info">
+                        <div class="stat-label">Jami to'lovlar</div>
+                        <div class="stat-value" id="totalPaymentsCount">0</div>
+                    </div>
+                    <i class="fas fa-chevron-right stat-arrow"></i>
+                </div>
+                <div class="payment-stat-card" data-stat="paid" data-stat-icon="green" data-stat-iconfa="fa-check-circle">
+                    <div class="card-bg-icon"><i class="fas fa-check-circle"></i></div>
+                    <div class="stat-icon green"><i class="fas fa-check-circle"></i></div>
+                    <div class="stat-info">
+                        <div class="stat-label">To'langan</div>
+                        <div class="stat-value" id="totalPaidAmount">0 so'm</div>
+                    </div>
+                    <i class="fas fa-chevron-right stat-arrow"></i>
+                </div>
+                <div class="payment-stat-card" data-stat="pending" data-stat-icon="orange" data-stat-iconfa="fa-clock">
+                    <div class="card-bg-icon"><i class="fas fa-clock"></i></div>
+                    <div class="stat-icon orange"><i class="fas fa-clock"></i></div>
+                    <div class="stat-info">
+                        <div class="stat-label">Kutilmoqda</div>
+                        <div class="stat-value" id="totalPendingAmount">0 so'm</div>
+                    </div>
+                    <i class="fas fa-chevron-right stat-arrow"></i>
+                </div>
+                <div class="payment-stat-card" data-stat="student" data-stat-icon="purple" data-stat-iconfa="fa-user-graduate">
+                    <div class="card-bg-icon"><i class="fas fa-user-graduate"></i></div>
+                    <div class="stat-icon purple"><i class="fas fa-user-graduate"></i></div>
+                    <div class="stat-info">
+                        <div class="stat-label">O'quvchi to'lovi</div>
+                        <div class="stat-value" id="studentFeeAmount">0 so'm</div>
+                    </div>
+                    <i class="fas fa-chevron-right stat-arrow"></i>
+                </div>
+            </section>
+
+            <div class="payments-total-wrapper">
+                <div class="payment-total-card" id="totalExpenseCard" data-stat="total-expense">
+                    <div class="total-left">
+                        <div class="total-icon">
+                            <i class="fas fa-money-bill-trend-up"></i>
+                        </div>
+                        <div class="total-info">
+                            <div class="total-label">Jami xarajatlar</div>
+                            <div class="total-subtitle">O'quvchi, o'qituvchi va xodim to'lovlari</div>
+                        </div>
+                    </div>
+                    <div class="total-right">
+                        <div class="total-value" id="totalExpenseAmount">0 so'm</div>
+                        <div class="total-arrow">
+                            <i class="fas fa-arrow-right"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <section class="payments-section" id="staffPaymentsSection">
+                <div class="payments-section-title">
+                    <i class="fas fa-users"></i>
+                    Xodim maoshlari
+                    <span class="count-badge" id="staffPaymentsCount">0 ta</span>
+                </div>
+                <div class="payments-table-wrapper">
+                    <table class="payments-table">
+                        <thead>
+                            <tr>
+                                <th>Xodim</th>
+                                <th>Summa</th>
+                                <th>Oy</th>
+                                <th>Holati</th>
+                                <th>To'lov usuli</th>
+                                <th>Sana va vaqt</th>
+                                <th>Amallar</th>
+                            </tr>
+                        </thead>
+                        <tbody id="staffPaymentsBody">
+                            <tr><td colspan="7" class="payments-empty"><i class="fas fa-spinner fa-spin"></i><p>Yuklanmoqda...</p></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="payments-section" id="studentPaymentsSection">
+                <div class="payments-section-title">
+                    <i class="fas fa-user-graduate"></i>
+                    O'quvchi to'lovlari
+                    <span class="count-badge" id="studentPaymentsCount">0 ta</span>
+                </div>
+                <div class="payments-table-wrapper">
+                    <table class="payments-table">
+                        <thead>
+                            <tr>
+                                <th>O'quvchi</th>
+                                <th>O'qituvchi</th>
+                                <th>Summa</th>
+                                <th>Oy</th>
+                                <th>Holati</th>
+                                <th>To'lov usuli</th>
+                                <th>Sana va vaqt</th>
+                                <th>Amallar</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studentPaymentsBody">
+                            <tr><td colspan="8" class="payments-empty"><i class="fas fa-spinner fa-spin"></i><p>Yuklanmoqda...</p></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="payments-section" id="teacherPaymentsSection">
+                <div class="payments-section-title">
+                    <i class="fas fa-chalkboard-teacher"></i>
+                    O'qituvchi maoshlari
+                    <span class="count-badge" id="teacherPaymentsCount">0 ta</span>
+                </div>
+                <div class="payments-table-wrapper">
+                    <table class="payments-table">
+                        <thead>
+                            <tr>
+                                <th>O'qituvchi</th>
+                                <th>Maosh</th>
+                                <th>Oy</th>
+                                <th>Holati</th>
+                                <th>To'lov usuli</th>
+                                <th>Sana va vaqt</th>
+                                <th>Amallar</th>
+                            </tr>
+                        </thead>
+                        <tbody id="teacherPaymentsBody">
+                            <tr><td colspan="7" class="payments-empty"><i class="fas fa-spinner fa-spin"></i><p>Yuklanmoqda...</p></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ⭐ TO'LOV QO'SHISH / TAHRIRLASH MODAL -->
+    <div class="modal-overlay" id="paymentModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle"><i class="fas fa-money-bill-wave"></i> To'lov qo'shish</h3>
+                <button class="modal-close" id="modalClose" type="button">×</button>
+            </div>
+            <form id="paymentForm">
+                <div class="form-group">
+                    <label>Kim uchun to'lov? <span class="required">*</span></label>
+                    <div class="payment-type-selector">
+                        <button type="button" class="payment-type-btn active" data-type="student_fee">
+                            <i class="fas fa-user-graduate"></i>
+                            <span>O'quvchi to'lovi</span>
+                        </button>
+                        <button type="button" class="payment-type-btn" data-type="teacher_salary">
+                            <i class="fas fa-chalkboard-teacher"></i>
+                            <span>O'qituvchi maoshi</span>
+                        </button>
+                        <button type="button" class="payment-type-btn" data-type="staff_salary">
+                            <i class="fas fa-users"></i>
+                            <span>Xodim maoshi</span>
+                        </button>
+                    </div>
+                </div>
+
+                <input type="hidden" id="paymentType" value="student_fee" />
+
+                <div class="form-group" id="studentSelectGroup">
+                    <label for="paymentStudent">O'quvchi <span class="required">*</span></label>
+                    <select id="paymentStudent">
+                        <option value="">O'quvchi tanlang...</option>
+                    </select>
+                </div>
+
+                <div class="form-group" id="teacherSelectGroup">
+                    <label for="paymentTeacher">O'qituvchi <span class="required">*</span></label>
+                    <select id="paymentTeacher">
+                        <option value="">O'qituvchi tanlang...</option>
+                    </select>
+                </div>
+
+                <div class="form-group" id="staffSelectGroup" style="display: none;">
+                    <label for="paymentStaff">Xodim <span class="required">*</span></label>
+                    <select id="paymentStaff">
+                        <option value="">Xodim tanlang...</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="paymentAmount">Summa (so'm) <span class="required">*</span></label>
+                    <div class="amount-input-row">
+                        <input type="number" id="paymentAmount" placeholder="0" required min="1" step="any" />
+                        <button type="button" class="btn-fill-full" id="fillFullAmountBtn" title="Profildan to'liq narxni olish">
+                            <i class="fas fa-bolt"></i>
+                            <span>To'liq</span>
+                        </button>
+                    </div>
+                    <div class="amount-profile-info" id="amountProfileInfo" style="display: none;"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="paymentMonth">Oy <span class="required">*</span></label>
+                    <input type="month" id="paymentMonth" required />
+                </div>
+
+                <div class="form-group">
+                    <label for="paymentPaidAt" id="paymentPaidAtLabel">To'lov sanasi va vaqti <span class="required">*</span></label>
+                    <input type="datetime-local" id="paymentPaidAt" required step="1" />
+                </div>
+
+                <div class="form-group">
+                    <label>To'lov usuli <span class="required">*</span></label>
+                    <input type="hidden" id="paymentMethod" value="cash" />
+                    <div class="payment-method-grid" id="paymentMethodGrid"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="paymentStatus">Holati</label>
+                    <select id="paymentStatus">
+                        <option value="paid" selected>✅ To'langan</option>
+                        <option value="pending">⏳ Kutilmoqda</option>
+                        <option value="unpaid">❌ To'lanmagan</option>
+                    </select>
+                </div>
+
+                <!-- ⭐ KUTILMOQDA HOLATI UCHUN AVTOMATIK TO'LOV SANASI, VAQTI VA YILI -->
+                <div class="form-group scheduled-payment-box" id="scheduledPaymentGroup" style="display: none;">
+                    <label>
+                        <i class="fas fa-calendar-alt"></i> Avtomatik to'lov sanasi, vaqti va yili <span class="required">*</span>
+                    </label>
+                    <div class="scheduled-inputs-grid">
+                        <div class="scheduled-field">
+                            <span class="scheduled-sub-label">Sana (Kun / Oy / Yil)</span>
+                            <input type="date" id="paymentScheduledDate" />
+                        </div>
+                        <div class="scheduled-field">
+                            <span class="scheduled-sub-label">Vaqt (Soat / Daqiqa / Soniya)</span>
+                            <input type="time" id="paymentScheduledTime" step="1" />
+                        </div>
+                    </div>
+                    <div class="scheduled-quick-row">
+                        <button type="button" class="scheduled-quick-btn" data-preset="10m">+10 daqiqa</button>
+                        <button type="button" class="scheduled-quick-btn" data-preset="1h">+1 soat</button>
+                        <button type="button" class="scheduled-quick-btn" data-preset="tomorrow9">Ertaga 09:00</button>
+                        <button type="button" class="scheduled-quick-btn" data-preset="nextMonth1">Keyingi oy 1-kuni</button>
+                    </div>
+                    <div class="scheduled-preview" id="scheduledPreview"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="paymentNote">Izoh (ixtiyoriy)</label>
+                    <textarea id="paymentNote" placeholder="To'lov haqida izoh..." rows="2"></textarea>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" id="modalCancel">Bekor qilish</button>
+                    <button type="submit" class="btn-primary" id="modalSubmit">
+                        <i class="fas fa-save"></i> Saqlash
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ⭐ DETAIL MODAL -->
+    <div class="modal-overlay" id="detailModal">
+        <div class="detail-modal-content">
+            <div class="detail-modal-icon" id="detailIcon">
+                <i class="fas fa-wallet" id="detailIconFa"></i>
+            </div>
+            <div class="detail-modal-label" id="detailLabel">Jami</div>
+            <div class="detail-modal-value" id="detailValue">0</div>
+            <div class="detail-modal-sub" id="detailSub">Ma'lumot</div>
+            <button class="detail-modal-close" id="detailClose" type="button">
+                <i class="fas fa-check"></i> Yopish
+            </button>
+        </div>
+    </div>
+
+    <script>
+        window.__API_BASE_URL__ = 'https://cloud-api-lb.xojiakbarxasanboyev28.workers.dev';
+    </script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/theme.js"></script>
+    <script src="js/i18n.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/payments.js"></script>
+</body>
+</html>

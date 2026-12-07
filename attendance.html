@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="uz" data-theme="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
+    <title>Admin Customer v7.0 - Davomat</title>
+
+    <!-- ⭐ THEME: Sahifa ochilishdayoq saqlangan theme ni qo'yamiz — miltillash yo'q -->
+    <script>
+      try {
+        var saved = localStorage.getItem('theme') || 'dark';
+        if (saved !== 'dark' && saved !== 'light') saved = 'dark';
+        document.documentElement.setAttribute('data-theme', saved);
+        document.documentElement.style.colorScheme = saved;
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    </script>
+
+    <link rel="icon" type="image/jpeg" href="https://i.ibb.co/gZjYk8w1/logo.jpg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <link rel="stylesheet" href="css/sidebar.css" />
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/attendance.css" />
+    <link rel="stylesheet" href="css/attendance-tabs.css" />
+    <link rel="stylesheet" href="css/groups.css" />
+    <link rel="stylesheet" href="css/teacher-staff-attendance.css" />
+</head>
+<body>
+    <div class="app-container">
+        <!-- SIDEBAR -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-icon"><i class="fas fa-crown"></i></div>
+                <div class="brand-text">
+                    <span class="brand-name">Admin Customer</span>
+                    <span class="brand-version">v7.0</span>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="dashboard.html" class="nav-link">
+                    <i class="fas fa-chart-pie"></i> <span data-i18n="dashboard">Dashboard</span>
+                </a>
+                <a href="staff.html" class="nav-link">
+                    <i class="fas fa-users"></i> <span data-i18n="staff">Xodimlar</span>
+                </a>
+                <a href="teachers.html" class="nav-link">
+                    <i class="fas fa-chalkboard-teacher"></i> <span data-i18n="teachers">O'qituvchilar</span>
+                </a>
+                <a href="students.html" class="nav-link">
+                    <i class="fas fa-graduation-cap"></i> <span data-i18n="students">O'quvchilar</span>
+                </a>
+                <a href="groups.html" class="nav-link">
+                    <i class="fas fa-users-cog"></i> <span>Guruhlar</span>
+                </a>
+                <a href="payments.html" class="nav-link">
+                    <i class="fas fa-money-bill"></i> <span data-i18n="payments">To'lovlar</span>
+                </a>
+                <a href="attendance.html" class="nav-link active">
+                    <i class="fas fa-calendar-check"></i> <span data-i18n="attendance">Davomat</span>
+                </a>
+                <a href="reports.html" class="nav-link">
+                    <i class="fas fa-file-alt"></i> <span data-i18n="reports">Hisobotlar</span>
+                </a>
+                <a href="subjects.html" class="nav-link">
+                    <i class="fas fa-book"></i> <span data-i18n="subjects">Fanlar</span>
+                </a>
+                <a href="all.html" class="nav-link">
+                    <i class="fas fa-th-list"></i> <span data-i18n="all">Barchasi</span>
+                </a>
+                <a href="settings.html" class="nav-link">
+                    <i class="fas fa-cog"></i> <span data-i18n="settings">Sozlamalar</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <button id="logoutBtn" class="btn-logout">
+                    <i class="fas fa-sign-out-alt"></i> <span data-i18n="logout">Chiqish</span>
+                </button>
+            </div>
+        </aside>
+
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+            <header class="top-header">
+                <div class="header-left">
+                    <button id="menuToggle" class="menu-toggle" aria-label="Menu" type="button">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <div>
+                        <h2><i class="fas fa-calendar-check"></i> <span data-i18n="attendance">Davomat</span></h2>
+                        <p class="text-muted">Kunlik real time davomat</p>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <button class="theme-toggle-header" id="themeToggleHeader" aria-label="Toggle theme">
+                        <i class="fas fa-moon moon-icon"></i>
+                        <i class="fas fa-sun sun-icon"></i>
+                    </button>
+                    <div class="user-profile">
+                        <div class="user-avatar"><span id="userInitial">A</span></div>
+                        <div class="user-info">
+                            <p class="user-name" id="userName">Admin</p>
+                            <p class="user-role text-muted">Admin Customer</p>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <section class="attendance-container">
+                <!-- TOOLBAR -->
+                <div class="att-toolbar">
+                    <div class="att-toolbar-group">
+                        <label class="att-toolbar-label"><i class="fas fa-calendar-day"></i> Sana:</label>
+                        <input type="date" id="attendanceDate" />
+                    </div>
+
+                    <button class="btn-refresh" id="refreshBtn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="23 4 23 10 17 10"/>
+                            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+                        </svg>
+                        Yangilash
+                    </button>
+                </div>
+
+                <!-- ⭐ MAIN TABS — FAQAT 2 TA (O'qituvchi va Xodimlar + Guruhlar) -->
+                <div class="main-tabs">
+                    <button class="main-tab active" data-tab="staff" type="button">
+                        <i class="fas fa-chalkboard-teacher"></i>
+                        <span>O'qituvchi va Xodimlar</span>
+                        <span class="tab-badge" id="staffTabBadge">0</span>
+                    </button>
+                    <button class="main-tab" data-tab="groups" type="button">
+                        <i class="fas fa-users-cog"></i>
+                        <span>Guruhlar</span>
+                        <span class="tab-badge" id="groupsTabBadge">0</span>
+                    </button>
+                </div>
+
+<div class="tab-content active" id="tab-content-staff">
+    <div id="staffAttendanceContainer"></div>
+</div>
+                <!-- ⭐ TAB 2: GURUHLAR -->
+                <div class="tab-content" id="tab-content-groups">
+                    <div class="att-toolbar-sub">
+                        <div class="att-toolbar-group" style="flex: 1;">
+                            <label class="att-toolbar-label"><i class="fas fa-search"></i> Qidirish:</label>
+                            <input type="text" id="groupsSearchInput" placeholder="Guruh nomi yoki ustoz..." class="att-search-input" />
+                        </div>
+
+                        <a href="groups.html" class="btn-send-telegram" style="text-decoration: none;">
+                            <i class="fas fa-plus"></i>
+                            <span>Guruh qo'shish</span>
+                        </a>
+                    </div>
+
+                    <div class="groups-grid" id="groupsGrid">
+                        <div class="att-empty" style="grid-column:1/-1;">
+                            <div class="loading-spinner"></div>
+                            <p>Yuklanmoqda...</p>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+        </main>
+    </div>
+
+    <script>
+        window.__API_BASE_URL__ = 'https://cloud-api-lb.xojiakbarxasanboyev28.workers.dev';
+    </script>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/i18n.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/theme.js"></script>
+    <script src="js/attendance-icons.js"></script>
+    <script src="js/davomat-modal.js"></script>
+    <script src="js/teacher-staff-attendance.js"></script>
+    <script src="js/attendance.js"></script>
+</body>
+</html>

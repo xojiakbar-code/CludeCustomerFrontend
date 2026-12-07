@@ -1,0 +1,796 @@
+// ============================================================
+// ATTENDANCE - DAVOMAT (v9.8 - Skeleton Loading)
+// ⭐ Guruhga davomat qilingan bo'lsa, tugma "Tahrirlash" ga o'zgaradi
+// ⭐ Ikkita yuklanish (Double Spinner) muammosi to'liq tuzatildi
+// ⭐ Xatoliklarni ushlash (Error handling) yaxshilandi
+// ⭐ YANGI: Skeleton Loading (dashboard/staff kabi)
+// ⭐ YANGI: Glassmorphism xabar (Yuklandi)
+// ============================================================
+
+let allGroups = [];
+let allAttendances = [];
+let currentDate = new Date().toISOString().split('T')[0];
+
+// ⭐ TAB STATE
+let activeTab = 'staff';
+
+// ⭐ Guruhlar yuklandi flag
+window._groupsLoaded = false;
+
+// ============================================================
+// YORDAMCHI FUNKSIYALAR
+// ============================================================
+function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function getAttendanceUniqueKey(att) {
+    if (!att.date) return null;
+    if (att.studentId) return `student_${String(att.studentId)}_${att.groupId ? String(att.groupId) : 'nogroup'}_${att.date}`;
+    if (att.teacherId) return `teacher_${String(att.teacherId)}_${att.date}`;
+    if (att.staffId) return `staff_${String(att.staffId)}_${att.date}`;
+    return null;
+}
+
+function deduplicateAttendances(attendances) {
+    const seen = new Map();
+    const result = [];
+
+    attendances.forEach(att => {
+        const key = getAttendanceUniqueKey(att);
+        if (!key) return;
+
+        if (!seen.has(key)) {
+            seen.set(key, att);
+            result.push(att);
+        } else {
+            const existing = seen.get(key);
+            const existingTime = new Date(existing.updatedAt || existing.createdAt || 0).getTime();
+            const currentTime = new Date(att.updatedAt || att.createdAt || 0).getTime();
+            
+            if (currentTime > existingTime) {
+                seen.set(key, att);
+                const idx = result.findIndex(r => getAttendanceUniqueKey(r) === key);
+                if (idx >= 0) result[idx] = att;
+            }
+        }
+    });
+
+    return result;
+}
+
+// ============================================================
+// ⭐ YANGI: SKELETON LOADING
+// ============================================================
+function injectAttendanceSkeletonStyles() {
+    if (document.getElementById('attendanceSkeletonStyles')) return;
+    const style = document.createElement('style');
+    style.id = 'attendanceSkeletonStyles';
+    style.textContent = `
+        .skeleton-box {
+            background: var(--bg-hover, #2c2c2e);
+            border-radius: 8px;
+            position: relative;
+            overflow: hidden;
+        }
+        .skeleton-box::after {
+            content: "";
+            position: absolute;
+            top: 0; right: 0; bottom: 0; left: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent);
+            transform: translateX(-100%);
+            animation: shimmerAttendance 1.5s infinite;
+        }
+        [data-theme="light"] .skeleton-box::after {
+            background: linear-gradient(90deg, transparent, rgba(0,0,0,0.05), transparent);
+        }
+        @keyframes shimmerAttendance {
+            100% { transform: translateX(100%); }
+        }
+        .skeleton-line {
+            height: 12px;
+            border-radius: 6px;
+        }
+        .skeleton-tab {
+            flex: 1;
+            height: 48px;
+            border-radius: 8px;
+        }
+        .skeleton-table-row {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .skeleton-table-row:last-child {
+            border-bottom: none;
+        }
+        .skeleton-stat-card {
+            height: 60px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-card);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .skeleton-group-card {
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 18px 20px;
+            background: var(--bg-card);
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            min-height: 240px;
+        }
+        @keyframes fadeInAttendanceSkeleton {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+    `;
+    document.head.appendChild(style);
+}
+
+function showAttendanceSkeleton(tabType = 'staff') {
+    injectAttendanceSkeletonStyles();
+
+    const toolbar = document.querySelector('.att-toolbar');
+    const mainTabs = document.querySelector('.main-tabs');
+    const tabStaff = document.getElementById('tab-content-staff');
+    const tabGroups = document.getElementById('tab-content-groups');
+
+    if (toolbar) toolbar.style.display = 'none';
+    if (mainTabs) mainTabs.style.display = 'none';
+    if (tabStaff) tabStaff.style.display = 'none';
+    if (tabGroups) tabGroups.style.display = 'none';
+
+    if (document.getElementById('attendanceSkeleton')) return;
+
+    const container = document.querySelector('.attendance-container');
+    if (!container) return;
+
+    const skeleton = document.createElement('div');
+    skeleton.id = 'attendanceSkeleton';
+    skeleton.style.cssText = 'width: 100%; animation: fadeInAttendanceSkeleton 0.3s ease;';
+
+    // ⭐ Toolbar skelet (sana + refresh)
+    const toolbarHtml = `
+        <div style="display: flex; gap: 12px; margin-bottom: 16px; padding: 18px 22px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; align-items: center;">
+            <div class="skeleton-box skeleton-line" style="width: 100px;"></div>
+            <div class="skeleton-box skeleton-line" style="width: 160px; height: 40px;"></div>
+            <div class="skeleton-box skeleton-line" style="width: 120px; height: 38px; margin-left: auto;"></div>
+        </div>
+    `;
+
+    // ⭐ Tabs skelet (2 ta)
+    const tabsHtml = `
+        <div style="display: flex; gap: 8px; margin-bottom: 16px; padding: 6px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px;">
+            <div class="skeleton-box skeleton-tab"></div>
+            <div class="skeleton-box skeleton-tab"></div>
+        </div>
+    `;
+
+    let contentHtml = '';
+
+    if (tabType === 'staff') {
+        // ⭐ Staff tab skelet: bot sozlamalari + stats + table
+        const botHtml = `
+            <div style="margin-bottom: 16px; padding: 20px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 15px;">
+                    <div class="skeleton-box skeleton-line" style="width: 240px; height: 18px;"></div>
+                    <div class="skeleton-box skeleton-line" style="width: 100px; height: 22px; border-radius: 20px;"></div>
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 15px;">
+                    <div class="skeleton-box skeleton-line" style="height: 42px;"></div>
+                    <div class="skeleton-box skeleton-line" style="height: 42px;"></div>
+                    <div class="skeleton-box skeleton-line" style="height: 42px;"></div>
+                </div>
+                <div class="skeleton-box skeleton-line" style="width: 180px; height: 38px;"></div>
+            </div>
+        `;
+
+        let statsHtml = '<div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 16px;">';
+        for (let i = 0; i < 5; i++) {
+            statsHtml += `
+                <div class="skeleton-stat-card">
+                    <div class="skeleton-box skeleton-line" style="width: 40%; height: 18px;"></div>
+                    <div class="skeleton-box skeleton-line" style="width: 60%; height: 10px;"></div>
+                </div>
+            `;
+        }
+        statsHtml += '</div>';
+
+        let rowsHtml = '';
+        for (let i = 0; i < 6; i++) {
+            rowsHtml += `
+                <div class="skeleton-table-row">
+                    <div class="skeleton-box skeleton-line" style="width: 30px; flex-shrink: 0;"></div>
+                    <div class="skeleton-box" style="width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;"></div>
+                    <div style="flex: 1; min-width: 0;">
+                        <div class="skeleton-box skeleton-line" style="width: 50%; margin-bottom: 6px;"></div>
+                        <div class="skeleton-box skeleton-line" style="width: 30%; height: 10px;"></div>
+                    </div>
+                    <div class="skeleton-box" style="width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0;"></div>
+                    <div class="skeleton-box" style="width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0;"></div>
+                    <div class="skeleton-box" style="width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0;"></div>
+                </div>
+            `;
+        }
+
+        const tableHtml = `
+            <div style="border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden; background: var(--bg-card);">
+                <div style="padding: 14px 18px; background: var(--bg-hover); border-bottom: 1px solid var(--border-color);">
+                    <div class="skeleton-box skeleton-line" style="width: 100%; height: 14px;"></div>
+                </div>
+                <div>${rowsHtml}</div>
+            </div>
+        `;
+
+        contentHtml = botHtml + statsHtml + tableHtml;
+    } else {
+        // ⭐ Groups tab skelet: qidiruv toolbar + cards grid
+        const searchHtml = `
+            <div style="display: flex; gap: 12px; margin-bottom: 16px; padding: 14px 18px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; align-items: center;">
+                <div class="skeleton-box skeleton-line" style="flex: 1; height: 40px;"></div>
+                <div class="skeleton-box skeleton-line" style="width: 160px; height: 40px;"></div>
+            </div>
+        `;
+
+        let cardsHtml = '<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px;">';
+        for (let i = 0; i < 6; i++) {
+            cardsHtml += `
+                <div class="skeleton-group-card">
+                    <div style="display: flex; gap: 12px; align-items: center;">
+                        <div class="skeleton-box" style="width: 48px; height: 48px; border-radius: 12px; flex-shrink: 0;"></div>
+                        <div style="flex: 1; min-width: 0;">
+                            <div class="skeleton-box skeleton-line" style="width: 65%; margin-bottom: 8px;"></div>
+                            <div class="skeleton-box skeleton-line" style="width: 45%; height: 10px;"></div>
+                        </div>
+                        <div class="skeleton-box skeleton-line" style="width: 50px; height: 28px; border-radius: 12px; flex-shrink: 0;"></div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 6px 0;">
+                        <div class="skeleton-box" style="height: 45px; border-radius: 8px;"></div>
+                        <div class="skeleton-box" style="height: 45px; border-radius: 8px;"></div>
+                        <div class="skeleton-box" style="height: 45px; border-radius: 8px;"></div>
+                        <div class="skeleton-box" style="height: 45px; border-radius: 8px;"></div>
+                    </div>
+                    <div class="skeleton-box skeleton-line" style="width: 100%; height: 6px; border-radius: 3px;"></div>
+                    <div class="skeleton-box" style="height: 42px; border-radius: 8px; margin-top: auto;"></div>
+                </div>
+            `;
+        }
+        cardsHtml += '</div>';
+
+        contentHtml = searchHtml + cardsHtml;
+    }
+
+    skeleton.innerHTML = toolbarHtml + tabsHtml + contentHtml;
+    container.appendChild(skeleton);
+}
+
+function hideAttendanceSkeleton() {
+    const skeleton = document.getElementById('attendanceSkeleton');
+    if (skeleton) skeleton.remove();
+
+    const toolbar = document.querySelector('.att-toolbar');
+    const mainTabs = document.querySelector('.main-tabs');
+    const tabStaff = document.getElementById('tab-content-staff');
+    const tabGroups = document.getElementById('tab-content-groups');
+
+    if (toolbar) toolbar.style.display = '';
+    if (mainTabs) mainTabs.style.display = 'flex';
+
+    if (tabStaff) tabStaff.style.display = activeTab === 'staff' ? 'block' : 'none';
+    if (tabGroups) tabGroups.style.display = activeTab === 'groups' ? 'block' : 'none';
+}
+
+// ============================================================
+// ⭐ YANGI: GLASSMORPHISM TOAST
+// ============================================================
+function showGlassToast(message) {
+    const existing = document.querySelector('.glass-toast');
+    if (existing) existing.remove();
+
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+
+    const toast = document.createElement('div');
+    toast.className = 'glass-toast';
+    toast.style.cssText = `
+        position: fixed; top: 85px; left: 50%; transform: translateX(-50%) translateY(-20px);
+        z-index: 100000;
+        padding: 12px 24px;
+        background: ${isDark ? 'rgba(30, 30, 35, 0.6)' : 'rgba(255, 255, 255, 0.6)'};
+        backdrop-filter: blur(16px) saturate(180%);
+        -webkit-backdrop-filter: blur(16px) saturate(180%);
+        border: 1px solid ${isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(255, 255, 255, 0.4)'};
+        border-radius: 30px;
+        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.15);
+        color: var(--text-primary);
+        font-family: 'Inter', sans-serif;
+        font-size: 0.9rem; font-weight: 600;
+        display: flex; align-items: center; gap: 10px;
+        opacity: 0;
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    `;
+
+    toast.innerHTML = `
+        <i class="fas fa-check-circle" style="color: #34c759; font-size: 1.2rem;"></i>
+        <span>${message}</span>
+    `;
+    document.body.appendChild(toast);
+
+    setTimeout(() => {
+        toast.style.opacity = '1';
+        toast.style.transform = 'translateX(-50%) translateY(0)';
+    }, 50);
+
+    setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateX(-50%) translateY(-20px)';
+        setTimeout(() => toast.remove(), 400);
+    }, 3000);
+}
+
+// ============================================================
+// SIDEBAR & THEME
+// ============================================================
+function initSidebar() {
+    const menuToggle = document.getElementById('menuToggle');
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+
+    if (!menuToggle || !sidebar) return;
+
+    const newToggle = menuToggle.cloneNode(true);
+    menuToggle.parentNode.replaceChild(newToggle, menuToggle);
+
+    newToggle.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+
+        if (sidebar.classList.contains('open')) {
+            sidebar.classList.remove('open');
+            if (overlay) overlay.classList.remove('show');
+        } else {
+            sidebar.classList.add('open');
+            if (overlay) overlay.classList.add('show');
+        }
+    });
+
+    if (overlay) {
+        const newOverlay = overlay.cloneNode(true);
+        overlay.parentNode.replaceChild(newOverlay, overlay);
+        newOverlay.addEventListener('click', function(e) {
+            e.preventDefault();
+            sidebar.classList.remove('open');
+            newOverlay.classList.remove('show');
+        });
+    }
+}
+
+function initThemeToggle() {
+    const btn = document.getElementById('themeToggleHeader');
+    if (!btn) return;
+    const html = document.documentElement;
+
+    function updateIcons(theme) {
+        const moon = btn.querySelector('.moon-icon');
+        const sun = btn.querySelector('.sun-icon');
+        if (theme === 'dark') {
+            if (moon) moon.style.display = 'none';
+            if (sun) sun.style.display = 'block';
+        } else {
+            if (moon) moon.style.display = 'block';
+            if (sun) sun.style.display = 'none';
+        }
+    }
+
+    const saved = localStorage.getItem('theme') || 'light';
+    html.setAttribute('data-theme', saved);
+    updateIcons(saved);
+
+    btn.addEventListener('click', () => {
+        const cur = html.getAttribute('data-theme');
+        const next = cur === 'dark' ? 'light' : 'dark';
+        html.setAttribute('data-theme', next);
+        localStorage.setItem('theme', next);
+        updateIcons(next);
+    });
+}
+
+// ============================================================
+// TABS LOGIKASI
+// ============================================================
+function initTabs() {
+    document.querySelectorAll('.main-tab').forEach(tab => {
+        tab.addEventListener('click', function() {
+            const tabName = this.dataset.tab;
+            switchTab(tabName);
+        });
+    });
+}
+
+function switchTab(tabName) {
+    if (activeTab === tabName) return;
+
+    activeTab = tabName;
+    localStorage.setItem('attendance-active-tab', tabName);
+
+    document.querySelectorAll('.main-tab').forEach(t => {
+        t.classList.toggle('active', t.dataset.tab === tabName);
+    });
+
+    document.querySelectorAll('.tab-content').forEach(c => {
+        c.classList.toggle('active', c.id === `tab-content-${tabName}`);
+    });
+
+    // ⭐ renderCurrentTab async — fire-and-forget
+    renderCurrentTab();
+}
+
+async function renderCurrentTab() {
+    if (activeTab === 'staff') {
+        if (typeof TeacherStaffAttendance !== 'undefined') {
+            await TeacherStaffAttendance.init('staffAttendanceContainer', {
+                date: currentDate
+            });
+        }
+    } else if (activeTab === 'groups') {
+        renderGroupsTab();
+    }
+}
+
+// ============================================================
+// DOMContentLoaded
+// ============================================================
+document.addEventListener('DOMContentLoaded', async () => {
+    console.log('🚀 Attendance sahifasi yuklanmoqda (v9.8 - Skeleton)...');
+
+    const token = localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken');
+    if (!token) {
+        window.location.href = 'index.html';
+        return;
+    }
+
+    const user = Auth.getUser();
+    if (user) {
+        const userNameEl = document.getElementById('userName');
+        const userInitialEl = document.getElementById('userInitial');
+        if (userNameEl) userNameEl.textContent = user.fullName || 'Admin';
+        if (userInitialEl) userInitialEl.textContent = Auth.getUserInitial();
+    }
+
+    initSidebar();
+    initThemeToggle();
+    initTabs();
+
+    const dateInput = document.getElementById('attendanceDate');
+    if (dateInput) {
+        dateInput.value = currentDate;
+        dateInput.addEventListener('change', async (e) => {
+            currentDate = e.target.value;
+            await loadGroupsData();
+            renderCurrentTab();
+        });
+    }
+
+    const refreshBtn = document.getElementById('refreshBtn');
+    if (refreshBtn) {
+        refreshBtn.addEventListener('click', async () => {
+            await loadGroupsData();
+            renderCurrentTab();
+        });
+    }
+
+    const logoutBtn = document.getElementById('logoutBtn');
+    if (logoutBtn) {
+        logoutBtn.addEventListener('click', () => {
+            if (confirm('Haqiqatan ham chiqmoqchisiz?')) Auth.logout();
+        });
+    }
+
+    const savedTab = localStorage.getItem('attendance-active-tab');
+    if (savedTab && ['staff', 'groups'].includes(savedTab)) {
+        activeTab = savedTab;
+    }
+
+    document.querySelectorAll('.main-tab').forEach(t => {
+        t.classList.toggle('active', t.dataset.tab === activeTab);
+    });
+    document.querySelectorAll('.tab-content').forEach(c => {
+        c.classList.toggle('active', c.id === `tab-content-${activeTab}`);
+    });
+
+    // ⭐ SKELETONNI DARHOL KO'RSATISH (aktiv tabga qarab)
+    showAttendanceSkeleton(activeTab);
+
+    // ⭐ Guruhlar ma'lumotini yuklash
+    await loadGroupsData();
+
+    // ⭐ Aktiv tabni render qilish (await bilan)
+    await renderCurrentTab();
+
+    // ⭐ Skeletni yashirish va xabar berish
+    hideAttendanceSkeleton();
+    showGlassToast('Davomat yuklandi');
+
+    console.log('✅ Attendance sahifasi yuklandi');
+});
+
+// ============================================================
+// GURUHLAR MA'LUMOTINI YUKLASH
+// ============================================================
+async function loadGroupsData() {
+    console.log('📊 Guruhlar yuklanmoqda:', currentDate);
+
+    window._groupsLoaded = false;
+
+    try {
+        const earliestDate = new Date();
+        earliestDate.setFullYear(earliestDate.getFullYear() - 5);
+        const latestDate = new Date();
+        latestDate.setFullYear(latestDate.getFullYear() + 1);
+
+        const [groupsRes, attendancesRes] = await Promise.all([
+            API.getGroups(),
+            API.getAttendances({
+                dateFrom: earliestDate.toISOString().split('T')[0],
+                dateTo: latestDate.toISOString().split('T')[0]
+            })
+        ]);
+
+        if (groupsRes && groupsRes.success) {
+            allGroups = groupsRes.data || [];
+        } else {
+            console.warn('⚠️ Guruhlar yuklanmadi:', groupsRes?.message);
+            allGroups = [];
+        }
+
+        if (attendancesRes && attendancesRes.success) {
+            const rawAttendances = attendancesRes.data || [];
+            allAttendances = deduplicateAttendances(rawAttendances);
+        } else {
+            allAttendances = [];
+        }
+
+        window._groupsLoaded = true;
+        updateTabBadges();
+
+    } catch (error) {
+        console.error('❌ Yuklash xatosi:', error);
+        showToast('Tarmoq xatosi! Iltimos, sahifani yangilang.', 'error');
+        window._groupsLoaded = true;
+        allGroups = [];
+        allAttendances = [];
+    }
+}
+
+function updateTabBadges() {
+    const groupsBadge = document.getElementById('groupsTabBadge');
+    if (groupsBadge) groupsBadge.textContent = allGroups.length;
+}
+
+// ============================================================
+// GURUH STATISTIKASI
+// ============================================================
+function calculateGroupStats(group) {
+    const selectedDate = currentDate;
+    const groupStudentIds = (group.students || []).map(s => String(s));
+    const groupIdStr = String(group._id);
+
+    const selectedDateAttendances = allAttendances.filter(a => {
+        if (a.date !== selectedDate) return false;
+        if (!a.studentId) return false;
+        if (a.groupId) return String(a.groupId) === groupIdStr;
+        return groupStudentIds.includes(String(a.studentId));
+    });
+
+    const studentStatusMap = new Map();
+
+    selectedDateAttendances.forEach(a => {
+        const sid = String(a.studentId);
+        const existing = studentStatusMap.get(sid);
+
+        if (!existing) {
+            studentStatusMap.set(sid, a);
+        } else {
+            const existingTime = new Date(existing.updatedAt || existing.createdAt || 0).getTime();
+            const currentTime = new Date(a.updatedAt || a.createdAt || 0).getTime();
+
+            if (a.attendance === 'present' && existing.attendance !== 'present') {
+                studentStatusMap.set(sid, a);
+            } else if (a.attendance !== 'present' && existing.attendance === 'present') {
+                // Eski present qoladi
+            } else if (currentTime > existingTime) {
+                studentStatusMap.set(sid, a);
+            }
+        }
+    });
+
+    const uniqueAttendances = Array.from(studentStatusMap.values());
+
+    const total = groupStudentIds.length;
+    const present = uniqueAttendances.filter(a => a.attendance === 'present').length;
+    const absent = uniqueAttendances.filter(a => a.attendance === 'absent').length;
+    const reason = uniqueAttendances.filter(a => a.attendance === 'absent_reason').length;
+    const notMarked = total - uniqueAttendances.length;
+
+    const marked = uniqueAttendances.length;
+    const percent = total > 0 ? Math.round((marked / total) * 100) : 0;
+
+    let level = 'low';
+    if (percent >= 85) level = 'high';
+    else if (percent >= 50) level = 'medium';
+
+    return { total, present, absent, reason, notMarked, marked, percent, level };
+}
+
+// ============================================================
+// GURUHLAR TAB RENDER
+// ============================================================
+function renderGroupsTab() {
+    const container = document.getElementById('groupsGrid');
+    if (!container) return;
+
+    if (!window._groupsLoaded) {
+        container.innerHTML = `
+            <div class="att-empty" style="grid-column:1/-1; padding: 50px 20px;">
+                <div class="loading-spinner" style="border-top-color: var(--text-primary);"></div>
+                <p style="margin-top: 15px; color: var(--text-muted);">Yuklanmoqda...</p>
+            </div>
+        `;
+        return;
+    }
+
+    let groups = allGroups.slice();
+
+    if (groups.length === 0) {
+        container.innerHTML = `
+            <div class="att-empty" style="grid-column:1/-1; padding: 50px 20px;">
+                <i class="fas fa-users-cog" style="font-size:3rem;opacity:0.3;margin-bottom:12px; color: var(--text-muted);"></i>
+                <p style="color: var(--text-muted);">Hozircha guruhlar yo'q</p>
+                <a href="groups.html" class="att-empty-btn" style="margin-top: 15px;">
+                    <i class="fas fa-plus"></i> Guruh qo'shish
+                </a>
+            </div>
+        `;
+        return;
+    }
+
+    container.innerHTML = groups.map(group => {
+        const stats = calculateGroupStats(group);
+
+        const isDone = stats.marked > 0;
+
+        return `
+            <div class="group-card-att" data-group-id="${group._id}">
+                <div class="group-card-att-header">
+                    <div class="group-avatar-att">
+                        ${(group.name || 'G').charAt(0).toUpperCase()}
+                    </div>
+                    <div class="group-info-att">
+                        <div class="group-name-att" title="${escapeHtml(group.name)}">${escapeHtml(group.name)}</div>
+                        <div class="group-teacher-att">
+                            <i class="fas fa-chalkboard-teacher"></i>
+                            ${escapeHtml(group.teacherName || 'Ustoz yo\'q')}
+                        </div>
+                    </div>
+                    <div class="group-percent-badge ${stats.level}">${stats.percent}%</div>
+                </div>
+
+                <div class="group-stats-att" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 15px 0;">
+                    <div class="stat-att" style="background: var(--bg-hover); padding: 10px; border-radius: 8px; text-align: center;">
+                        <div class="stat-att-value" style="font-size: 1.1rem; font-weight: 700; color: var(--text-primary);">${stats.total}</div>
+                        <div class="stat-att-label" style="font-size: 0.65rem; color: var(--text-muted);">Jami</div>
+                    </div>
+                    <div class="stat-att" style="background: rgba(52, 199, 89, 0.1); padding: 10px; border-radius: 8px; text-align: center;">
+                        <div class="stat-att-value" style="font-size: 1.1rem; font-weight: 700; color: #34c759;">${stats.present}</div>
+                        <div class="stat-att-label" style="font-size: 0.65rem; color: #34c759;">Keldi</div>
+                    </div>
+                    <div class="stat-att" style="background: rgba(255, 149, 0, 0.1); padding: 10px; border-radius: 8px; text-align: center;">
+                        <div class="stat-att-value" style="font-size: 1.1rem; font-weight: 700; color: #ff9500;">${stats.reason}</div>
+                        <div class="stat-att-label" style="font-size: 0.65rem; color: #ff9500;">Sababli</div>
+                    </div>
+                    <div class="stat-att" style="background: rgba(255, 59, 48, 0.1); padding: 10px; border-radius: 8px; text-align: center;">
+                        <div class="stat-att-value" style="font-size: 1.1rem; font-weight: 700; color: #ff3b30;">${stats.absent}</div>
+                        <div class="stat-att-label" style="font-size: 0.65rem; color: #ff3b30;">Kelmadi</div>
+                    </div>
+                </div>
+
+                <div class="group-progress-bar-wrap" style="height: 6px; background: var(--bg-hover); border-radius: 3px; overflow: hidden; margin-bottom: 15px;">
+                    <div class="group-progress-bar-fill ${stats.level}" style="width:${stats.percent}%; height: 100%; border-radius: 3px; background: ${stats.level === 'high' ? '#34c759' : stats.level === 'medium' ? '#ff9500' : '#ff3b30'};"></div>
+                </div>
+
+                <div class="group-actions-row">
+                    <button class="btn-group-davomat" 
+                            onclick="window.openDavomatModal('${group._id}')"
+                            style="width: 100%; padding: 12px; background: ${isDone ? 'linear-gradient(180deg, #34c759 0%, #2fb350 100%)' : 'var(--text-primary)'}; color: ${isDone ? '#fff' : 'var(--bg-primary)'}; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s;">
+                        <i class="fas fa-${isDone ? 'edit' : 'clipboard-check'}"></i>
+                        <span>${isDone ? 'Tahrirlash' : 'Davomat qilish'}</span>
+                    </button>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+// ============================================================
+// DAVOMAT MODAL OCHISH
+// ============================================================
+window.openDavomatModal = function(groupId) {
+    if (typeof DavomatModal === 'undefined') {
+        showToast('Davomat modali yuklanmagan! Sahifani yangilang.', 'error');
+        return;
+    }
+
+    DavomatModal.open({
+        groupId: groupId,
+        date: currentDate,
+        onSave: async (result) => {
+            await loadGroupsData();
+            renderGroupsTab();
+        }
+    });
+};
+
+// ============================================================
+// TOAST XABAR
+// ============================================================
+function showToast(msg, type = 'error') {
+    document.querySelectorAll('.custom-toast').forEach(t => t.remove());
+
+    const colors = {
+        error: { bg: '#fef2f2', border: '#fecaca', color: '#dc2626', icon: 'fa-exclamation-circle' },
+        success: { bg: '#ecfdf5', border: '#a7f3d0', color: '#065f46', icon: 'fa-check-circle' },
+        info: { bg: '#eff6ff', border: '#bfdbfe', color: '#1e40af', icon: 'fa-info-circle' }
+    };
+    const c = colors[type] || colors.error;
+
+    const div = document.createElement('div');
+    div.className = 'custom-toast';
+    div.style.cssText = `
+        position: fixed; top: 20px; right: 20px; z-index: 99999;
+        padding: 14px 18px; background: ${c.bg};
+        border: 1px solid ${c.border}; border-radius: 10px;
+        color: ${c.color}; max-width: 400px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.12);
+        display: flex; align-items: center; gap: 10px;
+        font-size: 0.85rem; font-family: 'Inter', sans-serif;
+        animation: toastSlideIn 0.3s ease;
+        white-space: pre-line;
+    `;
+    div.innerHTML = `
+        <i class="fas ${c.icon}"></i>
+        <span style="flex:1;word-break:break-word;">${escapeHtml(msg)}</span>
+        <button onclick="this.parentElement.remove()" style="background:none;border:none;color:${c.color};cursor:pointer;font-size:1.1rem;padding:0 4px;">×</button>
+    `;
+    document.body.appendChild(div);
+
+    if (!document.getElementById('toastAnimStyle')) {
+        const style = document.createElement('style');
+        style.id = 'toastAnimStyle';
+        style.textContent = `@keyframes toastSlideIn { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }`;
+        document.head.appendChild(style);
+    }
+
+    setTimeout(() => {
+        if (div.parentElement) {
+            div.style.opacity = '0';
+            div.style.transition = 'opacity 0.3s ease';
+            setTimeout(() => div.remove(), 300);
+        }
+    }, type === 'success' ? 2500 : 4000);
+}
+
+console.log('✅ attendance.js yuklandi (v9.8 — Skeleton Loading + Glassmorphism)');
