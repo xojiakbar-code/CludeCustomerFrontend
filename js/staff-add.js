@@ -1,14 +1,50 @@
 // ============================================================
-// STAFF ADD - YANGI XODIM / TAHRIRLASH (v3.0)
-// ⭐ YANGI: Skeleton Loading (faqat forma qismi)
-// ⭐ YANGI: Glassmorphism xabar (Yuklandi)
-// ⭐ SAQLANGAN: Video va GIF cheksiz aylanishi
+// STAFF ADD - YANGI XODIM / TAHRIRLASH (v4.0)
+// ⭐ To'lov turi (Oylik/Kunlik), Vaqti (Oldidan/Oxirida), Boshlanish vaqti (UTC+5)
+// ⭐ Skeleton Loading, Glassmorphism Toast, Video/GIF Loop
 // ============================================================
 
 let editingId = null;
 let selectedAvatarFile = null;
 let currentAvatarUrl = null;
 let removeAvatarFlag = false;
+
+const TASHKENT_OFFSET_MS = 5 * 60 * 60 * 1000;
+
+function getApiBaseUrl() {
+    const raw = window.__API_BASE_URL__ || (typeof API !== 'undefined' && API.baseURL) || '';
+    if (!raw || raw.includes('onrender.com')) {
+        return 'https://cloud-api-lb.xojiakbarxasanboyev28.workers.dev';
+    }
+    return raw.replace(/\/+$/, '');
+}
+
+function getAuthToken() {
+    return localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken') || '';
+}
+
+// ============================================================
+// TOSHKEN VAQTI (UTC+5) YORDAMCHILARI
+// ============================================================
+function toTashkentInputValue(dateInput) {
+    const ms = dateInput ? new Date(dateInput).getTime() : Date.now();
+    const safeMs = isNaN(ms) ? Date.now() : ms;
+    const t = new Date(safeMs + TASHKENT_OFFSET_MS);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}T${pad(t.getUTCHours())}:${pad(t.getUTCMinutes())}:${pad(t.getUTCSeconds())}`;
+}
+
+function tashkentInputToIso(val) {
+    if (!val || typeof val !== 'string') return new Date().toISOString();
+    const match = val.trim().match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/);
+    if (!match) {
+        const d = new Date(val);
+        return isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
+    }
+    const [, y, m, d, hh, mm, ss = '00'] = match;
+    const utcMs = Date.UTC(Number(y), Number(m) - 1, Number(d), Number(hh), Number(mm), Number(ss)) - TASHKENT_OFFSET_MS;
+    return new Date(utcMs).toISOString();
+}
 
 // ============================================================
 // YORDAMCHI FUNKSIYALAR
@@ -17,21 +53,100 @@ function formatMoney(amount) {
     if (!amount && amount !== 0) return '0 so\'m';
     const num = typeof amount === 'string' ? parseFloat(amount) : amount;
     if (isNaN(num)) return '0 so\'m';
-    return num.toLocaleString('uz-UZ') + ' so\'m';
+    return Math.round(num).toLocaleString('uz-UZ') + ' so\'m';
+}
+
+function ensurePayrollScheduleFields() {
+    const salaryInput = document.getElementById('salary');
+    if (!salaryInput) return;
+
+    const salaryGroup = salaryInput.closest('.form-group');
+    const salarySection = salaryGroup?.closest('.form-section');
+    if (!salarySection) return;
+
+    // Agar HTML da hali qo'shilmagan bo'lsa, avtomatik joylaymiz
+    if (!document.getElementById('salaryType')) {
+        const scheduleBlock = document.createElement('div');
+        scheduleBlock.id = 'payrollScheduleFields';
+        scheduleBlock.innerHTML = `
+            <div class="form-row" style="margin-bottom: 14px;">
+                <div class="form-group">
+                    <label for="salaryType"><i class="fas fa-sync-alt"></i> To'lov turi <span class="required">*</span></label>
+                    <select id="salaryType">
+                        <option value="monthly">Oylik (har oy)</option>
+                        <option value="daily">Kunlik (har kun)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="paymentTiming"><i class="fas fa-hourglass-half"></i> To'lov vaqti <span class="required">*</span></label>
+                    <select id="paymentTiming">
+                        <option value="end">Oxirida (davr tugagach)</option>
+                        <option value="advance">Oldidan (davr boshida)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group" style="margin-bottom: 14px;">
+                <label for="workStartDate"><i class="fas fa-clock"></i> Qachondan ishga tushsin? (Toshkent vaqti) <span class="required">*</span></label>
+                <input type="datetime-local" id="workStartDate" step="1" />
+                <small class="input-help"><i class="fas fa-info-circle"></i> Tizim aynan shu sana va sekunddan boshlab maosh hisobini boshlaydi</small>
+            </div>
+        `;
+        salarySection.insertBefore(scheduleBlock, salaryGroup);
+    }
+
+    const workStartInput = document.getElementById('workStartDate');
+    if (workStartInput && !workStartInput.value && !editingId) {
+        workStartInput.value = toTashkentInputValue(Date.now());
+    }
+
+    const salaryTypeSelect = document.getElementById('salaryType');
+    const paymentTimingSelect = document.getElementById('paymentTiming');
+
+    if (salaryTypeSelect && !salaryTypeSelect.dataset.bound) {
+        salaryTypeSelect.dataset.bound = '1';
+        salaryTypeSelect.addEventListener('change', () => {
+            updateSalaryLabel();
+            calculateSalary();
+        });
+    }
+    if (paymentTimingSelect && !paymentTimingSelect.dataset.bound) {
+        paymentTimingSelect.dataset.bound = '1';
+        paymentTimingSelect.addEventListener('change', calculateSalary);
+    }
+
+    updateSalaryLabel();
+}
+
+function updateSalaryLabel() {
+    const salaryType = document.getElementById('salaryType')?.value || 'monthly';
+    const label = document.querySelector('label[for="salary"]');
+    if (!label) return;
+    if (salaryType === 'daily') {
+        label.innerHTML = '<i class="fas fa-coins"></i> Kunlik maosh (so\'m) <span class="required">*</span>';
+    } else {
+        label.innerHTML = '<i class="fas fa-coins"></i> Oylik maosh (so\'m) <span class="required">*</span>';
+    }
 }
 
 function calculateSalary() {
     const salaryInput = document.getElementById('salary');
     if (!salaryInput) return;
-    const salary = parseInt(salaryInput.value) || 0;
+    const val = parseInt(salaryInput.value, 10) || 0;
+    const salaryType = document.getElementById('salaryType')?.value || 'monthly';
 
     const monthlyEl = document.getElementById('monthlyDisplay');
     const yearlyEl = document.getElementById('yearlyDisplay');
     const dailyEl = document.getElementById('dailyDisplay');
 
-    if (monthlyEl) monthlyEl.textContent = formatMoney(salary);
-    if (yearlyEl) yearlyEl.textContent = formatMoney(salary * 12);
-    if (dailyEl) dailyEl.textContent = formatMoney(Math.round(salary / 30));
+    if (salaryType === 'daily') {
+        if (dailyEl) dailyEl.textContent = formatMoney(val);
+        if (monthlyEl) monthlyEl.textContent = formatMoney(val * 30);
+        if (yearlyEl) yearlyEl.textContent = formatMoney(val * 365);
+    } else {
+        if (monthlyEl) monthlyEl.textContent = formatMoney(val);
+        if (yearlyEl) yearlyEl.textContent = formatMoney(val * 12);
+        if (dailyEl) dailyEl.textContent = formatMoney(Math.round(val / 30));
+    }
 }
 
 function collectWorkDays() {
@@ -43,8 +158,8 @@ function collectWorkDays() {
         if (checkbox && checkbox.checked) {
             const dayName = group.dataset.day || 'monday';
             const dayLabels = {
-                'monday': 'Dushanba', 'tuesday': 'Seshanba', 'wednesday': 'Chorshanba',
-                'thursday': 'Payshanba', 'friday': 'Juma', 'saturday': 'Shanba', 'sunday': 'Yakshanba'
+                monday: 'Dushanba', tuesday: 'Seshanba', wednesday: 'Chorshanba',
+                thursday: 'Payshanba', friday: 'Juma', saturday: 'Shanba', sunday: 'Yakshanba'
             };
 
             const slots = group.querySelectorAll('.work-slot-item');
@@ -60,8 +175,8 @@ function collectWorkDays() {
                 if (startTime && endTime) {
                     days.push({
                         day: dayLabels[dayName] || dayName,
-                        startTime: startTime,
-                        endTime: endTime,
+                        startTime,
+                        endTime,
                         subject: subject || ''
                     });
                 }
@@ -75,12 +190,10 @@ function collectWorkDays() {
 function getPositionValue() {
     const select = document.getElementById('position');
     const otherInput = document.getElementById('positionOther');
-
-    if (select.value === 'other') {
-        // Bo'sh qolsa "other" so'zi saqlanib ketmaydi
-        return otherInput.value.trim();
+    if (select && select.value === 'other') {
+        return otherInput ? otherInput.value.trim() : '';
     }
-    return select.value;
+    return select ? select.value : '';
 }
 
 function setLoading(isLoading) {
@@ -99,7 +212,7 @@ function setLoading(isLoading) {
 
 function showError(msg) {
     const div = document.getElementById('formMessage');
-    if (!div) { alert(msg); return; }
+    if (!div) return;
     div.textContent = msg;
     div.className = 'form-message error';
     div.style.display = 'block';
@@ -108,7 +221,7 @@ function showError(msg) {
 
 function showSuccess(msg) {
     const div = document.getElementById('formMessage');
-    if (!div) { alert(msg); return; }
+    if (!div) return;
     div.textContent = msg;
     div.className = 'form-message success';
     div.style.display = 'block';
@@ -116,7 +229,7 @@ function showSuccess(msg) {
 }
 
 // ============================================================
-// ⭐ YANGI: SKELETON LOADING (Faqat forma qismi)
+// SKELETON LOADING
 // ============================================================
 function injectStaffAddSkeletonStyles() {
     if (document.getElementById('staffAddSkeletonStyles')) return;
@@ -152,50 +265,26 @@ function injectStaffAddSkeletonStyles() {
             flex-direction: column;
             gap: 16px;
         }
-        .skeleton-line {
-            height: 12px;
-            border-radius: 6px;
-        }
-        .skeleton-input {
-            height: 42px;
-            border-radius: 8px;
-            width: 100%;
-        }
-        .skeleton-circle {
-            width: 100px; height: 100px;
-            border-radius: 50%;
-        }
+        .skeleton-line { height: 12px; border-radius: 6px; }
+        .skeleton-input { height: 42px; border-radius: 8px; width: 100%; }
+        .skeleton-circle { width: 100px; height: 100px; border-radius: 50%; }
     `;
     document.head.appendChild(style);
 }
 
 function showFormSkeleton() {
     injectStaffAddSkeletonStyles();
-
     const formContainer = document.querySelector('.form-container');
     if (!formContainer) return;
 
-    const form = document.getElementById('staffForm');
-    if (form) form.style.display = 'none';
-
+    const formCard = document.querySelector('.form-card');
+    if (formCard) formCard.style.display = 'none';
     if (document.getElementById('staffAddSkeleton')) return;
 
     const skeleton = document.createElement('div');
     skeleton.id = 'staffAddSkeleton';
     skeleton.style.cssText = 'width: 100%; animation: fadeInSkeleton 0.3s ease;';
 
-    // Avatar qismi
-    let avatarHtml = `
-        <div style="display: flex; align-items: center; gap: 20px; padding: 20px; background: var(--bg-hover); border-radius: 12px; margin-bottom: 20px;">
-            <div class="skeleton-box skeleton-circle"></div>
-            <div style="flex: 1; display: flex; flex-direction: column; gap: 10px;">
-                <div class="skeleton-box skeleton-line" style="width: 30%;"></div>
-                <div class="skeleton-box skeleton-input" style="width: 60%;"></div>
-            </div>
-        </div>
-    `;
-
-    // Forma qismlari (Asosiy, Aloqa, Telegram, Ish kunlari)
     let sectionsHtml = '';
     for (let i = 0; i < 3; i++) {
         sectionsHtml += `
@@ -210,15 +299,20 @@ function showFormSkeleton() {
         `;
     }
 
-    // Tugmalar
-    let actionsHtml = `
+    skeleton.innerHTML = `
+        <div style="display: flex; align-items: center; gap: 20px; padding: 20px; background: var(--bg-hover); border-radius: 12px; margin-bottom: 20px;">
+            <div class="skeleton-box skeleton-circle"></div>
+            <div style="flex: 1; display: flex; flex-direction: column; gap: 10px;">
+                <div class="skeleton-box skeleton-line" style="width: 30%;"></div>
+                <div class="skeleton-box skeleton-input" style="width: 60%;"></div>
+            </div>
+        </div>
+        ${sectionsHtml}
         <div style="display: flex; gap: 12px; margin-top: 20px;">
             <div class="skeleton-box skeleton-input" style="flex: 1;"></div>
             <div class="skeleton-box skeleton-input" style="flex: 1;"></div>
         </div>
     `;
-
-    skeleton.innerHTML = avatarHtml + sectionsHtml + actionsHtml;
 
     if (!document.getElementById('fadeInSkeletonStyle')) {
         const style = document.createElement('style');
@@ -227,12 +321,7 @@ function showFormSkeleton() {
         document.head.appendChild(style);
     }
 
-    // Formani o'zgartirmasdan, uning oldiga skeletni qo'shamiz
-    const formCard = document.querySelector('.form-card');
-    if (formCard) {
-        formCard.style.display = 'none';
-        formContainer.appendChild(skeleton);
-    }
+    formContainer.appendChild(skeleton);
 }
 
 function hideFormSkeleton() {
@@ -241,17 +330,18 @@ function hideFormSkeleton() {
 
     const formCard = document.querySelector('.form-card');
     if (formCard) formCard.style.display = 'block';
+    const form = document.getElementById('staffForm');
+    if (form) form.style.display = 'block';
 }
 
 // ============================================================
-// ⭐ YANGI: GLASSMORPHISM TOAST
+// GLASSMORPHISM TOAST
 // ============================================================
 function showGlassToast(message) {
     const existing = document.querySelector('.glass-toast');
     if (existing) existing.remove();
 
     const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-    
     const toast = document.createElement('div');
     toast.className = 'glass-toast';
     toast.style.cssText = `
@@ -271,18 +361,13 @@ function showGlassToast(message) {
         opacity: 0;
         transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
     `;
-
-    toast.innerHTML = `
-        <i class="fas fa-check-circle" style="color: #34c759; font-size: 1.2rem;"></i> 
-        <span>${message}</span>
-    `;
+    toast.innerHTML = `<i class="fas fa-check-circle" style="color: #34c759; font-size: 1.2rem;"></i> <span>${message}</span>`;
     document.body.appendChild(toast);
 
     setTimeout(() => {
         toast.style.opacity = '1';
         toast.style.transform = 'translateX(-50%) translateY(0)';
     }, 50);
-
     setTimeout(() => {
         toast.style.opacity = '0';
         toast.style.transform = 'translateX(-50%) translateY(-20px)';
@@ -291,17 +376,15 @@ function showGlassToast(message) {
 }
 
 // ============================================================
-// AVATAR PREVIEW (VIDEO, GIF VA RASM UCHUN)
+// AVATAR PREVIEW
 // ============================================================
 function renderAvatarPreview() {
     const previewEl = document.getElementById('avatarPreview');
     const fullName = document.getElementById('fullName')?.value?.trim() || 'X';
     const initial = fullName.charAt(0).toUpperCase();
-
     if (!previewEl) return;
 
     let mediaHtml = '';
-
     if (selectedAvatarFile) {
         if (selectedAvatarFile.type.startsWith('video/')) {
             const url = URL.createObjectURL(selectedAvatarFile);
@@ -313,10 +396,7 @@ function renderAvatarPreview() {
             const reader = new FileReader();
             reader.onload = (e) => {
                 previewEl.innerHTML = `<img src="${e.target.result}" alt="Preview" />
-                    <div class="overlay">
-                        <i class="fas fa-camera"></i>
-                        <span>Rasm</span>
-                    </div>`;
+                    <div class="overlay"><i class="fas fa-camera"></i><span>Rasm</span></div>`;
             };
             reader.readAsDataURL(selectedAvatarFile);
             return;
@@ -331,33 +411,21 @@ function renderAvatarPreview() {
         mediaHtml = `<div class="initials" id="avatarInitials">${initial}</div>`;
     }
 
-    previewEl.innerHTML = `${mediaHtml}
-        <div class="overlay">
-            <i class="fas fa-camera"></i>
-            <span>Rasm</span>
-        </div>`;
-
+    previewEl.innerHTML = `${mediaHtml}<div class="overlay"><i class="fas fa-camera"></i><span>Rasm</span></div>`;
     const removeBtn = document.getElementById('removeAvatarBtn');
     if (removeBtn) {
         removeBtn.style.display = (selectedAvatarFile || currentAvatarUrl) ? 'inline-flex' : 'none';
     }
 }
 
-// ============================================================
-// RASM / VIDEO TANLASH (KAMERA / FAYL)
-// ============================================================
 function openAvatarPickerDevice() {
     if (typeof AvatarUpload === 'undefined') {
         showError('Avatar moduli yuklanmagan! Sahifani yangilang.');
         return;
     }
-
     AvatarUpload.openFilePicker((file) => {
         AvatarMedia.processFile(file, null, (processedFile) => {
-            const fixPromise = window.MediaLoop
-                ? MediaLoop.fixGifFile(processedFile)
-                : Promise.resolve(processedFile);
-
+            const fixPromise = window.MediaLoop ? MediaLoop.fixGifFile(processedFile) : Promise.resolve(processedFile);
             fixPromise.then((finalFile) => {
                 selectedAvatarFile = finalFile;
                 removeAvatarFlag = false;
@@ -373,7 +441,6 @@ function openAvatarPickerCamera() {
         showError('Avatar moduli yuklanmagan! Sahifani yangilang.');
         return;
     }
-
     AvatarUpload.openForNew('staff', (file) => {
         AvatarMedia.processFile(file, null, (processedFile) => {
             selectedAvatarFile = processedFile;
@@ -392,21 +459,15 @@ function removeAvatar() {
     showSuccess('Rasm o\'chirildi (saqlashda yangilanadi)');
 }
 
-// ============================================================
-// API ORQALI RASM YUKLASH/O'CHIRISH
-// ============================================================
 async function uploadStaffAvatar(staffId, file) {
     try {
-        const token = localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken');
         const formData = new FormData();
         formData.append('avatar', file);
-
-        const response = await fetch(window.__API_BASE_URL__ + '/api/staff/' + staffId + '/avatar', {
+        const response = await fetch(`${getApiBaseUrl()}/api/staff/${staffId}/avatar`, {
             method: 'POST',
-            headers: { 'Authorization': 'Bearer ' + token },
+            headers: { 'Authorization': 'Bearer ' + getAuthToken() },
             body: formData
         });
-
         return await response.json();
     } catch (error) {
         return { success: false, message: error.message };
@@ -415,10 +476,9 @@ async function uploadStaffAvatar(staffId, file) {
 
 async function deleteStaffAvatar(staffId) {
     try {
-        const token = localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken');
-        const response = await fetch(window.__API_BASE_URL__ + '/api/staff/' + staffId + '/avatar', {
+        const response = await fetch(`${getApiBaseUrl()}/api/staff/${staffId}/avatar`, {
             method: 'DELETE',
-            headers: { 'Authorization': 'Bearer ' + token }
+            headers: { 'Authorization': 'Bearer ' + getAuthToken() }
         });
         return await response.json();
     } catch (error) {
@@ -435,7 +495,11 @@ async function saveStaff() {
     const gender = document.querySelector('input[name="gender"]:checked')?.value || 'erkak';
     const phone = document.getElementById('phone').value.trim();
     const birthDate = document.getElementById('birthDate').value;
-    const salary = parseInt(document.getElementById('salary').value) || 0;
+    const salary = parseInt(document.getElementById('salary').value, 10) || 0;
+    const salaryType = document.getElementById('salaryType')?.value || 'monthly';
+    const paymentTiming = document.getElementById('paymentTiming')?.value || 'end';
+    const workStartRaw = document.getElementById('workStartDate')?.value;
+    const workStartDate = workStartRaw ? tashkentInputToIso(workStartRaw) : new Date().toISOString();
     const description = document.getElementById('description').value.trim();
     const status = document.getElementById('status').value;
     const workDays = collectWorkDays();
@@ -446,50 +510,64 @@ async function saveStaff() {
     if (workDays.length === 0) { showError('Kamida 1 ish kuni belgilang!'); return; }
 
     const botPassword = document.getElementById('staffBotPassword')?.value || '';
-    if (botPassword && botPassword.length < 6) { showError('Bot paroli kamida 6 ta belgi bo\'lishi kerak!'); document.getElementById('staffBotPassword').focus(); return; }
+    if (botPassword && botPassword.length < 6) {
+        showError('Bot paroli kamida 6 ta belgi bo\'lishi kerak!');
+        document.getElementById('staffBotPassword').focus();
+        return;
+    }
 
     if (document.getElementById('staffBotToken')?.value.trim() && !window._staffBotData) {
-        showError('Avval "Botni tasdiqlash" tugmasini bosing!'); document.getElementById('saveStaffBotBtn').scrollIntoView({ block: 'center' }); return;
+        showError('Avval "Botni tasdiqlash" tugmasini bosing!');
+        document.getElementById('saveStaffBotBtn')?.scrollIntoView({ block: 'center' });
+        return;
     }
 
     setLoading(true);
 
     try {
-        const token = localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken');
-        const data = { fullName, position, gender, phone, birthDate, salary, description, status, workDays };
+        const data = {
+            fullName,
+            position,
+            gender,
+            phone,
+            birthDate,
+            salary,
+            salaryType,
+            paymentTiming,
+            workStartDate,
+            description,
+            status,
+            workDays
+        };
 
         if (window._staffBotData) {
             Object.assign(data, window._staffBotData);
         }
 
-        let url = window.__API_BASE_URL__ + '/api/staff';
+        let url = `${getApiBaseUrl()}/api/staff`;
         let method = 'POST';
-
         if (editingId) {
             url += '/' + editingId;
             method = 'PUT';
         }
 
         const response = await fetch(url, {
-            method: method,
+            method,
             headers: {
-                'Authorization': 'Bearer ' + token,
+                'Authorization': 'Bearer ' + getAuthToken(),
                 'Content-Type': 'application/json'
             },
             body: JSON.stringify(data)
         });
 
         const result = await response.json();
-
         if (!result.success) {
             setLoading(false);
             showError(result.message || 'Xatolik yuz berdi!');
             return;
         }
 
-        // Supabase "id" qaytaradi, eski MongoDB "_id" qaytarardi
         const staffId = editingId || result.data?.id || result.data?._id;
-
         if (selectedAvatarFile) {
             const avatarResult = await uploadStaffAvatar(staffId, selectedAvatarFile);
             if (!avatarResult.success) {
@@ -499,10 +577,10 @@ async function saveStaff() {
             await deleteStaffAvatar(staffId);
         }
 
+        window.dispatchEvent(new CustomEvent('crm:payroll-updated'));
         setLoading(false);
         showSuccess(editingId ? 'Xodim muvaffaqiyatli yangilandi!' : 'Xodim muvaffaqiyatli qo\'shildi!');
         setTimeout(() => { window.location.href = 'staff.html'; }, 1200);
-
     } catch (error) {
         console.error('❌ Saqlash xatosi:', error);
         setLoading(false);
@@ -511,21 +589,18 @@ async function saveStaff() {
 }
 
 // ============================================================
-// TAHRIRLASH UCHUN MA'LUMOTLARNI YUKLASH (Promise qaytaradi)
+// TAHRIRLASH UCHUN MA'LUMOTLARNI YUKLASH
 // ============================================================
 async function loadStaffData(id) {
     try {
-        const token = localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken');
-        const response = await fetch(window.__API_BASE_URL__ + '/api/staff/' + id, {
-            headers: { 'Authorization': 'Bearer ' + token }
+        const response = await fetch(`${getApiBaseUrl()}/api/staff/${id}`, {
+            headers: { 'Authorization': 'Bearer ' + getAuthToken() }
         });
-
         const data = await response.json();
 
         if (data.success && data.data) {
             const staff = data.data;
-
-            document.getElementById('fullName').value = staff.fullName || '';
+            document.getElementById('fullName').value = staff.fullName || staff.fullname || '';
 
             const select = document.getElementById('position');
             const otherInput = document.getElementById('positionOther');
@@ -543,19 +618,30 @@ async function loadStaffData(id) {
             if (staff.gender) {
                 document.querySelectorAll('input[name="gender"]').forEach(inp => {
                     inp.checked = inp.value === staff.gender;
-                    inp.closest('.gender-option').classList.toggle('active', inp.value === staff.gender);
+                    inp.closest('.gender-option')?.classList.toggle('active', inp.value === staff.gender);
                 });
             }
 
             document.getElementById('phone').value = staff.phone || '';
-            document.getElementById('birthDate').value = staff.birthDate || '';
+            document.getElementById('birthDate').value = staff.birthDate || staff.birthdate || '';
             document.getElementById('salary').value = staff.salary || '';
             document.getElementById('description').value = staff.description || '';
             document.getElementById('status').value = staff.status || 'active';
 
-            if (staff.avatar) {
-                currentAvatarUrl = staff.avatar;
+            ensurePayrollScheduleFields();
+            const salaryTypeEl = document.getElementById('salaryType');
+            const timingEl = document.getElementById('paymentTiming');
+            const workStartEl = document.getElementById('workStartDate');
+
+            if (salaryTypeEl) salaryTypeEl.value = staff.salaryType || staff.salarytype || 'monthly';
+            if (timingEl) timingEl.value = staff.paymentTiming || staff.paymenttiming || 'end';
+            if (workStartEl) {
+                const startIso = staff.workStartDate || staff.workstartdate || staff.createdAt || staff.createdat;
+                workStartEl.value = toTashkentInputValue(startIso || Date.now());
             }
+            updateSalaryLabel();
+
+            if (staff.avatar) currentAvatarUrl = staff.avatar;
             renderAvatarPreview();
 
             if (staff.telegram) {
@@ -566,14 +652,14 @@ async function loadStaffData(id) {
                 }
             }
 
-            if (staff.workDays && Array.isArray(staff.workDays)) {
+            const workDays = staff.workDays || staff.workdays;
+            if (workDays && Array.isArray(workDays)) {
                 const dayMap = {
-                    'Dushanba': 'monday', 'Seshanba': 'tuesday', 'Chorshanba': 'wednesday',
-                    'Payshanba': 'thursday', 'Juma': 'friday', 'Shanba': 'saturday', 'Yakshanba': 'sunday'
+                    Dushanba: 'monday', Seshanba: 'tuesday', Chorshanba: 'wednesday',
+                    Payshanba: 'thursday', Juma: 'friday', Shanba: 'saturday', Yakshanba: 'sunday'
                 };
-
                 const daysWithSlots = {};
-                staff.workDays.forEach(day => {
+                workDays.forEach(day => {
                     const key = dayMap[day.day];
                     if (!daysWithSlots[key]) daysWithSlots[key] = [];
                     daysWithSlots[key].push(day);
@@ -588,11 +674,8 @@ async function loadStaffData(id) {
                         checkbox.checked = true;
                         group.classList.add('active');
                         slots.style.display = 'flex';
-
-                        const existingSlots = slots.querySelectorAll('.work-slot-item');
-                        const firstSlot = existingSlots[0];
+                        const firstSlot = slots.querySelector('.work-slot-item');
                         const daysData = daysWithSlots[dayKey];
-
                         if (firstSlot) {
                             const startInput = firstSlot.querySelector('.slot-start');
                             const endInput = firstSlot.querySelector('.slot-end');
@@ -621,8 +704,7 @@ async function loadStaffData(id) {
 // SAHIFA YUKLANGANDA
 // ============================================================
 document.addEventListener('DOMContentLoaded', async function() {
-    const token = localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken');
-    if (!token) { window.location.href = 'index.html'; return; }
+    if (!getAuthToken()) { window.location.href = 'index.html'; return; }
 
     const user = Auth.getUser();
     if (user) {
@@ -632,115 +714,30 @@ document.addEventListener('DOMContentLoaded', async function() {
         if (userInitialEl) userInitialEl.textContent = Auth.getUserInitial();
     }
 
-    // THEME
-    const themeBtn = document.getElementById('themeToggleBtn');
-    if (themeBtn) {
-        const newBtn = themeBtn.cloneNode(true);
-        themeBtn.parentNode.replaceChild(newBtn, themeBtn);
-        newBtn.addEventListener('click', function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            const html = document.documentElement;
-            const newTheme = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-            html.setAttribute('data-theme', newTheme);
-            localStorage.setItem('theme', newTheme);
-        });
-    }
-
-    // HAMBURGER
-    const menuToggle = document.getElementById('menuToggle');
-    const sidebar = document.getElementById('sidebar');
-    const overlay = document.getElementById('sidebarOverlay');
-
-    if (menuToggle && sidebar) {
-        menuToggle.addEventListener('click', function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            sidebar.classList.toggle('open');
-            if (overlay) overlay.classList.toggle('show');
-        });
-    }
-    if (overlay) {
-        overlay.addEventListener('click', function() {
-            sidebar.classList.remove('open');
-            overlay.classList.remove('show');
-        });
-    }
-    document.addEventListener('click', function(e) {
-        if (window.innerWidth <= 768) {
-            const isSidebar = sidebar && sidebar.contains(e.target);
-            const isToggle = menuToggle && menuToggle.contains(e.target);
-            if (!isSidebar && !isToggle && sidebar && sidebar.classList.contains('open')) {
-                sidebar.classList.remove('open');
-                if (overlay) overlay.classList.remove('show');
-            }
-        }
-    });
-
-    // AVATAR EVENT LISTENERLAR
     const avatarPreview = document.getElementById('avatarPreview');
     if (avatarPreview) {
-        avatarPreview.addEventListener('click', function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            openAvatarPickerCamera(); 
-        });
+        avatarPreview.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openAvatarPickerCamera(); });
     }
-
     const openCameraBtn = document.getElementById('openCameraAvatarBtn');
     if (openCameraBtn) {
-        openCameraBtn.addEventListener('click', function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            openAvatarPickerCamera();
-        });
+        openCameraBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openAvatarPickerCamera(); });
     }
-
     const openFileBtn = document.getElementById('openFileAvatarBtn');
     if (openFileBtn) {
-        openFileBtn.addEventListener('click', function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            openAvatarPickerDevice();
-        });
+        openFileBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openAvatarPickerDevice(); });
     }
-
     const removeBtn = document.getElementById('removeAvatarBtn');
     if (removeBtn) {
-        removeBtn.addEventListener('click', function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            removeAvatar();
-        });
+        removeBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); removeAvatar(); });
     }
 
     const fullNameInput = document.getElementById('fullName');
     if (fullNameInput) {
-        fullNameInput.addEventListener('input', function() {
-            if (!selectedAvatarFile && !currentAvatarUrl) {
-                renderAvatarPreview();
-            }
+        fullNameInput.addEventListener('input', () => {
+            if (!selectedAvatarFile && !currentAvatarUrl) renderAvatarPreview();
         });
     }
 
-    // LAVOZIM BOSHQA
-    const positionSelect = document.getElementById('position');
-    const otherInput = document.getElementById('positionOtherInput');
-    const otherInputField = document.getElementById('positionOther');
-
-    if (positionSelect) {
-        positionSelect.addEventListener('change', function() {
-            if (this.value === 'other') {
-                otherInput.classList.add('show');
-                otherInputField.focus();
-            } else {
-                otherInput.classList.remove('show');
-                otherInputField.value = '';
-            }
-        });
-    }
-
-    // GENDER
     document.querySelectorAll('.gender-option').forEach(option => {
         option.addEventListener('click', function() {
             document.querySelectorAll('.gender-option').forEach(o => o.classList.remove('active'));
@@ -750,7 +747,6 @@ document.addEventListener('DOMContentLoaded', async function() {
         });
     });
 
-    // ISH KUNLARI
     document.querySelectorAll('.day-check').forEach(checkbox => {
         checkbox.addEventListener('change', function() {
             const group = this.closest('.work-day-group');
@@ -760,73 +756,61 @@ document.addEventListener('DOMContentLoaded', async function() {
         });
     });
 
-    // ADD SLOT
     document.querySelectorAll('.add-slot-btn').forEach(btn => {
         btn.addEventListener('click', function() {
             const slots = this.closest('.work-day-slots');
             const slotItem = slots.querySelector('.work-slot-item');
             const newSlot = slotItem.cloneNode(true);
-
             newSlot.querySelectorAll('input').forEach(inp => {
                 if (inp.classList.contains('slot-start')) inp.value = '09:00';
                 else if (inp.classList.contains('slot-end')) inp.value = '18:00';
                 else if (inp.classList.contains('slot-subject-input')) inp.value = '';
             });
-
             const removeBtn2 = newSlot.querySelector('.slot-remove');
-            removeBtn2.addEventListener('click', function() {
+            removeBtn2?.addEventListener('click', function() {
                 const parent = this.closest('.work-slot-item');
                 const slotsContainer = parent.closest('.work-day-slots');
-                if (slotsContainer.querySelectorAll('.work-slot-item').length > 1) {
-                    parent.remove();
-                }
+                if (slotsContainer.querySelectorAll('.work-slot-item').length > 1) parent.remove();
             });
-
             slots.insertBefore(newSlot, this);
         });
     });
 
-    // REMOVE SLOT
     document.querySelectorAll('.slot-remove').forEach(btn => {
         btn.addEventListener('click', function() {
             const parent = this.closest('.work-slot-item');
             const slots = parent.closest('.work-day-slots');
-            if (slots.querySelectorAll('.work-slot-item').length > 1) {
-                parent.remove();
-            }
+            if (slots.querySelectorAll('.work-slot-item').length > 1) parent.remove();
         });
     });
 
-    document.getElementById('staffForm').addEventListener('submit', function(e) {
+    document.getElementById('staffForm')?.addEventListener('submit', function(e) {
         e.preventDefault();
         saveStaff();
     });
 
-    document.getElementById('salary').addEventListener('input', calculateSalary);
+    document.getElementById('salary')?.addEventListener('input', calculateSalary);
 
-    // ⭐ YUKLASH LOGIKASI (Skelet va xabar bilan)
     const params = new URLSearchParams(window.location.search);
     editingId = params.get('id');
 
-    showFormSkeleton(); // Skeletni ko'rsatish
+    ensurePayrollScheduleFields();
+    showFormSkeleton();
 
     if (editingId) {
-        document.getElementById('pageTitle').innerHTML = '<i class="fas fa-edit"></i> Tahrirlash';
-        document.getElementById('submitBtn').innerHTML = '<i class="fas fa-save"></i> Yangilash';
-        
-        // Ma'lumot kelgach skeletni yopamiz
+        const titleEl = document.getElementById('pageTitle');
+        const submitEl = document.getElementById('submitBtn');
+        if (titleEl) titleEl.innerHTML = '<i class="fas fa-edit"></i> Tahrirlash';
+        if (submitEl) submitEl.innerHTML = '<i class="fas fa-save"></i> Yangilash';
         await loadStaffData(editingId);
         hideFormSkeleton();
         showGlassToast('Ma\'lumotlar yuklandi');
     } else {
-        // Yangi qo'shishda sun'iy kechikish (skelet ko'rinishi uchun)
         setTimeout(() => {
             hideFormSkeleton();
             renderAvatarPreview();
             calculateSalary();
             showGlassToast('Yangi xodim qo\'shishga tayyor');
-        }, 400);
+        }, 350);
     }
 });
-
-console.log('✅ staff-add.js yuklandi (v3.0 — Skeleton Loading va Glassmorphism)');
