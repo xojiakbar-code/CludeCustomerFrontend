@@ -1,10 +1,10 @@
 // ============================================================
-// PAYMENTS - ADMIN CUSTOMER (TO'LIQ v2.1)
-// ⭐ "To'liq" tugmasi (profil narxi / maoshini API dan olib to'ldirish)
-// ⭐ Kam / ko'p / to'liq summa tekshiruvi + qoldiq hisobi
+// PAYMENTS - ADMIN CUSTOMER (TO'LIQ v3.0 — QARZLAR VA TO'LOV REJASI BILAN)
+// ⭐ "To'liq" tugmasi (paymentAmount / profil narxi / maoshini API dan olib to'ldirish)
+// ⭐ Qarzlar integratsiyasi: selectda qarz soni, modalda qarz ogohlantirishi va "Qarzni to'ldirish"
+// ⭐ To'lov "To'langan" bo'lsa, backend eng eski qarzdan boshlab avtomatik yopadi
 // ⭐ Aniq pul hisob-kitobi (tiyin asosida, float xatosiz)
-// ⭐ Click yangi logosi (https://i.ibb.co/NgFhP4xQ/Click.png)
-// ⭐ "Kutilmoqda" holatida rejalashtirilgan sana/vaqt/yil va avtomatik kuzatuv
+// ⭐ "Kutilmoqda" holatida rejalashtirilgan sana/vaqt/yil va tezkor tugmalar (scheduled-quick-btn)
 // ⭐ Qidiruv panelli + Telefon/Planshetga moslashuvchan Skeleton Loading
 // ⭐ Glassmorphism Toast + Ctrl+K / Esc + Detail Modal + Modal orqali tahrirlash
 // ============================================================
@@ -18,6 +18,7 @@ let studentsData = [];
 let teachersData = [];
 let staffData = [];
 let staffPaymentsData = [];
+let debtsSummaryMap = {};
 let scheduleWatcherInterval = null;
 let isScheduleRefreshing = false;
 
@@ -131,6 +132,34 @@ function formatMoney(amount) {
     return Math.round(num).toLocaleString('uz-UZ') + " so'm";
 }
 
+function formatScheduleLabel(paymentType, role = 'staff') {
+    const type = paymentType || 'monthly_end';
+    if (window.Utils && typeof window.Utils.formatPaymentTypeLabel === 'function') {
+        return window.Utils.formatPaymentTypeLabel(type, role);
+    }
+    if (type === 'daily') return 'Kunlik';
+    if (type === 'monthly_advance') return 'Oylik (oldindan)';
+    return 'Oylik (oy oxirida)';
+}
+
+function getEntityDebtSummary(entityType, entityId, cachedEntity = null) {
+    if (!entityId) return { unpaidCount: 0, unpaidAmount: 0, debts: [] };
+    const key = `${entityType}:${String(entityId)}`;
+    const fromMap = debtsSummaryMap && debtsSummaryMap[key];
+    if (fromMap) {
+        return {
+            unpaidCount: Number(fromMap.unpaidCount || 0),
+            unpaidAmount: Number(fromMap.unpaidAmount || 0),
+            debts: Array.isArray(fromMap.debts) ? fromMap.debts : []
+        };
+    }
+    return {
+        unpaidCount: Number(cachedEntity?.unpaidDebtCount || 0),
+        unpaidAmount: Number(cachedEntity?.unpaidDebtAmount || 0),
+        debts: []
+    };
+}
+
 function formatDateTimeFull(date) {
     if (!date) return "Noma'lum vaqt";
     try {
@@ -234,17 +263,17 @@ function resolveEntityExpectedFromCache(payment) {
     if (payment.staffId || payment.staffid) {
         const sid = String(payment.staffId || payment.staffid);
         const s = staffData.find(x => String(x._id || x.id) === sid);
-        return Number(s?.salary || 0);
+        return Number(s?.paymentAmount ?? s?.paymentamount ?? s?.salary ?? 0);
     }
     if ((payment.paymentType || payment.paymenttype) === 'teacher_salary' && (payment.teacherId || payment.teacherid)) {
         const tid = String(payment.teacherId || payment.teacherid);
         const t = teachersData.find(x => String(x._id || x.id) === tid);
-        return Number(t?.salary || 0);
+        return Number(t?.paymentAmount ?? t?.paymentamount ?? t?.salary ?? 0);
     }
     if (payment.studentId || payment.studentid) {
         const stId = String(payment.studentId || payment.studentid);
         const st = studentsData.find(x => String(x._id || x.id) === stId);
-        return Number(st?.monthlyPayment ?? st?.monthlypayment ?? 0);
+        return Number(st?.paymentAmount ?? st?.paymentamount ?? st?.monthlyPayment ?? st?.monthlypayment ?? 0);
     }
     return 0;
 }
@@ -254,7 +283,7 @@ function renderScheduleSubInfo(payment) {
     const executedAt = payment.executedAt || payment.executedat;
 
     if (payment.status === 'pending' && scheduledAt) {
-        return `<div class="scheduled-sub-info pending"><i class="fas fa-calendar-clock fa-clock"></i> Reja: ${escapeHtml(formatDateTimeFull(scheduledAt))}</div>`;
+        return `<div class="scheduled-sub-info pending"><i class="fas fa-clock"></i> Reja: ${escapeHtml(formatDateTimeFull(scheduledAt))}</div>`;
     }
     if (payment.status === 'paid' && executedAt) {
         return `<div class="scheduled-sub-info executed"><i class="fas fa-bolt"></i> Ijro: ${escapeHtml(formatDateTimeFull(executedAt))}</div>`;
@@ -311,7 +340,7 @@ function showToast(msg, type) {
             div.style.transition = 'opacity 0.3s ease';
             setTimeout(() => div.remove(), 300);
         }
-    }, type === 'success' ? 3200 : 5000);
+    }, type === 'success' ? 3600 : 5000);
 }
 
 function showError(msg) { showToast(msg, 'error'); }
@@ -764,7 +793,7 @@ function hidePaymentsSkeleton() {
 }
 
 // ═══════════════════════════════════════════════════════════
-// ⭐ ENHANCEMENT STILLARI VA FALLBACK UI ("To'liq" + Reja + Badge)
+// ⭐ ENHANCEMENT STILLARI VA FALLBACK UI ("To'liq" + Reja + Qarz + Badge)
 // ═══════════════════════════════════════════════════════════
 function injectPaymentEnhancementStyles() {
     if (document.getElementById('paymentEnhancementStyles')) return;
@@ -837,7 +866,7 @@ function injectPaymentEnhancementStyles() {
         }
         [data-theme="dark"] .amount-profile-info.overpaid { color: #60a5fa; }
         .amount-profile-info .info-sub {
-            margin-top: 4px;
+            margin-top: 6px;
             font-size: 0.74rem;
             color: var(--text-muted);
             display: flex;
@@ -845,8 +874,37 @@ function injectPaymentEnhancementStyles() {
             align-items: center;
             gap: 8px;
         }
-        .btn-apply-remaining {
-            padding: 2px 8px;
+        .amount-debt-alert {
+            margin-top: 8px;
+            padding: 8px 10px;
+            border-radius: 7px;
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            background: rgba(239, 68, 68, 0.09);
+            color: #dc2626;
+            font-size: 0.75rem;
+            line-height: 1.45;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        [data-theme="dark"] .amount-debt-alert {
+            color: #f87171;
+            background: rgba(239, 68, 68, 0.14);
+        }
+        .amount-debt-alert-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .amount-debt-note {
+            font-size: 0.7rem;
+            opacity: 0.9;
+        }
+        .btn-apply-remaining,
+        .btn-apply-debt {
+            padding: 3px 9px;
             border-radius: 6px;
             font-size: 0.72rem;
             font-weight: 600;
@@ -855,6 +913,29 @@ function injectPaymentEnhancementStyles() {
             background: var(--btn-secondary-bg);
             color: var(--btn-secondary-color);
             font-family: inherit;
+        }
+        .btn-apply-debt {
+            border-color: rgba(239, 68, 68, 0.45);
+            background: rgba(239, 68, 68, 0.15);
+            color: #dc2626;
+        }
+        [data-theme="dark"] .btn-apply-debt {
+            color: #fca5a5;
+        }
+        .btn-apply-debt:hover {
+            background: rgba(239, 68, 68, 0.25);
+        }
+        .schedule-type-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 7px;
+            border-radius: 5px;
+            font-size: 0.69rem;
+            font-weight: 600;
+            background: rgba(128, 128, 128, 0.14);
+            color: var(--text-primary);
+            margin-left: 6px;
         }
 
         .scheduled-payment-box {
@@ -972,6 +1053,7 @@ function ensurePaymentEnhancementUI() {
                 const infoDiv = document.createElement('div');
                 infoDiv.id = 'amountProfileInfo';
                 infoDiv.className = 'amount-profile-info';
+                infoDiv.style.display = 'none';
                 amountGroup.appendChild(infoDiv);
             }
         }
@@ -996,10 +1078,10 @@ function ensurePaymentEnhancementUI() {
                     </div>
                 </div>
                 <div class="scheduled-presets">
-                    <button type="button" class="scheduled-preset-btn" data-preset="+10m">+10 daqiqa</button>
-                    <button type="button" class="scheduled-preset-btn" data-preset="+1h">+1 soat</button>
-                    <button type="button" class="scheduled-preset-btn" data-preset="tomorrow_9">Ertaga 09:00</button>
-                    <button type="button" class="scheduled-preset-btn" data-preset="next_month_1">Keyingi oy 1-kuni</button>
+                    <button type="button" class="scheduled-quick-btn" data-preset="10m">+10 daqiqa</button>
+                    <button type="button" class="scheduled-quick-btn" data-preset="1h">+1 soat</button>
+                    <button type="button" class="scheduled-quick-btn" data-preset="tomorrow9">Ertaga 09:00</button>
+                    <button type="button" class="scheduled-quick-btn" data-preset="nextMonth1">Keyingi oy 1-kuni</button>
                 </div>
                 <div class="scheduled-preview" id="scheduledPreview"></div>
             `;
@@ -1223,12 +1305,17 @@ async function loadData(silent = false) {
     try {
         if (!silent) console.log("📡 Ma'lumotlar yuklanmoqda...");
 
-        const [teachersRes, studentsRes, staffRes, paymentsRes, staffPaymentsRes] = await Promise.all([
+        const debtsPromise = (window.API && typeof API.getDebtsSummary === 'function')
+            ? API.getDebtsSummary().catch(() => null)
+            : Promise.resolve(null);
+
+        const [teachersRes, studentsRes, staffRes, paymentsRes, staffPaymentsRes, debtsRes] = await Promise.all([
             API.getTeachers(),
             API.getStudents(),
             API.getStaff(),
             API.getPayments(),
-            API.getAllStaffPayments()
+            API.getAllStaffPayments(),
+            debtsPromise
         ]);
 
         if (teachersRes?.success) teachersData = teachersRes.data || [];
@@ -1236,10 +1323,14 @@ async function loadData(silent = false) {
         if (staffRes?.success) staffData = staffRes.data || [];
         if (paymentsRes?.success) paymentsData = paymentsRes.data || [];
         if (staffPaymentsRes?.success) staffPaymentsData = staffPaymentsRes.data || [];
+        if (debtsRes?.success) {
+            debtsSummaryMap = debtsRes.data?.byEntity || debtsRes.byEntity || {};
+        }
 
         renderStats();
         filterPayments();
         populateSelects();
+        updateAmountCheckUI();
     } catch (error) {
         console.error("❌ Ma'lumotlarni yuklash xatosi:", error);
         if (!silent) showError('Tarmoq xatosi!');
@@ -1281,10 +1372,15 @@ function populateSelects() {
         const prevVal = studentSelect.value;
         studentSelect.innerHTML = `<option value="">O'quvchi tanlang...</option>` +
             studentsData.map(s => {
-                const sid = escapeHtml(s._id || s.id);
-                const tid = escapeHtml(s.teacherId || s.teacherid || '');
-                const monthly = Number(s.monthlyPayment ?? s.monthlypayment ?? 0);
-                return `<option value="${sid}" data-teacher="${tid}" data-monthly="${monthly}">${escapeHtml(s.fullName || s.fullname || '')}</option>`;
+                const sid = String(s._id || s.id || '');
+                const tid = String(s.teacherId || s.teacherid || '');
+                const amount = Number(s.paymentAmount ?? s.paymentamount ?? s.monthlyPayment ?? s.monthlypayment ?? 0);
+                const pType = s.paymentType || s.paymenttype || 'monthly_end';
+                const debtInfo = getEntityDebtSummary('student', sid, s);
+                const debtText = debtInfo.unpaidCount > 0
+                    ? ` — 🔴 ${debtInfo.unpaidCount} ta qarz (${formatMoney(debtInfo.unpaidAmount)})`
+                    : '';
+                return `<option value="${escapeHtml(sid)}" data-teacher="${escapeHtml(tid)}" data-monthly="${amount}" data-amount="${amount}" data-payment-type="${escapeHtml(pType)}">${escapeHtml(s.fullName || s.fullname || '')}${escapeHtml(debtText)}</option>`;
             }).join('');
         if (prevVal) studentSelect.value = prevVal;
     }
@@ -1294,9 +1390,14 @@ function populateSelects() {
         const prevVal = teacherSelect.value;
         teacherSelect.innerHTML = `<option value="">O'qituvchi tanlang...</option>` +
             teachersData.map(t => {
-                const tid = escapeHtml(t._id || t.id);
-                const salary = Number(t.salary || 0);
-                return `<option value="${tid}" data-salary="${salary}">${escapeHtml(t.fullName || t.fullname || '')}</option>`;
+                const tid = String(t._id || t.id || '');
+                const amount = Number(t.paymentAmount ?? t.paymentamount ?? t.salary ?? 0);
+                const pType = t.paymentType || t.paymenttype || 'monthly_end';
+                const debtInfo = getEntityDebtSummary('teacher', tid, t);
+                const debtText = debtInfo.unpaidCount > 0
+                    ? ` — 🔴 ${debtInfo.unpaidCount} ta qarz (${formatMoney(debtInfo.unpaidAmount)})`
+                    : '';
+                return `<option value="${escapeHtml(tid)}" data-salary="${amount}" data-amount="${amount}" data-payment-type="${escapeHtml(pType)}">${escapeHtml(t.fullName || t.fullname || '')}${escapeHtml(debtText)}</option>`;
             }).join('');
         if (prevVal) teacherSelect.value = prevVal;
     }
@@ -1306,9 +1407,14 @@ function populateSelects() {
         const prevVal = staffSelect.value;
         staffSelect.innerHTML = `<option value="">Xodim tanlang...</option>` +
             staffData.map(s => {
-                const stId = escapeHtml(s._id || s.id);
-                const salary = Number(s.salary || 0);
-                return `<option value="${stId}" data-salary="${salary}">${escapeHtml(s.fullName || s.fullname || '')}</option>`;
+                const stId = String(s._id || s.id || '');
+                const amount = Number(s.paymentAmount ?? s.paymentamount ?? s.salary ?? 0);
+                const pType = s.paymentType || s.paymenttype || 'monthly_end';
+                const debtInfo = getEntityDebtSummary('staff', stId, s);
+                const debtText = debtInfo.unpaidCount > 0
+                    ? ` — 🔴 ${debtInfo.unpaidCount} ta qarz (${formatMoney(debtInfo.unpaidAmount)})`
+                    : '';
+                return `<option value="${escapeHtml(stId)}" data-salary="${amount}" data-amount="${amount}" data-payment-type="${escapeHtml(pType)}">${escapeHtml(s.fullName || s.fullname || '')}${escapeHtml(debtText)}</option>`;
             }).join('');
         if (prevVal) staffSelect.value = prevVal;
     }
@@ -1367,7 +1473,7 @@ function renderStats() {
 }
 
 // ═══════════════════════════════════════════════════════════
-// ⭐ PROFIL NARXI, "TO'LIQ" TUGMASI VA SUMMA TEKSHIRUVI
+// ⭐ PROFIL NARXI, "TO'LIQ" TUGMASI, QARZLAR VA SUMMA TEKSHIRUVI
 // ═══════════════════════════════════════════════════════════
 
 function getSelectedEntityContext() {
@@ -1379,9 +1485,20 @@ function getSelectedEntityContext() {
         const opt = selectEl?.options?.[selectEl.selectedIndex];
         const cached = studentsData.find(s => String(s._id || s.id) === String(entityId));
         const expected = Number(
-            cached?.monthlyPayment ?? cached?.monthlypayment ?? opt?.dataset?.monthly ?? 0
+            cached?.paymentAmount ?? cached?.paymentamount ?? cached?.monthlyPayment ?? cached?.monthlypayment ?? opt?.dataset?.amount ?? opt?.dataset?.monthly ?? 0
         );
-        return { type, entityId, label: "O'quvchi oylik to'lovi", expected, entity: cached };
+        const paymentType = cached?.paymentType || cached?.paymenttype || opt?.dataset?.paymentType || 'monthly_end';
+        const debtSummary = getEntityDebtSummary('student', entityId, cached);
+        return {
+            type,
+            entityType: 'student',
+            entityId,
+            label: "O'quvchi to'lovi",
+            expected,
+            paymentType,
+            entity: cached,
+            debtSummary
+        };
     }
 
     if (type === 'teacher_salary') {
@@ -1389,16 +1506,42 @@ function getSelectedEntityContext() {
         const entityId = selectEl?.value || '';
         const opt = selectEl?.options?.[selectEl.selectedIndex];
         const cached = teachersData.find(t => String(t._id || t.id) === String(entityId));
-        const expected = Number(cached?.salary ?? opt?.dataset?.salary ?? 0);
-        return { type, entityId, label: "O'qituvchi maoshi", expected, entity: cached };
+        const expected = Number(
+            cached?.paymentAmount ?? cached?.paymentamount ?? cached?.salary ?? opt?.dataset?.amount ?? opt?.dataset?.salary ?? 0
+        );
+        const paymentType = cached?.paymentType || cached?.paymenttype || opt?.dataset?.paymentType || 'monthly_end';
+        const debtSummary = getEntityDebtSummary('teacher', entityId, cached);
+        return {
+            type,
+            entityType: 'teacher',
+            entityId,
+            label: "O'qituvchi maoshi",
+            expected,
+            paymentType,
+            entity: cached,
+            debtSummary
+        };
     }
 
     const selectEl = document.getElementById('paymentStaff');
     const entityId = selectEl?.value || '';
     const opt = selectEl?.options?.[selectEl.selectedIndex];
     const cached = staffData.find(s => String(s._id || s.id) === String(entityId));
-    const expected = Number(cached?.salary ?? opt?.dataset?.salary ?? 0);
-    return { type: 'staff_salary', entityId, label: 'Xodim maoshi', expected, entity: cached };
+    const expected = Number(
+        cached?.paymentAmount ?? cached?.paymentamount ?? cached?.salary ?? opt?.dataset?.amount ?? opt?.dataset?.salary ?? 0
+    );
+    const paymentType = cached?.paymentType || cached?.paymenttype || opt?.dataset?.paymentType || 'monthly_end';
+    const debtSummary = getEntityDebtSummary('staff', entityId, cached);
+    return {
+        type: 'staff_salary',
+        entityType: 'staff',
+        entityId,
+        label: 'Xodim maoshi',
+        expected,
+        paymentType,
+        entity: cached,
+        debtSummary
+    };
 }
 
 function getAlreadyPaidForSelectedMonth(ctx, month, excludeEditId) {
@@ -1454,6 +1597,7 @@ function updateAmountCheckUI() {
     const ctx = getSelectedEntityContext();
     if (!ctx.entityId) {
         infoEl.className = 'amount-profile-info';
+        infoEl.style.display = 'none';
         infoEl.innerHTML = '';
         return;
     }
@@ -1463,34 +1607,53 @@ function updateAmountCheckUI() {
     const alreadyPaid = getAlreadyPaidForSelectedMonth(ctx, month, editId);
     const remaining = Math.max(0, fromTiyin(toTiyin(ctx.expected) - toTiyin(alreadyPaid)));
     const typedAmount = toSafeMoney(amountEl.value);
+    const roleForLabel = ctx.entityType === 'student' ? 'student' : 'staff';
+    const scheduleLabel = formatScheduleLabel(ctx.paymentType, roleForLabel);
+    const scheduleTag = `<span class="schedule-type-tag"><i class="fas fa-calendar-check"></i> ${escapeHtml(scheduleLabel)}</span>`;
+
+    const debt = ctx.debtSummary || { unpaidCount: 0, unpaidAmount: 0 };
+    let debtHtml = '';
+    if (debt.unpaidCount > 0 || debt.unpaidAmount > 0) {
+        debtHtml = `
+            <div class="amount-debt-alert">
+                <div class="amount-debt-alert-row">
+                    <span><i class="fas fa-exclamation-circle"></i> Ochiq qarz: <strong>${debt.unpaidCount} ta</strong> (${escapeHtml(formatMoney(debt.unpaidAmount))})</span>
+                    ${debt.unpaidAmount > 0 ? `<button type="button" class="btn-apply-debt" data-debt-amount="${debt.unpaidAmount}">Qarzlarni to'lash (${escapeHtml(formatMoney(debt.unpaidAmount))})</button>` : ''}
+                </div>
+                <div class="amount-debt-note">To'lov "✅ To'langan" holatida saqlansa, eng eski qarzdan boshlab avtomatik yopiladi.</div>
+            </div>
+        `;
+    }
 
     if (ctx.expected <= 0) {
         infoEl.className = 'amount-profile-info visible';
+        infoEl.style.display = 'block';
         infoEl.innerHTML = `
-            <div><i class="fas fa-info-circle"></i> ${escapeHtml(ctx.label)} profilida narx/maosh belgilanmagan.</div>
+            <div><i class="fas fa-info-circle"></i> ${escapeHtml(ctx.label)} profilida narx/maosh belgilanmagan. ${scheduleTag}</div>
+            ${debtHtml}
         `;
         return;
     }
 
     const cmp = comparePaymentAmounts(typedAmount, ctx.expected);
     let boxClass = 'amount-profile-info visible';
-    let statusMsg = `Profil narxi: <strong>${escapeHtml(formatMoney(ctx.expected))}</strong>`;
+    let statusMsg = `Profil narxi: <strong>${escapeHtml(formatMoney(ctx.expected))}</strong> ${scheduleTag}`;
 
     if (typedAmount > 0) {
         if (cmp.status === 'exact') {
             boxClass += ' exact';
-            statusMsg = `<i class="fas fa-check-circle"></i> <strong>To'liq summa!</strong> (Profil narxi: ${escapeHtml(formatMoney(ctx.expected))})`;
+            statusMsg = `<i class="fas fa-check-circle"></i> <strong>To'liq summa!</strong> (Profil narxi: ${escapeHtml(formatMoney(ctx.expected))}) ${scheduleTag}`;
         } else if (cmp.status === 'underpaid') {
             boxClass += ' underpaid';
-            statusMsg = `<i class="fas fa-exclamation-triangle"></i> Profil narxidan <strong>${escapeHtml(formatMoney(cmp.absDiff))} kam</strong> (Profil: ${escapeHtml(formatMoney(ctx.expected))})`;
+            statusMsg = `<i class="fas fa-exclamation-triangle"></i> Profil narxidan <strong>${escapeHtml(formatMoney(cmp.absDiff))} kam</strong> (Profil: ${escapeHtml(formatMoney(ctx.expected))}) ${scheduleTag}`;
         } else if (cmp.status === 'overpaid') {
             boxClass += ' overpaid';
-            statusMsg = `<i class="fas fa-info-circle"></i> Profil narxidan <strong>${escapeHtml(formatMoney(cmp.absDiff))} ko'p</strong> (Profil: ${escapeHtml(formatMoney(ctx.expected))})`;
+            statusMsg = `<i class="fas fa-info-circle"></i> Profil narxidan <strong>${escapeHtml(formatMoney(cmp.absDiff))} ko'p</strong> (Profil: ${escapeHtml(formatMoney(ctx.expected))}) ${scheduleTag}`;
         }
     }
 
     let subHtml = '';
-    if (alreadyPaid > 0) {
+    if (alreadyPaid > 0 && ctx.paymentType !== 'daily') {
         subHtml = `
             <div class="info-sub">
                 <span>${escapeHtml(month)} uchun to'langan: <strong>${escapeHtml(formatMoney(alreadyPaid))}</strong> | Qoldiq: <strong>${escapeHtml(formatMoney(remaining))}</strong></span>
@@ -1500,7 +1663,8 @@ function updateAmountCheckUI() {
     }
 
     infoEl.className = boxClass;
-    infoEl.innerHTML = `<div>${statusMsg}</div>${subHtml}`;
+    infoEl.style.display = 'block';
+    infoEl.innerHTML = `<div>${statusMsg}</div>${subHtml}${debtHtml}`;
 }
 
 async function handleFillFullAmount() {
@@ -1528,7 +1692,9 @@ async function handleFillFullAmount() {
             if (ctx.type === 'student_fee' && typeof API.getStudent === 'function') {
                 const res = await API.getStudent(ctx.entityId);
                 if (res?.success && res.data) {
-                    liveExpected = Number(res.data.monthlyPayment ?? res.data.monthlypayment ?? liveExpected);
+                    liveExpected = Number(
+                        res.data.paymentAmount ?? res.data.paymentamount ?? res.data.monthlyPayment ?? res.data.monthlypayment ?? liveExpected
+                    );
                     const idx = studentsData.findIndex(s => String(s._id || s.id) === String(ctx.entityId));
                     if (idx >= 0) studentsData[idx] = { ...studentsData[idx], ...res.data };
                     const tId = res.data.teacherId || res.data.teacherid;
@@ -1538,14 +1704,18 @@ async function handleFillFullAmount() {
             } else if (ctx.type === 'teacher_salary' && typeof API.getTeacher === 'function') {
                 const res = await API.getTeacher(ctx.entityId);
                 if (res?.success && res.data) {
-                    liveExpected = Number(res.data.salary ?? liveExpected);
+                    liveExpected = Number(
+                        res.data.paymentAmount ?? res.data.paymentamount ?? res.data.salary ?? liveExpected
+                    );
                     const idx = teachersData.findIndex(t => String(t._id || t.id) === String(ctx.entityId));
                     if (idx >= 0) teachersData[idx] = { ...teachersData[idx], ...res.data };
                 }
             } else if (ctx.type === 'staff_salary' && typeof API.getStaffMember === 'function') {
                 const res = await API.getStaffMember(ctx.entityId);
                 if (res?.success && res.data) {
-                    liveExpected = Number(res.data.salary ?? liveExpected);
+                    liveExpected = Number(
+                        res.data.paymentAmount ?? res.data.paymentamount ?? res.data.salary ?? liveExpected
+                    );
                     const idx = staffData.findIndex(s => String(s._id || s.id) === String(ctx.entityId));
                     if (idx >= 0) staffData[idx] = { ...staffData[idx], ...res.data };
                 }
@@ -1610,10 +1780,10 @@ function applyScheduledPreset(preset) {
         target.setMinutes(target.getMinutes() + 10);
     } else if (preset === '+1h' || preset === '1h') {
         target.setHours(target.getHours() + 1);
-    } else if (preset === 'tomorrow_9' || preset === 'tomorrow') {
+    } else if (preset === 'tomorrow9' || preset === 'tomorrow_9' || preset === 'tomorrow') {
         target.setDate(target.getDate() + 1);
         target.setHours(9, 0, 0, 0);
-    } else if (preset === 'next_month_1' || preset === 'next_month') {
+    } else if (preset === 'nextMonth1' || preset === 'next_month_1' || preset === 'next_month') {
         target.setMonth(target.getMonth() + 1, 1);
         target.setHours(9, 0, 0, 0);
     }
@@ -1902,6 +2072,7 @@ function closeModal() {
     const infoEl = document.getElementById('amountProfileInfo');
     if (infoEl) {
         infoEl.className = 'amount-profile-info';
+        infoEl.style.display = 'none';
         infoEl.innerHTML = '';
     }
 }
@@ -1928,7 +2099,7 @@ function updateSelectVisibility(type) {
 }
 
 // ═══════════════════════════════════════════════════════════
-// ⭐ SAQLASH — CREATE + UPDATE (BITTA FORMA)
+// ⭐ SAQLASH — CREATE + UPDATE (BITTA FORMA + AVTO QARZ YOPISH)
 // ═══════════════════════════════════════════════════════════
 
 async function handlePaymentSubmit(e) {
@@ -1989,6 +2160,9 @@ async function handlePaymentSubmit(e) {
         }
     }
 
+    const ctxBeforeSave = getSelectedEntityContext();
+    const hadOpenDebts = (ctxBeforeSave.debtSummary?.unpaidCount || 0) > 0;
+
     const submitBtn = document.getElementById('modalSubmit');
     submitBtn.disabled = true;
     submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saqlanmoqda...';
@@ -2009,7 +2183,11 @@ async function handlePaymentSubmit(e) {
             result = await API.updateStaffPayment(editStaffId, editId, body);
             if (result.success) {
                 closeModal();
-                showSuccess("Xodim to'lovi yangilandi!");
+                showSuccess(
+                    status === 'paid' && hadOpenDebts
+                        ? "Xodim to'lovi yangilandi va ochiq qarzlar eng eskisidan boshlab yopildi!"
+                        : "Xodim to'lovi yangilandi!"
+                );
                 await loadData();
             } else {
                 showError(result.message || 'Xatolik!');
@@ -2027,7 +2205,11 @@ async function handlePaymentSubmit(e) {
             result = await API.updatePayment(editId, body);
             if (result.success) {
                 closeModal();
-                showSuccess("To'lov yangilandi!");
+                showSuccess(
+                    status === 'paid' && hadOpenDebts
+                        ? "To'lov yangilandi va ochiq qarzlar eng eskisidan boshlab yopildi!"
+                        : "To'lov yangilandi!"
+                );
                 await loadData();
             } else {
                 showError(result.message || 'Xatolik!');
@@ -2060,11 +2242,13 @@ async function handlePaymentSubmit(e) {
 
             if (result.success) {
                 closeModal();
-                showSuccess(
-                    status === 'pending' && scheduledAtISO
-                        ? "Rejalashtirilgan to'lov saqlandi!"
-                        : "To'lov muvaffaqiyatli qo'shildi!"
-                );
+                if (status === 'pending' && scheduledAtISO) {
+                    showSuccess("Rejalashtirilgan to'lov saqlandi!");
+                } else if (status === 'paid' && hadOpenDebts) {
+                    showSuccess("To'lov qo'shildi va eng eski qarzdan boshlab avtomatik yopildi!");
+                } else {
+                    showSuccess("To'lov muvaffaqiyatli qo'shildi!");
+                }
                 await loadData();
             } else {
                 showError(result.message || 'Xatolik yuz berdi!');
@@ -2311,14 +2495,14 @@ function setupListeners() {
         studentSelect.addEventListener('change', function() {
             const opt = this.options[this.selectedIndex];
             const teacherId = opt?.dataset?.teacher;
-            const monthly = Number(opt?.dataset?.monthly || 0);
+            const amount = Number(opt?.dataset?.amount || opt?.dataset?.monthly || 0);
 
             if (teacherId) {
                 const teacherSelect = document.getElementById('paymentTeacher');
                 if (teacherSelect) teacherSelect.value = teacherId;
             }
-            if (monthly > 0) {
-                document.getElementById('paymentAmount').value = monthly;
+            if (amount > 0) {
+                document.getElementById('paymentAmount').value = amount;
             }
             updateAmountCheckUI();
         });
@@ -2330,9 +2514,9 @@ function setupListeners() {
             const type = document.getElementById('paymentType')?.value;
             if (type === 'teacher_salary') {
                 const opt = this.options[this.selectedIndex];
-                const salary = Number(opt?.dataset?.salary || 0);
-                if (salary > 0) {
-                    document.getElementById('paymentAmount').value = salary;
+                const amount = Number(opt?.dataset?.amount || opt?.dataset?.salary || 0);
+                if (amount > 0) {
+                    document.getElementById('paymentAmount').value = amount;
                 }
                 updateAmountCheckUI();
             }
@@ -2343,9 +2527,9 @@ function setupListeners() {
     if (staffSelect) {
         staffSelect.addEventListener('change', function() {
             const opt = this.options[this.selectedIndex];
-            const salary = Number(opt?.dataset?.salary || 0);
-            if (salary > 0) {
-                document.getElementById('paymentAmount').value = salary;
+            const amount = Number(opt?.dataset?.amount || opt?.dataset?.salary || 0);
+            if (amount > 0) {
+                document.getElementById('paymentAmount').value = amount;
             }
             updateAmountCheckUI();
         });
@@ -2410,7 +2594,19 @@ function setupListeners() {
             return;
         }
 
-        const presetBtn = e.target.closest('.scheduled-preset-btn');
+        const applyDebtBtn = e.target.closest('.btn-apply-debt');
+        if (applyDebtBtn) {
+            e.preventDefault();
+            const debtVal = toSafeMoney(applyDebtBtn.dataset.debtAmount);
+            const amountEl = document.getElementById('paymentAmount');
+            if (amountEl && debtVal > 0) {
+                amountEl.value = debtVal;
+                updateAmountCheckUI();
+            }
+            return;
+        }
+
+        const presetBtn = e.target.closest('.scheduled-quick-btn, .scheduled-preset-btn');
         if (presetBtn) {
             e.preventDefault();
             applyScheduledPreset(presetBtn.dataset.preset);
@@ -2484,4 +2680,4 @@ window.deleteStaffPayment = deleteStaffPayment;
 window.openPaymentModal = openPaymentModal;
 window.closeModal = closeModal;
 
-console.log('✅ payments.js yuklandi (v2.1 — To\'liq + Reja + Tekshiruv + Responsive Skeleton)');
+console.log('✅ payments.js yuklandi (v3.0 — Qarzlar + To\'lov rejasi + To\'liq + Tekshiruv + Skeleton)');
