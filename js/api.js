@@ -1,10 +1,5 @@
 // ============================================================
-// API - ADMIN-CUSTOMER (v3.2 - LOGO UPLOAD)
-// ⭐ Groups + Bot Registration + Teacher Panel
-// ⭐ 2 ta tab davomat (students / staff)
-// ⭐ Lock + Unlock + Personal message cleanup
-// ⭐ YANGI: Logo upload / delete
-// ⭐ YANGI: BrandName support
+// API - ADMIN-CUSTOMER (v3.3 - DEBTS + PAYMENT SCHEDULE)
 // ============================================================
 
 function getApiBaseURL() {
@@ -36,7 +31,6 @@ const API = {
         return localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken');
     },
 
-    // ⭐ TEACHER PANEL TOKEN (alohida)
     getTeacherToken() {
         return localStorage.getItem('teacherToken') || sessionStorage.getItem('teacherToken');
     },
@@ -47,7 +41,7 @@ const API = {
             'Content-Type': 'application/json',
             'Accept': 'application/json',
             'Authorization': token ? `Bearer ${token}` : '',
-            'X-Client-Version': '3.2.0',
+            'X-Client-Version': '3.3.0',
             'X-Client-Platform': 'web'
         };
     },
@@ -58,7 +52,6 @@ const API = {
     async request(endpoint, options = {}, retryCount = 0, useCache = true, isTeacher = false) {
         const cacheKey = `${options.method || 'GET'}:${endpoint}`;
 
-        // ⭐ GET uchun cache
         if (useCache && (!options.method || options.method === 'GET') && !isTeacher) {
             const cached = this._cache[cacheKey];
             if (cached && (Date.now() - cached.time < this._cacheTime)) {
@@ -105,7 +98,6 @@ const API = {
                 }
             }
 
-            // ⭐ 401 — logout (teacher panel bo'lmasa)
             if (response.status === 401) {
                 if (!isTeacher) {
                     localStorage.removeItem('customerToken');
@@ -119,7 +111,6 @@ const API = {
                 return { ...data, success: false, status: 401, message: data?.message || 'Ruxsat yo\'q!' };
             }
 
-            // ⭐ 403 — bloklangan/obuna tugagan
             if (response.status === 403) {
                 return { ...data, success: false, status: 403, message: data?.message || 'Ruxsat yo\'q!' };
             }
@@ -128,7 +119,6 @@ const API = {
                 return { ...data, success: false, status: response.status, message: data?.message || data?.error };
             }
 
-            // ⭐ Muvaffaqiyatli GET — cache
             if (useCache && (!options.method || options.method === 'GET') && data.success && !isTeacher) {
                 this._cache[cacheKey] = { data, time: Date.now() };
             }
@@ -212,7 +202,6 @@ const API = {
         return this.request(normalizedEndpoint, { method: 'DELETE' }, 0, false);
     },
 
-    // ⭐ TEACHER PANEL uchun so'rov
     async teacherRequest(endpoint, options = {}, useCache = false) {
         return this.request(endpoint, options, 0, useCache, true);
     },
@@ -239,7 +228,8 @@ const API = {
         const endpointMap = {
             'teacher': `/api/teachers/${id}/avatar`,
             'student': `/api/students/${id}/avatar`,
-            'staff': `/api/staff/${id}/avatar`
+            'staff': `/api/staff/${id}/avatar`,
+            'group': `/api/groups/${id}/avatar`
         };
 
         const url = `${this.baseURL}${endpointMap[entity]}`;
@@ -248,8 +238,6 @@ const API = {
         const formData = new FormData();
         formData.append('avatar', file);
 
-        console.log(`📸 Avatar yuklash: ${entity}/${id}`);
-
         try {
             const response = await fetch(url, {
                 method: 'POST',
@@ -259,11 +247,8 @@ const API = {
                 body: formData
             });
 
-            const data = await response.json();
-            console.log('📥 Avatar javobi:', data);
-            return data;
+            return await response.json();
         } catch (error) {
-            console.error('❌ Avatar yuklash xatosi:', error);
             return { success: false, message: error.message };
         }
     },
@@ -272,13 +257,14 @@ const API = {
         const endpointMap = {
             'teacher': `/api/teachers/${id}/avatar`,
             'student': `/api/students/${id}/avatar`,
-            'staff': `/api/staff/${id}/avatar`
+            'staff': `/api/staff/${id}/avatar`,
+            'group': `/api/groups/${id}/avatar`
         };
         return this.delete(endpointMap[entity]);
     },
 
     // ============================================================
-    // ⭐ YANGI: LOGO UPLOAD / DELETE (Admin logo)
+    // LOGO UPLOAD / DELETE
     // ============================================================
     async uploadLogo(file) {
         const url = `${this.baseURL}/api/auth/logo`;
@@ -286,8 +272,6 @@ const API = {
 
         const formData = new FormData();
         formData.append('logo', file);
-
-        console.log('🎨 Logo yuklash...');
 
         try {
             const response = await fetch(url, {
@@ -298,11 +282,8 @@ const API = {
                 body: formData
             });
 
-            const data = await response.json();
-            console.log('📥 Logo javobi:', data);
-            return data;
+            return await response.json();
         } catch (error) {
-            console.error('❌ Logo yuklash xatosi:', error);
             return { success: false, message: error.message };
         }
     },
@@ -498,24 +479,15 @@ const API = {
     // ATTENDANCE LOCK
     // ============================================================
     async getLockStatus(date, lockType = 'students') {
-        return this.get('/api/attendances/lock-status', {
-            date,
-            lockType
-        }, false);
+        return this.get('/api/attendances/lock-status', { date, lockType }, false);
     },
 
     async sendAttendanceToTelegram(date, lockType = 'students') {
-        return this.post('/api/attendances/send-to-telegram', {
-            date,
-            lockType
-        });
+        return this.post('/api/attendances/send-to-telegram', { date, lockType });
     },
 
     async unlockAttendance(date, lockType = 'students') {
-        return this.post('/api/attendances/unlock', {
-            date,
-            lockType
-        });
+        return this.post('/api/attendances/unlock', { date, lockType });
     },
 
     // ============================================================
@@ -535,6 +507,22 @@ const API = {
 
     async deletePayment(id) {
         return this.delete(`/api/payments/${id}`);
+    },
+
+    // ============================================================
+    // DEBTS (QARZLAR)
+    // ============================================================
+    async getDebts(params = {}) {
+        return this.get('/api/debts', params, false);
+    },
+
+    async getDebtsSummary(entityType = '') {
+        const params = entityType ? { entityType } : {};
+        return this.get('/api/debts/summary', params, false);
+    },
+
+    async payDebt(debtId, data = {}) {
+        return this.post(`/api/debts/${debtId}/pay`, data);
     },
 
     // ============================================================
@@ -704,10 +692,8 @@ const API = {
                 body: JSON.stringify({ phone, password })
             });
 
-            const data = await response.json();
-            return data;
+            return await response.json();
         } catch (error) {
-            console.error('❌ Teacher panel login:', error);
             return { success: false, message: error.message };
         }
     },
@@ -755,5 +741,4 @@ const API = {
     }
 };
 
-console.log('✅ api.js yuklandi (v3.2 — Logo Upload)');
-console.log('📡 API baseURL:', API.baseURL);
+console.log('✅ api.js yuklandi (v3.3 — Debts + Payment Schedule)');
