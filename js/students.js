@@ -1,11 +1,18 @@
 // ============================================================
-// STUDENTS - ADMIN CUSTOMER (v2.4 - Dars jadvali + Kun mosligi + Modal Scroll)
+// STUDENTS - ADMIN CUSTOMER (v3.0 - To'lov Rejasi + Taymer + Qarzlar)
 // ============================================================
 
 let studentsData = [];
 let teachersData = [];
 let subjectsData = [];
 let groupsData = [];
+let totalUnpaidDebtCount = 0;
+let debtOnlyFilter = false;
+let lastAutoSyncedTargetsKey = '';
+let isSilentSyncing = false;
+
+const TASHKENT_OFFSET_MS = 5 * 60 * 60 * 1000;
+const VALID_PAYMENT_TYPES = new Set(['daily', 'monthly_end', 'monthly_advance']);
 
 const CANONICAL_DAYS = ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'];
 const DAY_ALIASES = {
@@ -37,7 +44,8 @@ const SVG_ICONS = {
     edit: '<svg class="svg-icon" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>',
     trash: '<svg class="svg-icon" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
     comment: '<svg class="svg-icon" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
-    key: '<svg class="svg-icon" viewBox="0 0 24 24"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>'
+    key: '<svg class="svg-icon" viewBox="0 0 24 24"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>',
+    clock: '<svg class="svg-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>'
 };
 
 function escapeHtml(str) {
@@ -85,8 +93,68 @@ function parseMoneyNumber(val) {
     return isNaN(num) ? 0 : Math.max(0, num);
 }
 
-function getStudentMonthlyPayment(s) {
+function normalizeStudentPaymentType(val) {
+    const s = String(val || '').trim();
+    return VALID_PAYMENT_TYPES.has(s) ? s : 'monthly_end';
+}
+
+function getStudentPaymentAmount(s) {
+    const explicit = parseMoneyNumber(s?.paymentAmount ?? s?.paymentamount);
+    if (explicit > 0) return explicit;
     return parseMoneyNumber(s?.monthlyPayment ?? s?.monthlypayment ?? s?.monthly_payment ?? s?.monthlyFee);
+}
+
+function formatPaymentTypeText(type) {
+    if (typeof Utils !== 'undefined' && typeof Utils.formatPaymentTypeLabel === 'function') {
+        return Utils.formatPaymentTypeLabel(type, 'student');
+    }
+    if (type === 'daily') return 'Kunlik to\'laydi';
+    if (type === 'monthly_advance') return 'Oylik (oldindan / oy boshida)';
+    return 'Oylik (oy oxirida)';
+}
+
+function getPaymentRuleHint(type) {
+    if (type === 'daily') {
+        return 'Kunlik: belgilangan sana va vaqtdan 24 soat o\'tgach birinchi qarz yoziladi, keyin har 24 soatda yangilanadi.';
+    }
+    if (type === 'monthly_advance') {
+        return 'Oylik (oldindan): belgilangan sana va vaqt kelishi bilan birinchi oylik darhol qarz bo\'ladi, keyingisi har oyda o\'sha kun va soatda.';
+    }
+    return 'Oylik (oy oxirida): belgilangan sana va vaqtdan 1 oy o\'tgach birinchi qarz yoziladi, keyin har oyda o\'sha kun va soatda.';
+}
+
+function toTashkentInputValue(val) {
+    if (typeof Utils !== 'undefined' && typeof Utils.toTashkentDateTimeInputValue === 'function') {
+        return Utils.toTashkentDateTimeInputValue(val);
+    }
+    if (!val) return '';
+    const d = new Date(val);
+    if (isNaN(d.getTime())) return '';
+    const t = new Date(d.getTime() + TASHKENT_OFFSET_MS);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}T${pad(t.getUTCHours())}:${pad(t.getUTCMinutes())}:${pad(t.getUTCSeconds())}`;
+}
+
+function tashkentInputToIso(inputVal) {
+    if (typeof Utils !== 'undefined' && typeof Utils.tashkentInputToIso === 'function') {
+        return Utils.tashkentInputToIso(inputVal);
+    }
+    if (!inputVal) return null;
+    const str = String(inputVal).trim();
+    if (!str) return null;
+    const match = str.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/);
+    if (!match) {
+        const d = new Date(str);
+        return isNaN(d.getTime()) ? null : d.toISOString();
+    }
+    const y = parseInt(match[1], 10);
+    const m = parseInt(match[2], 10) - 1;
+    const day = parseInt(match[3], 10);
+    const hh = parseInt(match[4], 10);
+    const mm = parseInt(match[5], 10);
+    const ss = parseInt(match[6] || '0', 10);
+    const utcMs = Date.UTC(y, m, day, hh, mm, ss) - TASHKENT_OFFSET_MS;
+    return new Date(utcMs).toISOString();
 }
 
 function getStudentAvatarHtml(student) {
@@ -194,10 +262,82 @@ function buildGroupSelectOptions(currentValue = '') {
     return `<option value="">Guruhlar mavjud emas</option>`;
 }
 
+function updateStudentsCornerBadge(count) {
+    totalUnpaidDebtCount = Math.max(0, Number(count) || 0);
+    const badge = document.getElementById('studentsDebtCornerBadge');
+    const countEl = document.getElementById('studentsDebtCornerCount');
+    if (!badge || !countEl) return;
+
+    countEl.textContent = String(totalUnpaidDebtCount);
+    if (totalUnpaidDebtCount > 0) {
+        badge.classList.add('visible');
+    } else {
+        badge.classList.remove('visible');
+        if (debtOnlyFilter) {
+            debtOnlyFilter = false;
+            badge.classList.remove('active-filter');
+        }
+    }
+}
+
+function computeDueTargetsKey() {
+    const nowMs = Date.now();
+    const dueIds = [];
+    (studentsData || []).forEach(s => {
+        if ((s.status || 'active') !== 'active') return;
+        const target = s.nextPaymentDate || s.nextpaymentdate;
+        if (!target) return;
+        const ms = new Date(target).getTime();
+        if (!isNaN(ms) && ms <= nowMs) {
+            dueIds.push(`${getStudentId(s)}:${target}`);
+        }
+    });
+    return dueIds.sort().join('|');
+}
+
+async function handleDueCountdownTick() {
+    if (isSilentSyncing) return;
+    const dueKey = computeDueTargetsKey();
+    if (!dueKey || dueKey === lastAutoSyncedTargetsKey) return;
+    lastAutoSyncedTargetsKey = dueKey;
+    await silentReloadStudents();
+}
+
+async function silentReloadStudents() {
+    if (isSilentSyncing) return;
+    isSilentSyncing = true;
+    try {
+        const res = await API.getStudents();
+        if (res && res.success) {
+            const lessonsMap = {};
+            (studentsData || []).forEach(s => {
+                lessonsMap[getStudentId(s)] = s.lessons || [];
+            });
+
+            studentsData = (res.data || []).map(s => ({
+                ...s,
+                lessons: lessonsMap[getStudentId(s)] || s.lessons || []
+            }));
+
+            const fallbackCount = studentsData.reduce((sum, s) => sum + (Number(s.unpaidDebtCount) || 0), 0);
+            const totalCount = res.totalUnpaidDebtCount !== undefined ? Number(res.totalUnpaidDebtCount) : fallbackCount;
+            updateStudentsCornerBadge(totalCount);
+            filterStudents();
+        }
+    } catch (err) {
+        console.warn('Qarzlarni avtomatik yangilashda xato:', err);
+    } finally {
+        isSilentSyncing = false;
+    }
+}
+
 // ═══════════════════════════════════════════════════════════
 // SKELETON LOADING + MODAL VA INPUT CSS FIX
 // ═══════════════════════════════════════════════════════════
 function injectStudentSkeletonStyles() {
+    if (typeof Utils !== 'undefined' && typeof Utils.injectDebtStyles === 'function') {
+        Utils.injectDebtStyles();
+    }
     if (document.getElementById('studentSkeletonStyles')) return;
     const style = document.createElement('style');
     style.id = 'studentSkeletonStyles';
@@ -251,11 +391,13 @@ function injectStudentSkeletonStyles() {
             padding: 14px 22px; border-top: 1px solid var(--border-color);
             margin-top: 0 !important; flex-shrink: 0; background: var(--bg-card);
         }
-        .modal-content input[type="date"] {
+        .modal-content input[type="date"],
+        .modal-content input[type="datetime-local"] {
             position: relative !important; display: block !important;
             width: 100% !important; box-sizing: border-box !important;
         }
-        .modal-content input[type="date"]::-webkit-calendar-picker-indicator {
+        .modal-content input[type="date"]::-webkit-calendar-picker-indicator,
+        .modal-content input[type="datetime-local"]::-webkit-calendar-picker-indicator {
             position: static !important; cursor: pointer; margin-left: 4px; opacity: 0.75;
         }
         [data-theme="dark"] .modal-content input[type="date"]::-webkit-calendar-picker-indicator {
@@ -440,6 +582,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     const token = localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken');
     if (!token) { window.location.href = 'index.html'; return; }
 
+    if (typeof Utils !== 'undefined' && typeof Utils.injectDebtStyles === 'function') {
+        Utils.injectDebtStyles();
+    }
+
     const user = Auth.getUser();
     if (user) {
         const nameEl = document.getElementById('userName');
@@ -456,7 +602,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         if (e.key === 'Escape') {
             const searchInput = document.getElementById('searchInput');
-            if (searchInput && document.activeElement === searchInput) searchInput.blur();
+            if (searchInput && document.activeElement === searchInput) {
+                searchInput.blur();
+                return;
+            }
+            const openModals = document.querySelectorAll('.modal.show[data-student-modal="true"]');
+            if (openModals.length > 0) {
+                openModals[openModals.length - 1].remove();
+            }
         }
     });
 
@@ -477,34 +630,45 @@ document.addEventListener('DOMContentLoaded', async () => {
 // ═══════════════════════════════════════════════════════════
 // MA'LUMOTLARNI YUKLASH
 // ═══════════════════════════════════════════════════════════
-async function loadData() {
+async function loadData(silent = false) {
     try {
         const [teachersRes, subjectsRes, groupsRes, studentsRes] = await Promise.all([
-            API.getTeachers(),
-            API.getSubjects(),
+            API.getTeachers().catch(() => ({ success: false })),
+            API.getSubjects().catch(() => ({ success: false })),
             typeof API.getGroups === 'function' ? API.getGroups().catch(() => ({ success: false })) : Promise.resolve({ success: false }),
-            API.getStudents()
+            API.getStudents().catch(() => ({ success: false }))
         ]);
 
-        if (teachersRes.success) teachersData = teachersRes.data || [];
-        if (subjectsRes.success) subjectsData = subjectsRes.data || [];
+        if (teachersRes && teachersRes.success) teachersData = teachersRes.data || [];
+        if (subjectsRes && subjectsRes.success) subjectsData = subjectsRes.data || [];
         if (groupsRes && groupsRes.success) groupsData = groupsRes.data || [];
 
-        if (studentsRes.success) {
+        if (studentsRes && studentsRes.success) {
             studentsData = studentsRes.data || [];
+            const fallbackCount = studentsData.reduce((sum, s) => sum + (Number(s.unpaidDebtCount) || 0), 0);
+            const totalCount = studentsRes.totalUnpaidDebtCount !== undefined
+                ? Number(studentsRes.totalUnpaidDebtCount)
+                : fallbackCount;
+            updateStudentsCornerBadge(totalCount);
+
             await loadStudentsLessons();
             hideStudentSkeleton();
-            renderStudents(studentsData);
-            setTimeout(() => showGlassToast('O\'quvchilar yuklandi'), 300);
+            filterStudents();
+            if (!silent) {
+                setTimeout(() => showGlassToast('O\'quvchilar yuklandi'), 300);
+            }
         } else {
             hideStudentSkeleton();
+            updateStudentsCornerBadge(0);
             renderStudents([]);
-            showError(studentsRes.message || 'Ma\'lumotlarni yuklashda xatolik!');
+            if (!silent) {
+                showError((studentsRes && studentsRes.message) || 'Ma\'lumotlarni yuklashda xatolik!');
+            }
         }
     } catch (error) {
         hideStudentSkeleton();
         console.error('❌ Ma\'lumotlarni yuklash xatosi:', error);
-        showError('Tarmoq xatosi!');
+        if (!silent) showError('Tarmoq xatosi!');
         renderStudents([]);
     }
 }
@@ -533,8 +697,11 @@ function renderStudents(students) {
     if (!tbody) return;
 
     if (!students || students.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="11" class="text-center text-muted" data-i18n="no_data">Ma'lumot yo'q</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="13" class="text-center text-muted" data-i18n="no_data">Ma'lumot yo'q</td></tr>`;
         if (window.I18N && I18N.updateUI) I18N.updateUI();
+        if (typeof Utils !== 'undefined' && typeof Utils.stopCountdownLoop === 'function') {
+            Utils.stopCountdownLoop();
+        }
         return;
     }
 
@@ -549,10 +716,27 @@ function renderStudents(students) {
         const uniqueSubjects = new Set(lessons.map(l => l.subject).filter(Boolean));
         const subjectCount = uniqueSubjects.size;
 
-        const monthlyPayment = getStudentMonthlyPayment(student);
+        const paymentAmount = getStudentPaymentAmount(student);
+        const paymentType = normalizeStudentPaymentType(student.paymentType || student.paymenttype);
+        const paymentTypeLabel = formatPaymentTypeText(paymentType);
+        const paymentFormatted = formatMoney(paymentAmount);
+        const nextPaymentDate = student.nextPaymentDate || student.nextpaymentdate || '';
+        const unpaidDebtCount = Number(student.unpaidDebtCount) || 0;
+        const unpaidDebtAmount = Number(student.unpaidDebtAmount) || 0;
+        const statusVal = student.status || 'active';
+
         const age = calculateAge(birthDate);
         const totalXP = student.totalXP ?? student.totalxp ?? 0;
-        const monthlyFormatted = formatMoney(monthlyPayment);
+
+        const debtCellHtml = unpaidDebtCount > 0
+            ? `<span class="row-debt-badge" title="${escapeHtml(unpaidDebtCount + ' ta qarz: ' + formatMoney(unpaidDebtAmount))}">
+                    <i class="fas fa-exclamation-circle"></i> ${unpaidDebtCount} ta (${escapeHtml(formatMoney(unpaidDebtAmount))})
+               </span>`
+            : `<span class="row-debt-clear"><i class="fas fa-check"></i> Yo'q</span>`;
+
+        const countdownInitial = (typeof Utils !== 'undefined' && typeof Utils.formatCountdown === 'function')
+            ? Utils.formatCountdown(nextPaymentDate, statusVal, 'compact')
+            : { text: '—', paused: false, due: false };
 
         return `
             <tr>
@@ -568,7 +752,14 @@ function renderStudents(students) {
                 <td>${SVG_ICONS.teacher} ${escapeHtml(student.teacherName || '—')}</td>
                 <td><span class="age-badge">${SVG_ICONS.calendar} ${age === '—' ? '—' : age + ' yosh'}</span></td>
                 <td><span style="display:inline-flex;align-items:center;gap:4px;color:#ff9500;font-weight:600;">${SVG_ICONS.star} ${totalXP}</span></td>
-                <td><span title="${escapeHtml(monthlyFormatted)}" style="display:inline-flex;align-items:center;gap:4px;color:#007aff;font-weight:600;">${SVG_ICONS.money} ${escapeHtml(monthlyFormatted)}</span></td>
+                <td>
+                    <div class="student-amount-cell">
+                        <span title="${escapeHtml(paymentFormatted)}" style="display:inline-flex;align-items:center;gap:4px;color:#007aff;font-weight:700;">
+                            ${SVG_ICONS.money} ${escapeHtml(paymentFormatted)}
+                        </span>
+                        <span class="payment-type-badge">${escapeHtml(paymentTypeLabel)}</span>
+                    </div>
+                </td>
                 <td>
                     <span title="Haftalik: ${lessonCount} ta dars, ${subjectCount} ta fan, ${weeklyHours} soat"
                           style="display:inline-flex;align-items:center;gap:4px;color:#007aff;font-weight:600;">
@@ -577,7 +768,16 @@ function renderStudents(students) {
                     ${subjectCount > 0 ? `<span style="display:inline-flex;align-items:center;gap:4px;margin-left:8px;font-size:0.7rem;color:var(--text-muted);">(${subjectCount} ta fan)</span>` : ''}
                     ${weeklyHours !== '0:00' ? `<span style="display:inline-flex;align-items:center;gap:4px;margin-left:8px;font-size:0.7rem;color:var(--text-muted);">${weeklyHours} soat</span>` : ''}
                 </td>
-                <td><span class="status-badge ${Utils.getStatusClass(student.status)}">${Utils.formatStatus(student.status)}</span></td>
+                <td>
+                    <span class="live-countdown-pill ${countdownInitial.paused ? 'paused' : ''} ${countdownInitial.due ? 'due' : ''}"
+                          data-countdown-target="${escapeHtml(nextPaymentDate)}"
+                          data-countdown-status="${escapeHtml(statusVal)}"
+                          data-countdown-mode="compact">
+                        ${escapeHtml(countdownInitial.text)}
+                    </span>
+                </td>
+                <td>${debtCellHtml}</td>
+                <td><span class="status-badge ${Utils.getStatusClass(statusVal)}">${Utils.formatStatus(statusVal)}</span></td>
                 <td>
                     <div class="actions-container">
                         <button class="btn-view" onclick="viewStudent('${escapeHtml(sid)}')" title="Ko'rish">${SVG_ICONS.eye}</button>
@@ -588,13 +788,53 @@ function renderStudents(students) {
             </tr>
         `;
     }).join('');
+
     if (window.I18N && I18N.updateUI) I18N.updateUI();
+
+    if (typeof Utils !== 'undefined' && typeof Utils.startCountdownLoop === 'function') {
+        Utils.startCountdownLoop(handleDueCountdownTick);
+    }
 }
 
-function getPaymentCardHTML(prefix, monthlyPayment) {
-    const monthlyFormatted = formatMoneyScrollable(monthlyPayment);
-    const yearlyFormatted = formatMoneyScrollable(monthlyPayment * 12);
-    const dailyFormatted = formatMoneyScrollable(Math.round(monthlyPayment / 30));
+function computePaymentBreakdown(amount, paymentType) {
+    const val = parseMoneyNumber(amount);
+    if (normalizeStudentPaymentType(paymentType) === 'daily') {
+        return {
+            monthly: val * 30,
+            yearly: val * 365,
+            daily: val
+        };
+    }
+    return {
+        monthly: val,
+        yearly: val * 12,
+        daily: Math.round(val / 30)
+    };
+}
+
+function updatePaymentCardUI(prefix, amount, paymentType) {
+    const isDaily = normalizeStudentPaymentType(paymentType) === 'daily';
+    const breakdown = computePaymentBreakdown(amount, paymentType);
+
+    const monthlyLabelEl = document.getElementById(`${prefix}MonthlyLabel`);
+    const yearlyLabelEl = document.getElementById(`${prefix}YearlyLabel`);
+    const dailyLabelEl = document.getElementById(`${prefix}DailyLabel`);
+    const monthlyEl = document.getElementById(`${prefix}DisplayMonthly`);
+    const yearlyEl = document.getElementById(`${prefix}DisplayYearly`);
+    const dailyEl = document.getElementById(`${prefix}DisplayDaily`);
+
+    if (monthlyLabelEl) monthlyLabelEl.textContent = isDaily ? 'Oylik (30 kun)' : 'Oylik to\'lov';
+    if (yearlyLabelEl) yearlyLabelEl.textContent = isDaily ? 'Yillik (365 kun)' : 'Yillik to\'lov';
+    if (dailyLabelEl) dailyLabelEl.textContent = isDaily ? 'Kunlik to\'lov' : 'Kunlik (30 kun)';
+
+    if (monthlyEl) monthlyEl.textContent = formatMoneyScrollable(breakdown.monthly);
+    if (yearlyEl) yearlyEl.textContent = formatMoneyScrollable(breakdown.yearly);
+    if (dailyEl) dailyEl.textContent = formatMoneyScrollable(breakdown.daily);
+}
+
+function getPaymentCardHTML(prefix, amount, paymentType = 'monthly_end') {
+    const isDaily = normalizeStudentPaymentType(paymentType) === 'daily';
+    const breakdown = computePaymentBreakdown(amount, paymentType);
 
     return `
         <div class="payment-info-card">
@@ -605,9 +845,9 @@ function getPaymentCardHTML(prefix, monthlyPayment) {
                             <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
                             <line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
                         </svg>
-                        Oylik to'lov
+                        <span id="${prefix}MonthlyLabel">${isDaily ? 'Oylik (30 kun)' : 'Oylik to\'lov'}</span>
                     </span>
-                    <span class="value" id="${prefix}DisplayMonthly">${monthlyFormatted}</span>
+                    <span class="value" id="${prefix}DisplayMonthly">${formatMoneyScrollable(breakdown.monthly)}</span>
                 </div>
                 <div class="payment-info-item yearly">
                     <span class="label">
@@ -616,18 +856,18 @@ function getPaymentCardHTML(prefix, monthlyPayment) {
                             <line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/>
                             <line x1="3" y1="10" x2="21" y2="10"/><line x1="3" y1="14" x2="21" y2="14"/><line x1="3" y1="18" x2="21" y2="18"/>
                         </svg>
-                        Yillik to'lov
+                        <span id="${prefix}YearlyLabel">${isDaily ? 'Yillik (365 kun)' : 'Yillik to\'lov'}</span>
                     </span>
-                    <span class="value" id="${prefix}DisplayYearly">${yearlyFormatted}</span>
+                    <span class="value" id="${prefix}DisplayYearly">${formatMoneyScrollable(breakdown.yearly)}</span>
                 </div>
                 <div class="payment-info-item daily">
                     <span class="label">
                         <svg class="svg-icon" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
                         </svg>
-                        Kunlik (30 kun)
+                        <span id="${prefix}DailyLabel">${isDaily ? 'Kunlik to\'lov' : 'Kunlik (30 kun)'}</span>
                     </span>
-                    <span class="value" id="${prefix}DisplayDaily">${dailyFormatted}</span>
+                    <span class="value" id="${prefix}DisplayDaily">${formatMoneyScrollable(breakdown.daily)}</span>
                 </div>
             </div>
         </div>
@@ -904,9 +1144,11 @@ function previewAvatarFile(containerId, file) {
 function showAddStudentModal() {
     injectStudentSkeletonStyles();
     let selectedAvatarFile = null;
+    const defaultStartInput = toTashkentInputValue(new Date().toISOString());
 
     const modal = document.createElement('div');
     modal.className = 'modal show';
+    modal.setAttribute('data-student-modal', 'true');
     modal.innerHTML = `
         <div class="modal-content student-modal-content">
             <div class="modal-header">
@@ -980,7 +1222,7 @@ function showAddStudentModal() {
                     </div>
                     <div class="student-form-grid">
                         <div class="form-group">
-                            <label>Oylik to'lov (so'm)</label>
+                            <label id="studentAmountLabel">Oylik to'lov (so'm)</label>
                             <input type="number" id="studentMonthlyPayment" placeholder="0" value="0" min="0"
                                    style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);box-sizing:border-box;" />
                         </div>
@@ -993,13 +1235,39 @@ function showAddStudentModal() {
                         </div>
                     </div>
 
+                    <div class="payment-schedule-card">
+                        <div class="payment-schedule-card-title">
+                            ${SVG_ICONS.clock}
+                            <span>To'lov rejasi va hisoblash vaqti</span>
+                        </div>
+                        <div class="student-form-grid">
+                            <div class="form-group" style="margin-bottom:0;">
+                                <label>To'lov turi *</label>
+                                <select id="studentPaymentType"
+                                        style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);box-sizing:border-box;">
+                                    <option value="monthly_end" selected>Oylik (oy oxirida)</option>
+                                    <option value="monthly_advance">Oylik (oldindan / oy boshida)</option>
+                                    <option value="daily">Kunlik to'laydi</option>
+                                </select>
+                            </div>
+                            <div class="form-group" style="margin-bottom:0;">
+                                <label>Qachondan ishga tushsin? (Toshkent vaqti)</label>
+                                <input type="datetime-local" id="studentPaymentStartDate" step="1" value="${escapeHtml(defaultStartInput)}"
+                                       style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);box-sizing:border-box;" />
+                            </div>
+                        </div>
+                        <div class="payment-schedule-hint" id="addPaymentRuleHint">
+                            ${escapeHtml(getPaymentRuleHint('monthly_end'))}
+                        </div>
+                    </div>
+
                     <div class="form-group">
                         <label>${SVG_ICONS.comment} Izoh (ixtiyoriy)</label>
                         <textarea id="studentComment" placeholder="O'quvchi haqida qo'shimcha ma'lumot..." rows="3"
                                   style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);resize:vertical;font-family:inherit;box-sizing:border-box;"></textarea>
                     </div>
 
-                    ${getPaymentCardHTML('add', 0)}
+                    ${getPaymentCardHTML('add', 0, 'monthly_end')}
 
                     <div class="form-group">
                         <label style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
@@ -1030,9 +1298,19 @@ function showAddStudentModal() {
     document.getElementById('btnCameraAvatarAdd').addEventListener('click', () => {
         if (typeof AvatarUpload === 'undefined') return;
         AvatarUpload.openForNew('student', (file) => {
-            AvatarMedia.processFile(file, 'addStudentAvatarPreview', (processedFile) => {
-                selectedAvatarFile = processedFile;
-            });
+            if (typeof AvatarMedia !== 'undefined' && typeof AvatarMedia.processFile === 'function') {
+                AvatarMedia.processFile(file, 'addStudentAvatarPreview', (processedFile) => {
+                    selectedAvatarFile = processedFile;
+                });
+            } else if (file.type.startsWith('video/') || file.type === 'image/gif') {
+                selectedAvatarFile = file;
+                previewAvatarFile('addStudentAvatarPreview', file);
+            } else {
+                openImageCropper(file, (croppedFile) => {
+                    selectedAvatarFile = croppedFile;
+                    previewAvatarFile('addStudentAvatarPreview', croppedFile);
+                });
+            }
         });
     });
 
@@ -1051,12 +1329,25 @@ function showAddStudentModal() {
         });
     });
 
-    document.getElementById('studentMonthlyPayment').addEventListener('input', function() {
-        const monthly = parseMoneyNumber(this.value);
-        document.getElementById('addDisplayMonthly').textContent = formatMoneyScrollable(monthly);
-        document.getElementById('addDisplayYearly').textContent = formatMoneyScrollable(monthly * 12);
-        document.getElementById('addDisplayDaily').textContent = formatMoneyScrollable(Math.round(monthly / 30));
-    });
+    const addAmountInput = document.getElementById('studentMonthlyPayment');
+    const addTypeSelect = document.getElementById('studentPaymentType');
+    const addAmountLabel = document.getElementById('studentAmountLabel');
+    const addHintEl = document.getElementById('addPaymentRuleHint');
+
+    function refreshAddPaymentUI() {
+        const pType = normalizeStudentPaymentType(addTypeSelect ? addTypeSelect.value : 'monthly_end');
+        const amt = parseMoneyNumber(addAmountInput ? addAmountInput.value : 0);
+        if (addAmountLabel) {
+            addAmountLabel.textContent = pType === 'daily' ? 'Kunlik to\'lov (so\'m)' : 'Oylik to\'lov (so\'m)';
+        }
+        if (addHintEl) {
+            addHintEl.textContent = getPaymentRuleHint(pType);
+        }
+        updatePaymentCardUI('add', amt, pType);
+    }
+
+    if (addAmountInput) addAmountInput.addEventListener('input', refreshAddPaymentUI);
+    if (addTypeSelect) addTypeSelect.addEventListener('change', refreshAddPaymentUI);
 
     if (window.I18N && I18N.updateUI) I18N.updateUI();
 
@@ -1069,7 +1360,10 @@ function showAddStudentModal() {
         const phone = modal.querySelector('#studentPhone').value.trim();
         const teacherId = modal.querySelector('#studentTeacher').value;
         const birthDate = modal.querySelector('#studentBirthDate').value;
-        const monthlyPayment = parseMoneyNumber(modal.querySelector('#studentMonthlyPayment').value);
+        const paymentAmount = parseMoneyNumber(modal.querySelector('#studentMonthlyPayment').value);
+        const paymentType = normalizeStudentPaymentType(modal.querySelector('#studentPaymentType').value);
+        const paymentStartInput = modal.querySelector('#studentPaymentStartDate').value;
+        const paymentStartDate = tashkentInputToIso(paymentStartInput);
         const group = modal.querySelector('#studentGroup').value.trim();
         const comment = modal.querySelector('#studentComment').value.trim();
 
@@ -1089,11 +1383,23 @@ function showAddStudentModal() {
         submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saqlanmoqda...';
 
         try {
-            const studentData = await API.createStudent({
-                fullName, email, phone, password, teacherId,
-                birthDate, monthlyPayment, group, comment,
+            const payload = {
+                fullName,
+                email,
+                phone,
+                password,
+                teacherId,
+                birthDate,
+                monthlyPayment: paymentAmount,
+                paymentAmount,
+                paymentType,
+                group,
+                comment,
                 workingHours: totalHours
-            });
+            };
+            if (paymentStartDate) payload.paymentStartDate = paymentStartDate;
+
+            const studentData = await API.createStudent(payload);
 
             if (studentData.success) {
                 const studentId = getStudentId(studentData.data);
@@ -1126,7 +1432,7 @@ function showAddStudentModal() {
                 } else {
                     showSuccess('O\'quvchi qo\'shildi!');
                 }
-                await loadData();
+                await loadData(true);
             } else {
                 showError(studentData.message || 'Xatolik!');
                 submitBtn.disabled = false;
@@ -1146,7 +1452,7 @@ function showAddStudentModal() {
 // ═══════════════════════════════════════════════════════════
 async function editStudent(id) {
     injectStudentSkeletonStyles();
-    const student = studentsData.find(s => getStudentId(s) === String(id));
+    let student = studentsData.find(s => getStudentId(s) === String(id));
     if (!student) {
         showError('O\'quvchi topilmadi!');
         return;
@@ -1154,13 +1460,19 @@ async function editStudent(id) {
 
     let existingLessons = Array.isArray(student.lessons) ? [...student.lessons] : [];
     try {
-        const lessonsRes = await API.getStudentLessons({ studentId: id });
-        if (lessonsRes.success) {
+        const [freshRes, lessonsRes] = await Promise.all([
+            API.getStudent(id).catch(() => ({ success: false })),
+            API.getStudentLessons({ studentId: id }).catch(() => ({ success: false }))
+        ]);
+        if (freshRes && freshRes.success && freshRes.data) {
+            student = { ...student, ...freshRes.data };
+        }
+        if (lessonsRes && lessonsRes.success) {
             existingLessons = lessonsRes.data || [];
             student.lessons = existingLessons;
         }
     } catch (error) {
-        console.error('Darslarni yuklash xatosi:', error);
+        console.error('O\'quvchi ma\'lumotlarini yuklash xatosi:', error);
     }
 
     const lessonsByDay = {};
@@ -1184,10 +1496,14 @@ async function editStudent(id) {
     const fullName = getStudentFullName(student);
     const email = getStudentEmail(student);
     const birthDate = getStudentBirthDate(student);
-    const monthlyPayment = getStudentMonthlyPayment(student);
+    const paymentAmount = getStudentPaymentAmount(student);
+    const paymentType = normalizeStudentPaymentType(student.paymentType || student.paymenttype);
+    const rawStartIso = student.paymentStartDate || student.paymentstartdate || '';
+    const initialPaymentStartInput = rawStartIso ? toTashkentInputValue(rawStartIso) : '';
     const comment = student.comment || '';
     const currentTeacherId = String(student.teacherId || student.teacherid || '');
     const currentGroup = student.group || '';
+    const currentStatus = student.status || 'active';
     const hasTeacherInList = teachersData.some(t => getTeacherId(t) === currentTeacherId);
 
     let selectedAvatarFile = null;
@@ -1196,6 +1512,7 @@ async function editStudent(id) {
 
     const modal = document.createElement('div');
     modal.className = 'modal show';
+    modal.setAttribute('data-student-modal', 'true');
     modal.innerHTML = `
         <div class="modal-content student-modal-content">
             <div class="modal-header">
@@ -1263,8 +1580,8 @@ async function editStudent(id) {
                                    style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);box-sizing:border-box;" />
                         </div>
                         <div class="form-group">
-                            <label>Oylik to'lov (so'm)</label>
-                            <input type="number" id="editStudentMonthlyPayment" value="${monthlyPayment}" min="0"
+                            <label id="editStudentAmountLabel">${paymentType === 'daily' ? 'Kunlik to\'lov (so\'m)' : 'Oylik to\'lov (so\'m)'}</label>
+                            <input type="number" id="editStudentMonthlyPayment" value="${paymentAmount}" min="0"
                                    style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);box-sizing:border-box;" />
                         </div>
                     </div>
@@ -1280,9 +1597,37 @@ async function editStudent(id) {
                             <label>Holati</label>
                             <select id="editStudentStatus"
                                     style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);box-sizing:border-box;">
-                                <option value="active" ${student.status === 'active' ? 'selected' : ''}>Faol</option>
-                                <option value="inactive" ${student.status === 'inactive' ? 'selected' : ''}>Faol emas</option>
+                                <option value="active" ${currentStatus === 'active' ? 'selected' : ''}>Faol</option>
+                                <option value="inactive" ${currentStatus === 'inactive' ? 'selected' : ''}>Faol emas</option>
+                                <option value="frozen" ${currentStatus === 'frozen' ? 'selected' : ''}>Muzlatilgan</option>
+                                <option value="blocked" ${currentStatus === 'blocked' ? 'selected' : ''}>Bloklangan</option>
                             </select>
+                        </div>
+                    </div>
+
+                    <div class="payment-schedule-card">
+                        <div class="payment-schedule-card-title">
+                            ${SVG_ICONS.clock}
+                            <span>To'lov rejasi va hisoblash vaqti</span>
+                        </div>
+                        <div class="student-form-grid">
+                            <div class="form-group" style="margin-bottom:0;">
+                                <label>To'lov turi *</label>
+                                <select id="editStudentPaymentType"
+                                        style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);box-sizing:border-box;">
+                                    <option value="monthly_end" ${paymentType === 'monthly_end' ? 'selected' : ''}>Oylik (oy oxirida)</option>
+                                    <option value="monthly_advance" ${paymentType === 'monthly_advance' ? 'selected' : ''}>Oylik (oldindan / oy boshida)</option>
+                                    <option value="daily" ${paymentType === 'daily' ? 'selected' : ''}>Kunlik to'laydi</option>
+                                </select>
+                            </div>
+                            <div class="form-group" style="margin-bottom:0;">
+                                <label>Qachondan ishga tushsin? (Toshkent vaqti)</label>
+                                <input type="datetime-local" id="editStudentPaymentStartDate" step="1" value="${escapeHtml(initialPaymentStartInput)}"
+                                       style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);box-sizing:border-box;" />
+                            </div>
+                        </div>
+                        <div class="payment-schedule-hint" id="editPaymentRuleHint">
+                            ${escapeHtml(getPaymentRuleHint(paymentType))}
                         </div>
                     </div>
 
@@ -1309,7 +1654,7 @@ async function editStudent(id) {
                                   style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);resize:vertical;font-family:inherit;box-sizing:border-box;">${escapeHtml(comment)}</textarea>
                     </div>
 
-                    ${getPaymentCardHTML('edit', monthlyPayment)}
+                    ${getPaymentCardHTML('edit', paymentAmount, paymentType)}
 
                     <div class="form-group">
                         <label style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
@@ -1353,12 +1698,25 @@ async function editStudent(id) {
     document.getElementById('btnCameraAvatarEdit').addEventListener('click', () => {
         if (typeof AvatarUpload === 'undefined') return;
         AvatarUpload.openForNew('student', (file) => {
-            openImageCropper(file, (croppedFile) => {
-                selectedAvatarFile = croppedFile;
+            if (typeof AvatarMedia !== 'undefined' && typeof AvatarMedia.processFile === 'function') {
+                AvatarMedia.processFile(file, 'editStudentAvatarPreview', (processedFile) => {
+                    selectedAvatarFile = processedFile;
+                    removeAvatarFlag = false;
+                    document.getElementById('btnRemoveAvatarEdit').style.display = 'inline-flex';
+                });
+            } else if (file.type.startsWith('video/') || file.type === 'image/gif') {
+                selectedAvatarFile = file;
                 removeAvatarFlag = false;
-                previewAvatarFile('editStudentAvatarPreview', croppedFile);
+                previewAvatarFile('editStudentAvatarPreview', file);
                 document.getElementById('btnRemoveAvatarEdit').style.display = 'inline-flex';
-            });
+            } else {
+                openImageCropper(file, (croppedFile) => {
+                    selectedAvatarFile = croppedFile;
+                    removeAvatarFlag = false;
+                    previewAvatarFile('editStudentAvatarPreview', croppedFile);
+                    document.getElementById('btnRemoveAvatarEdit').style.display = 'inline-flex';
+                });
+            }
         });
     });
 
@@ -1388,12 +1746,25 @@ async function editStudent(id) {
         updateAvatarPreview(null, getInitials(fullName));
     });
 
-    document.getElementById('editStudentMonthlyPayment').addEventListener('input', function() {
-        const monthly = parseMoneyNumber(this.value);
-        document.getElementById('editDisplayMonthly').textContent = formatMoneyScrollable(monthly);
-        document.getElementById('editDisplayYearly').textContent = formatMoneyScrollable(monthly * 12);
-        document.getElementById('editDisplayDaily').textContent = formatMoneyScrollable(Math.round(monthly / 30));
-    });
+    const editAmountInput = document.getElementById('editStudentMonthlyPayment');
+    const editTypeSelect = document.getElementById('editStudentPaymentType');
+    const editAmountLabel = document.getElementById('editStudentAmountLabel');
+    const editHintEl = document.getElementById('editPaymentRuleHint');
+
+    function refreshEditPaymentUI() {
+        const pType = normalizeStudentPaymentType(editTypeSelect ? editTypeSelect.value : 'monthly_end');
+        const amt = parseMoneyNumber(editAmountInput ? editAmountInput.value : 0);
+        if (editAmountLabel) {
+            editAmountLabel.textContent = pType === 'daily' ? 'Kunlik to\'lov (so\'m)' : 'Oylik to\'lov (so\'m)';
+        }
+        if (editHintEl) {
+            editHintEl.textContent = getPaymentRuleHint(pType);
+        }
+        updatePaymentCardUI('edit', amt, pType);
+    }
+
+    if (editAmountInput) editAmountInput.addEventListener('input', refreshEditPaymentUI);
+    if (editTypeSelect) editTypeSelect.addEventListener('change', refreshEditPaymentUI);
 
     if (window.I18N && I18N.updateUI) I18N.updateUI();
 
@@ -1405,7 +1776,9 @@ async function editStudent(id) {
         const phone = modal.querySelector('#editStudentPhone').value.trim();
         const teacherId = modal.querySelector('#editStudentTeacher').value;
         const newBirthDate = modal.querySelector('#editStudentBirthDate').value;
-        const newMonthlyPayment = parseMoneyNumber(modal.querySelector('#editStudentMonthlyPayment').value);
+        const newPaymentAmount = parseMoneyNumber(modal.querySelector('#editStudentMonthlyPayment').value);
+        const newPaymentType = normalizeStudentPaymentType(modal.querySelector('#editStudentPaymentType').value);
+        const currentStartInput = modal.querySelector('#editStudentPaymentStartDate').value;
         const group = modal.querySelector('#editStudentGroup').value.trim();
         const status = modal.querySelector('#editStudentStatus').value;
         const newComment = modal.querySelector('#editStudentComment').value.trim();
@@ -1440,12 +1813,19 @@ async function editStudent(id) {
                 phone,
                 teacherId,
                 birthDate: newBirthDate,
-                monthlyPayment: newMonthlyPayment,
+                monthlyPayment: newPaymentAmount,
+                paymentAmount: newPaymentAmount,
+                paymentType: newPaymentType,
                 group,
                 status,
                 comment: newComment,
                 workingHours: totalHours
             };
+
+            if (currentStartInput && (currentStartInput !== initialPaymentStartInput || !rawStartIso)) {
+                const startIso = tashkentInputToIso(currentStartInput);
+                if (startIso) updateData.paymentStartDate = startIso;
+            }
 
             if (password && password.trim().length >= 6) {
                 updateData.password = password.trim();
@@ -1491,7 +1871,7 @@ async function editStudent(id) {
                 } else {
                     showSuccess('O\'quvchi yangilandi!');
                 }
-                await loadData();
+                await loadData(true);
             } else {
                 showError(studentData.message || 'Xatolik!');
                 submitBtn.disabled = false;
@@ -1516,7 +1896,7 @@ async function deleteStudent(id) {
         const data = await API.deleteStudent(id);
         if (data.success) {
             showSuccess('O\'quvchi o\'chirildi!');
-            await loadData();
+            await loadData(true);
         } else {
             showError(data.message || 'Xatolik!');
         }
@@ -1533,10 +1913,12 @@ function filterStudents() {
     if (search) {
         filtered = filtered.filter(s =>
             getStudentFullName(s).toLowerCase().includes(search) ||
-            getStudentEmail(s).toLowerCase().includes(search)
+            getStudentEmail(s).toLowerCase().includes(search) ||
+            (s.phone || '').toLowerCase().includes(search)
         );
     }
-    if (status !== 'all') filtered = filtered.filter(s => s.status === status);
+    if (status !== 'all') filtered = filtered.filter(s => (s.status || 'active') === status);
+    if (debtOnlyFilter) filtered = filtered.filter(s => (Number(s.unpaidDebtCount) || 0) > 0);
     renderStudents(filtered);
 }
 
@@ -1546,6 +1928,19 @@ function setupListeners() {
 
     const statusFilter = document.getElementById('statusFilter');
     if (statusFilter) statusFilter.addEventListener('change', filterStudents);
+
+    const debtCornerBadge = document.getElementById('studentsDebtCornerBadge');
+    if (debtCornerBadge) {
+        const newBadge = debtCornerBadge.cloneNode(true);
+        debtCornerBadge.parentNode.replaceChild(newBadge, debtCornerBadge);
+        newBadge.addEventListener('click', () => {
+            debtOnlyFilter = !debtOnlyFilter;
+            newBadge.classList.toggle('active-filter', debtOnlyFilter);
+            filterStudents();
+            const tableContainer = document.querySelector('.table-container');
+            if (tableContainer) tableContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+    }
 
     const addBtn = document.getElementById('addStudentBtn');
     if (addBtn) {
@@ -1578,4 +1973,4 @@ function showSuccess(msg) {
     setTimeout(() => div.remove(), 3000);
 }
 
-console.log('✅ students.js yuklandi (v2.4 — Dars jadvali + Kun mosligi + Modal Scroll)');
+console.log('✅ students.js yuklandi (v3.0 — To\'lov Rejasi + Jonli Taymer + Qarzlar)');
