@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
     <title>Admin Customer v1.0 - O'qituvchilar</title>
 
-    <!-- ⭐ THEME: Sahifa ochilishdayoq saqlangan theme ni qo'yamiz — miltillash yo'q -->
     <script>
       try {
         var saved = localStorage.getItem('theme') || 'dark';
@@ -22,26 +21,29 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
-
-    <!-- ⭐ Cropper.js CSS (Rasmni doira shaklida kesish uchun) -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css" />
 
-    <!-- Asosiy CSS fayllar -->
     <link rel="stylesheet" href="css/style.css" />
     <link rel="stylesheet" href="css/avatar.css" />
     <link rel="stylesheet" href="css/sidebar.css" />
 
     <style>
-        /* ⭐ 1. DARK MODE SELECT TUZATISH */
-        [data-theme="dark"] select {
+        [data-theme="dark"] select,
+        [data-theme="dark"] input[type="datetime-local"],
+        [data-theme="dark"] input[type="date"],
+        [data-theme="dark"] input[type="time"] {
             color-scheme: dark;
+        }
+        [data-theme="light"] input[type="datetime-local"],
+        [data-theme="light"] input[type="date"],
+        [data-theme="light"] input[type="time"] {
+            color-scheme: light;
         }
         [data-theme="dark"] select option {
             background-color: #1c1c1e !important;
             color: #ffffff !important;
         }
 
-        /* ⭐ 2. TEMA TUGMASI */
         .theme-toggle-header {
             display: inline-flex !important;
             align-items: center !important;
@@ -92,6 +94,16 @@
         }
         @media (max-width: 768px) { .top-header { height: 65px; min-height: 65px; padding: 12px 16px; } }
 
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .panel-debt-corner-badge.active-filter {
+            box-shadow: 0 0 0 3px rgba(255, 59, 48, 0.35), 0 4px 12px rgba(217, 45, 32, 0.45);
+        }
+
         .sidebar-brand {
             display: flex;
             align-items: center;
@@ -128,9 +140,6 @@
         .search-box input { padding-right: 60px !important; }
         #searchInput:focus { border-color: var(--border-focus); box-shadow: 0 0 0 4px rgba(0, 122, 255, 0.15); outline: none; }
 
-        /* ═══════════════════════════════════════════════════════
-           ⭐ STICKY HEADER (×) & FOOTER (Bekor qilish / Saqlash) MODAL
-           ═══════════════════════════════════════════════════════ */
         .teacher-modal-content {
             display: flex !important;
             flex-direction: column !important;
@@ -198,9 +207,34 @@
             }
         }
 
-        /* ═══════════════════════════════════════════════════════
-           ⭐ DARS JADVALI — CLOUDFLARE STYLE (STUDENT PANELI BILAN BIR XIL)
-           ═══════════════════════════════════════════════════════ */
+        .payment-schedule-card {
+            background: var(--bg-hover);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 14px;
+            margin-bottom: 14px;
+        }
+        .payment-schedule-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 12px;
+        }
+        .payment-type-badge {
+            display: inline-block;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+        .teacher-amount-cell {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
         .day-block {
             background: var(--bg-card);
             border: 1px solid var(--border-color);
@@ -393,7 +427,6 @@
         }
         .lesson-row .lesson-remove:active { filter: brightness(0.94); }
 
-        /* ⭐⭐⭐ JINSI (GENDER) BADGE - APPLE STYLE ⭐⭐⭐ */
         .gender-badge,
         .gender-badge.male,
         .gender-badge.female,
@@ -476,7 +509,7 @@
             width: 100% !important;
             border-collapse: separate !important;
             border-spacing: 0 !important;
-            min-width: 1200px !important;
+            min-width: 1360px !important;
             background: var(--bg-card) !important;
             border: 1px solid var(--border-color) !important;
             border-radius: 12px !important;
@@ -575,7 +608,6 @@
             gap: 10px;
         }
 
-        /* Dars davomiyligi - Apple qora-oq uslub */
         span[style*="color:var(--color-purple)"] {
             background: var(--bg-hover) !important;
             color: var(--text-primary) !important;
@@ -588,7 +620,6 @@
             align-items: center !important;
         }
 
-        /* Cropper.js doira */
         .cropper-view-box,
         .cropper-face {
             border-radius: 50% !important;
@@ -616,7 +647,6 @@
 </head>
 <body>
     <div class="app-container">
-        <!-- SIDEBAR -->
         <aside class="sidebar" id="sidebar">
             <div class="sidebar-brand">
                 <div class="brand-icon"><i class="fas fa-crown"></i></div>
@@ -646,7 +676,6 @@
         <div class="sidebar-overlay" id="sidebarOverlay"></div>
         <div class="header-divider" id="headerDivider"></div>
 
-        <!-- MAIN CONTENT -->
         <main class="main-content">
             <header class="top-header">
                 <div class="header-left">
@@ -657,6 +686,11 @@
                     </div>
                 </div>
                 <div class="header-right">
+                    <button type="button" class="panel-debt-corner-badge" id="teachersDebtCornerBadge" title="To'lanmagan qarzlar">
+                        <i class="fas fa-exclamation-circle"></i>
+                        <span class="debt-badge-label">Qarzlar:</span>
+                        <span class="debt-badge-count" id="teachersDebtCornerCount">0</span>
+                    </button>
                     <button class="theme-toggle-header" id="themeToggleHeader" type="button" aria-label="Toggle theme">
                         <i class="fas fa-moon moon-icon"></i>
                         <i class="fas fa-sun sun-icon"></i>
@@ -701,14 +735,16 @@
                             <th>Fani</th>
                             <th>Jinsi</th>
                             <th>Dars davomiyligi</th>
-                            <th>Oylik maosh</th>
+                            <th>To'lov / Maosh</th>
+                            <th>Taymer</th>
+                            <th>Qarz</th>
                             <th>Holati</th>
                             <th>Amallar</th>
                         </tr>
                     </thead>
                     <tbody id="teachersBody">
                         <tr class="loading-row">
-                            <td colspan="10">
+                            <td colspan="12">
                                 <div class="loading-spinner"></div>
                                 <span>Yuklanmoqda...</span>
                             </td>
@@ -723,20 +759,16 @@
         window.__API_BASE_URL__ = 'https://cloud-api-lb.xojiakbarxasanboyev28.workers.dev';
     </script>
 
-    <!-- ⭐ Cropper.js JS -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
 
-    <!-- Kutubxonalar va skriptlar -->
     <script src="js/api.js"></script>
     <script src="js/auth.js"></script>
     <script src="js/theme.js"></script>
     <script src="js/i18n.js"></script>
     <script src="js/utils.js"></script>
 
-    <!-- ⭐ Rasmlar bilan ishlash moduli -->
     <script src="js/avatar-upload.js"></script>
     <script src="js/avatar-media.js"></script>
-    <!-- ⭐ Asosiy ishlash mantiqi -->
     <script src="js/teachers.js"></script>
 </body>
 </html>
