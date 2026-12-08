@@ -1,22 +1,16 @@
 // ============================================================
-// TEACHER PROFILE - HAFTALIK DARS JADVALI (7 KUN)
-// ⭐ YANGILANDI: Video va GIF avatarlarni qo'llab-quvvatlash
-// ⭐ TUZATILDI: Rangli ikonkalar va "Tahrirlangan" yozuvi
-// ⭐ TUZATILDI: Dars yo'q bo'lsa QULF va "Qulfni ochish" tugmasi
-// ⭐ YANGI: Skeleton Loading (staff/dashboard kabi)
-// ⭐ YANGI: Glassmorphism xabar (Yuklandi)
-// ⭐ TUZATILDI: Supabase UUID va lowercase maydonlar + theme.js mosligi
+// TEACHER PROFILE - HAFTALIK DARS JADVALI + TO'LOV REJASI + QARZLAR + TAYMER
 // ============================================================
 
 let teacherId = null;
 let currentTeacher = null;
+let teacherDebtsList = [];
 let teacherAttendanceData = [];
-let attendanceFilterDate = new Date().toISOString().split('T')[0];
+let attendanceFilterDate = '';
 
 let teacherLessonsCache = [];
 let attendanceByDate = {};
 
-// XARITA (MapLibre GL)
 let map = null;
 let mapReady = false;
 let mapMarker = null;
@@ -24,13 +18,13 @@ let currentMapType = 'standard';
 let searchDebounceTimer = null;
 let userLocationMarker = null;
 let currentRadius = 100;
+let pendingMapLocation = null;
 
-// ⭐ QULF HOLATI
+let isFinancialRefreshing = false;
+let lastAutoSyncedTarget = '';
+
 window._forceUnlockTeacher = false;
 
-// ============================================================
-// KUNLAR
-// ============================================================
 const DAY_ORDER = ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'];
 
 const DAY_SHORT = {
@@ -44,10 +38,8 @@ const JS_DAY_TO_NAME = {
 };
 
 const LESSON_COLORS = ['color-1', 'color-2', 'color-3', 'color-4', 'color-5', 'color-6'];
+const TASHKENT_OFFSET_MS = 5 * 60 * 60 * 1000;
 
-// ============================================================
-// MAP TILES
-// ============================================================
 const MAP_TILES = {
     standard: {
         tiles: [
@@ -67,16 +59,10 @@ const MAP_TILES = {
 
 const DEFAULT_CENTER = [41.2995, 69.2401];
 
-// ============================================================
-// ⭐ ID TEKSHIRUVI (Supabase UUID + eski MongoDB 24-hex)
-// ============================================================
 function isValidId(id) {
     return /^([0-9a-f]{24}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.test((id || '').trim());
 }
 
-// ============================================================
-// ⭐ SVG ICONLAR
-// ============================================================
 function getSvgPresent() {
     return '<svg class="status-svg status-svg-present" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none"><rect x="3" y="3" width="18" height="18" rx="4" fill="currentColor" opacity="0.15"/><rect x="3" y="3" width="18" height="18" rx="4" stroke="currentColor" stroke-width="1.8"/><path d="M8 12.5L11 15.5L16.5 9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 }
@@ -110,12 +96,9 @@ function getStatusBadgeSvg(statusColor) {
     return getSvgUnknown();
 }
 
-// ============================================================
-// YORDAMCHI FUNKSIYALAR
-// ============================================================
 function getInitials(name) {
     if (!name) return 'A';
-    var parts = name.trim().split(' ');
+    var parts = name.trim().split(/\s+/);
     if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
     return name[0].toUpperCase();
 }
@@ -123,7 +106,7 @@ function getInitials(name) {
 function timeToMinutes(timeStr) {
     if (!timeStr) return 0;
     var parts = String(timeStr).split(':');
-    if (parts.length === 2) return parseInt(parts[0]) * 60 + parseInt(parts[1]);
+    if (parts.length >= 2) return (parseInt(parts[0], 10) || 0) * 60 + (parseInt(parts[1], 10) || 0);
     return 0;
 }
 
@@ -149,29 +132,39 @@ function calculateTotalHoursProfile(lessons) {
 
 function formatDateTimeFull(date) {
     if (!date) return 'Noma\'lum vaqt';
+    if (typeof Utils !== 'undefined' && typeof Utils.formatDateTimeTashkent === 'function') {
+        var formatted = Utils.formatDateTimeTashkent(date);
+        if (formatted && formatted !== '-') return formatted;
+    }
     try {
         var d = new Date(date);
         if (isNaN(d.getTime())) return 'Noma\'lum vaqt';
-        return d.toLocaleString('uz-UZ', {
-            timeZone: 'Asia/Tashkent',
-            year: 'numeric', month: '2-digit', day: '2-digit',
-            hour: '2-digit', minute: '2-digit', hour12: false
-        }).replace(/\//g, '-');
-    } catch (e) { return 'Noma\'lum vaqt'; }
+        var shifted = new Date(d.getTime() + TASHKENT_OFFSET_MS);
+        var pad = function(n) { return String(n).padStart(2, '0'); };
+        return pad(shifted.getUTCDate()) + '.' + pad(shifted.getUTCMonth() + 1) + '.' + shifted.getUTCFullYear() + ', ' + pad(shifted.getUTCHours()) + ':' + pad(shifted.getUTCMinutes()) + ':' + pad(shifted.getUTCSeconds());
+    } catch (e) {
+        return 'Noma\'lum vaqt';
+    }
 }
 
 function formatMoney(amount) {
     if (!amount && amount !== 0) return '0 so\'m';
     var num = typeof amount === 'string' ? parseFloat(amount) : amount;
     if (isNaN(num)) return '0 so\'m';
-    return num.toLocaleString('uz-UZ') + ' so\'m';
+    return Math.round(num).toLocaleString('uz-UZ') + ' so\'m';
 }
 
 function formatDate(date) {
     if (!date) return '-';
-    var d = new Date(date);
+    var raw = String(date).trim();
+    var ymdMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (ymdMatch) {
+        var utcMid = new Date(Date.UTC(parseInt(ymdMatch[1], 10), parseInt(ymdMatch[2], 10) - 1, parseInt(ymdMatch[3], 10), 12, 0, 0));
+        return utcMid.toLocaleDateString('uz-UZ', { timeZone: 'Asia/Tashkent', year: 'numeric', month: 'long', day: 'numeric' });
+    }
+    var d = new Date(raw);
     if (isNaN(d.getTime())) return '-';
-    return d.toLocaleDateString('uz-UZ', { year: 'numeric', month: 'long', day: 'numeric' });
+    return d.toLocaleDateString('uz-UZ', { timeZone: 'Asia/Tashkent', year: 'numeric', month: 'long', day: 'numeric' });
 }
 
 function calculateAge(birthDate) {
@@ -189,7 +182,7 @@ function getStatusClass(status) {
     var map = {
         'active': 'active', 'inactive': 'inactive', 'blocked': 'blocked',
         'present': 'present', 'absent': 'absent', 'absent_reason': 'absent-reason',
-        'paid': 'paid', 'pending': 'pending', 'unpaid': 'unpaid'
+        'paid': 'paid', 'pending': 'pending', 'unpaid': 'unpaid', 'partial': 'pending'
     };
     return map[status] || 'inactive';
 }
@@ -198,9 +191,23 @@ function formatStatus(status) {
     var map = {
         'active': 'Faol', 'inactive': 'Faol emas', 'blocked': 'Bloklangan',
         'present': 'Keldi', 'absent': 'Kelmadi', 'absent_reason': 'Sababli',
-        'paid': 'To\'langan', 'pending': 'Kutilmoqda', 'unpaid': 'To\'lanmagan'
+        'paid': 'To\'langan', 'pending': 'Kutilmoqda', 'unpaid': 'To\'lanmagan', 'partial': 'Qisman to\'langan'
     };
     return map[status] || status;
+}
+
+function formatPaymentTypeLabel(type) {
+    if (typeof Utils !== 'undefined' && typeof Utils.formatPaymentTypeLabel === 'function') {
+        return Utils.formatPaymentTypeLabel(type, 'teacher');
+    }
+    if (type === 'daily') return 'Kunlik oladi';
+    if (type === 'monthly_advance') return 'Oylik oladi (oldindan / oy boshida)';
+    return 'Oylik oladi (oy oxirida)';
+}
+
+function formatPaymentMethod(method) {
+    var map = { 'cash': 'Naqd', 'card': 'Karta', 'transfer': 'Bank o\'tkazmasi' };
+    return map[method] || method || 'Naqd';
 }
 
 function escapeHtml(str) {
@@ -210,35 +217,53 @@ function escapeHtml(str) {
 
 function getTodayNameTashkent() {
     var now = new Date();
-    var utcMinutes = now.getUTCHours() * 60 + now.getUTCMinutes();
-    var tashkentMinutes = utcMinutes + 5 * 60;
-    var daysOffset = Math.floor(tashkentMinutes / 1440);
-    var jsDay = (now.getUTCDay() + daysOffset) % 7;
-    return JS_DAY_TO_NAME[jsDay];
+    var shifted = new Date(now.getTime() + TASHKENT_OFFSET_MS);
+    return JS_DAY_TO_NAME[shifted.getUTCDay()];
 }
 
 function getTodayDateTashkent() {
     var now = new Date();
-    var utcMinutes = now.getUTCHours() * 60 + now.getUTCMinutes();
-    var tashkentMinutes = utcMinutes + 5 * 60;
-    var daysOffset = Math.floor(tashkentMinutes / 1440);
-    var d = new Date(now);
-    d.setUTCDate(d.getUTCDate() + daysOffset);
-    return d.toISOString().split('T')[0];
+    var shifted = new Date(now.getTime() + TASHKENT_OFFSET_MS);
+    var pad = function(n) { return String(n).padStart(2, '0'); };
+    return shifted.getUTCFullYear() + '-' + pad(shifted.getUTCMonth() + 1) + '-' + pad(shifted.getUTCDate());
+}
+
+function getDayNameFromDateStr(dateStr) {
+    if (!dateStr) return getTodayNameTashkent();
+    var m = String(dateStr).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) {
+        var d = new Date(Date.UTC(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10)));
+        return JS_DAY_TO_NAME[d.getUTCDay()];
+    }
+    var parsed = new Date(dateStr);
+    if (isNaN(parsed.getTime())) return getTodayNameTashkent();
+    var shifted = new Date(parsed.getTime() + TASHKENT_OFFSET_MS);
+    return JS_DAY_TO_NAME[shifted.getUTCDay()];
+}
+
+function getAttendanceDateKey(att) {
+    if (!att || !att.date) return '';
+    var raw = String(att.date).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+    var d = new Date(raw);
+    if (isNaN(d.getTime())) return raw.split('T')[0];
+    var shifted = new Date(d.getTime() + TASHKENT_OFFSET_MS);
+    var pad = function(n) { return String(n).padStart(2, '0'); };
+    return shifted.getUTCFullYear() + '-' + pad(shifted.getUTCMonth() + 1) + '-' + pad(shifted.getUTCDate());
 }
 
 function getNowMinutes() {
     var now = new Date();
-    var utcMinutes = now.getUTCHours() * 60 + now.getUTCMinutes();
-    return utcMinutes + 5 * 60;
+    var shifted = new Date(now.getTime() + TASHKENT_OFFSET_MS);
+    return shifted.getUTCHours() * 60 + shifted.getUTCMinutes();
 }
 
 // ============================================================
-// ⭐ YANGI: SKELETON LOADING (staff/dashboard uslubida)
+// SKELETON LOADING
 // ============================================================
 function injectProfileSkeletonStyles() {
     if (document.getElementById('teacherProfileSkeletonStyles')) return;
-    const style = document.createElement('style');
+    var style = document.createElement('style');
     style.id = 'teacherProfileSkeletonStyles';
     style.textContent = `
         .skeleton-box {
@@ -294,23 +319,21 @@ function injectProfileSkeletonStyles() {
 function showTeacherProfileSkeleton() {
     injectProfileSkeletonStyles();
 
-    const container = document.getElementById('profileContainer');
+    var container = document.getElementById('profileContainer');
     if (!container) return;
 
-    // ⭐ Barcha asosiy bloklarni yashirish
-    const allBlocks = container.querySelectorAll('.profile-header-card, .stats-grid-3, .profile-card, .section-card, .payments-section, .map-section');
-    allBlocks.forEach(el => {
+    var allBlocks = container.querySelectorAll('.debt-warning-banner, .profile-header-card, .stats-grid-3, .profile-card, .section-card, .debts-section-card, .payments-section, .map-section');
+    allBlocks.forEach(function(el) {
         el.style.display = 'none';
     });
 
     if (document.getElementById('teacherProfileSkeleton')) return;
 
-    const skeleton = document.createElement('div');
+    var skeleton = document.createElement('div');
     skeleton.id = 'teacherProfileSkeleton';
     skeleton.style.cssText = 'width: 100%; animation: fadeInTeacherProfileSkeleton 0.3s ease;';
 
-    // ⭐ Profile header
-    let headerHtml = `
+    var headerHtml = `
         <div class="skeleton-profile-header">
             <div class="skeleton-box skeleton-circle" style="width: 90px; height: 90px; flex-shrink: 0;"></div>
             <div style="flex: 1;">
@@ -325,8 +348,7 @@ function showTeacherProfileSkeleton() {
         </div>
     `;
 
-    // ⭐ Stats + details grid
-    let detailsHtml = `
+    var detailsHtml = `
         <div class="skeleton-section" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
             <div class="skeleton-box skeleton-input"></div>
             <div class="skeleton-box skeleton-input"></div>
@@ -336,9 +358,8 @@ function showTeacherProfileSkeleton() {
         </div>
     `;
 
-    // ⭐ Salary / work days / description / students / payments — 4 ta umumiy blok
-    let sectionsHtml = '';
-    for (let i = 0; i < 4; i++) {
+    var sectionsHtml = '';
+    for (var i = 0; i < 4; i++) {
         sectionsHtml += `
             <div class="skeleton-section">
                 <div class="skeleton-box skeleton-line" style="width: 30%; margin-bottom: 16px;"></div>
@@ -347,18 +368,16 @@ function showTeacherProfileSkeleton() {
         `;
     }
 
-    // ⭐ Haftalik jadval (7 kun)
-    let timetableHtml = `
+    var timetableHtml = `
         <div class="skeleton-section">
             <div class="skeleton-box skeleton-line" style="width: 30%; margin-bottom: 16px;"></div>
             <div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px;">
-                ${Array(7).fill(0).map(() => `<div class="skeleton-box" style="height: 380px; border-radius: 12px;"></div>`).join('')}
+                ${Array(7).fill(0).map(function() { return '<div class="skeleton-box" style="height: 380px; border-radius: 12px;"></div>'; }).join('')}
             </div>
         </div>
     `;
 
-    // ⭐ Xarita
-    let mapHtml = `
+    var mapHtml = `
         <div class="skeleton-section">
             <div class="skeleton-box skeleton-line" style="width: 30%; margin-bottom: 16px;"></div>
             <div class="skeleton-box" style="height: 480px; border-radius: 12px;"></div>
@@ -366,52 +385,53 @@ function showTeacherProfileSkeleton() {
     `;
 
     skeleton.innerHTML = headerHtml + detailsHtml + sectionsHtml + timetableHtml + mapHtml;
-
     container.appendChild(skeleton);
 }
 
 function hideTeacherProfileSkeleton() {
-    const skeleton = document.getElementById('teacherProfileSkeleton');
+    var skeleton = document.getElementById('teacherProfileSkeleton');
     if (skeleton) skeleton.remove();
 
-    const container = document.getElementById('profileContainer');
+    var container = document.getElementById('profileContainer');
     if (!container) return;
 
-    // ⭐ Barcha asosiy bloklarni qayta ko'rsatish
-    const allBlocks = container.querySelectorAll('.profile-header-card, .stats-grid-3, .profile-card, .section-card, .payments-section, .map-section');
-    allBlocks.forEach(el => {
+    var allBlocks = container.querySelectorAll('.debt-warning-banner, .profile-header-card, .stats-grid-3, .profile-card, .section-card, .debts-section-card, .payments-section, .map-section');
+    allBlocks.forEach(function(el) {
         el.style.display = '';
     });
 
-    // ⭐ Xaritani qayta o'lchamlash (skelet paytida display:none bo'lgan)
+    if (currentTeacher) {
+        renderDebtWarningBanner(currentTeacher);
+    }
+
     if (map) {
-        setTimeout(() => {
+        setTimeout(function() {
             try { map.resize(); } catch (e) {}
         }, 200);
     }
 }
 
 // ============================================================
-// ⭐ YANGI: GLASSMORPHISM TOAST
+// GLASSMORPHISM TOAST
 // ============================================================
-function showGlassToast(message) {
-    const existing = document.querySelector('.glass-toast');
+function showGlassToast(message, isError) {
+    var existing = document.querySelector('.glass-toast');
     if (existing) existing.remove();
 
-    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
 
-    const toast = document.createElement('div');
+    var toast = document.createElement('div');
     toast.className = 'glass-toast';
     toast.style.cssText = `
         position: fixed; top: 85px; left: 50%; transform: translateX(-50%) translateY(-20px);
-        z-index: 100000;
+        z-index: 100001;
         padding: 12px 24px;
-        background: ${isDark ? 'rgba(30, 30, 35, 0.6)' : 'rgba(255, 255, 255, 0.6)'};
+        background: ${isDark ? 'rgba(30, 30, 35, 0.72)' : 'rgba(255, 255, 255, 0.78)'};
         backdrop-filter: blur(16px) saturate(180%);
         -webkit-backdrop-filter: blur(16px) saturate(180%);
-        border: 1px solid ${isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(255, 255, 255, 0.4)'};
+        border: 1px solid ${isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(255, 255, 255, 0.5)'};
         border-radius: 30px;
-        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.15);
+        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.18);
         color: var(--text-primary);
         font-family: 'Inter', sans-serif;
         font-size: 0.9rem; font-weight: 600;
@@ -420,22 +440,25 @@ function showGlassToast(message) {
         transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
     `;
 
+    var iconClass = isError ? 'fa-exclamation-circle' : 'fa-check-circle';
+    var iconColor = isError ? '#ff3b30' : '#34c759';
+
     toast.innerHTML = `
-        <i class="fas fa-check-circle" style="color: #34c759; font-size: 1.2rem;"></i>
-        <span>${message}</span>
+        <i class="fas ${iconClass}" style="color: ${iconColor}; font-size: 1.2rem;"></i>
+        <span>${escapeHtml(message)}</span>
     `;
     document.body.appendChild(toast);
 
-    setTimeout(() => {
+    setTimeout(function() {
         toast.style.opacity = '1';
         toast.style.transform = 'translateX(-50%) translateY(0)';
     }, 50);
 
-    setTimeout(() => {
+    setTimeout(function() {
         toast.style.opacity = '0';
         toast.style.transform = 'translateX(-50%) translateY(-20px)';
-        setTimeout(() => toast.remove(), 400);
-    }, 3000);
+        setTimeout(function() { toast.remove(); }, 400);
+    }, 3200);
 }
 
 // ============================================================
@@ -562,7 +585,7 @@ function renderWeeklyTimetable(lessons) {
     container.querySelectorAll('.timetable-lesson').forEach(function(el) {
         el.addEventListener('click', function() {
             var day = this.dataset.day;
-            var idx = parseInt(this.dataset.index);
+            var idx = parseInt(this.dataset.index, 10);
             var dayLessons = teacherLessonsCache.filter(function(l) { return l.day === day; });
             dayLessons.sort(function(a, b) { return timeToMinutes(a.startTime) - timeToMinutes(b.startTime); });
             var lesson = dayLessons[idx];
@@ -632,8 +655,32 @@ function showLessonDetail(lesson, status) {
 }
 
 // ============================================================
-// PROFILNI RENDER QILISH (Video va GIF bilan)
+// PROFIL, TO'LOV REJASI VA QARZ OGOHLANTIRISHI
 // ============================================================
+function renderDebtWarningBanner(teacher) {
+    var banner = document.getElementById('debtWarningBanner');
+    var titleEl = document.getElementById('debtWarningTitle');
+    var subEl = document.getElementById('debtWarningSub');
+    if (!banner) return;
+
+    var unpaidDebts = (teacherDebtsList || []).filter(function(d) { return d.status !== 'paid'; });
+    var count = unpaidDebts.length > 0 ? unpaidDebts.length : (Number(teacher && teacher.unpaidDebtCount) || 0);
+    var totalAmount = unpaidDebts.length > 0
+        ? unpaidDebts.reduce(function(sum, d) {
+            var rem = d.remainingAmount !== undefined ? Number(d.remainingAmount) : Math.max(0, (Number(d.amount) || 0) - (Number(d.paidAmount) || 0));
+            return sum + rem;
+        }, 0)
+        : (Number(teacher && teacher.unpaidDebtAmount) || 0);
+
+    if (count > 0) {
+        if (titleEl) titleEl.textContent = count + ' ta to\'lanmagan maosh qarzi mavjud!';
+        if (subEl) subEl.textContent = 'Jami to\'lanishi kerak: ' + formatMoney(totalAmount) + '. Pastdagi "Qarzlar" bo\'limidan to\'lashingiz mumkin.';
+        banner.classList.add('visible');
+    } else {
+        banner.classList.remove('visible');
+    }
+}
+
 function renderProfile(teacher) {
     function setText(id, value) {
         var el = document.getElementById(id);
@@ -646,10 +693,10 @@ function renderProfile(teacher) {
     var avatarEl = document.getElementById('teacherAvatar');
     if (avatarEl) {
         if (teacher.avatar) {
-            if (teacher.avatar.match(/\.(mp4|webm)$/i)) {
-                avatarEl.innerHTML = '<video src="' + teacher.avatar + '" autoplay loop muted playsinline class="profile-avatar-img" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;"></video>';
+            if (teacher.avatar.match(/\.(mp4|webm)(\?|#|$)/i)) {
+                avatarEl.innerHTML = '<video src="' + escapeHtml(teacher.avatar) + '" autoplay loop muted playsinline class="profile-avatar-img" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;"></video>';
             } else {
-                avatarEl.innerHTML = '<img src="' + teacher.avatar + '" class="profile-avatar-img" onerror="this.style.display=\'none\'; this.parentElement.textContent=\'' + getInitials(fullName) + '\';" />';
+                avatarEl.innerHTML = '<img src="' + escapeHtml(teacher.avatar) + '" class="profile-avatar-img" onerror="this.style.display=\'none\'; this.parentElement.textContent=\'' + escapeHtml(getInitials(fullName)) + '\';" />';
             }
         } else {
             avatarEl.textContent = getInitials(fullName);
@@ -670,9 +717,13 @@ function renderProfile(teacher) {
 
     setText('teacherFullName', fullName);
     setText('teacherEmail', teacher.email);
-    setText('teacherPhone', teacher.phone);
+    var phoneEl = document.getElementById('teacherPhone');
+    if (phoneEl) phoneEl.innerHTML = '<i class="fas fa-phone"></i> ' + escapeHtml(teacher.phone || '-');
     setText('teacherProfileName', fullName);
-    setText('teacherSubject', teacher.subject);
+
+    var subjEl = document.getElementById('teacherSubject');
+    if (subjEl) subjEl.innerHTML = '<i class="fas fa-book"></i> ' + escapeHtml(teacher.subject || '-');
+
     setText('teacherStudentCount', teacher.studentCount || 0);
     setText('teacherJoined', formatDate(teacher.createdAt || teacher.createdat));
 
@@ -684,9 +735,16 @@ function renderProfile(teacher) {
 
     var statusEl = document.getElementById('teacherStatus');
     if (statusEl) {
-        if (teacher.status === 'active') { statusEl.textContent = 'Faol'; statusEl.style.color = 'var(--cf-green-text)'; }
-        else if (teacher.status === 'blocked') { statusEl.textContent = 'Bloklangan'; statusEl.style.color = '#ff3b30'; }
-        else { statusEl.textContent = 'Faol emas'; statusEl.style.color = 'var(--text-muted)'; }
+        if (teacher.status === 'active') {
+            statusEl.innerHTML = '<i class="fas fa-circle" style="color: var(--cf-green-text);"></i> Faol';
+            statusEl.style.color = 'var(--cf-green-text)';
+        } else if (teacher.status === 'blocked') {
+            statusEl.innerHTML = '<i class="fas fa-circle" style="color: #ff3b30;"></i> Bloklangan';
+            statusEl.style.color = '#ff3b30';
+        } else {
+            statusEl.innerHTML = '<i class="fas fa-circle" style="color: var(--text-muted);"></i> Faol emas';
+            statusEl.style.color = 'var(--text-muted)';
+        }
     }
 
     setText('statStudents', teacher.studentCount || 0);
@@ -708,8 +766,8 @@ async function renderStudents(teacher) {
     var students = [];
     if (teacher.students && Array.isArray(teacher.students)) {
         if (teacher.students.length > 0 && typeof teacher.students[0] === 'string') {
-            var studentPromises = teacher.students.map(function(studentId) {
-                return API.getStudent(studentId)
+            var studentPromises = teacher.students.map(function(sId) {
+                return API.getStudent(sId)
                     .then(function(response) { return response.success && response.data ? response.data : null; })
                     .catch(function() { return null; });
             });
@@ -747,9 +805,9 @@ async function renderStudents(teacher) {
         var sLabel = s.status === 'active' ? 'Faol' : 'Faol emas';
         var link = s._id ? 'student-profile.html?id=' + encodeURIComponent(s._id) : '#';
         var avatarHtml = s.avatar
-            ? (s.avatar.match(/\.(mp4|webm)$/i)
-                ? '<video src="' + s.avatar + '" autoplay loop muted playsinline style="width:32px;height:32px;border-radius:50%;object-fit:cover;border:2px solid var(--border-color);"></video>'
-                : '<img src="' + s.avatar + '" style="width:32px;height:32px;border-radius:50%;object-fit:cover;border:2px solid var(--border-color);" />')
+            ? (s.avatar.match(/\.(mp4|webm)(\?|#|$)/i)
+                ? '<video src="' + escapeHtml(s.avatar) + '" autoplay loop muted playsinline style="width:32px;height:32px;border-radius:50%;object-fit:cover;border:2px solid var(--border-color);"></video>'
+                : '<img src="' + escapeHtml(s.avatar) + '" style="width:32px;height:32px;border-radius:50%;object-fit:cover;border:2px solid var(--border-color);" />')
             : '<span style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;background:var(--text-primary);color:var(--bg-primary);font-weight:700;font-size:0.8rem;">' + escapeHtml((s.fullName || 'A').charAt(0).toUpperCase()) + '</span>';
 
         return '<div class="student-list-item" onclick="window.location.href=\'' + link + '\'" style="cursor:pointer;">' +
@@ -796,17 +854,47 @@ function renderWorkingHours(lessons) {
 }
 
 function updateTeacherSalary(teacher) {
-    var salary = teacher.salary || 0;
-    var totalPaid = teacher.totalPaid || 0;
-    var remaining = Math.max(0, salary - totalPaid);
-    var yearly = salary * 12;
-    var daily = Math.round(salary / 30);
+    var pType = teacher.paymentType || 'monthly_end';
+    var baseAmount = Number(teacher.paymentAmount ?? teacher.salary ?? 0) || 0;
+    var monthly = pType === 'daily' ? baseAmount * 30 : baseAmount;
+    var yearly = pType === 'daily' ? baseAmount * 365 : baseAmount * 12;
+    var daily = pType === 'daily' ? baseAmount : Math.round(baseAmount / 30);
+
+    var totalPaid = Number(teacher.totalPaid) || 0;
+    var unpaidDebts = (teacherDebtsList || []).filter(function(d) { return d.status !== 'paid'; });
+    var remaining = unpaidDebts.length > 0
+        ? unpaidDebts.reduce(function(sum, d) {
+            var rem = d.remainingAmount !== undefined ? Number(d.remainingAmount) : Math.max(0, (Number(d.amount) || 0) - (Number(d.paidAmount) || 0));
+            return sum + rem;
+        }, 0)
+        : (Number(teacher.unpaidDebtAmount) || 0);
 
     function setText(id, value) {
         var el = document.getElementById(id);
         if (el) el.textContent = value;
     }
-    setText('teacherMonthlySalaryDisplay', formatMoney(salary));
+
+    setText('teacherPaymentTypeBadge', '(' + formatPaymentTypeLabel(pType) + ')');
+    setText('teacherScheduleType', formatPaymentTypeLabel(pType));
+    setText('teacherScheduleAmount', formatMoney(baseAmount));
+    setText('teacherScheduleStart', teacher.paymentStartDate ? formatDateTimeFull(teacher.paymentStartDate) : 'Belgilanmagan');
+
+    var countdownEl = document.getElementById('teacherProfileCountdown');
+    if (countdownEl) {
+        var targetIso = teacher.nextPaymentDate || '';
+        var statusVal = teacher.status || 'active';
+        countdownEl.setAttribute('data-countdown-target', targetIso);
+        countdownEl.setAttribute('data-countdown-status', statusVal);
+        countdownEl.setAttribute('data-countdown-mode', 'full');
+        if (typeof Utils !== 'undefined' && typeof Utils.formatCountdown === 'function') {
+            var res = Utils.formatCountdown(targetIso, statusVal, 'full');
+            countdownEl.textContent = res.text;
+            countdownEl.classList.toggle('paused', !!res.paused);
+            countdownEl.classList.toggle('due', !!res.due);
+        }
+    }
+
+    setText('teacherMonthlySalaryDisplay', formatMoney(monthly));
     setText('teacherTotalPaidDisplay', formatMoney(totalPaid));
     setText('teacherRemainingDisplay', formatMoney(remaining));
     setText('teacherYearlySalaryDisplay', formatMoney(yearly));
@@ -818,32 +906,51 @@ function renderPayments(payments) {
     var container = document.getElementById('teacherPaymentsList');
     if (!container) return;
 
-    var totalPaid = 0;
-    if (payments && payments.length > 0) {
-        totalPaid = payments.filter(function(p) { return p.status === 'paid' || p.status === 'Paid'; })
-            .reduce(function(sum, p) { return sum + (p.amount || 0); }, 0);
-    }
-    if (currentTeacher) currentTeacher.totalPaid = totalPaid;
+    var salaryPayments = (payments || []).filter(function(p) {
+        var pType = p.paymentType || p.paymenttype || '';
+        return !pType || pType === 'teacher_salary';
+    });
 
-    if (!payments || payments.length === 0) {
-        container.innerHTML = '<div class="empty-state"><p>To\'lovlar mavjud emas</p></div>';
+    var paidOnly = salaryPayments.filter(function(p) {
+        return (p.status || '').toLowerCase() === 'paid';
+    });
+    var totalPaid = paidOnly.reduce(function(sum, p) { return sum + (Number(p.amount) || 0); }, 0);
+
+    if (currentTeacher) {
+        currentTeacher.totalPaid = totalPaid;
+    }
+
+    var totalEl = document.getElementById('teacherTotalSalaryDisplay2');
+    if (totalEl) totalEl.textContent = formatMoney(totalPaid);
+
+    var paidDisplayEl = document.getElementById('teacherTotalPaidDisplay');
+    if (paidDisplayEl) paidDisplayEl.textContent = formatMoney(totalPaid);
+
+    if (salaryPayments.length === 0) {
+        container.innerHTML = '<div class="empty-state"><i class="fas fa-money-bill"></i><p>To\'lovlar mavjud emas</p></div>';
         return;
     }
 
-    var total = payments.reduce(function(sum, p) { return sum + (p.amount || 0); }, 0);
-    var totalEl = document.getElementById('teacherTotalSalaryDisplay2');
-    if (totalEl) totalEl.textContent = formatMoney(total);
+    var sorted = salaryPayments.slice().sort(function(a, b) {
+        var da = new Date(a.paidAt || a.paidat || a.createdAt || a.createdat || 0).getTime();
+        var db = new Date(b.paidAt || b.paidat || b.createdAt || b.createdat || 0).getTime();
+        return db - da;
+    });
 
-    var html = payments.map(function(p) {
-        var sLabel = p.status === 'paid' || p.status === 'Paid' ? 'To\'langan' : p.status === 'pending' ? 'Kutilmoqda' : 'To\'lanmagan';
-        var sClass = p.status === 'paid' || p.status === 'Paid' ? 'paid' : p.status === 'pending' ? 'pending' : 'unpaid';
-        var sName = p.studentName || (p.student && (p.student.fullName || p.student.fullname)) || 'Noma\'lum';
+    var html = sorted.map(function(p) {
+        var st = (p.status || '').toLowerCase();
+        var sLabel = st === 'paid' ? 'To\'langan' : st === 'pending' ? 'Kutilmoqda' : 'To\'lanmagan';
+        var sClass = st === 'paid' ? 'paid' : st === 'pending' ? 'pending' : 'unpaid';
         var pDate = p.paidAt || p.paidat || p.createdAt || p.createdat || p.paymentDate || p.date || null;
+        var methodLabel = formatPaymentMethod(p.paymentMethod || p.paymentmethod || 'cash');
+        var titleText = (p.note && String(p.note).trim() !== '')
+            ? String(p.note).trim()
+            : 'O\'qituvchi maoshi' + (p.month ? ' (' + p.month + ')' : '');
 
         return '<div class="payment-item-full">' +
             '<div class="payment-info">' +
-                '<span class="payment-name">' + escapeHtml(sName) + '</span>' +
-                '<span class="payment-date"><i class="fas fa-calendar-alt"></i> ' + formatDateTimeFull(pDate) + '</span>' +
+                '<span class="payment-name">' + escapeHtml(titleText) + '</span>' +
+                '<span class="payment-date"><i class="fas fa-calendar-alt"></i> ' + escapeHtml(formatDateTimeFull(pDate)) + ' • <i class="fas fa-wallet"></i> ' + escapeHtml(methodLabel) + (p.month ? ' • ' + escapeHtml(p.month) : '') + '</span>' +
             '</div>' +
             '<div class="payment-amount-box">' +
                 '<span class="payment-amount">' + formatMoney(p.amount) + '</span>' +
@@ -855,16 +962,253 @@ function renderPayments(payments) {
     container.innerHTML = '<div class="payments-scroll-container">' + html + '</div>';
 }
 
+function renderTeacherDebts(debts) {
+    var container = document.getElementById('teacherDebtsList');
+    var summaryBadge = document.getElementById('teacherDebtsSummaryBadge');
+    if (!container) return;
+
+    teacherDebtsList = Array.isArray(debts) ? debts.slice() : [];
+
+    var unpaidDebts = teacherDebtsList.filter(function(d) { return d.status !== 'paid'; });
+    var unpaidTotal = unpaidDebts.reduce(function(sum, d) {
+        var rem = d.remainingAmount !== undefined ? Number(d.remainingAmount) : Math.max(0, (Number(d.amount) || 0) - (Number(d.paidAmount) || 0));
+        return sum + rem;
+    }, 0);
+
+    if (summaryBadge) {
+        summaryBadge.textContent = unpaidDebts.length > 0
+            ? '(' + unpaidDebts.length + ' ta to\'lanmagan • ' + formatMoney(unpaidTotal) + ')'
+            : '(To\'lanmagan qarz yo\'q)';
+    }
+
+    if (teacherDebtsList.length === 0) {
+        container.innerHTML = '<div class="empty-state"><i class="fas fa-check-circle"></i><p>Qarzlar mavjud emas</p></div>';
+        return;
+    }
+
+    var sorted = teacherDebtsList.slice().sort(function(a, b) {
+        var aPaid = a.status === 'paid' ? 1 : 0;
+        var bPaid = b.status === 'paid' ? 1 : 0;
+        if (aPaid !== bPaid) return aPaid - bPaid;
+        return new Date(a.dueDate || 0).getTime() - new Date(b.dueDate || 0).getTime();
+    });
+
+    var html = sorted.map(function(d) {
+        var isPaid = d.status === 'paid';
+        var isPartial = d.status === 'partial';
+        var rowClass = isPaid ? 'paid' : (isPartial ? 'partial' : '');
+        var totalAmt = Number(d.amount) || 0;
+        var paidAmt = Number(d.paidAmount) || 0;
+        var remainingAmt = d.remainingAmount !== undefined ? Number(d.remainingAmount) : Math.max(0, totalAmt - paidAmt);
+
+        var statusBadge = isPaid
+            ? '<span class="status-badge paid">To\'langan</span>'
+            : (isPartial ? '<span class="status-badge pending">Qisman to\'langan</span>' : '<span class="status-badge unpaid">To\'lanmagan</span>');
+
+        var payBtn = !isPaid
+            ? '<button type="button" class="btn-pay-debt" onclick="openPayDebtModal(\'' + escapeHtml(d.id || d._id) + '\')"><i class="fas fa-check"></i> To\'lash</button>'
+            : '';
+
+        var metaParts = [
+            '<span><i class="fas fa-clock"></i> Muddat: ' + escapeHtml(formatDateTimeFull(d.dueDate)) + '</span>',
+            '<span><i class="fas fa-tag"></i> ' + escapeHtml(formatPaymentTypeLabel(d.paymentType)) + '</span>'
+        ];
+        if (isPartial) {
+            metaParts.push('<span>To\'langan: ' + escapeHtml(formatMoney(paidAmt)) + ' • Qoldi: <strong>' + escapeHtml(formatMoney(remainingAmt)) + '</strong></span>');
+        }
+        if (isPaid && d.paidAt) {
+            metaParts.push('<span><i class="fas fa-check"></i> To\'landi: ' + escapeHtml(formatDateTimeFull(d.paidAt)) + '</span>');
+        }
+
+        return '<div class="debt-item-row ' + rowClass + '">' +
+            '<div class="debt-item-info">' +
+                '<div class="debt-item-amount">' + formatMoney(isPaid ? totalAmt : remainingAmt) + (isPartial ? ' <span style="font-size:0.75rem;color:var(--text-muted);font-weight:500;">(Jami: ' + formatMoney(totalAmt) + ')</span>' : '') + '</div>' +
+                '<div class="debt-item-meta">' + metaParts.join('') + '</div>' +
+            '</div>' +
+            '<div class="debt-item-actions">' +
+                statusBadge +
+                payBtn +
+            '</div>' +
+        '</div>';
+    }).join('');
+
+    container.innerHTML = '<div class="debts-list">' + html + '</div>';
+}
+
+function openPayDebtModal(debtId) {
+    var debt = (teacherDebtsList || []).find(function(d) { return String(d.id || d._id) === String(debtId); });
+    if (!debt) {
+        showGlassToast('Qarz topilmadi!', true);
+        return;
+    }
+
+    var totalAmt = Number(debt.amount) || 0;
+    var paidAmt = Number(debt.paidAmount) || 0;
+    var remainingAmt = debt.remainingAmount !== undefined ? Number(debt.remainingAmount) : Math.max(0, totalAmt - paidAmt);
+
+    var oldModal = document.getElementById('payTeacherDebtModal');
+    if (oldModal) oldModal.remove();
+
+    var backdrop = document.createElement('div');
+    backdrop.id = 'payTeacherDebtModal';
+    backdrop.className = 'debt-pay-modal-backdrop';
+    backdrop.innerHTML = `
+        <div class="debt-pay-modal-card">
+            <div class="debt-pay-modal-header">
+                <h3><i class="fas fa-money-bill-wave" style="color:#1ba34f;"></i> Qarzni to'lash</h3>
+                <button type="button" class="debt-pay-modal-close" id="closePayDebtModal">×</button>
+            </div>
+            <form id="payTeacherDebtForm">
+                <div class="debt-pay-modal-body">
+                    <div class="debt-pay-summary-box">
+                        <div class="debt-pay-summary-row">
+                            <span style="color:var(--text-muted);">O'qituvchi:</span>
+                            <strong>${escapeHtml((currentTeacher && (currentTeacher.fullName || currentTeacher.fullname)) || '-')}</strong>
+                        </div>
+                        <div class="debt-pay-summary-row">
+                            <span style="color:var(--text-muted);">Qarz muddati:</span>
+                            <span>${escapeHtml(formatDateTimeFull(debt.dueDate))}</span>
+                        </div>
+                        <div class="debt-pay-summary-row">
+                            <span style="color:var(--text-muted);">Qolgan qarz summasi:</span>
+                            <strong style="color:#ff3b30;">${escapeHtml(formatMoney(remainingAmt))}</strong>
+                        </div>
+                    </div>
+
+                    <div class="debt-pay-field">
+                        <label for="payDebtAmountInput">To'lanadigan summa (so'm) *</label>
+                        <input type="number" id="payDebtAmountInput" value="${escapeHtml(String(remainingAmt))}" min="1" max="${escapeHtml(String(remainingAmt))}" step="any" required />
+                    </div>
+
+                    <div class="debt-pay-field">
+                        <label for="payDebtMethodSelect">To'lov usuli</label>
+                        <select id="payDebtMethodSelect">
+                            <option value="cash">Naqd pul</option>
+                            <option value="card">Plastik karta</option>
+                            <option value="transfer">Bank o'tkazmasi</option>
+                        </select>
+                    </div>
+
+                    <div class="debt-pay-field">
+                        <label for="payDebtNoteInput">Izoh (ixtiyoriy)</label>
+                        <input type="text" id="payDebtNoteInput" placeholder="Masalan: Oylik qarz to'lovi" value="Qarz to'lovi" />
+                    </div>
+                </div>
+                <div class="debt-pay-modal-footer">
+                    <button type="button" class="debt-pay-btn-cancel" id="cancelPayDebtBtn">Bekor qilish</button>
+                    <button type="submit" class="debt-pay-btn-confirm" id="confirmPayDebtBtn">
+                        <i class="fas fa-check"></i> To'lash
+                    </button>
+                </div>
+            </form>
+        </div>
+    `;
+    document.body.appendChild(backdrop);
+
+    function closeModal() {
+        backdrop.remove();
+    }
+
+    backdrop.querySelector('#closePayDebtModal').addEventListener('click', closeModal);
+    backdrop.querySelector('#cancelPayDebtBtn').addEventListener('click', closeModal);
+    backdrop.addEventListener('click', function(e) {
+        if (e.target === backdrop) closeModal();
+    });
+
+    backdrop.querySelector('#payTeacherDebtForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        var payAmount = parseFloat(backdrop.querySelector('#payDebtAmountInput').value) || 0;
+        var paymentMethod = backdrop.querySelector('#payDebtMethodSelect').value || 'cash';
+        var note = backdrop.querySelector('#payDebtNoteInput').value.trim();
+
+        if (payAmount <= 0 || payAmount > remainingAmt) {
+            showGlassToast('To\'lov summasi 1 dan ' + formatMoney(remainingAmt) + ' gacha bo\'lishi kerak!', true);
+            return;
+        }
+
+        var btn = backdrop.querySelector('#confirmPayDebtBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saqlanmoqda...';
+
+        try {
+            var res = await API.payDebt(debtId, {
+                amount: payAmount,
+                paymentMethod: paymentMethod,
+                note: note
+            });
+
+            if (res && res.success) {
+                closeModal();
+                showGlassToast('Qarz muvaffaqiyatli to\'landi!');
+                await refreshTeacherFinancials();
+            } else {
+                showGlassToast((res && res.message) || 'To\'lovda xatolik!', true);
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-check"></i> To\'lash';
+            }
+        } catch (err) {
+            console.error('❌ Qarz to\'lash xatosi:', err);
+            showGlassToast('Tarmoq xatosi!', true);
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-check"></i> To\'lash';
+        }
+    });
+}
+
+function startProfileCountdown() {
+    if (typeof Utils === 'undefined' || typeof Utils.startCountdownLoop !== 'function') return;
+
+    Utils.startCountdownLoop(async function() {
+        if (!currentTeacher || (currentTeacher.status || 'active') !== 'active') return;
+        var target = currentTeacher.nextPaymentDate || '';
+        if (!target) return;
+        var targetMs = new Date(target).getTime();
+        if (isNaN(targetMs) || targetMs > Date.now()) return;
+        if (lastAutoSyncedTarget === target || isFinancialRefreshing) return;
+
+        lastAutoSyncedTarget = target;
+        await refreshTeacherFinancials();
+    });
+}
+
+async function refreshTeacherFinancials() {
+    if (isFinancialRefreshing || !teacherId) return;
+    isFinancialRefreshing = true;
+
+    try {
+        var [teacherRes, paymentsRes] = await Promise.all([
+            API.getTeacher(teacherId),
+            API.getPayments({ teacherId: teacherId, paymentType: 'teacher_salary' })
+        ]);
+
+        if (teacherRes && teacherRes.success && teacherRes.data) {
+            currentTeacher = teacherRes.data;
+            renderTeacherDebts(currentTeacher.debts || []);
+            renderDebtWarningBanner(currentTeacher);
+
+            var paymentsList = (paymentsRes && paymentsRes.success && Array.isArray(paymentsRes.data))
+                ? paymentsRes.data
+                : (currentTeacher.salaryPayments || []);
+            renderPayments(paymentsList);
+            updateTeacherSalary(currentTeacher);
+            startProfileCountdown();
+        }
+    } catch (e) {
+        console.error('❌ Moliyaviy ma\'lumotlarni yangilash xatosi:', e);
+    } finally {
+        isFinancialRefreshing = false;
+    }
+}
+
 // ============================================================
-// DAVOMAT TARIXI (QULF TIZIMI VA RANGLAR)
+// DAVOMAT TARIXI
 // ============================================================
 function renderAttendance(attendances) {
     var container = document.getElementById('teacherAttendanceList');
     if (!container) return;
 
-    var dateToCheck = attendanceFilterDate || new Date().toISOString().split('T')[0];
-    var dayNames = ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba'];
-    var dayName = dayNames[new Date(dateToCheck).getDay()];
+    var dateToCheck = attendanceFilterDate || getTodayDateTashkent();
+    var dayName = getDayNameFromDateStr(dateToCheck);
 
     var dayLessons = teacherLessonsCache.filter(function(l) { return l.day === dayName; });
     var isManuallyUnlocked = window._forceUnlockTeacher || false;
@@ -876,7 +1220,7 @@ function renderAttendance(attendances) {
                     <i class="fas fa-lock" style="font-size:1.8rem;opacity:0.6;"></i>
                 </div>
                 <p style="font-weight:600; margin-bottom:8px; font-size:0.95rem; color:var(--text-primary);">Davomat qulflangan</p>
-                <p style="font-size:0.8rem; margin-bottom:16px;">${formatDate(dateToCheck)} kuni dars yo'q (${dayName}).</p>
+                <p style="font-size:0.8rem; margin-bottom:16px;">${escapeHtml(formatDate(dateToCheck))} kuni dars yo'q (${escapeHtml(dayName)}).</p>
                 <button onclick="window._forceUnlockTeacher = true; loadTeacherAttendance();" style="padding:8px 16px; background:var(--text-primary); color:var(--bg-primary); border:none; border-radius:8px; cursor:pointer; font-size:0.8rem; display:inline-flex; align-items:center; gap:6px;">
                     <i class="fas fa-unlock"></i> Qulfni ochish
                 </button>
@@ -885,16 +1229,16 @@ function renderAttendance(attendances) {
         return;
     }
 
-    var filtered = attendances;
+    var filtered = attendances || [];
     if (attendanceFilterDate) {
-        filtered = attendances.filter(function(a) {
-            return String(a.date || '').split('T')[0] === attendanceFilterDate;
+        filtered = filtered.filter(function(a) {
+            return getAttendanceDateKey(a) === attendanceFilterDate;
         });
     }
 
     if (!filtered || filtered.length === 0) {
         var dDisplay = attendanceFilterDate ? formatDate(attendanceFilterDate) : 'Bugun';
-        container.innerHTML = '<div class="empty-state"><p>' + dDisplay + ' kuni davomat mavjud emas</p></div>';
+        container.innerHTML = '<div class="empty-state"><p>' + escapeHtml(dDisplay) + ' kuni davomat mavjud emas</p></div>';
         return;
     }
 
@@ -912,7 +1256,7 @@ function renderAttendance(attendances) {
         var editedText = isEdited ? ' <span style="font-size:0.65rem;color:#ff9500;background:rgba(255,149,0,0.1);padding:2px 6px;border-radius:6px;margin-left:6px;"><i class="fas fa-pen"></i> Tahrirlangan</span>' : '';
 
         return '<div class="history-item-slim">' +
-            '<div class="left"><span class="name">' + (a.date ? formatDate(a.date) : '-') + editedText + '</span>' + reasonHtml + '</div>' +
+            '<div class="left"><span class="name">' + (a.date ? escapeHtml(formatDate(getAttendanceDateKey(a))) : '-') + editedText + '</span>' + reasonHtml + '</div>' +
             '<div class="right"><span class="status status-badge ' + sClass + '">' + sLabel + '</span></div>' +
         '</div>';
     }).join('');
@@ -945,7 +1289,7 @@ function setupAttendanceFilter() {
         applyDate(this.value);
     });
     if (resetBtn) resetBtn.addEventListener('click', function() {
-        var today = new Date().toISOString().split('T')[0];
+        var today = getTodayDateTashkent();
         if (dateInput) dateInput.value = today;
         window._forceUnlockTeacher = false;
         applyDate(today);
@@ -1046,7 +1390,6 @@ function initMap(lat, lng, radius) {
             map.addLayer({ id: 'user-accuracy-fill', type: 'fill', source: 'user-accuracy', paint: { 'fill-color': '#007aff', 'fill-opacity': 0.1 } });
             map.addLayer({ id: 'user-accuracy-line', type: 'line', source: 'user-accuracy', paint: { 'line-color': '#007aff', 'line-width': 1 } });
 
-            // ⭐ Skelet paytida o'lcham noto'g'ri bo'lgan bo'lsa, to'g'rilash
             setTimeout(function() { try { map.resize(); } catch (e) {} }, 100);
         });
 
@@ -1157,7 +1500,7 @@ function setupRadiusListener() {
     if (!rInput) return;
 
     rInput.addEventListener('input', function() {
-        var r = parseInt(this.value) || 100;
+        var r = parseInt(this.value, 10) || 100;
         if (mapMarker) {
             var p = mapMarker.getLngLat();
             updateRadiusCircle(p.lat, p.lng, r);
@@ -1165,7 +1508,7 @@ function setupRadiusListener() {
     });
 
     rInput.addEventListener('blur', function() {
-        var r = parseInt(this.value) || 100;
+        var r = parseInt(this.value, 10) || 100;
         if (r < 10) r = 10;
         if (r > 50000) r = 50000;
         this.value = r;
@@ -1253,7 +1596,7 @@ function renderSearchResults(results) {
     rEl.innerHTML = results.map(function(item) {
         var name = item.display_name.split(',')[0] || item.display_name;
         var detail = item.display_name.split(',').slice(1).join(',').trim();
-        return '<div class="map-search-result-item" data-lat="' + item.lat + '" data-lng="' + item.lon + '" data-name="' + name.replace(/"/g, '&quot;') + '"><i class="fas fa-map-marker-alt"></i><div class="result-info"><span class="result-name">' + escapeHtml(name) + '</span><span class="result-detail">' + escapeHtml(detail) + '</span></div></div>';
+        return '<div class="map-search-result-item" data-lat="' + item.lat + '" data-lng="' + item.lon + '" data-name="' + escapeHtml(name) + '"><i class="fas fa-map-marker-alt"></i><div class="result-info"><span class="result-name">' + escapeHtml(name) + '</span><span class="result-detail">' + escapeHtml(detail) + '</span></div></div>';
     }).join('');
     rEl.querySelectorAll('.map-search-result-item').forEach(function(item) {
         item.addEventListener('click', function() {
@@ -1279,7 +1622,7 @@ function goToLocation(lat, lng, name) {
 function showSearchMessage(message, type) {
     var rEl = document.getElementById('mapSearchResults');
     if (!rEl) return;
-    rEl.innerHTML = '<div class="map-search-' + type + '">' + message + '</div>';
+    rEl.innerHTML = '<div class="map-search-' + type + '">' + escapeHtml(message) + '</div>';
     rEl.classList.add('show');
 }
 
@@ -1295,21 +1638,18 @@ async function saveMapLocation() {
     var saveBtn = document.getElementById('saveMapBtn');
     var statusEl = document.getElementById('mapSaveStatus');
     if (!latInput || !lngInput || !rInput) return;
-    var latitude = parseFloat(latInput.value), longitude = parseFloat(lngInput.value), radius = parseInt(rInput.value) || 100;
+    var latitude = parseFloat(latInput.value), longitude = parseFloat(lngInput.value), radius = parseInt(rInput.value, 10) || 100;
     if (isNaN(latitude) || isNaN(longitude)) { showMapStatus('Xato!', 'error'); return; }
     if (saveBtn) { saveBtn.disabled = true; saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saqlanmoqda...'; }
     showMapStatus('Saqlanmoqda...', 'loading');
     try {
-        var token = localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken');
-        var baseUrl = window.__API_BASE_URL__ || (typeof API !== 'undefined' ? API.baseURL : '');
-        var response = await fetch(baseUrl + '/api/teachers/' + teacherId + '/location', {
-            method: 'PUT',
-            headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ latitude: latitude, longitude: longitude, radius: radius })
-        });
-        var data = await response.json();
-        if (data.success) { showMapStatus('Manzil saqlandi!', 'success'); if (currentTeacher) currentTeacher.location = { latitude: latitude, longitude: longitude, radius: radius }; }
-        else showMapStatus((data.message || 'Xatolik!'), 'error');
+        var data = await API.updateTeacherLocation(teacherId, { latitude: latitude, longitude: longitude, radius: radius });
+        if (data && data.success) {
+            showMapStatus('Manzil saqlandi!', 'success');
+            if (currentTeacher) currentTeacher.location = { latitude: latitude, longitude: longitude, radius: radius };
+        } else {
+            showMapStatus((data && data.message) || 'Xatolik!', 'error');
+        }
     } catch (e) { showMapStatus('Tarmoq xatosi!', 'error'); }
     finally {
         if (saveBtn) { saveBtn.disabled = false; saveBtn.innerHTML = '<i class="fas fa-save"></i> Saqlash'; }
@@ -1332,6 +1672,10 @@ document.addEventListener('DOMContentLoaded', async function() {
     var token = localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken');
     if (!token) { window.location.href = 'index.html'; return; }
 
+    if (typeof Utils !== 'undefined' && typeof Utils.injectDebtStyles === 'function') {
+        Utils.injectDebtStyles();
+    }
+
     var user = Auth.getUser();
     if (user) {
         var nameEl = document.getElementById('userName');
@@ -1343,17 +1687,23 @@ document.addEventListener('DOMContentLoaded', async function() {
     var params = new URLSearchParams(window.location.search);
     teacherId = (params.get('id') || '').trim();
 
-    if (!teacherId) { alert('O\'qituvchi ID topilmadi!'); setTimeout(function() { window.location.href = 'teachers.html'; }, 2000); return; }
-    if (!isValidId(teacherId)) { alert('Noto\'g\'ri ID!'); setTimeout(function() { window.location.href = 'teachers.html'; }, 2000); return; }
+    if (!teacherId) {
+        showGlassToast('O\'qituvchi ID topilmadi!', true);
+        setTimeout(function() { window.location.href = 'teachers.html'; }, 2000);
+        return;
+    }
+    if (!isValidId(teacherId)) {
+        showGlassToast('Noto\'g\'ri ID!', true);
+        setTimeout(function() { window.location.href = 'teachers.html'; }, 2000);
+        return;
+    }
 
-    var today = new Date().toISOString().split('T')[0];
+    var today = getTodayDateTashkent();
     var attDateInput = document.getElementById('attendanceDateFilter');
     if (attDateInput) { attDateInput.value = today; attendanceFilterDate = today; }
 
-    // ⭐ Skeletni darhol ko'rsatish
     showTeacherProfileSkeleton();
 
-    // ⭐ Barcha ma'lumotlarni parallel yuklash
     await Promise.all([
         loadTeacherProfile(),
         loadTeacherLessons(),
@@ -1361,9 +1711,17 @@ document.addEventListener('DOMContentLoaded', async function() {
         loadTeacherAttendance()
     ]);
 
-    // ⭐ Skeletni yashirish va xabar berish
     hideTeacherProfileSkeleton();
+
+    if (pendingMapLocation) {
+        var loc = pendingMapLocation;
+        setTimeout(function() {
+            initMap(loc.latitude || DEFAULT_CENTER[0], loc.longitude || DEFAULT_CENTER[1], loc.radius || 100);
+        }, 60);
+    }
+
     if (currentTeacher) {
+        startProfileCountdown();
         showGlassToast('O\'qituvchi profili yuklandi');
     }
 
@@ -1402,17 +1760,24 @@ async function loadTeacherProfile() {
             if (currentTeacher.studentCount > 0) studentCount = currentTeacher.studentCount;
             currentTeacher.studentCount = studentCount;
 
+            renderTeacherDebts(currentTeacher.debts || []);
+            renderDebtWarningBanner(currentTeacher);
             renderProfile(currentTeacher);
+            if (Array.isArray(currentTeacher.salaryPayments)) {
+                renderPayments(currentTeacher.salaryPayments);
+            }
             updateTeacherSalary(currentTeacher);
             await renderStudents(currentTeacher);
 
-            var loc = currentTeacher.location || {};
-            setTimeout(function() { initMap(loc.latitude || DEFAULT_CENTER[0], loc.longitude || DEFAULT_CENTER[1], loc.radius || 100); }, 300);
+            pendingMapLocation = currentTeacher.location || {};
         } else {
-            alert(data.message || 'O\'qituvchi topilmadi!');
+            showGlassToast(data.message || 'O\'qituvchi topilmadi!', true);
             setTimeout(function() { window.location.href = 'teachers.html'; }, 2000);
         }
-    } catch (e) { console.error('❌', e); alert('Tarmoq xatosi!'); }
+    } catch (e) {
+        console.error('❌', e);
+        showGlassToast('Tarmoq xatosi!', true);
+    }
 }
 
 async function loadTeacherLessons() {
@@ -1434,15 +1799,12 @@ async function loadTeacherLessons() {
         var attList = (attData.success && attData.data) ? attData.data : [];
         attendanceByDate = {};
         attList.forEach(function(att) {
-            var ds = att.date ? String(att.date).split('T')[0] : '';
+            var ds = getAttendanceDateKey(att);
             if (!ds) return;
             if (!attendanceByDate[ds]) attendanceByDate[ds] = [];
-            var ad = new Date(ds);
-            var dn = JS_DAY_TO_NAME[ad.getDay()];
+            var dn = getDayNameFromDateStr(ds);
             var at = att.time ? timeToMinutes(att.time) : null;
-            var matched = null;
-
-            matched = lessons.find(function(l) { return l.day === dn; });
+            var matched = lessons.find(function(l) { return l.day === dn; });
 
             if (!matched && at !== null) {
                 matched = lessons.find(function(l) {
@@ -1473,12 +1835,10 @@ async function loadTeacherLessons() {
 
 async function loadTeacherPayments() {
     try {
-        var data = await API.getPayments({ teacherId: teacherId });
+        var data = await API.getPayments({ teacherId: teacherId, paymentType: 'teacher_salary' });
         if (data.success) {
             renderPayments(data.data || []);
-            if (currentTeacher && data.data && data.data.length > 0) {
-                var tp = data.data.filter(function(p) { return p.status === 'paid' || p.status === 'Paid'; }).reduce(function(s, p) { return s + (p.amount || 0); }, 0);
-                currentTeacher.totalPaid = tp;
+            if (currentTeacher) {
                 updateTeacherSalary(currentTeacher);
             }
         }
@@ -1487,8 +1847,13 @@ async function loadTeacherPayments() {
 
 async function loadTeacherAttendance() {
     try {
-        var ed = new Date(attendanceFilterDate); var sd = new Date(attendanceFilterDate);
-        sd.setDate(sd.getDate() - 10); ed.setDate(ed.getDate() + 10);
+        var base = attendanceFilterDate || getTodayDateTashkent();
+        var m = base.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        var ed = m ? new Date(Date.UTC(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10))) : new Date();
+        var sd = new Date(ed.getTime());
+        sd.setUTCDate(sd.getUTCDate() - 10);
+        ed.setUTCDate(ed.getUTCDate() + 10);
+
         var data = await API.getAttendances({
             studentId: teacherId, type: 'teacher',
             dateFrom: sd.toISOString().split('T')[0],
@@ -1511,7 +1876,16 @@ function setupListeners() {
     if (backBtn) backBtn.addEventListener('click', function(e) { e.preventDefault(); window.location.href = 'teachers.html'; });
     var saveBtn = document.getElementById('saveMapBtn');
     if (saveBtn) saveBtn.addEventListener('click', saveMapLocation);
+
+    var goDebtsBtn = document.getElementById('goToDebtsBtn');
+    if (goDebtsBtn) {
+        goDebtsBtn.addEventListener('click', function() {
+            var debtsEl = document.getElementById('debtsSection');
+            if (debtsEl) debtsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+    }
+
     setupAttendanceFilter();
 }
 
-console.log('✅ teacher-profile.js yuklandi (UUID + Skeleton Loading + Glassmorphism)');
+console.log('✅ teacher-profile.js yuklandi (To\'lov rejasi + Qarzlar + Taymer)');
