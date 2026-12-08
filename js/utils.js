@@ -5,6 +5,7 @@
 const Utils = {
     _countdownTimer: null,
     _lastDueSyncAt: 0,
+    TASHKENT_OFFSET_MS: 5 * 60 * 60 * 1000,
 
     // ============================================================
     // PULNI FORMATLASH
@@ -59,11 +60,22 @@ const Utils = {
     formatDate(date) {
         if (!date) return '-';
         const d = new Date(date);
+        if (isNaN(d.getTime())) return '-';
         return d.toLocaleDateString('uz', {
+            timeZone: 'Asia/Tashkent',
             year: 'numeric',
             month: 'long',
             day: 'numeric'
         });
+    },
+
+    formatDateTimeTashkent(date) {
+        if (!date) return '-';
+        const d = new Date(date);
+        if (isNaN(d.getTime())) return '-';
+        const t = new Date(d.getTime() + this.TASHKENT_OFFSET_MS);
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${pad(t.getUTCDate())}.${pad(t.getUTCMonth() + 1)}.${t.getUTCFullYear()} ${pad(t.getUTCHours())}:${pad(t.getUTCMinutes())}:${pad(t.getUTCSeconds())}`;
     },
 
     formatTime(time) {
@@ -126,7 +138,7 @@ const Utils = {
     },
 
     // ============================================================
-    // TO'LOV REJASI VA JONLI TAYMER FUNKSIYALARI
+    // TO'LOV REJASI VA JONLI TAYMER FUNKSIYALARI (Toshkent UTC+5)
     // ============================================================
     formatPaymentTypeLabel(type, role = 'staff') {
         const isStudent = role === 'student';
@@ -134,17 +146,34 @@ const Utils = {
             return isStudent ? 'Kunlik to\'laydi' : 'Kunlik oladi';
         }
         if (type === 'monthly_advance') {
-            return isStudent ? 'Oylik (oldindan / oy boshida)' : 'Oylik oladi (oldindan / oy boshida)';
+            return isStudent ? 'Oylik (oldindan / oy boshida)' : 'Oylik oladi, oldindan (oy boshida)';
         }
-        return isStudent ? 'Oylik (oy oxirida)' : 'Oylik oladi (oy oxirida)';
+        return isStudent ? 'Oylik (oy oxirida)' : 'Oylik oladi, oy oxirida';
     },
 
     toLocalDateTimeInputValue(val) {
-        if (!val) return '';
-        const d = new Date(val);
+        const d = val ? new Date(val) : new Date();
         if (isNaN(d.getTime())) return '';
+        const t = new Date(d.getTime() + this.TASHKENT_OFFSET_MS);
         const pad = (n) => String(n).padStart(2, '0');
-        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+        return `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}T${pad(t.getUTCHours())}:${pad(t.getUTCMinutes())}:${pad(t.getUTCSeconds())}`;
+    },
+
+    tashkentInputToIso(val) {
+        if (!val || typeof val !== 'string') return null;
+        const m = val.trim().match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/);
+        if (!m) {
+            const parsed = new Date(val);
+            return isNaN(parsed.getTime()) ? null : parsed.toISOString();
+        }
+        const y = Number(m[1]);
+        const mo = Number(m[2]) - 1;
+        const day = Number(m[3]);
+        const hh = Number(m[4]);
+        const mm = Number(m[5]);
+        const ss = Number(m[6] || 0);
+        const utcMs = Date.UTC(y, mo, day, hh, mm, ss) - this.TASHKENT_OFFSET_MS;
+        return new Date(utcMs).toISOString();
     },
 
     formatCountdown(targetIso, entityStatus = 'active', mode = 'compact') {
@@ -236,6 +265,9 @@ const Utils = {
             }
             .panel-debt-corner-badge:hover {
                 filter: brightness(1.06);
+            }
+            .panel-debt-corner-badge.filter-active {
+                box-shadow: 0 0 0 3px rgba(255, 59, 48, 0.35), 0 2px 8px rgba(217, 45, 32, 0.4);
             }
             .panel-debt-corner-badge .debt-badge-count {
                 display: inline-flex;
