@@ -1,19 +1,16 @@
 // ============================================================
-// TEACHERS - ADMIN CUSTOMER (TO'LIQ + DOIRA CROPPER)
-// ⭐ TUZATILDI: Tahrirlashda darslar yo'qolib ketishi (race condition, vaqt/fan normalizatsiya)
-// ⭐ TUZATILDI: Sticky modal-header (×) va modal-footer (Bekor qilish / Saqlash)
-// ⭐ TUZATILDI: Student paneli uslubidagi Dars jadvali va qizil × tugmasi
-// ⭐ TUZATILDI: Kamera preview ID (addTeacherAvatarPreview) va Theme sinxronizatsiyasi
+// TEACHERS - ADMIN CUSTOMER (TO'LOV REJASI + QARZLAR + TAYMER + DOIRA CROPPER)
 // ============================================================
 
 let teachersData = [];
 let subjectsList = [];
+let debtOnlyFilter = false;
+let isTeachersSyncing = false;
+let lastAutoSyncedTargetsKey = '';
 
 const TEACHER_DAYS = ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'];
+const TASHKENT_OFFSET_MS = 5 * 60 * 60 * 1000;
 
-// ═══════════════════════════════════════════════════════════
-// YORDAMCHI FUNKSIYALAR
-// ═══════════════════════════════════════════════════════════
 function escapeHtml(str) {
     if (str === null || str === undefined) return '';
     return String(str)
@@ -28,7 +25,51 @@ function formatMoney(amount) {
     if (!amount && amount !== 0) return '0';
     const num = typeof amount === 'string' ? parseFloat(amount) : amount;
     if (isNaN(num)) return '0';
-    return num.toLocaleString('uz-UZ');
+    return Math.round(num).toLocaleString('uz-UZ');
+}
+
+function formatPaymentTypeLabel(type) {
+    if (typeof Utils !== 'undefined' && typeof Utils.formatPaymentTypeLabel === 'function') {
+        return Utils.formatPaymentTypeLabel(type, 'teacher');
+    }
+    if (type === 'daily') return 'Kunlik oladi';
+    if (type === 'monthly_advance') return 'Oylik oladi (oldindan / oy boshida)';
+    return 'Oylik oladi (oy oxirida)';
+}
+
+function toTashkentInputValue(val) {
+    if (typeof Utils !== 'undefined' && typeof Utils.toLocalDateTimeInputValue === 'function') {
+        const res = Utils.toLocalDateTimeInputValue(val);
+        if (res) return res;
+    }
+    if (!val) return '';
+    const d = new Date(val);
+    if (isNaN(d.getTime())) return '';
+    const shifted = new Date(d.getTime() + TASHKENT_OFFSET_MS);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${shifted.getUTCFullYear()}-${pad(shifted.getUTCMonth() + 1)}-${pad(shifted.getUTCDate())}T${pad(shifted.getUTCHours())}:${pad(shifted.getUTCMinutes())}:${pad(shifted.getUTCSeconds())}`;
+}
+
+function tashkentInputToIso(inputVal) {
+    if (!inputVal) return '';
+    if (typeof Utils !== 'undefined' && typeof Utils.tashkentInputToIso === 'function') {
+        const iso = Utils.tashkentInputToIso(inputVal);
+        if (iso) return iso;
+    }
+    const clean = String(inputVal).trim();
+    const m = clean.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/);
+    if (!m) {
+        const parsed = new Date(clean);
+        return isNaN(parsed.getTime()) ? '' : parsed.toISOString();
+    }
+    const year = parseInt(m[1], 10);
+    const month = parseInt(m[2], 10) - 1;
+    const day = parseInt(m[3], 10);
+    const hour = parseInt(m[4], 10);
+    const minute = parseInt(m[5], 10);
+    const second = parseInt(m[6] || '0', 10);
+    const utcMs = Date.UTC(year, month, day, hour, minute, second) - TASHKENT_OFFSET_MS;
+    return new Date(utcMs).toISOString();
 }
 
 function getGenderBadge(gender) {
@@ -140,8 +181,78 @@ function previewAvatarFile(containerId, file) {
     }
 }
 
+function updateTeachersCornerBadge(totalCount) {
+    const badge = document.getElementById('teachersDebtCornerBadge');
+    const countEl = document.getElementById('teachersDebtCornerCount');
+    if (!badge || !countEl) return;
+
+    const count = Math.max(0, Number(totalCount) || 0);
+    countEl.textContent = String(count);
+
+    if (count > 0) {
+        badge.classList.add('visible');
+    } else {
+        badge.classList.remove('visible');
+        badge.classList.remove('active-filter');
+        if (debtOnlyFilter) {
+            debtOnlyFilter = false;
+        }
+    }
+    badge.classList.toggle('active-filter', debtOnlyFilter && count > 0);
+}
+
+function updateTeacherSalarySummary(modal, mode) {
+    const isEdit = mode === 'edit';
+    const typeEl = modal.querySelector(isEdit ? '#editTeacherPaymentType' : '#teacherPaymentType');
+    const salaryEl = modal.querySelector(isEdit ? '#editTeacherSalary' : '#teacherSalary');
+    const labelEl = modal.querySelector(isEdit ? '#editTeacherSalaryLabel' : '#teacherSalaryLabel');
+    const monthlyEl = modal.querySelector(isEdit ? '#editDisplayMonthlySalary' : '#displayMonthlySalary');
+    const yearlyEl = modal.querySelector(isEdit ? '#editDisplayYearlySalary' : '#displayYearlySalary');
+    const dailyEl = modal.querySelector(isEdit ? '#editDisplayDailySalary' : '#displayDailySalary');
+
+    const pType = typeEl ? typeEl.value : 'monthly_end';
+    const rawVal = parseFloat(salaryEl ? salaryEl.value : '0') || 0;
+
+    if (pType === 'daily') {
+        if (labelEl) labelEl.innerHTML = '<i class="fas fa-money-bill"></i> Kunlik maosh (so\'m)';
+        if (monthlyEl) monthlyEl.textContent = formatMoney(rawVal * 30);
+        if (yearlyEl) yearlyEl.textContent = formatMoney(rawVal * 365);
+        if (dailyEl) dailyEl.textContent = formatMoney(rawVal);
+    } else {
+        if (labelEl) labelEl.innerHTML = '<i class="fas fa-money-bill"></i> Oylik maosh (so\'m)';
+        if (monthlyEl) monthlyEl.textContent = formatMoney(rawVal);
+        if (yearlyEl) yearlyEl.textContent = formatMoney(rawVal * 12);
+        if (dailyEl) dailyEl.textContent = formatMoney(Math.round(rawVal / 30));
+    }
+}
+
+function getDueTargetsKey() {
+    const dueIds = [];
+    teachersData.forEach(t => {
+        if ((t.status || 'active') !== 'active' || !t.nextPaymentDate) return;
+        const ms = new Date(t.nextPaymentDate).getTime();
+        if (!isNaN(ms) && ms <= Date.now()) {
+            dueIds.push(`${t._id}:${t.nextPaymentDate}`);
+        }
+    });
+    dueIds.sort();
+    return dueIds.join('|');
+}
+
+function startTeachersCountdown() {
+    if (typeof Utils === 'undefined' || typeof Utils.startCountdownLoop !== 'function') return;
+
+    Utils.startCountdownLoop(async () => {
+        if (isTeachersSyncing) return;
+        const dueKey = getDueTargetsKey();
+        if (!dueKey || dueKey === lastAutoSyncedTargetsKey) return;
+        lastAutoSyncedTargetsKey = dueKey;
+        await loadTeachers({ showToast: false, silent: true });
+    });
+}
+
 // ═══════════════════════════════════════════════════════════
-// SKELETON LOADING (Desktop + Mobile moslashuvchan)
+// SKELETON LOADING
 // ═══════════════════════════════════════════════════════════
 function injectTeacherSkeletonStyles() {
     if (document.getElementById('teacherSkeletonStyles')) return;
@@ -444,6 +555,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     const token = localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken');
     if (!token) { window.location.href = 'index.html'; return; }
 
+    if (typeof Utils !== 'undefined' && typeof Utils.injectDebtStyles === 'function') {
+        Utils.injectDebtStyles();
+    }
+
     const user = Auth.getUser();
     if (user) {
         const userNameEl = document.getElementById('userName');
@@ -526,7 +641,10 @@ async function loadSubjects() {
 }
 
 async function loadTeachers(options = {}) {
-    const { showToast = true } = options;
+    const { showToast = true, silent = false } = options;
+    if (isTeachersSyncing) return;
+    isTeachersSyncing = true;
+
     try {
         const data = await API.getTeachers();
         if (data.success) {
@@ -549,21 +667,35 @@ async function loadTeachers(options = {}) {
                 }));
             }
 
-            hideTeacherSkeleton();
-            renderTeachers(teachersData);
-            if (showToast) {
+            const totalDebtCount = typeof data.totalUnpaidDebtCount === 'number'
+                ? data.totalUnpaidDebtCount
+                : teachersData.reduce((sum, t) => sum + (Number(t.unpaidDebtCount) || 0), 0);
+            updateTeachersCornerBadge(totalDebtCount);
+
+            if (!silent) hideTeacherSkeleton();
+            filterTeachers();
+            startTeachersCountdown();
+
+            if (showToast && !silent) {
                 setTimeout(() => showGlassToast('O\'qituvchilar yuklandi'), 300);
             }
         } else {
-            hideTeacherSkeleton();
-            renderTeachers([]);
-            showError(data.message || 'Ma\'lumotlarni yuklashda xatolik!');
+            if (!silent) {
+                hideTeacherSkeleton();
+                renderTeachers([]);
+                showError(data.message || 'Ma\'lumotlarni yuklashda xatolik!');
+            }
+            updateTeachersCornerBadge(0);
         }
     } catch (error) {
-        hideTeacherSkeleton();
         console.error('❌ O\'qituvchilarni yuklash xatosi:', error);
-        showError('Tarmoq xatosi!');
-        renderTeachers([]);
+        if (!silent) {
+            hideTeacherSkeleton();
+            showError('Tarmoq xatosi!');
+            renderTeachers([]);
+        }
+    } finally {
+        isTeachersSyncing = false;
     }
 }
 
@@ -571,13 +703,33 @@ function renderTeachers(teachers) {
     const tbody = document.getElementById('teachersBody');
     if (!tbody) return;
     if (!teachers || teachers.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="10" class="text-center text-muted">Ma\'lumot yo\'q</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="12" class="text-center text-muted">Ma\'lumot yo\'q</td></tr>';
         return;
     }
 
     tbody.innerHTML = teachers.map((teacher, index) => {
-        const salary = teacher.salary || 0;
+        const amount = Number(teacher.paymentAmount ?? teacher.salary ?? 0) || 0;
+        const pType = teacher.paymentType || 'monthly_end';
+        const typeLabel = formatPaymentTypeLabel(pType);
+        const debtCount = Number(teacher.unpaidDebtCount) || 0;
+        const debtAmount = Number(teacher.unpaidDebtAmount) || 0;
+        const nextIso = teacher.nextPaymentDate || '';
+        const teacherStatus = teacher.status || 'active';
         const safeId = escapeHtml(teacher._id);
+
+        const debtHtml = debtCount > 0
+            ? `<span class="row-debt-badge" title="${debtCount} ta to'lanmagan qarz (${formatMoney(debtAmount)} so'm)"><i class="fas fa-exclamation-circle"></i> ${debtCount} ta (${formatMoney(debtAmount)})</span>`
+            : '<span class="row-debt-clear"><i class="fas fa-check-circle"></i> Yo\'q</span>';
+
+        const initialTimer = (typeof Utils !== 'undefined' && typeof Utils.formatCountdown === 'function')
+            ? Utils.formatCountdown(nextIso, teacherStatus, 'compact')
+            : { text: '...', paused: false, due: false };
+
+        const timerClasses = [
+            'live-countdown-pill',
+            initialTimer.paused ? 'paused' : '',
+            initialTimer.due ? 'due' : ''
+        ].filter(Boolean).join(' ');
 
         return `
             <tr>
@@ -585,7 +737,9 @@ function renderTeachers(teachers) {
                 <td>
                     <div class="teacher-name-cell">
                         ${getAvatarHtml(teacher)}
-                        <strong>${escapeHtml(teacher.fullName || '-')}</strong>
+                        <a href="teacher-profile.html?id=${safeId}" style="color:inherit;text-decoration:none;">
+                            <strong>${escapeHtml(teacher.fullName || '-')}</strong>
+                        </a>
                     </div>
                 </td>
                 <td>${escapeHtml(teacher.email || '-')}</td>
@@ -593,7 +747,19 @@ function renderTeachers(teachers) {
                 <td>${escapeHtml(teacher.subject || '-')}</td>
                 <td>${getGenderBadge(teacher.gender)}</td>
                 <td>${renderWorkingHours(teacher.lessons || [])}</td>
-                <td>${formatMoney(salary)}</td>
+                <td>
+                    <div class="teacher-amount-cell">
+                        <strong>${formatMoney(amount)} so'm</strong>
+                        <span class="payment-type-badge">${escapeHtml(typeLabel)}</span>
+                    </div>
+                </td>
+                <td>
+                    <span class="${timerClasses}"
+                          data-countdown-target="${escapeHtml(nextIso)}"
+                          data-countdown-status="${escapeHtml(teacherStatus)}"
+                          data-countdown-mode="compact">${escapeHtml(initialTimer.text)}</span>
+                </td>
+                <td>${debtHtml}</td>
                 <td><span class="status-badge ${Utils.getStatusClass(teacher.status)}">${Utils.formatStatus(teacher.status)}</span></td>
                 <td>
                     <div class="actions-container">
@@ -618,7 +784,7 @@ function viewTeacher(id) {
 }
 
 // ═══════════════════════════════════════════════════════════
-// DARS JADVALI (STUDENT PANELI USLUBIDA — CLOUDFLARE STYLE)
+// DARS JADVALI
 // ═══════════════════════════════════════════════════════════
 function getActiveTeacherSubject() {
     const editEl = document.getElementById('editTeacherSubject');
@@ -649,7 +815,6 @@ function buildSubjectOptionsHtml(selectedVal) {
         });
     }
 
-    // ⭐ Agar bazadagi dars fani subjectsList da topilmasa ham yo'qolib ketmasin!
     if (rawTarget !== '' && !matched) {
         html += `<option value="${escapeHtml(rawTarget)}" selected>${escapeHtml(rawTarget)}</option>`;
     }
@@ -870,27 +1035,22 @@ function collectLessons(scopeEl, fallbackSubject = '') {
     return lessons;
 }
 
-// ⭐ Darslarni race-condition xatosiz saqlash (atomik PUT yoki ketma-ket POST)
 async function syncTeacherLessons(teacherId, lessons) {
     const normalized = (lessons || [])
         .map(l => normalizeTeacherLesson(l))
         .filter(Boolean);
 
-    // 1) Yangi atomik endpoint (1 ta so'rovda butun massivni yangilaydi)
     try {
         const batchRes = await API.put('/api/teacherlessons', { teacherId, lessons: normalized });
         if (batchRes && batchRes.success) {
             return { success: true, failedCount: 0 };
         }
-        // Agar eski backend bo'lsa (404/405), zaxira ketma-ket usulga o'tamiz
         if (batchRes && batchRes.status && batchRes.status !== 404 && batchRes.status !== 405) {
             return { success: false, failedCount: normalized.length, message: batchRes.message };
         }
     } catch (e) {
-        // Fallback pastda
     }
 
-    // 2) Fallback: avval tozalash, keyin KETMA-KET qo'shish (Promise.all emas!)
     await API.deleteTeacherLessonsByTeacher(teacherId).catch(() => ({ success: false }));
 
     let failedCount = 0;
@@ -925,6 +1085,7 @@ function togglePassword(inputId, button) {
 // ═══════════════════════════════════════════════════════════
 function showAddTeacherModal() {
     let selectedAvatarFile = null;
+    const defaultStartVal = toTashkentInputValue(new Date().toISOString());
 
     const modal = document.createElement('div');
     modal.className = 'modal show';
@@ -1011,10 +1172,31 @@ function showAddTeacherModal() {
                         </div>
                     </div>
 
-                    <div class="form-group">
-                        <label><i class="fas fa-money-bill"></i> Oylik maosh</label>
-                        <input type="number" id="teacherSalary" placeholder="0" value="0"
-                               style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);" />
+                    <div class="payment-schedule-card">
+                        <div class="payment-schedule-title">
+                            <i class="fas fa-clock"></i> To'lov sozlamalari
+                        </div>
+                        <div class="teacher-form-grid">
+                            <div class="form-group">
+                                <label>To'lov turi</label>
+                                <select id="teacherPaymentType"
+                                        style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);">
+                                    <option value="monthly_end">Oylik oladi (oy oxirida)</option>
+                                    <option value="monthly_advance">Oylik oladi (oldindan / oy boshida)</option>
+                                    <option value="daily">Kunlik oladi</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label id="teacherSalaryLabel"><i class="fas fa-money-bill"></i> Oylik maosh (so'm)</label>
+                                <input type="number" id="teacherSalary" placeholder="0" value="0" min="0"
+                                       style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);" />
+                            </div>
+                        </div>
+                        <div class="form-group" style="margin-bottom:0;">
+                            <label>Qachondan ishga tushsin? (Toshkent vaqti)</label>
+                            <input type="datetime-local" step="1" id="teacherPaymentStartDate" value="${escapeHtml(defaultStartVal)}"
+                                   style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);" />
+                        </div>
                     </div>
 
                     <div class="form-group" style="background:var(--bg-hover);padding:12px;border-radius:8px;margin-bottom:16px;">
@@ -1119,13 +1301,11 @@ function showAddTeacherModal() {
         });
     });
 
+    const paymentTypeEl = modal.querySelector('#teacherPaymentType');
     const salaryInput = modal.querySelector('#teacherSalary');
-    salaryInput.addEventListener('input', function() {
-        const monthly = parseInt(this.value, 10) || 0;
-        modal.querySelector('#displayMonthlySalary').textContent = formatMoney(monthly);
-        modal.querySelector('#displayYearlySalary').textContent = formatMoney(monthly * 12);
-        modal.querySelector('#displayDailySalary').textContent = formatMoney(Math.round(monthly / 30));
-    });
+    paymentTypeEl.addEventListener('change', () => updateTeacherSalarySummary(modal, 'add'));
+    salaryInput.addEventListener('input', () => updateTeacherSalarySummary(modal, 'add'));
+    updateTeacherSalarySummary(modal, 'add');
 
     modal.querySelector('#addTeacherForm').addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -1136,7 +1316,10 @@ function showAddTeacherModal() {
         const phone = modal.querySelector('#teacherPhone').value.trim();
         const subject = modal.querySelector('#teacherSubject').value.trim();
         const birthDate = modal.querySelector('#teacherBirthDate').value;
-        const salary = parseInt(modal.querySelector('#teacherSalary').value, 10) || 0;
+        const paymentType = modal.querySelector('#teacherPaymentType').value;
+        const salary = parseFloat(modal.querySelector('#teacherSalary').value) || 0;
+        const startInputVal = modal.querySelector('#teacherPaymentStartDate').value;
+        const paymentStartDate = startInputVal ? tashkentInputToIso(startInputVal) : new Date().toISOString();
         const status = modal.querySelector('#teacherStatus').value;
         const gender = modal.querySelector('input[name="teacherGender"]:checked')?.value || 'male';
         const description = modal.querySelector('#teacherDescription').value.trim();
@@ -1165,7 +1348,12 @@ function showAddTeacherModal() {
 
             const teacherData = await API.createTeacher({
                 fullName, email, password, phone, subject,
-                birthDate, salary, status, gender, description,
+                birthDate,
+                salary,
+                paymentType,
+                paymentAmount: salary,
+                paymentStartDate,
+                status, gender, description,
                 workingHours: totalHours,
                 lessons
             });
@@ -1217,7 +1405,6 @@ async function editTeacher(id) {
         console.error('Darslarni yuklash xatosi:', error);
     }
 
-    // Agar API bo'sh qaytarsa yoki vaqtinchalik xato bo'lsa, xotiradagi darslarni olamiz
     if ((!existingLessons || existingLessons.length === 0) && Array.isArray(teacher.lessons) && teacher.lessons.length > 0) {
         existingLessons = teacher.lessons;
     }
@@ -1231,8 +1418,11 @@ async function editTeacher(id) {
         }
     });
 
-    const salary = teacher.salary || 0;
+    const salary = Number(teacher.paymentAmount ?? teacher.salary ?? 0) || 0;
+    const pType = teacher.paymentType || 'monthly_end';
     const birthDateVal = teacher.birthDate ? String(teacher.birthDate).slice(0, 10) : '';
+    const initialStartRaw = teacher.paymentStartDate || teacher.createdAt || new Date().toISOString();
+    const initialStartVal = toTashkentInputValue(initialStartRaw);
 
     let selectedAvatarFile = null;
     let removeAvatarFlag = false;
@@ -1299,17 +1489,10 @@ async function editTeacher(id) {
                             </select>
                         </div>
                     </div>
-                    <div class="teacher-form-grid">
-                        <div class="form-group">
-                            <label>Tug'ilgan sana</label>
-                            <input type="date" id="editTeacherBirthDate" value="${escapeHtml(birthDateVal)}"
-                                   style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);" />
-                        </div>
-                        <div class="form-group">
-                            <label>Oylik maosh</label>
-                            <input type="number" id="editTeacherSalary" value="${escapeHtml(String(teacher.salary || 0))}"
-                                   style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);" />
-                        </div>
+                    <div class="form-group">
+                        <label>Tug'ilgan sana</label>
+                        <input type="date" id="editTeacherBirthDate" value="${escapeHtml(birthDateVal)}"
+                               style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);" />
                     </div>
 
                     <div class="form-group">
@@ -1324,18 +1507,45 @@ async function editTeacher(id) {
                         </div>
                     </div>
 
+                    <div class="payment-schedule-card">
+                        <div class="payment-schedule-title">
+                            <i class="fas fa-clock"></i> To'lov sozlamalari
+                        </div>
+                        <div class="teacher-form-grid">
+                            <div class="form-group">
+                                <label>To'lov turi</label>
+                                <select id="editTeacherPaymentType"
+                                        style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);">
+                                    <option value="monthly_end" ${pType === 'monthly_end' ? 'selected' : ''}>Oylik oladi (oy oxirida)</option>
+                                    <option value="monthly_advance" ${pType === 'monthly_advance' ? 'selected' : ''}>Oylik oladi (oldindan / oy boshida)</option>
+                                    <option value="daily" ${pType === 'daily' ? 'selected' : ''}>Kunlik oladi</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label id="editTeacherSalaryLabel"><i class="fas fa-money-bill"></i> Oylik maosh (so'm)</label>
+                                <input type="number" id="editTeacherSalary" value="${escapeHtml(String(salary))}" min="0"
+                                       style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);" />
+                            </div>
+                        </div>
+                        <div class="form-group" style="margin-bottom:0;">
+                            <label>Qachondan ishga tushsin? (Toshkent vaqti)</label>
+                            <input type="datetime-local" step="1" id="editTeacherPaymentStartDate" value="${escapeHtml(initialStartVal)}"
+                                   style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);" />
+                        </div>
+                    </div>
+
                     <div class="form-group" style="background:var(--bg-hover);padding:12px;border-radius:8px;margin-bottom:16px;">
                         <div style="display:flex;justify-content:space-between;font-size:0.9rem;padding:4px 0;">
                             <span>Oylik maosh:</span>
-                            <span id="editDisplayMonthlySalary" style="font-weight:600;">${formatMoney(salary)}</span>
+                            <span id="editDisplayMonthlySalary" style="font-weight:600;">0</span>
                         </div>
                         <div style="display:flex;justify-content:space-between;font-size:0.9rem;padding:4px 0;">
                             <span>Yillik maosh:</span>
-                            <span id="editDisplayYearlySalary" style="font-weight:600;">${formatMoney(salary * 12)}</span>
+                            <span id="editDisplayYearlySalary" style="font-weight:600;">0</span>
                         </div>
                         <div style="display:flex;justify-content:space-between;font-size:0.9rem;padding:4px 0;border-top:1px solid var(--border-color);padding-top:8px;margin-top:4px;">
                             <span>Kunlik maosh:</span>
-                            <span id="editDisplayDailySalary" style="font-weight:600;">${formatMoney(Math.round(salary / 30))}</span>
+                            <span id="editDisplayDailySalary" style="font-weight:600;">0</span>
                         </div>
                     </div>
 
@@ -1462,13 +1672,11 @@ async function editTeacher(id) {
         });
     });
 
+    const editPaymentTypeEl = modal.querySelector('#editTeacherPaymentType');
     const editSalaryInput = modal.querySelector('#editTeacherSalary');
-    editSalaryInput.addEventListener('input', function() {
-        const val = parseInt(this.value, 10) || 0;
-        modal.querySelector('#editDisplayMonthlySalary').textContent = formatMoney(val);
-        modal.querySelector('#editDisplayYearlySalary').textContent = formatMoney(val * 12);
-        modal.querySelector('#editDisplayDailySalary').textContent = formatMoney(Math.round(val / 30));
-    });
+    editPaymentTypeEl.addEventListener('change', () => updateTeacherSalarySummary(modal, 'edit'));
+    editSalaryInput.addEventListener('input', () => updateTeacherSalarySummary(modal, 'edit'));
+    updateTeacherSalarySummary(modal, 'edit');
 
     modal.querySelector('#editTeacherForm').addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -1478,7 +1686,9 @@ async function editTeacher(id) {
         const phone = modal.querySelector('#editTeacherPhone').value.trim();
         const subject = modal.querySelector('#editTeacherSubject').value.trim();
         const birthDate = modal.querySelector('#editTeacherBirthDate').value;
-        const salary = parseInt(modal.querySelector('#editTeacherSalary').value, 10) || 0;
+        const paymentType = modal.querySelector('#editTeacherPaymentType').value;
+        const salary = parseFloat(modal.querySelector('#editTeacherSalary').value) || 0;
+        const startInputVal = modal.querySelector('#editTeacherPaymentStartDate').value;
         const status = modal.querySelector('#editTeacherStatus').value;
         const newPassword = modal.querySelector('#editTeacherPassword')?.value?.trim() || '';
         const gender = modal.querySelector('input[name="editTeacherGender"]:checked')?.value || teacher.gender || 'male';
@@ -1505,10 +1715,18 @@ async function editTeacher(id) {
             const totalHours = calculateTotalHours(lessons);
 
             const updateData = {
-                fullName, email, phone, subject, birthDate, salary, status,
+                fullName, email, phone, subject, birthDate,
+                salary,
+                paymentType,
+                paymentAmount: salary,
+                status,
                 gender, description, workingHours: totalHours,
                 lessons
             };
+
+            if (startInputVal && (!teacher.paymentStartDate || startInputVal !== initialStartVal)) {
+                updateData.paymentStartDate = tashkentInputToIso(startInputVal);
+            }
 
             if (newPassword && newPassword.length >= 6) {
                 updateData.password = newPassword;
@@ -1570,10 +1788,12 @@ function filterTeachers() {
         filtered = filtered.filter(t =>
             (t.fullName || '').toLowerCase().includes(search) ||
             (t.email || '').toLowerCase().includes(search) ||
-            (t.phone || '').toLowerCase().includes(search)
+            (t.phone || '').toLowerCase().includes(search) ||
+            (t.subject || '').toLowerCase().includes(search)
         );
     }
     if (status !== 'all') filtered = filtered.filter(t => t.status === status);
+    if (debtOnlyFilter) filtered = filtered.filter(t => (Number(t.unpaidDebtCount) || 0) > 0);
     renderTeachers(filtered);
 }
 
@@ -1583,6 +1803,18 @@ function setupListeners() {
 
     const statusFilter = document.getElementById('statusFilter');
     if (statusFilter) statusFilter.addEventListener('change', filterTeachers);
+
+    const cornerBadge = document.getElementById('teachersDebtCornerBadge');
+    if (cornerBadge) {
+        cornerBadge.addEventListener('click', () => {
+            debtOnlyFilter = !debtOnlyFilter;
+            cornerBadge.classList.toggle('active-filter', debtOnlyFilter);
+            filterTeachers();
+            showGlassToast(debtOnlyFilter ? 'Qarzdor o\'qituvchilar ko\'rsatildi' : 'Barcha o\'qituvchilar ko\'rsatildi');
+            const tableEl = document.querySelector('.table-container');
+            if (tableEl) tableEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+    }
 
     const addBtn = document.getElementById('addTeacherBtn');
     if (addBtn) {
@@ -1615,4 +1847,4 @@ function showSuccess(msg) {
     setTimeout(() => div.remove(), 3000);
 }
 
-console.log('✅ teachers.js yuklandi (Fixed lessons + Sticky modal ×/Bekor qilish)');
+console.log('✅ teachers.js yuklandi (To\'lov rejasi + Qarzlar + Taymer)');
