@@ -194,7 +194,8 @@
             cursor: pointer;
         }
 
-        .profile-info h2 { font-size: 1.3rem; font-weight: 700; color: var(--text-primary); }
+        .profile-info { min-width: 0; flex: 1; }
+        .profile-info h2 { font-size: 1.3rem; font-weight: 700; color: var(--text-primary); word-break: break-word; }
         .profile-info .text-muted { color: var(--text-muted); margin-top: 2px; font-size: 0.85rem; }
 
         .profile-badges { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
@@ -261,6 +262,7 @@
             transition: all 0.2s ease;
         }
         .salary-item:hover { transform: translateX(4px); }
+        .salary-item .info { width: 100%; min-width: 0; }
         .salary-item .info .label { font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
         .salary-item .info .value { font-size: 1rem; font-weight: 700; }
         .salary-item.full-width { grid-column: 1 / -1; }
@@ -275,10 +277,238 @@
         .salary-item .color-purple { color: var(--text-primary); }
         .salary-item .color-red { color: #ff6b6b; }
 
+        .payments-scroll-container { max-height: 360px; overflow-y: auto; padding-right: 4px; margin-top: 8px; }
+        .payment-item-full {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 14px;
+            border-bottom: 1px solid var(--border-color);
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .payment-item-full:last-child { border-bottom: none; }
+        .payment-item-full .payment-info { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 180px; }
+        .payment-item-full .payment-name { font-weight: 600; color: var(--text-primary); font-size: 0.9rem; }
+        .payment-item-full .payment-date { font-size: 0.74rem; color: var(--text-muted); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .payment-item-full .payment-amount-box { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+        .payment-item-full .payment-amount { font-weight: 700; color: var(--cf-green-text); font-size: 0.95rem; }
+
+        .payment-status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 10px;
+            border-radius: 8px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            white-space: nowrap;
+            border: 1px solid var(--border-color);
+        }
+        .payment-status-badge.pending {
+            background: rgba(255, 149, 0, 0.14);
+            color: #d97706;
+            border-color: rgba(255, 149, 0, 0.35);
+        }
+        [data-theme="dark"] .payment-status-badge.pending { color: #fbbf24; }
+        .payment-status-badge.unpaid {
+            background: rgba(255, 59, 48, 0.12);
+            color: #dc2626;
+            border-color: rgba(255, 59, 48, 0.35);
+        }
+        [data-theme="dark"] .payment-status-badge.unpaid { color: #ff6b6b; }
+        .payment-status-badge.failed {
+            background: rgba(142, 142, 147, 0.16);
+            color: var(--text-muted);
+        }
+
         .empty-state { text-align: center; padding: 24px 16px; color: var(--text-muted); }
         .empty-state i { font-size: 2rem; display: block; margin-bottom: 8px; opacity: 0.3; }
 
+        .description-text {
+            padding: 12px 16px;
+            background: var(--bg-hover);
+            border-radius: 8px;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
         .theme-toggle { display: none !important; }
+
+        /* ============================================================
+           ⭐ QARZ TO'LASH MODALI
+           ============================================================ */
+        .pay-debt-modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 100001;
+            background: rgba(0, 0, 0, 0.55);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .pay-debt-modal-overlay.active { display: flex; }
+        .pay-debt-modal {
+            width: 100%;
+            max-width: 460px;
+            max-height: 90vh;
+            overflow-y: auto;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 22px 24px;
+            color: var(--text-primary);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.38);
+            box-sizing: border-box;
+        }
+        .pay-debt-modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding-bottom: 14px;
+            margin-bottom: 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .pay-debt-modal-header h3 {
+            margin: 0;
+            font-size: 1.05rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .pay-debt-close {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 1px solid var(--border-color);
+            background: var(--bg-hover);
+            color: var(--text-primary);
+            font-size: 1.2rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+        .pay-debt-summary-box {
+            padding: 12px 14px;
+            border-radius: 10px;
+            background: var(--bg-hover);
+            border: 1px solid var(--border-color);
+            margin-bottom: 14px;
+            font-size: 0.82rem;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .pay-debt-field {
+            margin-bottom: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .pay-debt-field label {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+        .pay-debt-field input,
+        .pay-debt-field textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-input, var(--bg-hover));
+            color: var(--text-primary);
+            font-size: 0.88rem;
+            font-family: inherit;
+            outline: none;
+            box-sizing: border-box;
+        }
+        .pay-debt-field input:focus,
+        .pay-debt-field textarea:focus {
+            border-color: var(--text-primary);
+        }
+        .pay-debt-methods {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+        @media (max-width: 440px) {
+            .pay-debt-methods { grid-template-columns: repeat(2, 1fr); }
+        }
+        .pay-debt-method-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            padding: 8px 6px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-hover);
+            color: var(--text-primary);
+            font-size: 0.7rem;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+            min-height: 62px;
+        }
+        .pay-debt-method-btn.active {
+            border-color: #1ba34f;
+            background: rgba(27, 163, 79, 0.14);
+            box-shadow: 0 0 0 2px rgba(27, 163, 79, 0.22);
+        }
+        .pay-debt-method-btn img {
+            width: 24px;
+            height: 24px;
+            object-fit: contain;
+            border-radius: 4px;
+            background: #fff;
+            padding: 2px;
+        }
+        .pay-debt-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border-color);
+        }
+        .btn-cancel-debt {
+            padding: 10px 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-hover);
+            color: var(--text-primary);
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .btn-confirm-debt {
+            padding: 10px 18px;
+            border-radius: 8px;
+            border: 1px solid #14883f;
+            background: linear-gradient(180deg, #46d783 0%, #1ba34f 100%);
+            color: #ffffff;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-confirm-debt:disabled { opacity: 0.6; cursor: not-allowed; }
 
         /* ============================================================
            ⭐ XARITA (MapLibre GL) CSS — staff-profile bilan bir xil
@@ -329,7 +559,6 @@
             height: 100%;
         }
 
-        /* Markerlar */
         .staff-pin,
         .user-dot {
             background: transparent;
@@ -379,7 +608,6 @@
             100% { transform: scale(2); opacity: 0; }
         }
 
-        /* MapLibre boshqaruv tugmalari */
         .maplibregl-ctrl-group {
             border-radius: 8px !important;
             overflow: hidden;
@@ -454,7 +682,6 @@
 
         .maplibregl-popup-close-button { color: var(--text-muted); }
 
-        /* MAP SEARCH */
         .map-search-wrapper {
             position: absolute;
             top: 12px;
@@ -580,7 +807,6 @@
             font-size: 0.85rem;
         }
 
-        /* MAP TYPE SWITCHER (Rasm / Sputnik) */
         .map-type-switcher {
             position: absolute;
             bottom: 12px;
@@ -620,7 +846,6 @@
             color: var(--btn-primary-text);
         }
 
-        /* MAP INPUTS */
         .map-inputs {
             display: grid;
             grid-template-columns: 1fr 1fr 1fr;
@@ -669,7 +894,6 @@
             cursor: not-allowed;
         }
 
-        /* SAVE BUTTON */
         .map-actions-wrapper {
             display: flex;
             justify-content: flex-end;
@@ -771,10 +995,6 @@
             .map-type-btn { padding: 5px 10px; font-size: 0.7rem; }
         }
 
-        /* ============================================================
-           ⭐ 【entity-APPLE¦canonical_name=APPLE】 × CLOUDFLARE — oq/qora neytral + yaltiroq yashil
-           (siyohrang ranglar olib tashlandi)
-           ============================================================ */
         :root {
             --cf-green-top: #46d783;
             --cf-green-bottom: #1ba34f;
@@ -799,7 +1019,6 @@
             --cf-green-glow: rgba(52, 199, 119, 0.5);
         }
 
-        /* Yaltiroq yashil belgilar (Cloudflare uslubi) */
         .status-badge.active,
         .status-badge.present,
         .status-badge.paid,
@@ -813,17 +1032,11 @@
             box-shadow: inset 0 1px 0 var(--cf-green-hl), 0 1px 2px rgba(0, 0, 0, 0.06);
         }
 
-        /* Dars jadvali: yashil belgi va rangli o'rdak */
         .status-svg-present,
         .lesson-status-badge.present { color: var(--cf-green-bottom); }
         .lesson-status-badge.present .status-svg { filter: drop-shadow(0 1px 2px var(--cf-green-glow)); }
         .timetable-column-empty .zzz-svg { opacity: 1 !important; }
 
-        /* ============================================================
-           ⭐ KALENDAR TUGMASI (date input)
-           — input ichida, vertikal markazda turadi (sahifaga yoyilmaydi)
-           — yorug' rejimda qora, dark rejimda oq ko'rinadi
-           ============================================================ */
         .attendance-filter input[type="date"],
         #attendanceDate {
             position: relative !important;
@@ -862,12 +1075,12 @@
             background-repeat: no-repeat !important;
             background-position: center !important;
             background-size: 16px 16px !important;
-            background-image: url("data:image/svg+xml;utf8,[STRIPPED]") !important;
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d1d1f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='4' width='18' height='18' rx='2'/><path d='M16 2v4M8 2v4M3 10h18'/></svg>") !important;
         }
 
         [data-theme="dark"] .attendance-filter input[type="date"]::-webkit-calendar-picker-indicator,
         [data-theme="dark"] #attendanceDate::-webkit-calendar-picker-indicator {
-            background-image: url("data:image/svg+xml;utf8,[STRIPPED]") !important;
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f5f5f7' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='4' width='18' height='18' rx='2'/><path d='M16 2v4M8 2v4M3 10h18'/></svg>") !important;
         }
     </style>
 </head>
@@ -956,6 +1169,20 @@
 
             <div class="profile-container" id="profileContainer">
 
+                <!-- ⭐ TO'LANMAGAN QARZ OGOHLANTIRISH BANNERI -->
+                <div class="debt-warning-banner" id="debtWarningBanner">
+                    <div class="debt-warning-left">
+                        <div class="debt-warning-icon"><i class="fas fa-exclamation-triangle"></i></div>
+                        <div>
+                            <div class="debt-warning-title" id="debtWarningTitle">To'lanmagan qarz mavjud!</div>
+                            <div class="debt-warning-sub" id="debtWarningSub">-</div>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-go-debts" id="goToDebtsBtn">
+                        <i class="fas fa-arrow-down"></i> Qarzlarga o'tish
+                    </button>
+                </div>
+
                 <!-- PROFILE HEADER -->
                 <div class="profile-header-card">
                     <div class="profile-avatar-large" id="studentAvatar">A</div>
@@ -989,16 +1216,38 @@
                     </div>
                 </div>
 
-                <!-- TO'LOV MA'LUMOTLARI -->
+                <!-- TO'LOV MA'LUMOTLARI VA REJA -->
                 <div class="section-card">
                     <div class="section-title">
                         <i class="fas fa-money-bill-wave"></i> To'lov ma'lumotlari
-                        <span class="sub-text">(Oylik asosida)</span>
+                        <span class="sub-text" id="studentScheduleSubText">(Oylik asosida)</span>
                     </div>
+
+                    <div class="profile-schedule-box">
+                        <div class="profile-schedule-item">
+                            <div class="ps-label">To'lov turi</div>
+                            <div class="ps-value" id="studentPaymentTypeDisplay">-</div>
+                        </div>
+                        <div class="profile-schedule-item">
+                            <div class="ps-label">Rejadagi summa</div>
+                            <div class="ps-value" id="studentPlanAmountDisplay">0 so'm</div>
+                        </div>
+                        <div class="profile-schedule-item">
+                            <div class="ps-label">Boshlanish vaqti</div>
+                            <div class="ps-value" id="studentPaymentStartDisplay">-</div>
+                        </div>
+                        <div class="profile-schedule-item">
+                            <div class="ps-label">Keyingi to'lovgacha</div>
+                            <div class="ps-value">
+                                <span class="live-countdown-pill" id="studentNextCountdown" data-countdown-target="" data-countdown-status="active" data-countdown-mode="full">-</span>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="salary-grid">
                         <div class="salary-item border-blue">
                             <div class="info">
-                                <div class="label">Oylik to'lov</div>
+                                <div class="label" id="studentPlanSalaryLabel">Oylik to'lov</div>
                                 <div class="value color-blue" id="studentMonthlyPaymentDisplay">0 so'm</div>
                             </div>
                         </div>
@@ -1010,7 +1259,7 @@
                         </div>
                         <div class="salary-item border-orange">
                             <div class="info">
-                                <div class="label">Qolgan qarz</div>
+                                <div class="label" id="studentRemainingLabel">Qolgan qarz</div>
                                 <div class="value color-orange" id="studentRemainingDisplay">0 so'm</div>
                             </div>
                         </div>
@@ -1022,7 +1271,7 @@
                         </div>
                         <div class="salary-item border-red full-width">
                             <div class="info">
-                                <div class="label">Kunlik to'lov (30 kun)</div>
+                                <div class="label" id="studentDailyOrMonthlyLabel">Kunlik to'lov (30 kun)</div>
                                 <div class="value color-red" id="studentDailyPaymentDisplay">0 so'm</div>
                             </div>
                         </div>
@@ -1042,7 +1291,6 @@
                         <span class="sub-text" id="timetableStats">(0 ta dars)</span>
                     </div>
 
-                    <!-- Jadval (7 kun) -->
                     <div class="weekly-timetable-wrapper" id="timetableWrapper">
                         <div class="weekly-timetable" id="weeklyTimetable"></div>
                     </div>
@@ -1134,8 +1382,77 @@
                     </div>
                 </div>
 
+                <!-- ⭐ TO'LOVLAR TARIXI (ENG PASTDA) -->
+                <div class="section-card" id="paymentsSection">
+                    <div class="section-title">
+                        <i class="fas fa-receipt"></i> To'lovlar
+                        <span class="sub-text" id="paymentsHistoryCount">(0 ta)</span>
+                    </div>
+                    <div id="studentPaymentsHistoryList" class="payments-scroll-container">
+                        <div class="empty-state">
+                            <i class="fas fa-money-bill-wave"></i>
+                            <p>To'lovlar tarixi mavjud emas</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ⭐ QARZLAR (TO'LOVLAR OSTIDA) -->
+                <div class="debts-section-card" id="debtsSection">
+                    <div class="debts-section-header">
+                        <div class="debts-section-title">
+                            <i class="fas fa-exclamation-circle" style="color:#ff3b30;"></i>
+                            Qarzlar
+                            <span class="row-debt-badge" id="debtsCountBadge" style="display:none;">0 ta</span>
+                        </div>
+                        <div id="debtsTotalAmountLabel" style="font-size:0.85rem;font-weight:700;color:var(--text-muted);"></div>
+                    </div>
+                    <div class="debts-list" id="studentDebtsList">
+                        <div class="empty-state">
+                            <i class="fas fa-check-circle" style="color:#34c759;opacity:0.7;"></i>
+                            <p>To'lanmagan qarzlar yo'q</p>
+                        </div>
+                    </div>
+                </div>
+
             </div>
         </main>
+    </div>
+
+    <!-- ⭐ QARZNI TO'LASH MODALI -->
+    <div class="pay-debt-modal-overlay" id="payDebtModal">
+        <div class="pay-debt-modal">
+            <div class="pay-debt-modal-header">
+                <h3><i class="fas fa-hand-holding-usd" style="color:#1ba34f;"></i> Qarzni to'lash</h3>
+                <button type="button" class="pay-debt-close" id="payDebtCloseBtn">×</button>
+            </div>
+            <form id="payDebtForm">
+                <input type="hidden" id="payDebtId" />
+                <div class="pay-debt-summary-box" id="payDebtSummaryBox"></div>
+
+                <div class="pay-debt-field">
+                    <label for="payDebtAmount">Summa (so'm) *</label>
+                    <input type="number" id="payDebtAmount" min="1" step="any" required />
+                </div>
+
+                <div class="pay-debt-field">
+                    <label>To'lov usuli *</label>
+                    <input type="hidden" id="payDebtMethod" value="cash" />
+                    <div class="pay-debt-methods" id="payDebtMethodsGrid"></div>
+                </div>
+
+                <div class="pay-debt-field">
+                    <label for="payDebtNote">Izoh (ixtiyoriy)</label>
+                    <textarea id="payDebtNote" rows="2" placeholder="Qarz to'lovi haqida izoh..."></textarea>
+                </div>
+
+                <div class="pay-debt-footer">
+                    <button type="button" class="btn-cancel-debt" id="payDebtCancelBtn">Bekor qilish</button>
+                    <button type="submit" class="btn-confirm-debt" id="payDebtSubmitBtn">
+                        <i class="fas fa-check"></i> To'lash
+                    </button>
+                </div>
+            </form>
+        </div>
     </div>
 
     <script>
