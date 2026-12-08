@@ -1,14 +1,11 @@
 // ============================================================
-// STAFF - XODIMLAR RO'YXATI (v4.0)
-// ⭐ Sekundigacha jonli countdown, Sidebar burchak badge
-// ⭐ Tezkor "To'lash" modali, Qarz va Sikl hisoblagichi (UTC+5)
+// STAFF - XODIMLAR RO'YXATI
+// ⭐ Real qarzlar, jonli 1s taymer va sahifa burchagidagi badge
 // ============================================================
 
 let staffData = [];
-let staffPaymentsMap = {};
-let currentFilter = { search: '', position: 'all', status: 'all' };
-let countdownInterval = null;
-let lastBadgeCount = null;
+let totalDebtSummaryCount = 0;
+let currentFilter = { search: '', position: 'all', status: 'all', debtOnly: false };
 
 const TASHKENT_OFFSET_MS = 5 * 60 * 60 * 1000;
 
@@ -41,201 +38,34 @@ function formatMoney(amount) {
     return Math.round(num).toLocaleString('uz-UZ') + ' so\'m';
 }
 
-// ============================================================
-// TO'LOV SIKLI VA TAYMER HISOBLAGICHI (Asia/Tashkent UTC+5)
-// ============================================================
-function addMonthsTashkent(baseMs, monthsToAdd) {
-    const t = new Date(baseMs + TASHKENT_OFFSET_MS);
-    const y = t.getUTCFullYear();
-    const m = t.getUTCMonth();
-    const d = t.getUTCDate();
-    const hh = t.getUTCHours();
-    const mm = t.getUTCMinutes();
-    const ss = t.getUTCSeconds();
-
-    const totalMonths = m + monthsToAdd;
-    const ny = y + Math.floor(totalMonths / 12);
-    const nm = ((totalMonths % 12) + 12) % 12;
-    const lastDay = new Date(Date.UTC(ny, nm + 1, 0)).getUTCDate();
-    const nd = Math.min(d, lastDay);
-
-    return Date.UTC(ny, nm, nd, hh, mm, ss) - TASHKENT_OFFSET_MS;
-}
-
-function calculateStaffCycle(staff, payments = [], nowMs = Date.now()) {
-    if (window.PayrollEngine && typeof window.PayrollEngine.calculateCycleStatus === 'function') {
-        return window.PayrollEngine.calculateCycleStatus(staff, payments, nowMs);
-    }
-
-    const status = (staff.status || 'active').toLowerCase();
-    const salaryType = (staff.salaryType || staff.salarytype || 'monthly').toLowerCase() === 'daily' ? 'daily' : 'monthly';
-    const paymentTiming = (staff.paymentTiming || staff.paymenttiming || 'end').toLowerCase() === 'advance' ? 'advance' : 'end';
-    const periodAmount = Number(staff.salary || 0) || 0;
-
-    if (status === 'frozen' || status === 'inactive' || periodAmount <= 0) {
-        return {
-            salaryType, paymentTiming, periodAmount,
-            dueCount: 0, totalDebt: 0, totalPaid: 0,
-            nextDueAt: null, msUntilNextDue: null, isStarted: false
-        };
-    }
-
-    const startRaw = staff.workStartDate || staff.workstartdate || staff.createdAt || staff.createdat;
-    let startMs = startRaw ? new Date(startRaw).getTime() : nowMs;
-    if (isNaN(startMs)) startMs = nowMs;
-
-    const getBoundary = (k) => salaryType === 'daily'
-        ? startMs + k * 86400000
-        : addMonthsTashkent(startMs, k);
-
-    const paidTotal = payments && payments.length > 0
-        ? payments.filter(p => (p.status || '') === 'paid').reduce((sum, p) => sum + (Number(p.amount) || 0), 0)
-        : (Number(staff.paidAmount ?? staff.paidamount ?? 0) || 0);
-
-    if (nowMs < startMs) {
-        const firstDueAt = paymentTiming === 'advance' ? startMs : getBoundary(1);
-        return {
-            salaryType, paymentTiming, periodAmount,
-            dueCount: 0, totalDebt: 0, totalPaid: paidTotal,
-            nextDueAt: firstDueAt,
-            msUntilNextDue: Math.max(0, firstDueAt - nowMs),
-            isStarted: false
-        };
-    }
-
-    let completedCycles = 0;
-    while (getBoundary(completedCycles + 1) <= nowMs && completedCycles < 1200) {
-        completedCycles++;
-    }
-
-    const duePeriods = paymentTiming === 'advance' ? completedCycles + 1 : completedCycles;
-
-    let remainingPaid = paidTotal;
-    let dueCount = 0;
-    for (let i = 0; i < duePeriods; i++) {
-        const allocated = Math.min(periodAmount, Math.max(0, remainingPaid));
-        remainingPaid -= allocated;
-        if (periodAmount - allocated > 0) dueCount++;
-    }
-
-    const totalDebt = Math.max(0, duePeriods * periodAmount - paidTotal);
-
-    // Keyingi to'lanishi kerak bo'lgan vaqt (oldindan ortiqcha to'langan bo'lsa ham hisoblaydi)
-    let nextCycleIndex = completedCycles + 1;
-    while (nextCycleIndex < 1200) {
-        const requiredByThen = (paymentTiming === 'advance' ? nextCycleIndex + 1 : nextCycleIndex) * periodAmount;
-        if (requiredByThen > paidTotal) break;
-        nextCycleIndex++;
-    }
-    const nextDueAt = getBoundary(nextCycleIndex);
-
-    return {
-        salaryType,
-        paymentTiming,
-        periodAmount,
-        dueCount,
-        totalDebt,
-        totalPaid: paidTotal,
-        nextDueAt,
-        msUntilNextDue: Math.max(0, nextDueAt - nowMs),
-        isStarted: true
-    };
-}
-
-function formatCountdown(ms) {
-    if (ms === null || ms === undefined) return 'To\'xtatilgan';
-    const totalSec = Math.max(0, Math.floor(ms / 1000));
-    const days = Math.floor(totalSec / 86400);
-    const hours = Math.floor((totalSec % 86400) / 3600);
-    const mins = Math.floor((totalSec % 3600) / 60);
-    const secs = totalSec % 60;
-    const pad = (n) => String(n).padStart(2, '0');
-    if (days > 0) return `${days} kun ${pad(hours)}:${pad(mins)}:${pad(secs)}`;
-    return `${pad(hours)}:${pad(mins)}:${pad(secs)}`;
-}
-
-// ============================================================
-// STIL VA SIDEBAR BURCHAK BADGE
-// ============================================================
-function injectPayrollStyles() {
+function injectStaffLocalStyles() {
     if (document.getElementById('staffPayrollInlineStyles')) return;
     const style = document.createElement('style');
     style.id = 'staffPayrollInlineStyles';
     style.textContent = `
-        .sidebar-nav .nav-link { position: relative; }
-        .nav-due-badge {
-            position: absolute;
-            top: 4px;
-            right: 6px;
-            min-width: 19px;
-            height: 19px;
-            padding: 0 5px;
-            border-radius: 999px;
-            background: #ff3b30;
-            color: #ffffff;
-            font-size: 11px;
-            font-weight: 700;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            line-height: 1;
-            box-shadow: 0 2px 6px rgba(255, 59, 48, 0.45);
-            z-index: 3;
-            pointer-events: none;
-        }
         .payroll-cell {
             display: flex;
             flex-direction: column;
-            gap: 4px;
-            min-width: 150px;
+            gap: 5px;
+            min-width: 155px;
         }
         .payroll-meta {
             font-size: 0.72rem;
             color: var(--text-muted);
             font-weight: 500;
-        }
-        .payroll-timer {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            font-family: 'SF Mono', 'Consolas', monospace;
-            font-size: 0.78rem;
-            font-weight: 600;
-            color: var(--text-primary);
-        }
-        .payroll-due-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            width: fit-content;
-            padding: 2px 8px;
-            border-radius: 999px;
-            font-size: 0.7rem;
-            font-weight: 700;
-            background: rgba(255, 59, 48, 0.14);
-            color: #ff3b30;
-            border: 1px solid rgba(255, 59, 48, 0.35);
-        }
-        .payroll-ok-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            width: fit-content;
-            padding: 2px 8px;
-            border-radius: 999px;
-            font-size: 0.7rem;
-            font-weight: 600;
-            background: rgba(52, 199, 89, 0.12);
-            color: #34c759;
+            margin-top: 2px;
         }
         .btn-icon.pay {
-            background: rgba(52, 199, 89, 0.14);
-            color: #28a745;
-            border: 1px solid rgba(52, 199, 89, 0.35);
+            background: rgba(52, 199, 89, 0.14) !important;
+            color: #16a34a !important;
+            border-color: rgba(52, 199, 89, 0.4) !important;
+        }
+        [data-theme="dark"] .btn-icon.pay {
+            color: #4ade80 !important;
         }
         .btn-icon.pay:hover {
-            background: #28a745;
-            color: #fff;
+            background: #22c55e !important;
+            color: #ffffff !important;
         }
         .quick-pay-backdrop {
             position: fixed; inset: 0; z-index: 100001;
@@ -261,49 +91,31 @@ function injectPayrollStyles() {
             border: 1px solid var(--border-color);
             background: var(--input-bg, var(--bg-hover));
             color: var(--text-primary);
-            font-size: 0.9rem; outline: none;
+            font-size: 0.9rem; outline: none; box-sizing: border-box;
         }
         .quick-pay-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
     `;
     document.head.appendChild(style);
 }
 
-function updateStaffSidebarBadge(totalDueCount) {
-    injectPayrollStyles();
-    const link = document.querySelector('.sidebar-nav a.nav-link[href*="staff.html"]');
-    if (!link) return;
-
-    let badge = link.querySelector('.nav-due-badge[data-nav-due="staff"]');
-    if (!badge) {
-        badge = document.createElement('span');
-        badge.className = 'nav-due-badge';
-        badge.setAttribute('data-nav-due', 'staff');
-        link.appendChild(badge); // <span data-i18n> tashqarisida!
+function updateStaffCornerBadge(totalDueCount) {
+    if (typeof Utils !== 'undefined' && typeof Utils.injectDebtStyles === 'function') {
+        Utils.injectDebtStyles();
     }
+    const badgeBtn = document.getElementById('staffDebtCornerBadge');
+    const countEl = document.getElementById('staffDebtBadgeCount');
+    if (!badgeBtn || !countEl) return;
 
-    if (totalDueCount > 0) {
-        badge.textContent = totalDueCount > 99 ? '99+' : String(totalDueCount);
-        badge.style.display = 'inline-flex';
+    const count = Math.max(0, Number(totalDueCount) || 0);
+    countEl.textContent = String(count);
+
+    if (count > 0) {
+        badgeBtn.classList.add('visible');
+        badgeBtn.classList.toggle('filter-active', !!currentFilter.debtOnly);
     } else {
-        badge.style.display = 'none';
+        badgeBtn.classList.remove('visible', 'filter-active');
+        currentFilter.debtOnly = false;
     }
-}
-
-function ensurePayrollTableColumn() {
-    const headRow = document.querySelector('.staff-table thead tr');
-    if (!headRow) return;
-    if (headRow.querySelector('th[data-col="payroll"]')) return;
-
-    const th = document.createElement('th');
-    th.setAttribute('data-col', 'payroll');
-    th.innerHTML = `
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-        To'lov / Taymer
-    `;
-    // 5-ustun ("Oylik") dan keyin, "Holat" dan oldin qo'yamiz (Lavozim cells[2] bo'lib qolishi uchun!)
-    const holatTh = headRow.children[5];
-    if (holatTh) headRow.insertBefore(th, holatTh);
-    else headRow.appendChild(th);
 }
 
 // ============================================================
@@ -317,7 +129,7 @@ function toggleTheme() {
 }
 
 function loadTheme() {
-    const savedTheme = localStorage.getItem('theme') || 'light';
+    const savedTheme = localStorage.getItem('theme') || 'dark';
     document.documentElement.setAttribute('data-theme', savedTheme);
 }
 
@@ -429,9 +241,13 @@ function showGlassToast(message) {
 }
 
 // ============================================================
-// STAFF VA TO'LOVLARNI YUKLASH
+// XODIMLARNI YUKLASH
 // ============================================================
 async function loadStaff(silent = false) {
+    injectStaffLocalStyles();
+    if (typeof Utils !== 'undefined' && typeof Utils.injectDebtStyles === 'function') {
+        Utils.injectDebtStyles();
+    }
     if (!silent) showStaffSkeleton();
 
     try {
@@ -439,10 +255,7 @@ async function loadStaff(silent = false) {
         if (!token) { window.location.href = 'index.html'; return; }
 
         const headers = { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' };
-        const [staffRes, payRes] = await Promise.all([
-            fetch(`${getApiBaseUrl()}/api/staff`, { headers }),
-            fetch(`${getApiBaseUrl()}/api/staff-payments?limit=1000`, { headers }).catch(() => null)
-        ]);
+        const staffRes = await fetch(`${getApiBaseUrl()}/api/staff`, { headers });
 
         if (!staffRes.ok) {
             if (staffRes.status === 401 || staffRes.status === 403) { Auth.logout(); return; }
@@ -450,37 +263,37 @@ async function loadStaff(silent = false) {
         }
 
         const staffJson = await staffRes.json();
-        staffPaymentsMap = {};
-
-        if (payRes && payRes.ok) {
-            const payJson = await payRes.json();
-            if (payJson.success && Array.isArray(payJson.data)) {
-                payJson.data.forEach(p => {
-                    const sid = String(p.staffId || p.staffid || p.staff_id || '');
-                    if (!sid) return;
-                    if (!staffPaymentsMap[sid]) staffPaymentsMap[sid] = [];
-                    staffPaymentsMap[sid].push(p);
-                });
-            }
-        }
 
         if (!silent) hideStaffSkeleton();
-        ensurePayrollTableColumn();
 
         if (staffJson.success) {
             staffData = (staffJson.data || []).map(s => ({
                 ...s,
                 _id: String(s._id || s.id),
                 id: String(s.id || s._id),
-                fullName: s.fullName || s.fullname || ''
+                fullName: s.fullName || s.fullname || '',
+                paymentType: s.paymentType || 'monthly_end',
+                paymentAmount: Number(s.paymentAmount) || Number(s.salary || 0),
+                paymentStartDate: s.paymentStartDate || null,
+                nextPaymentDate: s.nextPaymentDate || null,
+                unpaidDebtCount: Number(s.unpaidDebtCount) || 0,
+                unpaidDebtAmount: Number(s.unpaidDebtAmount) || 0
             }));
+
+            const summedDebts = staffData.reduce((acc, s) => acc + (s.unpaidDebtCount || 0), 0);
+            totalDebtSummaryCount = typeof staffJson.totalUnpaidDebtCount === 'number'
+                ? staffJson.totalUnpaidDebtCount
+                : summedDebts;
+
             filterAndRenderStaff();
-            startStaffCountdownTicker();
-            window.dispatchEvent(new CustomEvent('crm:payroll-updated'));
+            if (typeof Utils !== 'undefined' && typeof Utils.startCountdownLoop === 'function') {
+                Utils.startCountdownLoop(() => loadStaff(true));
+            }
             if (!silent) setTimeout(() => showGlassToast('Xodimlar yuklandi'), 250);
         } else {
             showError(staffJson.message || 'Ma\'lumotlar yuklanmadi');
             staffData = [];
+            totalDebtSummaryCount = 0;
             renderStaff([]);
             updateStats([]);
         }
@@ -489,6 +302,7 @@ async function loadStaff(silent = false) {
         if (!silent) hideStaffSkeleton();
         showError('Server bilan bog\'lanib bo\'lmadi.');
         staffData = [];
+        totalDebtSummaryCount = 0;
         renderStaff([]);
         updateStats([]);
     }
@@ -520,37 +334,21 @@ function checkSalaryWarnings(allStaff) {
     const warningEl = document.getElementById('salaryWarning');
     const warningText = document.getElementById('salaryWarningText');
 
-    let totalDueBadges = 0;
-    const warnings = [];
-    const nowMs = Date.now();
+    const debtors = (allStaff || []).filter(s => (s.unpaidDebtCount || 0) > 0);
+    const totalCount = debtors.reduce((acc, s) => acc + (s.unpaidDebtCount || 0), 0);
+    const badgeCount = Math.max(totalDebtSummaryCount, totalCount);
 
-    allStaff.forEach(s => {
-        const cycle = calculateStaffCycle(s, staffPaymentsMap[s._id] || [], nowMs);
-        totalDueBadges += cycle.dueCount;
-        if (s.status === 'active' && cycle.dueCount > 0) {
-            warnings.push({
-                name: s.fullName,
-                position: s.position,
-                dueCount: cycle.dueCount,
-                debt: cycle.totalDebt
-            });
-        }
-    });
-
-    lastBadgeCount = totalDueBadges;
-    updateStaffSidebarBadge(totalDueBadges);
+    updateStaffCornerBadge(badgeCount);
 
     if (!warningEl || !warningText) return;
-    if (warnings.length > 0) {
+    if (debtors.length > 0) {
         warningEl.classList.add('show');
         warningEl.style.display = 'flex';
-        let html = `<i class="fas fa-exclamation-triangle"></i> <span><strong>${totalDueBadges} ta to'lov vaqti keldi:</strong> `;
-        html += warnings.map(w =>
-            `<strong>${escapeHtml(w.name)}</strong> (${escapeHtml(positionLabels[w.position] || w.position)}) — ` +
-            `<span style="color:#ff3b30;font-weight:700;">${w.dueCount} ta (${formatMoney(w.debt)})</span>`
-        ).join(' • ');
-        html += '</span>';
-        warningText.innerHTML = html;
+        const parts = debtors.map(s =>
+            `<strong>${escapeHtml(s.fullName)}</strong> (${escapeHtml(positionLabels[s.position] || s.position || '')}) — ` +
+            `<span style="color:#dc2626;font-weight:700;">${s.unpaidDebtCount} ta (${formatMoney(s.unpaidDebtAmount)})</span>`
+        );
+        warningText.innerHTML = `<strong>Jami ${badgeCount} ta to'lanmagan to'lov:</strong> ` + parts.join(' • ');
     } else {
         warningEl.classList.remove('show');
         warningEl.style.display = 'none';
@@ -561,7 +359,6 @@ function checkSalaryWarnings(allStaff) {
 // RENDER VA JONLI TAYMER (HAR 1 SEKUNDDA)
 // ============================================================
 function renderStaff(staff) {
-    ensurePayrollTableColumn();
     const tbody = document.getElementById('staffTableBody');
     if (!tbody) return;
 
@@ -577,7 +374,7 @@ function renderStaff(staff) {
                             <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
                         </svg>
                         <div class="empty-title">Xodimlar topilmadi</div>
-                        <div class="empty-sub">Yangi xodim qo'shish uchun "Yangi xodim" tugmasini bosing</div>
+                        <div class="empty-sub">${currentFilter.debtOnly ? 'Qarzdor xodimlar topilmadi' : 'Yangi xodim qo\'shish uchun "Yangi xodim" tugmasini bosing'}</div>
                     </div>
                 </td>
             </tr>
@@ -585,17 +382,24 @@ function renderStaff(staff) {
         return;
     }
 
-    const nowMs = Date.now();
     tbody.innerHTML = staff.map((s, index) => {
         const statusClass = s.status === 'active' ? 'active' : s.status === 'frozen' ? 'frozen' : 'inactive';
         const statusLabel = s.status === 'active' ? '✅ Faol' : s.status === 'frozen' ? '❄️ Muzlatilgan' : '⛔ Faol emas';
-        const cycle = calculateStaffCycle(s, staffPaymentsMap[s._id] || [], nowMs);
-        const typeLabel = cycle.salaryType === 'daily' ? 'Kunlik' : 'Oylik';
-        const timingLabel = cycle.paymentTiming === 'advance' ? 'Oldidan' : 'Oxirida';
 
-        const dueHtml = cycle.dueCount > 0
-            ? `<span class="payroll-due-pill" data-staff-due="${s._id}">⚠️ ${cycle.dueCount} ta (${formatMoney(cycle.totalDebt)})</span>`
-            : `<span class="payroll-ok-pill" data-staff-due="${s._id}">✅ Qarz yo'q</span>`;
+        const debtCount = Number(s.unpaidDebtCount) || 0;
+        const debtAmount = Number(s.unpaidDebtAmount) || 0;
+        const payAmount = Number(s.paymentAmount) || Number(s.salary || 0);
+        const typeLabel = typeof Utils !== 'undefined' && Utils.formatPaymentTypeLabel
+            ? Utils.formatPaymentTypeLabel(s.paymentType, 'staff')
+            : (s.paymentType === 'daily' ? 'Kunlik' : s.paymentType === 'monthly_advance' ? 'Oylik (oldindan)' : 'Oylik (oy oxirida)');
+
+        const rowBadgeHtml = debtCount > 0
+            ? `<span class="row-debt-badge" title="To'lanmagan qarzlar soni"><i class="fas fa-exclamation-circle"></i> ${debtCount} ta (${formatMoney(debtAmount)})</span>`
+            : `<span class="row-debt-clear"><i class="fas fa-check-circle"></i> Qarz yo'q</span>`;
+
+        const initialCd = typeof Utils !== 'undefined' && Utils.formatCountdown
+            ? Utils.formatCountdown(s.nextPaymentDate || '', s.status || 'active', 'compact').text
+            : '-';
 
         return `
             <tr data-staff-id="${s._id}">
@@ -603,22 +407,22 @@ function renderStaff(staff) {
                 <td>
                     <div class="staff-name-cell">
                         ${getStaffAvatarHtml(s)}
-                        <span class="staff-name-text">${escapeHtml(s.fullName || '-')}</span>
+                        <div style="display:flex;flex-direction:column;gap:3px;min-width:0;">
+                            <span class="staff-name-text">${escapeHtml(s.fullName || '-')}</span>
+                            ${debtCount > 0 ? `<span class="row-debt-badge" style="width:fit-content;">${debtCount} ta qarz</span>` : ''}
+                        </div>
                     </div>
                 </td>
                 <td>${escapeHtml(positionLabels[s.position] || s.position || '-')}</td>
                 <td><span class="phone-text">${escapeHtml(s.phone || '-')}</span></td>
                 <td>
-                    <span class="salary-text">${formatMoney(s.salary || 0)}</span>
-                    <div class="payroll-meta">${typeLabel} · ${timingLabel}</div>
+                    <span class="salary-text">${formatMoney(payAmount)}</span>
+                    <div class="payroll-meta">${escapeHtml(typeLabel)}</div>
                 </td>
                 <td>
                     <div class="payroll-cell">
-                        ${dueHtml}
-                        <span class="payroll-timer" data-staff-countdown="${s._id}">
-                            <i class="fas fa-stopwatch"></i>
-                            <span>${formatCountdown(cycle.msUntilNextDue)}</span>
-                        </span>
+                        ${rowBadgeHtml}
+                        <span class="live-countdown-pill" data-countdown-target="${escapeHtml(s.nextPaymentDate || '')}" data-countdown-status="${escapeHtml(s.status || 'active')}" data-countdown-mode="compact">${escapeHtml(initialCd)}</span>
                     </div>
                 </td>
                 <td><span class="status-badge ${statusClass}">${statusLabel}</span></td>
@@ -649,38 +453,6 @@ function renderStaff(staff) {
     if (window.MediaLoop) MediaLoop.scan(tbody);
 }
 
-function startStaffCountdownTicker() {
-    if (countdownInterval) clearInterval(countdownInterval);
-    countdownInterval = setInterval(() => {
-        const nowMs = Date.now();
-        let totalDue = 0;
-
-        staffData.forEach(s => {
-            const cycle = calculateStaffCycle(s, staffPaymentsMap[s._id] || [], nowMs);
-            totalDue += cycle.dueCount;
-
-            const timerEl = document.querySelector(`[data-staff-countdown="${s._id}"] span`);
-            if (timerEl) timerEl.textContent = formatCountdown(cycle.msUntilNextDue);
-
-            const dueEl = document.querySelector(`[data-staff-due="${s._id}"]`);
-            if (dueEl) {
-                if (cycle.dueCount > 0) {
-                    dueEl.className = 'payroll-due-pill';
-                    dueEl.textContent = `⚠️ ${cycle.dueCount} ta (${formatMoney(cycle.totalDebt)})`;
-                } else {
-                    dueEl.className = 'payroll-ok-pill';
-                    dueEl.textContent = `✅ Qarz yo'q`;
-                }
-            }
-        });
-
-        if (totalDue !== lastBadgeCount) {
-            checkSalaryWarnings(staffData);
-            window.dispatchEvent(new CustomEvent('crm:payroll-updated'));
-        }
-    }, 1000);
-}
-
 // ============================================================
 // TEZKOR TO'LOV MODALI
 // ============================================================
@@ -689,8 +461,8 @@ window.openQuickPayModal = function(staffId) {
     if (!staff) return;
 
     document.getElementById('quickStaffPayModal')?.remove();
-    const cycle = calculateStaffCycle(staff, staffPaymentsMap[staffId] || [], Date.now());
-    const suggested = cycle.totalDebt > 0 ? cycle.totalDebt : (staff.salary || 0);
+    const debtAmt = Number(staff.unpaidDebtAmount) || 0;
+    const suggested = debtAmt > 0 ? debtAmt : (staff.paymentAmount || staff.salary || 0);
 
     const nowTashkent = new Date(Date.now() + TASHKENT_OFFSET_MS);
     const pad = (n) => String(n).padStart(2, '0');
@@ -704,7 +476,7 @@ window.openQuickPayModal = function(staffId) {
             <h3><i class="fas fa-money-bill-wave" style="color:#34c759;"></i> ${escapeHtml(staff.fullName)} — To'lov</h3>
             <form id="quickPayForm">
                 <div class="quick-pay-field">
-                    <label>Summa (so'm) ${cycle.totalDebt > 0 ? `(Qarz: ${formatMoney(cycle.totalDebt)})` : ''}</label>
+                    <label>Summa (so'm) ${debtAmt > 0 ? `(Qarz: ${formatMoney(debtAmt)})` : ''}</label>
                     <input type="number" id="qpAmount" value="${suggested}" min="1" required />
                 </div>
                 <div class="quick-pay-field">
@@ -791,6 +563,9 @@ function filterAndRenderStaff() {
     if (currentFilter.status !== 'all') {
         filtered = filtered.filter(s => s.status === currentFilter.status);
     }
+    if (currentFilter.debtOnly) {
+        filtered = filtered.filter(s => (Number(s.unpaidDebtCount) || 0) > 0);
+    }
     renderStaff(filtered);
     updateStats(filtered);
 }
@@ -818,21 +593,19 @@ function exportToExcel() {
     if (!staffData || staffData.length === 0) { showError('Eksport qilish uchun xodimlar mavjud emas!'); return; }
     try {
         if (typeof XLSX === 'undefined') { exportToCSV(); return; }
-        const rows = staffData.map((s, i) => {
-            const cycle = calculateStaffCycle(s, staffPaymentsMap[s._id] || [], Date.now());
-            return {
-                '№': i + 1,
-                'ID': s._id || '',
-                'F.I.SH': s.fullName || '',
-                'Lavozimi': positionLabels[s.position] || s.position || '',
-                'Telefon': s.phone || '',
-                'Maosh (so\'m)': s.salary || 0,
-                'Rejim': `${cycle.salaryType === 'daily' ? 'Kunlik' : 'Oylik'} / ${cycle.paymentTiming === 'advance' ? 'Oldidan' : 'Oxirida'}`,
-                'Qarz (so\'m)': cycle.totalDebt,
-                'Holati': s.status === 'active' ? 'Faol' : s.status === 'frozen' ? 'Muzlatilgan' : 'Faol emas',
-                'Qo\'shilgan sana': s.createdAt ? new Date(s.createdAt).toLocaleDateString('uz-UZ') : ''
-            };
-        });
+        const rows = staffData.map((s, i) => ({
+            '№': i + 1,
+            'ID': s._id || '',
+            'F.I.SH': s.fullName || '',
+            'Lavozimi': positionLabels[s.position] || s.position || '',
+            'Telefon': s.phone || '',
+            'Summa (so\'m)': s.paymentAmount || s.salary || 0,
+            'To\'lov turi': typeof Utils !== 'undefined' ? Utils.formatPaymentTypeLabel(s.paymentType, 'staff') : (s.paymentType || ''),
+            'To\'lanmagan qarzlar soni': s.unpaidDebtCount || 0,
+            'Qarz summasi (so\'m)': s.unpaidDebtAmount || 0,
+            'Holati': s.status === 'active' ? 'Faol' : s.status === 'frozen' ? 'Muzlatilgan' : 'Faol emas',
+            'Qo\'shilgan sana': s.createdAt ? new Date(s.createdAt).toLocaleDateString('uz-UZ') : ''
+        }));
         const ws = XLSX.utils.json_to_sheet(rows);
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, 'Xodimlar');
@@ -845,11 +618,11 @@ function exportToExcel() {
 
 function exportToCSV() {
     if (!staffData || staffData.length === 0) return;
-    const headers = ['№', 'ID', 'F.I.SH', 'Lavozimi', 'Telefon', 'Maosh', 'Holati'];
+    const headers = ['№', 'ID', 'F.I.SH', 'Lavozimi', 'Telefon', 'Maosh', 'Qarzlar soni', 'Qarz summasi', 'Holati'];
     const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
     let csv = headers.map(esc).join(',') + '\n';
     staffData.forEach((s, i) => {
-        csv += [i + 1, s._id || '', s.fullName || '', positionLabels[s.position] || s.position || '', s.phone || '', s.salary || 0, s.status || ''].map(esc).join(',') + '\n';
+        csv += [i + 1, s._id || '', s.fullName || '', positionLabels[s.position] || s.position || '', s.phone || '', s.paymentAmount || s.salary || 0, s.unpaidDebtCount || 0, s.unpaidDebtAmount || 0, s.status || ''].map(esc).join(',') + '\n';
     });
     const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
@@ -914,6 +687,10 @@ document.addEventListener('DOMContentLoaded', function() {
     });
     document.getElementById('statusFilter')?.addEventListener('change', function() {
         currentFilter.status = this.value;
+        filterAndRenderStaff();
+    });
+    document.getElementById('staffDebtCornerBadge')?.addEventListener('click', function() {
+        currentFilter.debtOnly = !currentFilter.debtOnly;
         filterAndRenderStaff();
     });
     document.getElementById('exportBtn')?.addEventListener('click', exportToExcel);
