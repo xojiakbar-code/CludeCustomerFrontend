@@ -433,6 +433,7 @@
         .form-group input[type="password"],
         .form-group input[type="date"],
         .form-group input[type="time"],
+        .form-group input[type="datetime-local"],
         .form-group select,
         .form-group textarea {
             width: 100%;
@@ -1312,36 +1313,54 @@
                                     </div>
                                 </div>
 
-                                                         <div class="avatar-upload-label">Xodim rasmi yoki videosi</div>
-                            <div class="avatar-upload-hint">
-                                Kamera yoki qurilmadan rasm/video yuklang<br>
-                                <small>JPEG, PNG, WEBP, GIF, MP4 (20 sek) • 5 MB gacha</small>
-                            </div>
+                                <div class="avatar-upload-label">Xodim rasmi yoki videosi</div>
+                                <div class="avatar-upload-hint">
+                                    Kamera yoki qurilmadan rasm/video yuklang<br>
+                                    <small>JPEG, PNG, WEBP, GIF, MP4 (20 sek) • 5 MB gacha</small>
+                                </div>
 
-                            <div class="avatar-upload-actions">
-                                <button type="button" class="btn-avatar-action" id="openCameraAvatarBtn">
-                                    <i class="fas fa-camera"></i> Kamera
-                                </button>
-                                <button type="button" class="btn-avatar-action" id="openFileAvatarBtn">
-                                    <i class="fas fa-upload"></i> Galareya / Fayl
-                                </button>
-                                <button type="button" class="btn-avatar-action btn-remove" id="removeAvatarBtn" style="display:none;">
-                                    <i class="fas fa-trash"></i> O'chirish
-                                </button>
-                            </div>
+                                <div class="avatar-upload-actions">
+                                    <button type="button" class="btn-avatar-action" id="openCameraAvatarBtn">
+                                        <i class="fas fa-camera"></i> Kamera
+                                    </button>
+                                    <button type="button" class="btn-avatar-action" id="openFileAvatarBtn">
+                                        <i class="fas fa-upload"></i> Galareya / Fayl
+                                    </button>
+                                    <button type="button" class="btn-avatar-action btn-remove" id="removeAvatarBtn" style="display:none;">
+                                        <i class="fas fa-trash"></i> O'chirish
+                                    </button>
+                                </div>
                             </div>
                         </div>
 
-                        <!-- ═══ MAOSH ═══ -->
+                        <!-- ═══ MAOSH VA TO'LOV REJASI ═══ -->
                         <div class="form-section">
                             <div class="form-section-title">
-                                <i class="fas fa-money-bill-wave"></i> Maosh
+                                <i class="fas fa-money-bill-wave"></i> Maosh va to'lov rejasi
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="paymentType"><i class="fas fa-sync-alt"></i> To'lov turi <span class="required">*</span></label>
+                                    <select id="paymentType" required>
+                                        <option value="monthly_end">Oylik oladi, oy oxirida</option>
+                                        <option value="monthly_advance">Oylik oladi, oldindan (oy boshida)</option>
+                                        <option value="daily">Kunlik oladi</option>
+                                    </select>
+                                    <small class="input-help" id="paymentTypeHelp"><i class="fas fa-info-circle"></i> Oylik (oy oxirida): boshlanish vaqtidan 1 oy o'tgach 1-qarz, keyin har oy o'sha kun va soatda</small>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="salary" id="salaryLabel"><i class="fas fa-coins"></i> Summa (so'm) <span class="required">*</span></label>
+                                    <input type="number" id="salary" placeholder="2000000" required min="1" />
+                                    <small class="input-help"><i class="fas fa-info-circle"></i> Tanlangan to'lov davri uchun beriladigan summa</small>
+                                </div>
                             </div>
 
                             <div class="form-group">
-                                <label for="salary"><i class="fas fa-coins"></i> Oylik maosh (so'm) <span class="required">*</span></label>
-                                <input type="number" id="salary" placeholder="2000000" required min="0" />
-                                <small class="input-help"><i class="fas fa-info-circle"></i> Maosh o'zgarganda avtomatik hisoblanadi</small>
+                                <label for="paymentStartDate"><i class="fas fa-clock"></i> Qachondan ishga tushsin? (Toshkent vaqti) <span class="required">*</span></label>
+                                <input type="datetime-local" id="paymentStartDate" step="1" required />
+                                <small class="input-help"><i class="fas fa-info-circle"></i> Tizim aynan shu sana va soniyadan boshlab hisoblaydi</small>
                             </div>
 
                             <div class="salary-calculator">
@@ -1480,8 +1499,7 @@
 
                                 <div class="work-day-group active" data-day="wednesday">
                                     <div class="work-day-header">
-                                        <input type="checkbox" class="
-day-check" checked />
+                                        <input type="checkbox" class="day-check" checked />
                                         <span class="day-name">Chorshanba</span>
                                         <span class="day-count">09:00 — 18:00</span>
                                         <i class="fas fa-chevron-down day-toggle-icon"></i>
@@ -1647,7 +1665,6 @@ day-check" checked />
     }
 
     document.addEventListener('DOMContentLoaded', function() {
-        // ⭐ LAVOZIM BOSHQA INPUT TIZIMI (QO'SHIMCHA JS)
         const positionSelect = document.getElementById('position');
         const otherInput = document.getElementById('positionOtherInput');
         const otherInputField = document.getElementById('positionOther');
@@ -1666,17 +1683,12 @@ day-check" checked />
                 syncOtherInput();
                 if (this.value === 'other' && otherInputField) otherInputField.focus();
             });
-            // Forma tozalanganda ham input yashirinadi
             if (positionSelect.form) {
                 positionSelect.form.addEventListener('reset', () => setTimeout(syncOtherInput, 0));
             }
             syncOtherInput();
         }
 
-        // ⭐ THEME TOGGLE OLIB TASHLANDI — faqat js/theme.js boshqaradi.
-        // Bu yerda ikkinchi toggle bo'lsa, theme ikki marta o'zgarib urishadi.
-
-        // Sidebar
         const menuToggle = document.getElementById('menuToggle');
         const sidebar = document.getElementById('sidebar');
         const overlay = document.getElementById('sidebarOverlay');
@@ -1728,7 +1740,6 @@ day-check" checked />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
 
     <script>
-    // ⭐ CHAT TURI: Kanal yoki Guruh
     const StaffChatType = (function () {
         const types = {
             channel: {
@@ -1764,7 +1775,6 @@ day-check" checked />
             return ok;
         }
 
-        // Saqlangan ID yuklanganda turini aniqlaydi
         function sync() {
             const value = input.value.trim();
             if (value) select.value = value.startsWith('-100') ? 'channel' : 'group';
@@ -1775,7 +1785,6 @@ day-check" checked />
         input.addEventListener('change', validate);
         input.addEventListener('input', () => { error.style.display = 'none'; });
 
-        // Noto'g'ri ID bilan "Botni tasdiqlash" yuborilmaydi
         window.addEventListener('click', function (e) {
             if (e.target.closest('#saveStaffBotBtn') && !validate()) {
                 e.preventDefault();
@@ -1796,12 +1805,10 @@ day-check" checked />
     <script src="js/i18n.js"></script>
     <script src="js/utils.js"></script>
     
-    <!-- ⭐ Rasmlar bilan ishlash moduli -->
     <script src="js/avatar-upload.js"></script>
-    <script src="js/avatar-media.js"></script> <!-- ⭐ YANGI QO'SHILDI -->
+    <script src="js/avatar-media.js"></script>
     <script src="js/bot-settings.js"></script>
     
-    <!-- ⭐ Asosiy ishlash mantiqi -->
     <script src="js/staff-add.js"></script>
 </body>
 </html>
