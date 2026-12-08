@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
     <title>Admin Customer - O'qituvchi profili</title>
 
-    <!-- ⭐ THEME: Sahifa ochilishdayoq saqlangan theme ni qo'yamiz — miltillash yo'q -->
     <script>
       try {
         var saved = localStorage.getItem('theme') || 'dark';
@@ -23,10 +22,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
 
-    <!-- ⭐ MAPLIBRE GL (3D xarita) CSS -->
     <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
 
-    <!-- ASOSIY CSS -->
     <link rel="stylesheet" href="css/style.css" />
     <link rel="stylesheet" href="css/input.css" />
     <link rel="stylesheet" href="css/theme.css" />
@@ -36,9 +33,6 @@
     <link rel="stylesheet" href="css/sidebar.css" />
 
     <style>
-        /* ============================================================
-           ⭐ GLOSSY O'ZGARUVCHILAR
-           ============================================================ */
         :root {
             --g-radius: 8px;
             --g-highlight: rgba(255, 255, 255, 0.9);
@@ -60,7 +54,14 @@
             --g-input-border-focus: #ffffff;
         }
 
-        /* ⭐⭐⭐ TUZATILDI: overflow-x: clip !important; (position: sticky ni buzmaydi) ⭐⭐⭐ */
+        [data-theme="dark"] select {
+            color-scheme: dark;
+        }
+        [data-theme="dark"] select option {
+            background-color: #1c1c1e !important;
+            color: #ffffff !important;
+        }
+
         html, body {
             overflow-x: clip !important;
             max-width: 100vw !important;
@@ -71,7 +72,6 @@
             min-width: 0 !important;
         }
 
-        /* Uzun matnlarni to'g'rilash */
         .header-left {
             min-width: 0 !important;
             flex: 1 !important;
@@ -131,7 +131,6 @@
             overflow-wrap: break-word !important;
         }
 
-        /* O'quvchilar ro'yxatidagi uzun ismlar uchun */
         .student-list-item {
             display: flex !important;
             justify-content: space-between !important;
@@ -156,9 +155,6 @@
             max-width: 100% !important;
         }
 
-        /* ============================================================
-           QOLGAN CSS'LAR
-           ============================================================ */
         .header-divider {
             position: fixed;
             top: 73px;
@@ -177,7 +173,7 @@
             justify-content: space-between;
             padding: 16px 32px;
             background: var(--bg-header);
-            position: sticky; /* Bu endi ishlaydi */
+            position: sticky;
             top: 0;
             z-index: 9000;
             border-bottom: 1px solid var(--border-color);
@@ -381,7 +377,7 @@
         .working-hour-item .day { font-weight: 600; color: var(--text-primary); }
         .working-hour-item .time { color: var(--text-muted); font-size: 0.78rem; }
 
-        .payments-scroll-container { max-height: 320px; overflow-y: auto; padding-right: 8px; margin-top: 8px; }
+        .payments-scroll-container { max-height: 360px; overflow-y: auto; padding-right: 8px; margin-top: 8px; }
         .payment-item-full {
             display: flex;
             justify-content: space-between;
@@ -393,8 +389,8 @@
         .payment-item-full:last-child { border-bottom: none; }
         .payment-item-full .payment-info { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
         .payment-item-full .payment-name { font-weight: 600; color: var(--text-primary); font-size: 0.9rem; }
-        .payment-item-full .payment-date { font-size: 0.7rem; color: var(--text-muted); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
-        .payment-item-full .payment-amount-box { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+        .payment-item-full .payment-date { font-size: 0.72rem; color: var(--text-muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .payment-item-full .payment-amount-box { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
         .payment-item-full .payment-amount { font-weight: 700; color: var(--cf-green-text); font-size: 0.95rem; }
 
         .attendance-filter {
@@ -470,10 +466,131 @@
         }
         @keyframes spin { to { transform: rotate(360deg); } }
 
-        /* ============================================================
-           ⭐ 3D XARITA
-           ============================================================ */
+        /* Pay Debt Modal */
+        .debt-pay-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 100000;
+            background: rgba(0, 0, 0, 0.58);
+            backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .debt-pay-modal-card {
+            width: 100%;
+            max-width: 440px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+            overflow: hidden;
+            color: var(--text-primary);
+        }
+        .debt-pay-modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .debt-pay-modal-header h3 {
+            margin: 0;
+            font-size: 1rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .debt-pay-modal-close {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.4rem;
+            cursor: pointer;
+            line-height: 1;
+            padding: 2px 6px;
+        }
+        .debt-pay-modal-body {
+            padding: 18px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .debt-pay-summary-box {
+            padding: 12px 14px;
+            border-radius: 10px;
+            background: var(--bg-hover);
+            border: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            font-size: 0.82rem;
+        }
+        .debt-pay-summary-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .debt-pay-field label {
+            display: block;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+        .debt-pay-field input,
+        .debt-pay-field select {
+            width: 100%;
+            padding: 9px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--bg-input);
+            color: var(--text-primary);
+            font-size: 0.88rem;
+            font-family: inherit;
+            box-sizing: border-box;
+        }
+        .debt-pay-modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            padding: 14px 20px;
+            border-top: 1px solid var(--border-color);
+            background: var(--bg-hover);
+        }
+        .debt-pay-btn-cancel {
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-card);
+            color: var(--text-primary);
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .debt-pay-btn-confirm {
+            padding: 8px 18px;
+            border-radius: 8px;
+            border: 1px solid #14883f;
+            background: linear-gradient(180deg, #46d783 0%, #1ba34f 100%);
+            color: #ffffff;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .debt-pay-btn-confirm:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
 
+        /* 3D XARITA */
         .map-section {
             padding: 20px 24px;
             background: var(--g-card-bg);
@@ -1041,9 +1158,6 @@
             background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f5f5f7' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='4' width='18' height='18' rx='2'/><path d='M16 2v4M8 2v4M3 10h18'/></svg>") !important;
         }
 
-        /* ============================================================
-           TUZATISH: light va dark theme da tizim logosi ko'rinsin
-           ============================================================ */
         #sidebar .sidebar-brand .brand-icon::before,
         #sidebar .sidebar-brand .brand-icon::after {
             content: none !important;
@@ -1133,6 +1247,20 @@
             </header>
 
             <div class="profile-container" id="profileContainer">
+                <!-- TOP DEBT WARNING BANNER -->
+                <div class="debt-warning-banner" id="debtWarningBanner">
+                    <div class="debt-warning-left">
+                        <div class="debt-warning-icon"><i class="fas fa-exclamation-triangle"></i></div>
+                        <div>
+                            <div class="debt-warning-title" id="debtWarningTitle">To'lanmagan qarz mavjud!</div>
+                            <div class="debt-warning-sub" id="debtWarningSub">-</div>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-go-debts" id="goToDebtsBtn">
+                        <i class="fas fa-arrow-down"></i> Qarzlarni ko'rish
+                    </button>
+                </div>
+
                 <!-- PROFILE HEADER -->
                 <div class="profile-header-card">
                     <div class="profile-avatar-large" id="teacherAvatar">A</div>
@@ -1157,15 +1285,37 @@
                     <div class="stat-item-center"><div class="stat-number" id="statStatus">-</div><div class="stat-label"><i class="fas fa-circle"></i> Holati</div></div>
                 </div>
 
-                <!-- SALARY -->
+                <!-- SALARY & PAYMENT SCHEDULE -->
                 <div class="section-card">
-                    <div class="section-title"><i class="fas fa-money-bill-wave"></i> Maosh ma'lumotlari <span class="sub-text">(Oylik asosida)</span></div>
+                    <div class="section-title"><i class="fas fa-money-bill-wave"></i> Maosh va to'lov rejasi <span class="sub-text" id="teacherPaymentTypeBadge">(Oylik asosida)</span></div>
+
+                    <div class="profile-schedule-box">
+                        <div class="profile-schedule-item">
+                            <div class="ps-label">To'lov turi</div>
+                            <div class="ps-value" id="teacherScheduleType">-</div>
+                        </div>
+                        <div class="profile-schedule-item">
+                            <div class="ps-label">Belgilangan summa</div>
+                            <div class="ps-value" id="teacherScheduleAmount">0 so'm</div>
+                        </div>
+                        <div class="profile-schedule-item">
+                            <div class="ps-label">Boshlanish vaqti</div>
+                            <div class="ps-value" id="teacherScheduleStart">-</div>
+                        </div>
+                        <div class="profile-schedule-item">
+                            <div class="ps-label">Keyingi to'lovgacha</div>
+                            <div class="ps-value">
+                                <span class="live-countdown-pill" id="teacherProfileCountdown" data-countdown-target="" data-countdown-status="active" data-countdown-mode="full">Belgilanmagan</span>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="salary-grid">
                         <div class="salary-item border-blue"><div class="info"><div class="label">Oylik maosh</div><div class="value" id="teacherMonthlySalaryDisplay">0 so'm</div></div></div>
-                        <div class="salary-item border-green"><div class="info"><div class="label">To'langan</div><div class="value" id="teacherTotalPaidDisplay">0 so'm</div></div></div>
+                        <div class="salary-item border-green"><div class="info"><div class="label">Jami to'langan</div><div class="value" id="teacherTotalPaidDisplay">0 so'm</div></div></div>
                         <div class="salary-item border-orange"><div class="info"><div class="label">Qolgan qarz</div><div class="value" id="teacherRemainingDisplay">0 so'm</div></div></div>
                         <div class="salary-item border-purple"><div class="info"><div class="label">Yillik maosh</div><div class="value" id="teacherYearlySalaryDisplay">0 so'm</div></div></div>
-                        <div class="salary-item border-red full-width"><div class="info"><div class="label">Kunlik maosh (30 kun)</div><div class="value" id="teacherDailySalaryDisplay">0 so'm</div></div></div>
+                        <div class="salary-item border-red full-width"><div class="info"><div class="label">Kunlik maosh</div><div class="value" id="teacherDailySalaryDisplay">0 so'm</div></div></div>
                     </div>
                 </div>
 
@@ -1196,12 +1346,6 @@
                 <div class="section-card">
                     <div class="section-title"><i class="fas fa-users"></i> O'quvchilar ro'yxati <span class="sub-text">(Jami: <span id="studentCountBadge">0</span> ta)</span></div>
                     <div id="studentsList"><div class="empty-state"><i class="fas fa-user-graduate"></i><p>O'quvchilar mavjud emas</p></div></div>
-                </div>
-
-                <!-- PAYMENTS -->
-                <div class="section-card">
-                    <div class="section-title"><i class="fas fa-money-bill-wave"></i> To'lovlar <span class="sub-text">(Jami: <span id="teacherTotalSalaryDisplay2">0 so'm</span>)</span></div>
-                    <div id="teacherPaymentsList"><div class="empty-state"><i class="fas fa-money-bill"></i><p>To'lovlar mavjud emas</p></div></div>
                 </div>
 
                 <!-- ATTENDANCE -->
@@ -1282,6 +1426,23 @@
                     </div>
                 </div>
 
+                <!-- TO'LOVLAR BO'LIMI (ENG PASTDA) -->
+                <div class="section-card" id="paymentsSection">
+                    <div class="section-title"><i class="fas fa-money-bill-wave"></i> To'lovlar <span class="sub-text">(Jami: <span id="teacherTotalSalaryDisplay2">0 so'm</span>)</span></div>
+                    <div id="teacherPaymentsList"><div class="empty-state"><i class="fas fa-money-bill"></i><p>To'lovlar mavjud emas</p></div></div>
+                </div>
+
+                <!-- QARZLAR BO'LIMI (TO'LOVLAR OSTIDA) -->
+                <div class="debts-section-card" id="debtsSection">
+                    <div class="debts-section-header">
+                        <div class="debts-section-title">
+                            <i class="fas fa-file-invoice-dollar"></i> Qarzlar
+                            <span class="sub-text" id="teacherDebtsSummaryBadge" style="font-size:0.75rem;color:var(--text-muted);font-weight:500;">(0 ta)</span>
+                        </div>
+                    </div>
+                    <div id="teacherDebtsList"><div class="empty-state"><i class="fas fa-check-circle"></i><p>To'lanmagan qarzlar yo'q</p></div></div>
+                </div>
+
             </div>
         </main>
     </div>
@@ -1305,7 +1466,6 @@
         });
     </script>
 
-    <!-- ⭐ MAPLIBRE GL JS (3D xarita) -->
     <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 
     <script src="js/api.js"></script>
