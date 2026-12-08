@@ -101,7 +101,6 @@
 
         /* ============================================================
            ⭐ SIDEBAR — Cloudflare uslubi (yaltiroq, qimirlamaydi)
-           O'lchamlari (kenglik, brand balandligi) o'zgarmagan
            ============================================================ */
         .sidebar,
         [data-theme="light"] .app-container .sidebar,
@@ -126,7 +125,6 @@
             .sidebar-brand { height: 65px; min-height: 65px; padding: 14px 16px; }
         }
 
-        /* Logo — asosiy yaltiroq tugma uslubida */
         .sidebar-brand .brand-icon {
             background: linear-gradient(180deg, var(--btn-primary-top), var(--btn-primary-bottom));
             border: 1px solid var(--btn-primary-border);
@@ -143,7 +141,6 @@
             gap: 4px;
         }
 
-        /* Menyu bandi */
         .sidebar-nav .nav-link {
             border: 1px solid transparent;
             border-radius: 8px;
@@ -156,7 +153,6 @@
             transition: color 0.2s ease;
         }
 
-        /* Hover — yengil yaltiroq (ikkinchi darajali tugma) */
         .sidebar-nav .nav-link:hover {
             background: linear-gradient(180deg, var(--btn-secondary-top), var(--btn-secondary-bottom));
             border-color: var(--btn-secondary-border);
@@ -170,7 +166,6 @@
             filter: brightness(0.94);
         }
 
-        /* Faol band — yaltiroq, qalinroq chegara */
         .sidebar-nav .nav-link.active {
             background: linear-gradient(180deg, var(--btn-secondary-top), var(--btn-secondary-bottom));
             border-color: var(--btn-secondary-border-hover);
@@ -187,7 +182,6 @@
             box-shadow: inset 0 1px 0 var(--g-highlight);
         }
 
-        /* Chiqish — hover'da qizil yaltiroq */
         .sidebar-footer .btn-logout {
             border: 1px solid transparent;
             border-radius: 8px;
@@ -219,7 +213,7 @@
         }
 
         /* ============================================================
-           ⭐ STATISTIKA CARDLARI (dashboard uslubida)
+           ⭐ STATISTIKA CARDLARI
            ============================================================ */
         .staff-stats {
             display: grid;
@@ -277,7 +271,6 @@
             stroke-linejoin: round;
         }
 
-        /* ⭐ Barcha ikonkalar — oq-qora yaltiroq */
         .staff-stat-card .stat-icon.blue,
         .staff-stat-card .stat-icon.green,
         .staff-stat-card .stat-icon.orange,
@@ -294,7 +287,6 @@
 
         /* ============================================================
            TOOLBAR
-           ⭐ Orqasidagi noma'lum rang butunlay olib tashlandi
            ============================================================ */
         .staff-toolbar,
         [data-theme="dark"] .staff-toolbar,
@@ -397,7 +389,6 @@
             box-shadow: var(--input-inset), var(--shadow-focus);
         }
 
-        /* ⭐ Select ochilganda chiqadigan ro'yxat (oq fon + oq yozuv muammosi) */
         [data-theme="dark"] select {
             color-scheme: dark;
         }
@@ -419,7 +410,7 @@
         }
 
         /* ============================================================
-           ⭐ JADVAL (dashboard cardlari uslubida)
+           ⭐ JADVAL
            ============================================================ */
         .staff-table-wrapper {
             overflow-x: auto;
@@ -515,7 +506,6 @@
             50% { opacity: 1; transform: scale(1.1); }
         }
 
-        /* ⭐ TELEFON va OYLIK */
         .phone-text,
         .salary-text {
             display: inline-flex;
@@ -573,10 +563,6 @@
             box-shadow: inset 0 0 0 1px var(--g-card-border);
         }
 
-        /* ============================================================
-           AMALLAR TUGMALARI — Cloudflare uslubi (yaltiroq, qimirlamaydi)
-           Ko'rish / Tahrirlash — oq-qora, O'chirish — qizil
-           ============================================================ */
         .staff-table .actions-cell {
             display: flex;
             gap: 4px;
@@ -610,7 +596,6 @@
             filter: brightness(0.94);
         }
 
-        /* Ko'rish va Tahrirlash — oq-qora yaltiroq */
         .staff-table .actions-cell .btn-icon.view:hover,
         .staff-table .actions-cell .btn-icon.edit:hover {
             background: linear-gradient(180deg, var(--btn-secondary-top-hover), var(--btn-secondary-bottom-hover));
@@ -618,7 +603,6 @@
             box-shadow: inset 0 1px 0 var(--btn-secondary-highlight), var(--btn-secondary-shadow-hover);
         }
 
-        /* O'chirish — qizil yaltiroq */
         .staff-table .actions-cell .btn-icon.delete {
             background: linear-gradient(180deg, var(--btn-danger-top), var(--btn-danger-bottom));
             border-color: var(--btn-danger-border);
@@ -639,17 +623,16 @@
             margin-bottom: 16px;
             display: none;
             font-size: 0.85rem;
+            align-items: center;
+            gap: 10px;
         }
-        .salary-warning.show { display: block; }
+        .salary-warning.show { display: flex; }
         [data-theme="dark"] .salary-warning {
             background: #3a2a1a;
             color: #ff9a4a;
             border-left-color: #ff9500;
         }
 
-        /* ============================================================
-           TEMA TUGMASI (qimirlamaydi)
-           ============================================================ */
         .theme-toggle-btn {
             display: inline-flex;
             align-items: center;
@@ -677,9 +660,6 @@
         [data-theme="dark"] .theme-toggle-btn .sun-icon { display: block; }
         [data-theme="dark"] .theme-toggle-btn .moon-icon { display: none; }
 
-        /* ============================================================
-           RESPONSIVE
-           ============================================================ */
         @media (max-width: 1024px) { .staff-stats { grid-template-columns: repeat(2, 1fr); } }
         @media (max-width: 768px) {
             .staff-container { padding: 12px 16px 16px 16px; }
@@ -688,8 +668,6 @@
             .staff-stat-card .stat-info .stat-value { font-size: 1.1rem; }
             .staff-stat-card .card-bg-icon { font-size: 3.5rem; }
 
-            /* ⭐ TUZATILDI: [data-theme] li selektorlar bilan bir xil kuchda,
-               shuning uchun align-items: center endi stretch ni bosib qolmaydi */
             .staff-toolbar,
             [data-theme="dark"] .staff-toolbar,
             [data-theme="light"] .staff-toolbar {
@@ -724,10 +702,7 @@
             .staff-stats { grid-template-columns: 1fr; }
             .staff-stat-card { padding: 10px 14px; }
         }
-        /* ============================================================
-           TUZATISH 1: chap chetdagi ko'k soyani o'chirish
-           (shu blok <style> oxirida turishi kerak)
-           ============================================================ */
+
         html::before, html::after,
         body::before, body::after,
         .app-container::before, .app-container::after,
@@ -764,15 +739,11 @@
             html[data-theme] .sidebar.open { box-shadow: 4px 0 30px rgba(0,0,0,0.15) !important; }
         }
 
-        /* ============================================================
-           TUZATISH 2: light va dark theme da tizim logosi ko'rinsin
-           ============================================================ */
         #sidebar .sidebar-brand .brand-icon::before,
         #sidebar .sidebar-brand .brand-icon::after {
             content: none !important;
         }
 
-        /* Ranglar o'zgaruvchisiz yozilgan: tashqi CSS --logo-bg ni o'zgartirsa ham ta'sir qilmaydi */
         #sidebar .sidebar-brand .brand-icon:not(.has-logo) {
             background: #1c1c1e !important;
             border: 1px solid #1c1c1e !important;
@@ -800,9 +771,6 @@
             -webkit-text-fill-color: #000000 !important;
         }
 
-        /* ============================================================
-           BO'SH HOLAT va YUKLANMOQDA — card markazida
-           ============================================================ */
         .staff-table td[colspan] { text-align: center; }
         .staff-table td[colspan]:hover,
         .staff-table tbody tr:hover td[colspan] { background: transparent; }
@@ -813,7 +781,6 @@
             .staff-table:has(tbody td[colspan]) thead { display: none; }
         }
 
-        /* ⭐ Jadval ekranga sig'adi */
         .staff-table:not(:has(tbody td[colspan])) { min-width: 820px; }
         .staff-table th, .staff-table td { padding-left: 10px; padding-right: 10px; }
         .staff-table th.col-num,
@@ -827,7 +794,6 @@
         .other-empty { padding: 40px 20px; text-align: center; color: var(--text-muted); font-size: 0.9rem; }
         .other-empty[hidden] { display: none; }
 
-        /* ⭐ Filtr nomi to'liq ko'rinadi, jadvalda yon surgich chiqmaydi */
         @media (min-width: 769px) {
             .staff-toolbar .filter-box select { min-width: 200px; }
             .staff-toolbar .search-box { min-width: 200px; }
@@ -906,6 +872,11 @@
                     </div>
                 </div>
                 <div class="header-right">
+                    <button type="button" id="staffDebtCornerBadge" class="panel-debt-corner-badge" title="To'lanishi kerak bo'lgan to'lovlar">
+                        <i class="fas fa-bell"></i>
+                        <span class="debt-badge-label">To'lovlar</span>
+                        <span class="debt-badge-count" id="staffDebtBadgeCount">0</span>
+                    </button>
                     <button class="theme-toggle-btn" id="themeToggleHeader" type="button" aria-label="Toggle theme">
                         <i class="fas fa-moon moon-icon"></i>
                         <i class="fas fa-sun sun-icon"></i>
@@ -1032,6 +1003,10 @@
                                     <svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/></svg>
                                     Oylik
                                 </th>
+                                <th data-col="payroll">
+                                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                    To'lov / Taymer
+                                </th>
                                 <th>
                                     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
                                     Holat
@@ -1045,7 +1020,7 @@
                         <tbody id="staffTableBody">
                             <!-- ⭐ YUKLANMOQDA -->
                             <tr class="loading-row">
-                                <td colspan="7">
+                                <td colspan="8">
                                     <div class="loading-state">
                                         <div class="loading-spinner"></div>
                                         <div class="loading-text">
@@ -1126,7 +1101,6 @@
         });
     </script>
     <script>
-        // Bo'sh/yuklanish qatori doim jadvalning butun enini egallaydi
         (function () {
             const body = document.getElementById('staffTableBody');
             const count = document.querySelectorAll('.staff-table thead th').length;
@@ -1138,7 +1112,6 @@
         })();
     </script>
     <script>
-    // ⭐ FILTRLAR: "Boshqa" lavozimi va ro'yxat nomlari
     (function () {
         const select = document.getElementById('positionFilter');
         const status = document.getElementById('statusFilter');
@@ -1153,7 +1126,6 @@
             }
         });
 
-        // "Boshqa" tanlansa, staff.js hammasini chizadi, keraksizlari shu yerda yashiriladi
         Object.defineProperty(select, 'value', {
             configurable: true,
             get() { const v = native.get.call(this); return v === 'other' ? 'all' : v; },
@@ -1164,7 +1136,7 @@
             const isOther = native.get.call(select) === 'other';
             let rows = 0, shown = 0;
             Array.from(body.rows).forEach(row => {
-                if (row.cells.length < 3) { row.style.display = ''; return; } // yuklanish / bo'sh qator
+                if (row.cells.length < 3) { row.style.display = ''; return; }
                 const position = row.cells[2].textContent.trim().toLowerCase();
                 const visible = !isOther || !standard.has(position);
                 row.style.display = visible ? '' : 'none';
@@ -1177,7 +1149,6 @@
         select.addEventListener('change', () => setTimeout(apply, 0));
         new MutationObserver(apply).observe(body, { childList: true, subtree: true });
 
-        // Tarjima moduli ikkala ro'yxatga "Barchasi" deb yozib qo'yadi
         [[select, 'Barcha lavozimlar'], [status, 'Barcha holat']].forEach(([list, text]) => {
             const fix = () => {
                 const option = list.querySelector('option[value="all"]');
