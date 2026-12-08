@@ -1,13 +1,14 @@
 // ============================================================
-// STAFF ADD - YANGI XODIM / TAHRIRLASH (v4.0)
-// ⭐ To'lov turi (Oylik/Kunlik), Vaqti (Oldidan/Oxirida), Boshlanish vaqti (UTC+5)
-// ⭐ Skeleton Loading, Glassmorphism Toast, Video/GIF Loop
+// STAFF ADD - YANGI XODIM / TAHRIRLASH (TO'LIQ + TO'LOV REJASI)
 // ============================================================
 
 let editingId = null;
 let selectedAvatarFile = null;
 let currentAvatarUrl = null;
 let removeAvatarFlag = false;
+let initialPaymentStartRaw = '';
+let initialPaymentStartIso = null;
+let hasOriginalStartDate = false;
 
 const TASHKENT_OFFSET_MS = 5 * 60 * 60 * 1000;
 
@@ -23,108 +24,57 @@ function getAuthToken() {
     return localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken') || '';
 }
 
-// ============================================================
-// TOSHKEN VAQTI (UTC+5) YORDAMCHILARI
-// ============================================================
 function toTashkentInputValue(dateInput) {
     const ms = dateInput ? new Date(dateInput).getTime() : Date.now();
-    const safeMs = isNaN(ms) ? Date.now() : ms;
+    const safeMs = Number.isNaN(ms) ? Date.now() : ms;
     const t = new Date(safeMs + TASHKENT_OFFSET_MS);
     const pad = (n) => String(n).padStart(2, '0');
     return `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}T${pad(t.getUTCHours())}:${pad(t.getUTCMinutes())}:${pad(t.getUTCSeconds())}`;
 }
 
 function tashkentInputToIso(val) {
+    if (typeof Utils !== 'undefined' && typeof Utils.tashkentInputToIso === 'function') {
+        const res = Utils.tashkentInputToIso(val);
+        if (res) return res;
+    }
     if (!val || typeof val !== 'string') return new Date().toISOString();
     const match = val.trim().match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/);
     if (!match) {
         const d = new Date(val);
-        return isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
+        return Number.isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
     }
     const [, y, m, d, hh, mm, ss = '00'] = match;
     const utcMs = Date.UTC(Number(y), Number(m) - 1, Number(d), Number(hh), Number(mm), Number(ss)) - TASHKENT_OFFSET_MS;
     return new Date(utcMs).toISOString();
 }
 
-// ============================================================
-// YORDAMCHI FUNKSIYALAR
-// ============================================================
 function formatMoney(amount) {
-    if (!amount && amount !== 0) return '0 so\'m';
+    if (amount === undefined || amount === null) return "0 so'm";
     const num = typeof amount === 'string' ? parseFloat(amount) : amount;
-    if (isNaN(num)) return '0 so\'m';
-    return Math.round(num).toLocaleString('uz-UZ') + ' so\'m';
+    if (Number.isNaN(num)) return "0 so'm";
+    return Math.round(num).toLocaleString('uz-UZ') + " so'm";
 }
 
-function ensurePayrollScheduleFields() {
-    const salaryInput = document.getElementById('salary');
-    if (!salaryInput) return;
+function updatePaymentScheduleUI() {
+    const typeSelect = document.getElementById('paymentType');
+    const salaryLabel = document.getElementById('salaryLabel');
+    const helpEl = document.getElementById('paymentTypeHelp');
+    const pType = typeSelect ? typeSelect.value : 'monthly_end';
 
-    const salaryGroup = salaryInput.closest('.form-group');
-    const salarySection = salaryGroup?.closest('.form-section');
-    if (!salarySection) return;
-
-    // Agar HTML da hali qo'shilmagan bo'lsa, avtomatik joylaymiz
-    if (!document.getElementById('salaryType')) {
-        const scheduleBlock = document.createElement('div');
-        scheduleBlock.id = 'payrollScheduleFields';
-        scheduleBlock.innerHTML = `
-            <div class="form-row" style="margin-bottom: 14px;">
-                <div class="form-group">
-                    <label for="salaryType"><i class="fas fa-sync-alt"></i> To'lov turi <span class="required">*</span></label>
-                    <select id="salaryType">
-                        <option value="monthly">Oylik (har oy)</option>
-                        <option value="daily">Kunlik (har kun)</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label for="paymentTiming"><i class="fas fa-hourglass-half"></i> To'lov vaqti <span class="required">*</span></label>
-                    <select id="paymentTiming">
-                        <option value="end">Oxirida (davr tugagach)</option>
-                        <option value="advance">Oldidan (davr boshida)</option>
-                    </select>
-                </div>
-            </div>
-            <div class="form-group" style="margin-bottom: 14px;">
-                <label for="workStartDate"><i class="fas fa-clock"></i> Qachondan ishga tushsin? (Toshkent vaqti) <span class="required">*</span></label>
-                <input type="datetime-local" id="workStartDate" step="1" />
-                <small class="input-help"><i class="fas fa-info-circle"></i> Tizim aynan shu sana va sekunddan boshlab maosh hisobini boshlaydi</small>
-            </div>
-        `;
-        salarySection.insertBefore(scheduleBlock, salaryGroup);
+    if (salaryLabel) {
+        salaryLabel.innerHTML = pType === 'daily'
+            ? '<i class="fas fa-coins"></i> Kunlik summa (so\'m) <span class="required">*</span>'
+            : '<i class="fas fa-coins"></i> Oylik summa (so\'m) <span class="required">*</span>';
     }
 
-    const workStartInput = document.getElementById('workStartDate');
-    if (workStartInput && !workStartInput.value && !editingId) {
-        workStartInput.value = toTashkentInputValue(Date.now());
-    }
-
-    const salaryTypeSelect = document.getElementById('salaryType');
-    const paymentTimingSelect = document.getElementById('paymentTiming');
-
-    if (salaryTypeSelect && !salaryTypeSelect.dataset.bound) {
-        salaryTypeSelect.dataset.bound = '1';
-        salaryTypeSelect.addEventListener('change', () => {
-            updateSalaryLabel();
-            calculateSalary();
-        });
-    }
-    if (paymentTimingSelect && !paymentTimingSelect.dataset.bound) {
-        paymentTimingSelect.dataset.bound = '1';
-        paymentTimingSelect.addEventListener('change', calculateSalary);
-    }
-
-    updateSalaryLabel();
-}
-
-function updateSalaryLabel() {
-    const salaryType = document.getElementById('salaryType')?.value || 'monthly';
-    const label = document.querySelector('label[for="salary"]');
-    if (!label) return;
-    if (salaryType === 'daily') {
-        label.innerHTML = '<i class="fas fa-coins"></i> Kunlik maosh (so\'m) <span class="required">*</span>';
-    } else {
-        label.innerHTML = '<i class="fas fa-coins"></i> Oylik maosh (so\'m) <span class="required">*</span>';
+    if (helpEl) {
+        if (pType === 'daily') {
+            helpEl.innerHTML = '<i class="fas fa-info-circle"></i> Kunlik: boshlanish vaqtidan 24 soat o\'tgach 1-qarz yoziladi, keyin har 24 soatda';
+        } else if (pType === 'monthly_advance') {
+            helpEl.innerHTML = '<i class="fas fa-info-circle"></i> Oylik (oldindan): boshlanish vaqti kelishi bilan darhol 1-qarz yoziladi, keyin har oy o\'sha kun va soatda';
+        } else {
+            helpEl.innerHTML = '<i class="fas fa-info-circle"></i> Oylik (oy oxirida): boshlanish vaqtidan 1 oy o\'tgach 1-qarz yoziladi, keyin har oy o\'sha kun va soatda';
+        }
     }
 }
 
@@ -132,13 +82,13 @@ function calculateSalary() {
     const salaryInput = document.getElementById('salary');
     if (!salaryInput) return;
     const val = parseInt(salaryInput.value, 10) || 0;
-    const salaryType = document.getElementById('salaryType')?.value || 'monthly';
+    const pType = document.getElementById('paymentType')?.value || 'monthly_end';
 
     const monthlyEl = document.getElementById('monthlyDisplay');
     const yearlyEl = document.getElementById('yearlyDisplay');
     const dailyEl = document.getElementById('dailyDisplay');
 
-    if (salaryType === 'daily') {
+    if (pType === 'daily') {
         if (dailyEl) dailyEl.textContent = formatMoney(val);
         if (monthlyEl) monthlyEl.textContent = formatMoney(val * 30);
         if (yearlyEl) yearlyEl.textContent = formatMoney(val * 365);
@@ -149,35 +99,73 @@ function calculateSalary() {
     }
 }
 
+function updateDayCountLabel(group) {
+    if (!group) return;
+    const checkbox = group.querySelector('.day-check');
+    const countEl = group.querySelector('.day-count');
+    if (!countEl) return;
+
+    if (!checkbox || !checkbox.checked) {
+        countEl.textContent = 'Dam olish';
+        return;
+    }
+
+    const slots = group.querySelectorAll('.work-slot-item');
+    if (slots.length === 1) {
+        const start = slots[0].querySelector('.slot-start')?.value || '09:00';
+        const end = slots[0].querySelector('.slot-end')?.value || '18:00';
+        countEl.textContent = `${start} — ${end}`;
+    } else {
+        countEl.textContent = `${slots.length} ta vaqt`;
+    }
+}
+
+function bindSlotEvents(slotItem) {
+    if (!slotItem || slotItem.dataset.bound === '1') return;
+    slotItem.dataset.bound = '1';
+
+    slotItem.querySelectorAll('input[type="time"]').forEach(inp => {
+        inp.addEventListener('change', () => updateDayCountLabel(slotItem.closest('.work-day-group')));
+    });
+
+    const removeBtn = slotItem.querySelector('.slot-remove');
+    if (removeBtn) {
+        removeBtn.addEventListener('click', function () {
+            const parent = this.closest('.work-slot-item');
+            const slotsContainer = parent?.closest('.work-day-slots');
+            const group = parent?.closest('.work-day-group');
+            if (slotsContainer && slotsContainer.querySelectorAll('.work-slot-item').length > 1) {
+                parent.remove();
+                updateDayCountLabel(group);
+            }
+        });
+    }
+}
+
 function collectWorkDays() {
     const days = [];
     const dayGroups = document.querySelectorAll('.work-day-group');
+    const dayLabels = {
+        monday: 'Dushanba', tuesday: 'Seshanba', wednesday: 'Chorshanba',
+        thursday: 'Payshanba', friday: 'Juma', saturday: 'Shanba', sunday: 'Yakshanba'
+    };
 
     dayGroups.forEach(group => {
         const checkbox = group.querySelector('.day-check');
         if (checkbox && checkbox.checked) {
             const dayName = group.dataset.day || 'monday';
-            const dayLabels = {
-                monday: 'Dushanba', tuesday: 'Seshanba', wednesday: 'Chorshanba',
-                thursday: 'Payshanba', friday: 'Juma', saturday: 'Shanba', sunday: 'Yakshanba'
-            };
-
             const slots = group.querySelectorAll('.work-slot-item');
             slots.forEach(slot => {
-                const startInput = slot.querySelector('.slot-start');
-                const endInput = slot.querySelector('.slot-end');
-                const subjectInput = slot.querySelector('.slot-subject-input');
-
-                const startTime = startInput ? startInput.value : '09:00';
-                const endTime = endInput ? endInput.value : '18:00';
-                const subject = subjectInput ? subjectInput.value.trim() : '';
+                const startTime = slot.querySelector('.slot-start')?.value || '09:00';
+                const endTime = slot.querySelector('.slot-end')?.value || '18:00';
+                const subject = slot.querySelector('.slot-subject-input')?.value?.trim() || '';
 
                 if (startTime && endTime) {
                     days.push({
                         day: dayLabels[dayName] || dayName,
                         startTime,
                         endTime,
-                        subject: subject || ''
+                        subject
                     });
                 }
             });
@@ -215,7 +203,7 @@ function showError(msg) {
     if (!div) return;
     div.textContent = msg;
     div.className = 'form-message error';
-    div.style.display = 'block';
+    div.style.display = 'flex';
     setTimeout(() => { div.style.display = 'none'; }, 5000);
 }
 
@@ -224,7 +212,7 @@ function showSuccess(msg) {
     if (!div) return;
     div.textContent = msg;
     div.className = 'form-message success';
-    div.style.display = 'block';
+    div.style.display = 'flex';
     setTimeout(() => { div.style.display = 'none'; }, 3000);
 }
 
@@ -384,35 +372,31 @@ function renderAvatarPreview() {
     const initial = fullName.charAt(0).toUpperCase();
     if (!previewEl) return;
 
-    let mediaHtml = '';
+    const removeBtn = document.getElementById('removeAvatarBtn');
+
     if (selectedAvatarFile) {
         if (selectedAvatarFile.type.startsWith('video/')) {
             const url = URL.createObjectURL(selectedAvatarFile);
-            mediaHtml = `<video src="${url}" autoplay loop muted playsinline onended="this.play()" style="width:100%;height:100%;object-fit:cover;"></video>`;
+            previewEl.innerHTML = `<video src="${url}" autoplay loop muted playsinline onended="this.play()" style="width:100%;height:100%;object-fit:cover;"></video><div class="overlay"><i class="fas fa-camera"></i><span>Rasm</span></div>`;
         } else if (selectedAvatarFile.type === 'image/gif') {
             const url = URL.createObjectURL(selectedAvatarFile);
-            mediaHtml = `<img src="${url}" style="width:100%;height:100%;object-fit:cover;" />`;
+            previewEl.innerHTML = `<img src="${url}" style="width:100%;height:100%;object-fit:cover;" /><div class="overlay"><i class="fas fa-camera"></i><span>Rasm</span></div>`;
         } else {
             const reader = new FileReader();
             reader.onload = (e) => {
-                previewEl.innerHTML = `<img src="${e.target.result}" alt="Preview" />
-                    <div class="overlay"><i class="fas fa-camera"></i><span>Rasm</span></div>`;
+                previewEl.innerHTML = `<img src="${e.target.result}" alt="Preview" /><div class="overlay"><i class="fas fa-camera"></i><span>Rasm</span></div>`;
             };
             reader.readAsDataURL(selectedAvatarFile);
-            return;
         }
     } else if (currentAvatarUrl) {
-        if (currentAvatarUrl.match(/\.(mp4|webm)$/i)) {
-            mediaHtml = `<video src="${currentAvatarUrl}" autoplay loop muted playsinline onended="this.play()" style="width:100%;height:100%;object-fit:cover;"></video>`;
-        } else {
-            mediaHtml = `<img src="${currentAvatarUrl}" alt="Avatar" />`;
-        }
+        const mediaHtml = currentAvatarUrl.match(/\.(mp4|webm)$/i)
+            ? `<video src="${currentAvatarUrl}" autoplay loop muted playsinline onended="this.play()" style="width:100%;height:100%;object-fit:cover;"></video>`
+            : `<img src="${currentAvatarUrl}" alt="Avatar" />`;
+        previewEl.innerHTML = `${mediaHtml}<div class="overlay"><i class="fas fa-camera"></i><span>Rasm</span></div>`;
     } else {
-        mediaHtml = `<div class="initials" id="avatarInitials">${initial}</div>`;
+        previewEl.innerHTML = `<div class="initials" id="avatarInitials">${initial}</div><div class="overlay"><i class="fas fa-camera"></i><span>Rasm</span></div>`;
     }
 
-    previewEl.innerHTML = `${mediaHtml}<div class="overlay"><i class="fas fa-camera"></i><span>Rasm</span></div>`;
-    const removeBtn = document.getElementById('removeAvatarBtn');
     if (removeBtn) {
         removeBtn.style.display = (selectedAvatarFile || currentAvatarUrl) ? 'inline-flex' : 'none';
     }
@@ -496,17 +480,16 @@ async function saveStaff() {
     const phone = document.getElementById('phone').value.trim();
     const birthDate = document.getElementById('birthDate').value;
     const salary = parseInt(document.getElementById('salary').value, 10) || 0;
-    const salaryType = document.getElementById('salaryType')?.value || 'monthly';
-    const paymentTiming = document.getElementById('paymentTiming')?.value || 'end';
-    const workStartRaw = document.getElementById('workStartDate')?.value;
-    const workStartDate = workStartRaw ? tashkentInputToIso(workStartRaw) : new Date().toISOString();
+    const paymentType = document.getElementById('paymentType')?.value || 'monthly_end';
+    const startRaw = document.getElementById('paymentStartDate')?.value || '';
     const description = document.getElementById('description').value.trim();
     const status = document.getElementById('status').value;
     const workDays = collectWorkDays();
 
     if (!fullName) { showError('F.I.SH majburiy!'); document.getElementById('fullName').focus(); return; }
     if (!position) { showError('Lavozim tanlang!'); document.getElementById('position').focus(); return; }
-    if (!salary || salary <= 0) { showError('Maosh 0 dan katta bo\'lishi kerak!'); document.getElementById('salary').focus(); return; }
+    if (!salary || salary <= 0) { showError('Summa 0 dan katta bo\'lishi kerak!'); document.getElementById('salary').focus(); return; }
+    if (!startRaw) { showError('Boshlanish sana va vaqtini kiriting!'); document.getElementById('paymentStartDate')?.focus(); return; }
     if (workDays.length === 0) { showError('Kamida 1 ish kuni belgilang!'); return; }
 
     const botPassword = document.getElementById('staffBotPassword')?.value || '';
@@ -522,6 +505,13 @@ async function saveStaff() {
         return;
     }
 
+    let paymentStartDateIso;
+    if (editingId && hasOriginalStartDate && startRaw === initialPaymentStartRaw && initialPaymentStartIso) {
+        paymentStartDateIso = initialPaymentStartIso;
+    } else {
+        paymentStartDateIso = tashkentInputToIso(startRaw);
+    }
+
     setLoading(true);
 
     try {
@@ -532,9 +522,9 @@ async function saveStaff() {
             phone,
             birthDate,
             salary,
-            salaryType,
-            paymentTiming,
-            workStartDate,
+            paymentAmount: salary,
+            paymentType,
+            paymentStartDate: paymentStartDateIso,
             description,
             status,
             workDays
@@ -577,7 +567,6 @@ async function saveStaff() {
             await deleteStaffAvatar(staffId);
         }
 
-        window.dispatchEvent(new CustomEvent('crm:payroll-updated'));
         setLoading(false);
         showSuccess(editingId ? 'Xodim muvaffaqiyatli yangilandi!' : 'Xodim muvaffaqiyatli qo\'shildi!');
         setTimeout(() => { window.location.href = 'staff.html'; }, 1200);
@@ -609,10 +598,15 @@ async function loadStaffData(id) {
 
             if (selectOptions.includes(position)) {
                 select.value = position;
+                document.getElementById('positionOtherInput').classList.remove('show');
+                if (otherInput) otherInput.required = false;
             } else if (position) {
                 select.value = 'other';
                 document.getElementById('positionOtherInput').classList.add('show');
-                otherInput.value = position;
+                if (otherInput) {
+                    otherInput.value = position;
+                    otherInput.required = true;
+                }
             }
 
             if (staff.gender) {
@@ -624,22 +618,26 @@ async function loadStaffData(id) {
 
             document.getElementById('phone').value = staff.phone || '';
             document.getElementById('birthDate').value = staff.birthDate || staff.birthdate || '';
-            document.getElementById('salary').value = staff.salary || '';
+
+            const amountVal = staff.paymentAmount || staff.paymentamount || staff.salary || '';
+            document.getElementById('salary').value = amountVal;
             document.getElementById('description').value = staff.description || '';
             document.getElementById('status').value = staff.status || 'active';
 
-            ensurePayrollScheduleFields();
-            const salaryTypeEl = document.getElementById('salaryType');
-            const timingEl = document.getElementById('paymentTiming');
-            const workStartEl = document.getElementById('workStartDate');
+            const paymentTypeEl = document.getElementById('paymentType');
+            const startDateEl = document.getElementById('paymentStartDate');
+            const resolvedType = staff.paymentType || staff.paymenttype || 'monthly_end';
+            if (paymentTypeEl) paymentTypeEl.value = resolvedType;
 
-            if (salaryTypeEl) salaryTypeEl.value = staff.salaryType || staff.salarytype || 'monthly';
-            if (timingEl) timingEl.value = staff.paymentTiming || staff.paymenttiming || 'end';
-            if (workStartEl) {
-                const startIso = staff.workStartDate || staff.workstartdate || staff.createdAt || staff.createdat;
-                workStartEl.value = toTashkentInputValue(startIso || Date.now());
-            }
-            updateSalaryLabel();
+            const rawStartIso = staff.paymentStartDate || staff.paymentstartdate || null;
+            hasOriginalStartDate = !!rawStartIso;
+            initialPaymentStartIso = rawStartIso;
+            const fallbackStart = rawStartIso || staff.createdAt || staff.createdat || new Date().toISOString();
+            const inputVal = toTashkentInputValue(fallbackStart);
+            initialPaymentStartRaw = inputVal;
+            if (startDateEl) startDateEl.value = inputVal;
+
+            updatePaymentScheduleUI();
 
             if (staff.avatar) currentAvatarUrl = staff.avatar;
             renderAvatarPreview();
@@ -649,6 +647,11 @@ async function loadStaffData(id) {
                 if (typeof StaffChatType !== 'undefined') StaffChatType.sync();
                 if (staff.telegram.botTokenMasked) {
                     document.getElementById('staffBotToken').placeholder = "Mavjud token (o'zgartirish uchun yangisini kiriting)";
+                }
+                const badgeEl = document.getElementById('botSettingsBadge');
+                if (badgeEl && staff.telegram.verified) {
+                    badgeEl.className = 'tg-badge verified';
+                    badgeEl.innerHTML = '<i class="fas fa-check-circle"></i> Ulangan';
                 }
             }
 
@@ -661,6 +664,7 @@ async function loadStaffData(id) {
                 const daysWithSlots = {};
                 workDays.forEach(day => {
                     const key = dayMap[day.day];
+                    if (!key) return;
                     if (!daysWithSlots[key]) daysWithSlots[key] = [];
                     daysWithSlots[key].push(day);
                 });
@@ -669,26 +673,42 @@ async function loadStaffData(id) {
                     const dayKey = group.dataset.day;
                     const checkbox = group.querySelector('.day-check');
                     const slots = group.querySelector('.work-day-slots');
+                    const addBtn = slots.querySelector('.add-slot-btn');
 
                     if (daysWithSlots[dayKey] && daysWithSlots[dayKey].length > 0) {
                         checkbox.checked = true;
                         group.classList.add('active');
                         slots.style.display = 'flex';
+
+                        const existingSlots = Array.from(slots.querySelectorAll('.work-slot-item'));
+                        for (let i = 1; i < existingSlots.length; i++) {
+                            existingSlots[i].remove();
+                        }
+
                         const firstSlot = slots.querySelector('.work-slot-item');
                         const daysData = daysWithSlots[dayKey];
-                        if (firstSlot) {
-                            const startInput = firstSlot.querySelector('.slot-start');
-                            const endInput = firstSlot.querySelector('.slot-end');
-                            const subjectInput = firstSlot.querySelector('.slot-subject-input');
-                            if (startInput) startInput.value = daysData[0].startTime || '09:00';
-                            if (endInput) endInput.value = daysData[0].endTime || '18:00';
-                            if (subjectInput) subjectInput.value = daysData[0].subject || '';
-                        }
+
+                        daysData.forEach((slotObj, idx) => {
+                            const targetSlot = idx === 0 ? firstSlot : firstSlot.cloneNode(true);
+                            if (idx > 0) {
+                                delete targetSlot.dataset.bound;
+                                slots.insertBefore(targetSlot, addBtn);
+                            }
+                            const startInput = targetSlot.querySelector('.slot-start');
+                            const endInput = targetSlot.querySelector('.slot-end');
+                            const subjectInput = targetSlot.querySelector('.slot-subject-input');
+                            if (startInput) startInput.value = slotObj.startTime || '09:00';
+                            if (endInput) endInput.value = slotObj.endTime || '18:00';
+                            if (subjectInput) subjectInput.value = slotObj.subject || '';
+                            bindSlotEvents(targetSlot);
+                        });
                     } else {
                         checkbox.checked = false;
                         group.classList.remove('active');
                         slots.style.display = 'none';
                     }
+
+                    updateDayCountLabel(group);
                 });
             }
 
@@ -714,29 +734,14 @@ document.addEventListener('DOMContentLoaded', async function() {
         if (userInitialEl) userInitialEl.textContent = Auth.getUserInitial();
     }
 
-    const avatarPreview = document.getElementById('avatarPreview');
-    if (avatarPreview) {
-        avatarPreview.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openAvatarPickerCamera(); });
-    }
-    const openCameraBtn = document.getElementById('openCameraAvatarBtn');
-    if (openCameraBtn) {
-        openCameraBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openAvatarPickerCamera(); });
-    }
-    const openFileBtn = document.getElementById('openFileAvatarBtn');
-    if (openFileBtn) {
-        openFileBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openAvatarPickerDevice(); });
-    }
-    const removeBtn = document.getElementById('removeAvatarBtn');
-    if (removeBtn) {
-        removeBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); removeAvatar(); });
-    }
+    document.getElementById('avatarPreview')?.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openAvatarPickerCamera(); });
+    document.getElementById('openCameraAvatarBtn')?.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openAvatarPickerCamera(); });
+    document.getElementById('openFileAvatarBtn')?.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openAvatarPickerDevice(); });
+    document.getElementById('removeAvatarBtn')?.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); removeAvatar(); });
 
-    const fullNameInput = document.getElementById('fullName');
-    if (fullNameInput) {
-        fullNameInput.addEventListener('input', () => {
-            if (!selectedAvatarFile && !currentAvatarUrl) renderAvatarPreview();
-        });
-    }
+    document.getElementById('fullName')?.addEventListener('input', () => {
+        if (!selectedAvatarFile && !currentAvatarUrl) renderAvatarPreview();
+    });
 
     document.querySelectorAll('.gender-option').forEach(option => {
         option.addEventListener('click', function() {
@@ -753,34 +758,27 @@ document.addEventListener('DOMContentLoaded', async function() {
             const slots = group.querySelector('.work-day-slots');
             group.classList.toggle('active', this.checked);
             slots.style.display = this.checked ? 'flex' : 'none';
+            updateDayCountLabel(group);
         });
     });
+
+    document.querySelectorAll('.work-slot-item').forEach(bindSlotEvents);
 
     document.querySelectorAll('.add-slot-btn').forEach(btn => {
         btn.addEventListener('click', function() {
             const slots = this.closest('.work-day-slots');
+            const group = this.closest('.work-day-group');
             const slotItem = slots.querySelector('.work-slot-item');
             const newSlot = slotItem.cloneNode(true);
+            delete newSlot.dataset.bound;
             newSlot.querySelectorAll('input').forEach(inp => {
                 if (inp.classList.contains('slot-start')) inp.value = '09:00';
                 else if (inp.classList.contains('slot-end')) inp.value = '18:00';
                 else if (inp.classList.contains('slot-subject-input')) inp.value = '';
             });
-            const removeBtn2 = newSlot.querySelector('.slot-remove');
-            removeBtn2?.addEventListener('click', function() {
-                const parent = this.closest('.work-slot-item');
-                const slotsContainer = parent.closest('.work-day-slots');
-                if (slotsContainer.querySelectorAll('.work-slot-item').length > 1) parent.remove();
-            });
             slots.insertBefore(newSlot, this);
-        });
-    });
-
-    document.querySelectorAll('.slot-remove').forEach(btn => {
-        btn.addEventListener('click', function() {
-            const parent = this.closest('.work-slot-item');
-            const slots = parent.closest('.work-day-slots');
-            if (slots.querySelectorAll('.work-slot-item').length > 1) parent.remove();
+            bindSlotEvents(newSlot);
+            updateDayCountLabel(group);
         });
     });
 
@@ -790,17 +788,28 @@ document.addEventListener('DOMContentLoaded', async function() {
     });
 
     document.getElementById('salary')?.addEventListener('input', calculateSalary);
+    document.getElementById('paymentType')?.addEventListener('change', function() {
+        updatePaymentScheduleUI();
+        calculateSalary();
+    });
 
     const params = new URLSearchParams(window.location.search);
     editingId = params.get('id');
 
-    ensurePayrollScheduleFields();
+    const startDateInput = document.getElementById('paymentStartDate');
+    if (startDateInput && !editingId && !startDateInput.value) {
+        startDateInput.value = toTashkentInputValue(Date.now());
+    }
+    updatePaymentScheduleUI();
+
     showFormSkeleton();
 
     if (editingId) {
         const titleEl = document.getElementById('pageTitle');
+        const cardTitleEl = document.getElementById('formCardTitle');
         const submitEl = document.getElementById('submitBtn');
-        if (titleEl) titleEl.innerHTML = '<i class="fas fa-edit"></i> Tahrirlash';
+        if (titleEl) titleEl.innerHTML = '<i class="fas fa-edit"></i> Xodimni tahrirlash';
+        if (cardTitleEl) cardTitleEl.textContent = 'Xodim ma\'lumotlarini tahrirlash';
         if (submitEl) submitEl.innerHTML = '<i class="fas fa-save"></i> Yangilash';
         await loadStaffData(editingId);
         hideFormSkeleton();
