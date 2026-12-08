@@ -1,11 +1,9 @@
 // ============================================================
-// STUDENT PROFILE - HAFTALIK DARS JADVALI (7 KUN)
-// ⭐ YANGILANDI: Video va GIF avatarlarni qo'llab-quvvatlash
-// ⭐ TUZATILDI: Davomatni guruh (groupId) bo'yicha to'g'ri aniqlash
-// ⭐ TUZATILDI: Sababli holati va tahrirlanganini ko'rsatish
-// ⭐ TUZATILDI: Rangli ikonkalar (CSS orqali)
-// ⭐ TUZATILDI: Skeleton yuklanishda "Izoh" chiqib qolishi va mobil ko'rinish
-// ⭐ YANGI: Glassmorphism xabar (Yuklandi)
+// STUDENT PROFILE - HAFTALIK DARS JADVALI + TO'LOV REJASI + QARZLAR
+// ⭐ Jonli sekundlik taymer, Qarz ogohlantirish banneri
+// ⭐ "To'lovlar" tarixi va ostida "Qarzlar" + "To'lash" modali
+// ⭐ Video va GIF avatarlarni qo'llab-quvvatlash
+// ⭐ Davomatni guruh (groupId) bo'yicha to'g'ri aniqlash
 // ============================================================
 
 let studentId = null;
@@ -14,6 +12,7 @@ let studentAttendanceData = [];
 let studentLessonsCache = [];
 let attendanceByDate = {};
 let groupsMap = {};
+let isSilentRefreshing = false;
 
 // XARITA (MapLibre GL)
 let map = null;
@@ -40,6 +39,18 @@ const JS_DAY_TO_NAME = {
 };
 
 const LESSON_COLORS = ['color-1', 'color-2', 'color-3', 'color-4', 'color-5', 'color-6'];
+
+const PAYMENT_METHODS = {
+    cash: { id: 'cash', name: 'Naqd pul', emoji: '💵', icon: 'https://www.gazeta.uz/sp/32221828/img/tild3365-3235-4161-a437-316637323436__banknoti-uzb.png' },
+    click: { id: 'click', name: 'Click', emoji: '📱', icon: 'https://i.ibb.co/NgFhP4xQ/Click.png' },
+    payme: { id: 'payme', name: 'Payme', emoji: '📲', icon: 'https://upload.wikimedia.org/wikipedia/commons/a/a9/Paymeuz_logo.png' },
+    paynet: { id: 'paynet', name: 'Paynet', emoji: '💳', icon: 'https://frankfurt.apollo.olxcdn.com/v1/files/qum4yr71mite1-UZ/image' },
+    uzum: { id: 'uzum', name: 'Uzum', emoji: '🟣', icon: 'https://admin.uzum.com/wp-content/uploads/2024/09/og-image.jpg' },
+    uzcard: { id: 'uzcard', name: 'Uzcard', emoji: '💳', icon: 'https://bank.uz/upload/yp/static/058/0584015c28a78f817d6385b99ed3680a.jpg' },
+    humo: { id: 'humo', name: 'Humo', emoji: '🟠', icon: 'https://payform.global/img/humo.png' },
+    visa: { id: 'visa', name: 'Visa', emoji: '💳', icon: 'https://i.pinimg.com/originals/1f/50/0c/1f500cb49b3c529f6a88b9a0fa6070e4.jpg?nii=t' },
+    other: { id: 'other', name: 'Boshqa', emoji: '💳', icon: 'https://png.pngtree.com/png-clipart/20211017/original/pngtree-credit-card-vector-illustration-png-image_6857353.png' }
+};
 
 const MAP_TILES = {
     standard: {
@@ -155,9 +166,26 @@ function formatMoney(amount) {
 
 function formatDate(date) {
     if (!date) return '-';
+    var raw = String(date).trim();
+    var d = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? new Date(raw + 'T12:00:00+05:00') : new Date(raw);
+    if (isNaN(d.getTime())) return '-';
+    return d.toLocaleDateString('uz-UZ', { timeZone: 'Asia/Tashkent', year: 'numeric', month: 'long', day: 'numeric' });
+}
+
+function formatDateTimeTashkent(date) {
+    if (!date) return '-';
     var d = new Date(date);
     if (isNaN(d.getTime())) return '-';
-    return d.toLocaleDateString('uz-UZ', { year: 'numeric', month: 'long', day: 'numeric' });
+    return d.toLocaleString('uz-UZ', {
+        timeZone: 'Asia/Tashkent',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+    });
 }
 
 function calculateAge(birthDate) {
@@ -200,6 +228,14 @@ function getTodayDateTashkent() {
     return d.toISOString().split('T')[0];
 }
 
+function getTashkentDayNameFromDateStr(dateStr) {
+    if (!dateStr) return getTodayNameTashkent();
+    var d = new Date(String(dateStr).slice(0, 10) + 'T12:00:00+05:00');
+    if (isNaN(d.getTime())) return getTodayNameTashkent();
+    var tashkent = new Date(d.getTime() + 5 * 60 * 60 * 1000);
+    return JS_DAY_TO_NAME[tashkent.getUTCDay()];
+}
+
 function getNowMinutes() {
     var now = new Date();
     var utcMinutes = now.getUTCHours() * 60 + now.getUTCMinutes();
@@ -207,14 +243,13 @@ function getNowMinutes() {
 }
 
 // ============================================================
-// ⭐ SKELETON LOADING (Izoh chiqib ketishini va mobil buzilishini bartaraf etadi)
+// ⭐ SKELETON LOADING
 // ============================================================
 function injectStudentProfileSkeletonStyles() {
     if (document.getElementById('studentProfileSkeletonStyles')) return;
     const style = document.createElement('style');
     style.id = 'studentProfileSkeletonStyles';
     style.textContent = `
-        /* Skeleton faol paytda ichidagi BARCHA real bloklar (hatto Izoh ham) qat'iy yashiriladi */
         #profileContainer.is-loading-skeleton > :not(#studentProfileSkeleton) {
             display: none !important;
         }
@@ -337,7 +372,6 @@ function showStudentProfileSkeleton() {
     const container = document.getElementById('profileContainer');
     if (!container) return;
 
-    // ⭐ Barcha real bloklarni CSS orqali yashirish (async renderProfile ham uni ocha olmaydi)
     container.classList.add('is-loading-skeleton');
 
     if (document.getElementById('studentProfileSkeleton')) return;
@@ -408,8 +442,15 @@ function showStudentProfileSkeleton() {
         </div>
     `;
 
-    skeleton.innerHTML = headerHtml + statsHtml + paymentHtml + timetableHtml + attendanceHtml + mapHtml;
+    const bottomHtml = `
+        <div class="skeleton-section">
+            <div class="skeleton-box skeleton-line" style="width: 28%; min-width: 130px; margin-bottom: 14px;"></div>
+            <div class="skeleton-box skeleton-input" style="height: 90px; margin-bottom: 10px;"></div>
+            <div class="skeleton-box skeleton-input" style="height: 90px;"></div>
+        </div>
+    `;
 
+    skeleton.innerHTML = headerHtml + statsHtml + paymentHtml + timetableHtml + attendanceHtml + mapHtml + bottomHtml;
     container.insertBefore(skeleton, container.firstChild);
 }
 
@@ -420,7 +461,6 @@ function hideStudentProfileSkeleton() {
     const container = document.getElementById('profileContainer');
     if (container) container.classList.remove('is-loading-skeleton');
 
-    // ⭐ Xaritani initializatsiya qilish (skeleton paytida yashirin bo'lgani uchun endi ochiladi)
     if (window._pendingMapInit) {
         const p = window._pendingMapInit;
         window._pendingMapInit = null;
@@ -435,9 +475,9 @@ function hideStudentProfileSkeleton() {
 }
 
 // ============================================================
-// ⭐ GLASSMORPHISM TOAST
+// ⭐ GLASSMORPHISM TOAST VA XABARLAR
 // ============================================================
-function showGlassToast(message) {
+function showGlassToast(message, isError) {
     const existing = document.querySelector('.glass-toast');
     if (existing) existing.remove();
 
@@ -447,14 +487,14 @@ function showGlassToast(message) {
     toast.className = 'glass-toast';
     toast.style.cssText = `
         position: fixed; top: 85px; left: 50%; transform: translateX(-50%) translateY(-20px);
-        z-index: 100000;
+        z-index: 100002;
         padding: 12px 24px;
-        background: ${isDark ? 'rgba(30, 30, 35, 0.72)' : 'rgba(255, 255, 255, 0.78)'};
+        background: ${isDark ? 'rgba(30, 30, 35, 0.82)' : 'rgba(255, 255, 255, 0.88)'};
         backdrop-filter: blur(16px) saturate(180%);
         -webkit-backdrop-filter: blur(16px) saturate(180%);
-        border: 1px solid ${isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)'};
+        border: 1px solid ${isError ? 'rgba(255, 59, 48, 0.45)' : (isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(0, 0, 0, 0.08)')};
         border-radius: 30px;
-        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.15);
+        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.18);
         color: var(--text-primary);
         font-family: 'Inter', sans-serif;
         font-size: 0.9rem; font-weight: 600;
@@ -464,7 +504,7 @@ function showGlassToast(message) {
     `;
 
     toast.innerHTML = `
-        <i class="fas fa-check-circle" style="color: #34c759; font-size: 1.2rem;"></i>
+        <i class="fas ${isError ? 'fa-exclamation-circle' : 'fa-check-circle'}" style="color: ${isError ? '#ff3b30' : '#34c759'}; font-size: 1.2rem;"></i>
         <span>${escapeHtml(message)}</span>
     `;
     document.body.appendChild(toast);
@@ -485,8 +525,7 @@ function showGlassToast(message) {
 // DARS HOLATINI ANIQLASH
 // ============================================================
 function getLessonStatusForDate(lesson, dateStr) {
-    var date = new Date(dateStr);
-    var dayName = JS_DAY_TO_NAME[date.getDay()];
+    var dayName = getTashkentDayNameFromDateStr(dateStr);
     if (lesson.day !== dayName) return null;
 
     var startMin = timeToMinutes(lesson.startTime);
@@ -660,22 +699,29 @@ function showLessonDetail(lesson, status) {
 }
 
 // ============================================================
-// PROFILNI RENDER QILISH (Video va GIF bilan)
+// PROFIL + REJA + TO'LOVLAR + QARZLARNI RENDER QILISH
 // ============================================================
 function renderProfile(student) {
-    function setText(id, value) { var el = document.getElementById(id); if (el) el.textContent = (value !== undefined && value !== null && value !== '') ? value : '-'; }
+    function setText(id, value) {
+        var el = document.getElementById(id);
+        if (el) el.textContent = (value !== undefined && value !== null && value !== '') ? value : '-';
+    }
+
+    var fullName = student.fullName || student.fullname || '-';
+    var sId = student._id || student.id || studentId;
+    var sStatus = student.status || 'active';
 
     var avatarEl = document.getElementById('studentAvatar');
     if (avatarEl) {
         if (student.avatar) {
             var safeAvatarUrl = escapeHtml(student.avatar);
-            if (student.avatar.match(/\.(mp4|webm)$/i)) {
+            if (student.avatar.match(/\.(mp4|webm)(\?|#|$)/i)) {
                 avatarEl.innerHTML = '<video src="' + safeAvatarUrl + '" autoplay loop muted playsinline class="profile-avatar-img" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;"></video>';
             } else {
-                avatarEl.innerHTML = '<img src="' + safeAvatarUrl + '" class="profile-avatar-img" onerror="this.style.display=\'none\'; this.parentElement.textContent=\'' + escapeHtml(getInitials(student.fullName)) + '\';" />';
+                avatarEl.innerHTML = '<img src="' + safeAvatarUrl + '" class="profile-avatar-img" onerror="this.style.display=\'none\'; this.parentElement.textContent=\'' + escapeHtml(getInitials(fullName)) + '\';" />';
             }
         } else {
-            avatarEl.textContent = getInitials(student.fullName);
+            avatarEl.textContent = getInitials(fullName);
         }
 
         avatarEl.style.cssText = 'position:relative;overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:2.2rem;font-weight:700;background:' + (student.avatar ? 'transparent' : 'var(--text-primary)') + ';color:' + (student.avatar ? 'inherit' : 'var(--bg-primary)') + ';';
@@ -686,45 +732,366 @@ function renderProfile(student) {
             o.innerHTML = '<i class="fas fa-camera"></i><span>Rasm</span>';
             avatarEl.appendChild(o);
         }
-        avatarEl.onclick = function() { if (typeof AvatarUpload !== 'undefined') AvatarUpload.open('student', student._id, student.avatar); };
+        avatarEl.onclick = function() {
+            if (typeof AvatarUpload !== 'undefined') AvatarUpload.open('student', sId, student.avatar);
+        };
     }
 
-    setText('studentFullName', student.fullName);
+    setText('studentFullName', fullName);
     setText('studentEmail', student.email);
     setText('studentPhone', student.phone);
-    setText('studentProfileName', student.fullName);
+    setText('studentProfileName', fullName);
 
     var statusEl = document.getElementById('studentStatus');
     if (statusEl) {
-        if (student.status === 'active') statusEl.innerHTML = '<i class="fas fa-circle" style="color:#34c759;"></i> Faol';
-        else if (student.status === 'blocked') statusEl.innerHTML = '<i class="fas fa-circle" style="color:#ff3b30;"></i> Bloklangan';
+        if (sStatus === 'active') statusEl.innerHTML = '<i class="fas fa-circle" style="color:#34c759;"></i> Faol';
+        else if (sStatus === 'frozen') statusEl.innerHTML = '<i class="fas fa-snowflake" style="color:#38bdf8;"></i> Muzlatilgan';
+        else if (sStatus === 'blocked') statusEl.innerHTML = '<i class="fas fa-circle" style="color:#ff3b30;"></i> Bloklangan';
         else statusEl.innerHTML = '<i class="fas fa-circle" style="color:#8e8e93;"></i> Faol emas';
     }
 
-    if (document.getElementById('studentGroup')) document.getElementById('studentGroup').innerHTML = '<i class="fas fa-users"></i> ' + escapeHtml(student.group || 'A');
-    if (document.getElementById('studentXP')) document.getElementById('studentXP').innerHTML = '<i class="fas fa-star"></i> ' + escapeHtml(student.totalXP || 0) + ' XP';
-    if (document.getElementById('studentAge')) document.getElementById('studentAge').innerHTML = '<i class="fas fa-calendar"></i> ' + escapeHtml(calculateAge(student.birthDate)) + ' yosh';
-    if (document.getElementById('studentTeacher')) document.getElementById('studentTeacher').innerHTML = '<i class="fas fa-chalkboard-teacher"></i> ' + escapeHtml(student.teacherName || '-');
+    var groupEl = document.getElementById('studentGroup');
+    if (groupEl) groupEl.innerHTML = '<i class="fas fa-users"></i> ' + escapeHtml(student.group || 'A');
+    var xpEl = document.getElementById('studentXP');
+    if (xpEl) xpEl.innerHTML = '<i class="fas fa-star"></i> ' + escapeHtml(student.totalXP || 0) + ' XP';
+    var ageEl = document.getElementById('studentAge');
+    if (ageEl) ageEl.innerHTML = '<i class="fas fa-calendar"></i> ' + escapeHtml(calculateAge(student.birthDate || student.birthdate)) + ' yosh';
+    var teacherEl = document.getElementById('studentTeacher');
+    if (teacherEl) teacherEl.innerHTML = '<i class="fas fa-chalkboard-teacher"></i> ' + escapeHtml(student.teacherName || '-');
 
     setText('statXP', student.totalXP || 0);
-    setText('statAge', calculateAge(student.birthDate));
-    setText('statStatus', student.status === 'active' ? 'Faol' : 'Faol emas');
+    setText('statAge', calculateAge(student.birthDate || student.birthdate));
+    setText('statStatus', sStatus === 'active' ? 'Faol' : (sStatus === 'frozen' ? 'Muzlatilgan' : (sStatus === 'blocked' ? 'Bloklangan' : 'Faol emas')));
 
-    var monthly = Number(student.monthlyPayment || 0);
-    var totalPaid = Number(student.totalPaid || 0);
-    var remaining = Math.max(0, monthly - totalPaid);
-    setText('studentMonthlyPaymentDisplay', formatMoney(monthly));
+    // To'lov rejasi va jonli taymer
+    var pType = student.paymentType || student.paymenttype || 'monthly_end';
+    var pAmount = Number(student.paymentAmount ?? student.paymentamount ?? student.monthlyPayment ?? student.monthlypayment ?? 0) || 0;
+    var pStart = student.paymentStartDate || student.paymentstartdate || student.createdAt || student.createdat || null;
+    var nextDue = student.nextPaymentDate || student.nextpaymentdate || null;
+
+    var typeLabel = (typeof Utils !== 'undefined' && typeof Utils.formatPaymentTypeLabel === 'function')
+        ? Utils.formatPaymentTypeLabel(pType, 'student')
+        : (pType === 'daily' ? "Kunlik to'laydi" : (pType === 'monthly_advance' ? 'Oylik (oldindan / oy boshida)' : 'Oylik (oy oxirida)'));
+
+    setText('studentScheduleSubText', '(' + typeLabel + ')');
+    setText('studentPaymentTypeDisplay', typeLabel);
+    setText('studentPlanAmountDisplay', formatMoney(pAmount) + (pType === 'daily' ? ' / kun' : ' / oy'));
+    setText('studentPaymentStartDisplay', pStart ? formatDateTimeTashkent(pStart) : '-');
+
+    var countdownEl = document.getElementById('studentNextCountdown');
+    if (countdownEl) {
+        countdownEl.setAttribute('data-countdown-target', (sStatus === 'active' && nextDue) ? String(nextDue) : '');
+        countdownEl.setAttribute('data-countdown-status', sStatus);
+        countdownEl.setAttribute('data-countdown-mode', 'full');
+    }
+
+    var totalPaid = Number(student.totalPaid || 0) || 0;
+    var unpaidAmount = Number(student.unpaidDebtAmount || 0) || 0;
+    var remaining = unpaidAmount > 0 ? unpaidAmount : Math.max(0, pAmount - totalPaid);
+
+    setText('studentPlanSalaryLabel', pType === 'daily' ? "Kunlik to'lov" : "Oylik to'lov");
+    setText('studentMonthlyPaymentDisplay', formatMoney(pAmount));
     setText('studentTotalPaidDisplay', formatMoney(totalPaid));
+    setText('studentRemainingLabel', unpaidAmount > 0 ? "To'lanmagan qarz" : "Qolgan qarz");
     setText('studentRemainingDisplay', formatMoney(remaining));
-    setText('studentYearlyPaymentDisplay', formatMoney(monthly * 12));
-    setText('studentDailyPaymentDisplay', formatMoney(Math.round(monthly / 30)));
 
-    var cS = document.getElementById('studentCommentSection'), cE = document.getElementById('studentComment');
+    if (pType === 'daily') {
+        setText('studentYearlyPaymentDisplay', formatMoney(pAmount * 365));
+        setText('studentDailyOrMonthlyLabel', 'Oylik taxminiy (30 kun)');
+        setText('studentDailyPaymentDisplay', formatMoney(pAmount * 30));
+    } else {
+        setText('studentYearlyPaymentDisplay', formatMoney(pAmount * 12));
+        setText('studentDailyOrMonthlyLabel', "Kunlik to'lov (30 kun)");
+        setText('studentDailyPaymentDisplay', formatMoney(Math.round(pAmount / 30)));
+    }
+
+    var cS = document.getElementById('studentCommentSection');
+    var cE = document.getElementById('studentComment');
     if (student.comment && student.comment.trim() !== '') {
         if (cS) cS.style.display = 'block';
         if (cE) cE.textContent = student.comment;
     } else {
         if (cS) cS.style.display = 'none';
+    }
+
+    renderDebtWarningBanner(student);
+    renderPaymentHistory(student.paymentHistory || []);
+    renderDebtsSection(student);
+
+    if (typeof Utils !== 'undefined' && typeof Utils.startCountdownLoop === 'function') {
+        Utils.startCountdownLoop(function() {
+            refreshStudentDebtsSilently();
+        });
+    }
+}
+
+function renderDebtWarningBanner(student) {
+    var banner = document.getElementById('debtWarningBanner');
+    var titleEl = document.getElementById('debtWarningTitle');
+    var subEl = document.getElementById('debtWarningSub');
+    if (!banner) return;
+
+    var debts = Array.isArray(student.debts) ? student.debts : [];
+    var unpaidList = debts.filter(function(d) {
+        return d.status !== 'paid' && Number(d.remainingAmount ?? (d.amount - (d.paidAmount || 0))) > 0;
+    });
+    var debtCount = Number(student.unpaidDebtCount ?? unpaidList.length) || 0;
+    var debtTotal = Number(student.unpaidDebtAmount ?? unpaidList.reduce(function(sum, d) { return sum + Number(d.remainingAmount || 0); }, 0)) || 0;
+
+    if (debtCount > 0 && debtTotal > 0) {
+        if (titleEl) titleEl.textContent = "Diqqat! " + debtCount + " ta to'lanmagan qarz mavjud";
+        if (subEl) subEl.textContent = "Jami qarzdorlik: " + formatMoney(debtTotal) + ". Sahifa pastidagi \"Qarzlar\" bo'limidan to'lashingiz mumkin.";
+        banner.classList.add('visible');
+    } else {
+        banner.classList.remove('visible');
+    }
+}
+
+function renderPaymentHistory(history) {
+    var container = document.getElementById('studentPaymentsHistoryList');
+    var countEl = document.getElementById('paymentsHistoryCount');
+    if (!container) return;
+
+    var list = Array.isArray(history) ? history : [];
+    if (countEl) countEl.textContent = '(' + list.length + ' ta)';
+
+    if (list.length === 0) {
+        container.innerHTML = '<div class="empty-state"><i class="fas fa-money-bill-wave"></i><p>To\'lovlar tarixi mavjud emas</p></div>';
+        return;
+    }
+
+    var statusLabels = {
+        paid: "✅ To'langan",
+        pending: "⏳ Kutilmoqda",
+        unpaid: "❌ To'lanmagan",
+        failed: "❌ Bekor qilingan"
+    };
+
+    container.innerHTML = list.map(function(p) {
+        var methodObj = PAYMENT_METHODS[p.paymentMethod] || PAYMENT_METHODS.cash;
+        var st = p.status || 'paid';
+        var stClass = st === 'paid' ? 'paid' : (st === 'pending' ? 'pending' : (st === 'failed' ? 'failed' : 'unpaid'));
+        var dateLabel = formatDateTimeTashkent(p.paidAt || p.createdAt);
+        var title = p.note ? escapeHtml(p.note) : (p.month ? escapeHtml(p.month) + " to'lovi" : "O'quvchi to'lovi");
+
+        return '<div class="payment-item-full">' +
+            '<div class="payment-info">' +
+                '<div class="payment-name">' + title + '</div>' +
+                '<div class="payment-date">' +
+                    '<span><i class="fas fa-clock"></i> ' + escapeHtml(dateLabel) + '</span>' +
+                    (p.month ? '<span><i class="fas fa-calendar"></i> ' + escapeHtml(p.month) + '</span>' : '') +
+                    '<span>' + escapeHtml(methodObj.emoji + ' ' + methodObj.name) + '</span>' +
+                '</div>' +
+            '</div>' +
+            '<div class="payment-amount-box">' +
+                '<div class="payment-amount">' + escapeHtml(formatMoney(p.amount || 0)) + '</div>' +
+                '<span class="payment-status-badge ' + stClass + '">' + escapeHtml(statusLabels[st] || st) + '</span>' +
+            '</div>' +
+        '</div>';
+    }).join('');
+}
+
+function renderDebtsSection(student) {
+    var listEl = document.getElementById('studentDebtsList');
+    var countBadge = document.getElementById('debtsCountBadge');
+    var totalLabel = document.getElementById('debtsTotalAmountLabel');
+    if (!listEl) return;
+
+    var allDebts = Array.isArray(student.debts) ? student.debts : [];
+    var openDebts = allDebts.filter(function(d) {
+        return d.status !== 'paid' && Number(d.remainingAmount ?? (d.amount - (d.paidAmount || 0))) > 0;
+    });
+    var paidDebts = allDebts.filter(function(d) {
+        return d.status === 'paid' || Number(d.remainingAmount ?? 0) <= 0;
+    });
+
+    var unpaidCount = Number(student.unpaidDebtCount ?? openDebts.length) || 0;
+    var unpaidTotal = Number(student.unpaidDebtAmount ?? openDebts.reduce(function(s, d) { return s + Number(d.remainingAmount || 0); }, 0)) || 0;
+
+    if (countBadge) {
+        if (unpaidCount > 0) {
+            countBadge.textContent = unpaidCount + ' ta';
+            countBadge.style.display = 'inline-flex';
+        } else {
+            countBadge.style.display = 'none';
+        }
+    }
+
+    if (totalLabel) {
+        if (unpaidTotal > 0) {
+            totalLabel.textContent = 'Jami qarz: ' + formatMoney(unpaidTotal);
+            totalLabel.style.color = '#ff3b30';
+        } else {
+            totalLabel.textContent = 'Qarzdorlik yo\'q';
+            totalLabel.style.color = 'var(--cf-green-text)';
+        }
+    }
+
+    if (openDebts.length === 0 && paidDebts.length === 0) {
+        listEl.innerHTML = '<div class="empty-state"><i class="fas fa-check-circle" style="color:#34c759;opacity:0.7;"></i><p>To\'lanmagan qarzlar yo\'q</p></div>';
+        return;
+    }
+
+    var sorted = openDebts.concat(paidDebts);
+    listEl.innerHTML = sorted.map(function(debt) {
+        var isPaid = debt.status === 'paid' || Number(debt.remainingAmount ?? 0) <= 0;
+        var isPartial = !isPaid && debt.status === 'partial';
+        var remAmt = Number(debt.remainingAmount ?? (debt.amount - (debt.paidAmount || 0))) || 0;
+        var rowCls = isPaid ? 'paid' : (isPartial ? 'partial' : '');
+        var typeText = (typeof Utils !== 'undefined' && typeof Utils.formatPaymentTypeLabel === 'function')
+            ? Utils.formatPaymentTypeLabel(debt.paymentType || 'monthly_end', 'student')
+            : '';
+
+        var statusBadge = isPaid
+            ? '<span class="payment-status-badge paid">✅ To\'langan</span>'
+            : (isPartial
+                ? '<span class="payment-status-badge pending">⏳ Qisman to\'langan</span>'
+                : '<span class="payment-status-badge unpaid">❌ To\'lanmagan</span>');
+
+        var payBtn = !isPaid
+            ? '<button type="button" class="btn-pay-debt" data-debt-id="' + escapeHtml(debt.id) + '"><i class="fas fa-credit-card"></i> To\'lash</button>'
+            : '';
+
+        return '<div class="debt-item-row ' + rowCls + '">' +
+            '<div class="debt-item-info">' +
+                '<div class="debt-item-amount">' +
+                    (isPaid ? escapeHtml(formatMoney(debt.amount)) : escapeHtml(formatMoney(remAmt))) +
+                    (isPartial ? ' <span style="font-size:0.75rem;color:var(--text-muted);font-weight:500;">(Jami: ' + escapeHtml(formatMoney(debt.amount)) + ', To\'langan: ' + escapeHtml(formatMoney(debt.paidAmount || 0)) + ')</span>' : '') +
+                '</div>' +
+                '<div class="debt-item-meta">' +
+                    (debt.periodLabel ? '<span><i class="fas fa-tag"></i> ' + escapeHtml(debt.periodLabel) + '</span>' : '') +
+                    (typeText ? '<span><i class="fas fa-sync-alt"></i> ' + escapeHtml(typeText) + '</span>' : '') +
+                    '<span><i class="fas fa-calendar-times"></i> Muddat: ' + escapeHtml(formatDateTimeTashkent(debt.dueDate)) + '</span>' +
+                    (isPaid && debt.paidAt ? '<span><i class="fas fa-check"></i> Yopildi: ' + escapeHtml(formatDateTimeTashkent(debt.paidAt)) + '</span>' : '') +
+                '</div>' +
+            '</div>' +
+            '<div class="debt-item-actions">' + statusBadge + payBtn + '</div>' +
+        '</div>';
+    }).join('');
+}
+
+async function refreshStudentDebtsSilently() {
+    if (isSilentRefreshing || !studentId) return;
+    isSilentRefreshing = true;
+    try {
+        var res = await API.getStudent(studentId);
+        if (res && res.success && res.data) {
+            currentStudent = res.data;
+            renderProfile(currentStudent);
+        }
+    } catch (e) {
+    } finally {
+        isSilentRefreshing = false;
+    }
+}
+
+// ============================================================
+// QARZNI TO'LASH MODALI
+// ============================================================
+function renderPayDebtMethods(selectedMethod) {
+    var grid = document.getElementById('payDebtMethodsGrid');
+    if (!grid) return;
+    var activeMethod = selectedMethod || 'cash';
+    grid.innerHTML = Object.values(PAYMENT_METHODS).map(function(m) {
+        return '<button type="button" class="pay-debt-method-btn ' + (m.id === activeMethod ? 'active' : '') + '" data-method="' + escapeHtml(m.id) + '">' +
+            '<img src="' + escapeHtml(m.icon) + '" alt="' + escapeHtml(m.name) + '" onerror="this.style.display=\'none\';if(this.nextElementSibling)this.nextElementSibling.style.display=\'block\';">' +
+            '<span style="display:none;font-size:1.1rem;">' + escapeHtml(m.emoji) + '</span>' +
+            '<span>' + escapeHtml(m.name) + '</span>' +
+        '</button>';
+    }).join('');
+}
+
+function openPayDebtModal(debtId) {
+    if (!currentStudent || !Array.isArray(currentStudent.debts)) return;
+    var debt = currentStudent.debts.find(function(d) { return String(d.id) === String(debtId); });
+    if (!debt) {
+        showGlassToast("Qarz topilmadi!", true);
+        return;
+    }
+
+    var remAmt = Number(debt.remainingAmount ?? (debt.amount - (debt.paidAmount || 0))) || 0;
+    if (remAmt <= 0) {
+        showGlassToast("Bu qarz allaqachon yopilgan!", false);
+        return;
+    }
+
+    var modal = document.getElementById('payDebtModal');
+    var idInput = document.getElementById('payDebtId');
+    var amtInput = document.getElementById('payDebtAmount');
+    var methodInput = document.getElementById('payDebtMethod');
+    var noteInput = document.getElementById('payDebtNote');
+    var summaryBox = document.getElementById('payDebtSummaryBox');
+
+    if (idInput) idInput.value = String(debt.id);
+    if (amtInput) {
+        amtInput.value = remAmt;
+        amtInput.max = remAmt;
+    }
+    if (methodInput) methodInput.value = 'cash';
+    if (noteInput) noteInput.value = "Qarz to'lovi (" + (debt.periodLabel || formatDateTimeTashkent(debt.dueDate)) + ")";
+
+    if (summaryBox) {
+        summaryBox.innerHTML =
+            '<div><strong>O\'quvchi:</strong> ' + escapeHtml(currentStudent.fullName || '-') + '</div>' +
+            '<div><strong>Davr / Sana:</strong> ' + escapeHtml(debt.periodLabel || formatDateTimeTashkent(debt.dueDate)) + '</div>' +
+            '<div><strong>To\'lanishi kerak:</strong> <span style="color:#ff3b30;font-weight:700;">' + escapeHtml(formatMoney(remAmt)) + '</span></div>';
+    }
+
+    renderPayDebtMethods('cash');
+
+    var submitBtn = document.getElementById('payDebtSubmitBtn');
+    if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="fas fa-check"></i> To\'lash';
+    }
+
+    if (modal) modal.classList.add('active');
+}
+
+function closePayDebtModal() {
+    var modal = document.getElementById('payDebtModal');
+    if (modal) modal.classList.remove('active');
+}
+
+async function handlePayDebtSubmit(e) {
+    e.preventDefault();
+    var debtId = document.getElementById('payDebtId') ? document.getElementById('payDebtId').value : '';
+    var amtRaw = document.getElementById('payDebtAmount') ? Number(document.getElementById('payDebtAmount').value) : 0;
+    var method = document.getElementById('payDebtMethod') ? document.getElementById('payDebtMethod').value : 'cash';
+    var note = document.getElementById('payDebtNote') ? document.getElementById('payDebtNote').value.trim() : '';
+    var submitBtn = document.getElementById('payDebtSubmitBtn');
+
+    if (!debtId || !amtRaw || amtRaw <= 0) {
+        showGlassToast("To'lov summasini to'g'ri kiriting!", true);
+        return;
+    }
+
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> To\'lanmoqda...';
+    }
+
+    try {
+        var res = await API.payDebt(debtId, {
+            paymentMethod: method || 'cash',
+            note: note,
+            amount: amtRaw
+        });
+
+        if (res && res.success) {
+            closePayDebtModal();
+            showGlassToast("Qarz muvaffaqiyatli to'landi!");
+            await loadStudentProfile();
+        } else {
+            showGlassToast((res && res.message) || "Qarzni to'lashda xatolik!", true);
+        }
+    } catch (err) {
+        showGlassToast("Tarmoq xatosi!", true);
+    } finally {
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<i class="fas fa-check"></i> To\'lash';
+        }
     }
 }
 
@@ -738,7 +1105,7 @@ function renderSelectedDayInfo() {
     var input = document.getElementById('attendanceDate');
     var selectedDate = input ? input.value : getTodayDateTashkent();
 
-    var selectedDayName = JS_DAY_TO_NAME[new Date(selectedDate).getDay()];
+    var selectedDayName = getTashkentDayNameFromDateStr(selectedDate);
     var dayLessons = studentLessonsCache.filter(function(l) { return l.day === selectedDayName; });
     var dayAttendances = attendanceByDate[selectedDate] || [];
     var isManuallyUnlocked = window._forceUnlockStudent || false;
@@ -841,7 +1208,9 @@ function renderSelectedDayInfo() {
 }
 
 function setupAttendanceFilter() {
-    var dateInput = document.getElementById('attendanceDate'), viewBtn = document.getElementById('viewAttendanceBtn'), todayBtn = document.getElementById('todayAttendanceBtn');
+    var dateInput = document.getElementById('attendanceDate');
+    var viewBtn = document.getElementById('viewAttendanceBtn');
+    var todayBtn = document.getElementById('todayAttendanceBtn');
     if (dateInput) dateInput.value = getTodayDateTashkent();
     if (dateInput) {
         dateInput.addEventListener('click', function() { if (typeof this.showPicker === 'function') { try { this.showPicker(); } catch (e) {} } });
@@ -1077,8 +1446,10 @@ document.addEventListener('DOMContentLoaded', async function() {
     if (!studentId) { alert("O'quvchi ID topilmadi!"); setTimeout(function() { window.location.href = 'students.html'; }, 2000); return; }
 
     initThemeToggle();
+    if (typeof Utils !== 'undefined' && typeof Utils.injectDebtStyles === 'function') {
+        Utils.injectDebtStyles();
+    }
 
-    // ⭐ Skeletni darhol ko'rsatish
     showStudentProfileSkeleton();
 
     try {
@@ -1093,7 +1464,6 @@ document.addEventListener('DOMContentLoaded', async function() {
     setupAttendanceFilter();
     setupListeners();
 
-    // ⭐ Skeletni yashirish va xabar berish
     hideStudentProfileSkeleton();
     showGlassToast("O'quvchi profili yuklandi");
 
@@ -1112,7 +1482,6 @@ function initThemeToggle() {
     var saved = localStorage.getItem('theme') || 'dark';
     if (saved !== 'dark' && saved !== 'light') saved = 'dark';
 
-    // Agar theme.js yuklangan bo'lsa, tugmani ikki marta ulamaymiz (ikki marta flip bo'lishining oldini olish)
     if (window.Theme && typeof window.Theme.applyTheme === 'function') {
         window.Theme.applyTheme(saved);
         return;
@@ -1143,26 +1512,26 @@ async function loadStudentProfile() {
             currentStudent = data.data;
             renderProfile(currentStudent);
 
-            // Agar dars jadvali birinchi kelgan bo'lsa, o'qituvchi nomini darslarga qo'shib qayta chizamiz
             if (currentStudent.teacherName && studentLessonsCache.length > 0) {
                 renderWeeklyTimetable(studentLessonsCache.map(function(l) {
                     return Object.assign({}, l, { teacherName: l.teacherName || currentStudent.teacherName });
                 }));
             }
 
-            // ⭐ Xarita parametrlarini saqlab qo'yamiz, initMap'ni hideSkeleton chaqiradi
-            var loc = currentStudent.location || {};
-            window._pendingMapInit = {
-                lat: loc.latitude || DEFAULT_CENTER[0],
-                lng: loc.longitude || DEFAULT_CENTER[1],
-                radius: loc.radius || 100
-            };
+            if (!map) {
+                var loc = currentStudent.location || {};
+                window._pendingMapInit = {
+                    lat: loc.latitude || DEFAULT_CENTER[0],
+                    lng: loc.longitude || DEFAULT_CENTER[1],
+                    radius: loc.radius || 100
+                };
+            }
         } else {
             alert("O'quvchi topilmadi!");
             setTimeout(function() { window.location.href = 'students.html'; }, 2000);
         }
     } catch (e) {
-        alert('Tarmoq xatosi!');
+        showGlassToast('Tarmoq xatosi!', true);
     }
 }
 
@@ -1210,8 +1579,10 @@ async function loadStudentLessons() {
 
 async function loadStudentAttendance() {
     try {
-        var input = document.getElementById('attendanceDate'), selectedDate = input ? input.value : getTodayDateTashkent();
-        var ed = new Date(selectedDate), sd = new Date(selectedDate);
+        var input = document.getElementById('attendanceDate');
+        var selectedDate = input ? input.value : getTodayDateTashkent();
+        var base = new Date(String(selectedDate).slice(0, 10) + 'T12:00:00+05:00');
+        var ed = new Date(base), sd = new Date(base);
         sd.setDate(sd.getDate() - 10); ed.setDate(ed.getDate() + 10);
         var data = await API.getAttendances({ studentId: studentId, type: 'student', dateFrom: sd.toISOString().split('T')[0], dateTo: ed.toISOString().split('T')[0] });
         if (data.success) { studentAttendanceData = data.data || []; }
@@ -1230,6 +1601,57 @@ function setupListeners() {
     if (backBtn) backBtn.addEventListener('click', function(e) { e.preventDefault(); window.location.href = 'students.html'; });
     var saveBtn = document.getElementById('saveMapBtn');
     if (saveBtn) saveBtn.addEventListener('click', saveMapLocation);
+
+    var goToDebtsBtn = document.getElementById('goToDebtsBtn');
+    if (goToDebtsBtn) {
+        goToDebtsBtn.addEventListener('click', function() {
+            var debtsSec = document.getElementById('debtsSection');
+            if (debtsSec) debtsSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+    }
+
+    var debtsListEl = document.getElementById('studentDebtsList');
+    if (debtsListEl) {
+        debtsListEl.addEventListener('click', function(e) {
+            var payBtn = e.target.closest('.btn-pay-debt');
+            if (payBtn) {
+                e.preventDefault();
+                openPayDebtModal(payBtn.getAttribute('data-debt-id'));
+            }
+        });
+    }
+
+    var payDebtClose = document.getElementById('payDebtCloseBtn');
+    var payDebtCancel = document.getElementById('payDebtCancelBtn');
+    var payDebtModal = document.getElementById('payDebtModal');
+    var payDebtForm = document.getElementById('payDebtForm');
+    var payDebtGrid = document.getElementById('payDebtMethodsGrid');
+
+    if (payDebtClose) payDebtClose.addEventListener('click', closePayDebtModal);
+    if (payDebtCancel) payDebtCancel.addEventListener('click', closePayDebtModal);
+    if (payDebtModal) {
+        payDebtModal.addEventListener('click', function(e) {
+            if (e.target === payDebtModal) closePayDebtModal();
+        });
+    }
+    if (payDebtGrid) {
+        payDebtGrid.addEventListener('click', function(e) {
+            var btn = e.target.closest('.pay-debt-method-btn');
+            if (!btn) return;
+            payDebtGrid.querySelectorAll('.pay-debt-method-btn').forEach(function(b) { b.classList.remove('active'); });
+            btn.classList.add('active');
+            var hidden = document.getElementById('payDebtMethod');
+            if (hidden) hidden.value = btn.getAttribute('data-method') || 'cash';
+        });
+    }
+    if (payDebtForm) payDebtForm.addEventListener('submit', handlePayDebtSubmit);
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') closePayDebtModal();
+    });
 }
 
-console.log('✅ student-profile.js yuklandi (Fixed Skeleton + Theme + Glassmorphism)');
+window.openPayDebtModal = openPayDebtModal;
+window.closePayDebtModal = closePayDebtModal;
+
+console.log('✅ student-profile.js yuklandi (To\'lov rejasi + Taymer + Qarzlar)');
