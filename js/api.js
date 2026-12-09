@@ -1,5 +1,5 @@
 // ============================================================
-// API - ADMIN-CUSTOMER (v3.3 - DEBTS + PAYMENT SCHEDULE)
+// API - ADMIN-CUSTOMER (v3.4 - DEBTS + SERVER TIME SYNC)
 // ============================================================
 
 function getApiBaseURL() {
@@ -41,7 +41,7 @@ const API = {
             'Content-Type': 'application/json',
             'Accept': 'application/json',
             'Authorization': token ? `Bearer ${token}` : '',
-            'X-Client-Version': '3.3.0',
+            'X-Client-Version': '3.4.0',
             'X-Client-Platform': 'web'
         };
     },
@@ -98,6 +98,13 @@ const API = {
                 }
             }
 
+            if (data && data.serverNow && typeof Utils !== 'undefined' && typeof Utils.syncServerTime === 'function') {
+                Utils.syncServerTime(data.serverNow);
+            }
+            if (data && data.debtSyncError) {
+                console.error('❌ Qarz sinxronlash xatosi:', data.debtSyncError);
+            }
+
             if (response.status === 401) {
                 if (!isTeacher) {
                     localStorage.removeItem('customerToken');
@@ -108,11 +115,11 @@ const API = {
                         window.location.href = 'index.html';
                     }
                 }
-                return { ...data, success: false, status: 401, message: data?.message || 'Ruxsat yo\'q!' };
+                return { ...data, success: false, status: 401, message: data?.message || "Ruxsat yo'q!" };
             }
 
             if (response.status === 403) {
-                return { ...data, success: false, status: 403, message: data?.message || 'Ruxsat yo\'q!' };
+                return { ...data, success: false, status: 403, message: data?.message || "Ruxsat yo'q!" };
             }
 
             if (!response.ok) {
@@ -128,7 +135,7 @@ const API = {
             if (error.name === 'AbortError') {
                 return {
                     success: false,
-                    message: 'Server javob bermadi. Iltimos, qayta urinib ko\'ring.',
+                    message: "Server javob bermadi. Iltimos, qayta urinib ko'ring.",
                     status: 408,
                     timeout: true
                 };
@@ -636,7 +643,7 @@ const API = {
         try {
             const result = await this.get('/api/notifications', params, false);
             if (!result.success && result.status === 0) {
-                return { success: true, data: [], message: 'Server bilan bog\'lanib bo\'lmadi' };
+                return { success: true, data: [], message: "Server bilan bog'lanib bo'lmadi" };
             }
             return result;
         } catch (error) {
@@ -741,4 +748,4 @@ const API = {
     }
 };
 
-console.log('✅ api.js yuklandi (v3.3 — Debts + Payment Schedule)');
+console.log('✅ api.js yuklandi (v3.4 — Debts + Server Time Sync)');
