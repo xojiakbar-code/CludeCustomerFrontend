@@ -1,11 +1,26 @@
 // ============================================================
-// UTILS - YORDAMCHI FUNKSIYALAR (TO'LIQ + QARZLAR VA TAYMER)
+// UTILS - YORDAMCHI FUNKSIYALAR (TO'LIQ + QARZLAR VA TAYMER v2.0)
+// ⭐ Server vaqti sinxronizatsiyasi (brauzer/server soat farqi yo'q)
+// ⭐ Vaqti kelganda avtomatik qayta yuklash (overlapping himoyasi bilan)
 // ============================================================
 
 const Utils = {
     _countdownTimer: null,
     _lastDueSyncAt: 0,
-    TASHKENT_OFFSET_MS: 5 * 60 * 60 * 1000,
+    _isSyncingDue: false,
+    _serverTimeOffsetMs: 0,
+
+    syncServerTime(serverNowIso) {
+        if (!serverNowIso) return;
+        const serverMs = new Date(serverNowIso).getTime();
+        if (!isNaN(serverMs)) {
+            this._serverTimeOffsetMs = serverMs - Date.now();
+        }
+    },
+
+    getNowMs() {
+        return Date.now() + (this._serverTimeOffsetMs || 0);
+    },
 
     // ============================================================
     // PULNI FORMATLASH
@@ -60,22 +75,11 @@ const Utils = {
     formatDate(date) {
         if (!date) return '-';
         const d = new Date(date);
-        if (isNaN(d.getTime())) return '-';
         return d.toLocaleDateString('uz', {
-            timeZone: 'Asia/Tashkent',
             year: 'numeric',
             month: 'long',
             day: 'numeric'
         });
-    },
-
-    formatDateTimeTashkent(date) {
-        if (!date) return '-';
-        const d = new Date(date);
-        if (isNaN(d.getTime())) return '-';
-        const t = new Date(d.getTime() + this.TASHKENT_OFFSET_MS);
-        const pad = (n) => String(n).padStart(2, '0');
-        return `${pad(t.getUTCDate())}.${pad(t.getUTCMonth() + 1)}.${t.getUTCFullYear()} ${pad(t.getUTCHours())}:${pad(t.getUTCMinutes())}:${pad(t.getUTCSeconds())}`;
     },
 
     formatTime(time) {
@@ -138,7 +142,7 @@ const Utils = {
     },
 
     // ============================================================
-    // TO'LOV REJASI VA JONLI TAYMER FUNKSIYALARI (Toshkent UTC+5)
+    // TO'LOV REJASI VA JONLI TAYMER FUNKSIYALARI
     // ============================================================
     formatPaymentTypeLabel(type, role = 'staff') {
         const isStudent = role === 'student';
@@ -146,34 +150,17 @@ const Utils = {
             return isStudent ? 'Kunlik to\'laydi' : 'Kunlik oladi';
         }
         if (type === 'monthly_advance') {
-            return isStudent ? 'Oylik (oldindan / oy boshida)' : 'Oylik oladi, oldindan (oy boshida)';
+            return isStudent ? 'Oylik (oldindan / oy boshida)' : 'Oylik oladi (oldindan / oy boshida)';
         }
-        return isStudent ? 'Oylik (oy oxirida)' : 'Oylik oladi, oy oxirida';
+        return isStudent ? 'Oylik (oy oxirida)' : 'Oylik oladi (oy oxirida)';
     },
 
     toLocalDateTimeInputValue(val) {
-        const d = val ? new Date(val) : new Date();
+        if (!val) return '';
+        const d = new Date(val);
         if (isNaN(d.getTime())) return '';
-        const t = new Date(d.getTime() + this.TASHKENT_OFFSET_MS);
         const pad = (n) => String(n).padStart(2, '0');
-        return `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}T${pad(t.getUTCHours())}:${pad(t.getUTCMinutes())}:${pad(t.getUTCSeconds())}`;
-    },
-
-    tashkentInputToIso(val) {
-        if (!val || typeof val !== 'string') return null;
-        const m = val.trim().match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/);
-        if (!m) {
-            const parsed = new Date(val);
-            return isNaN(parsed.getTime()) ? null : parsed.toISOString();
-        }
-        const y = Number(m[1]);
-        const mo = Number(m[2]) - 1;
-        const day = Number(m[3]);
-        const hh = Number(m[4]);
-        const mm = Number(m[5]);
-        const ss = Number(m[6] || 0);
-        const utcMs = Date.UTC(y, mo, day, hh, mm, ss) - this.TASHKENT_OFFSET_MS;
-        return new Date(utcMs).toISOString();
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
     },
 
     formatCountdown(targetIso, entityStatus = 'active', mode = 'compact') {
@@ -199,7 +186,7 @@ const Utils = {
             return { text: 'Belgilanmagan', paused: false, due: false, unset: true };
         }
 
-        const diffMs = targetMs - Date.now();
+        const diffMs = targetMs - this.getNowMs();
         if (diffMs <= 0) {
             return {
                 text: mode === 'full' ? '0 kun 00 soat 00 daqiqa 00 soniya (Vaqti keldi)' : '00:00:00 (Vaqti keldi)',
@@ -242,7 +229,6 @@ const Utils = {
         const style = document.createElement('style');
         style.id = 'debtSystemStyles';
         style.textContent = `
-            /* Panel burchagidagi qarz badge */
             .panel-debt-corner-badge {
                 display: none;
                 align-items: center;
@@ -266,9 +252,6 @@ const Utils = {
             .panel-debt-corner-badge:hover {
                 filter: brightness(1.06);
             }
-            .panel-debt-corner-badge.filter-active {
-                box-shadow: 0 0 0 3px rgba(255, 59, 48, 0.35), 0 2px 8px rgba(217, 45, 32, 0.4);
-            }
             .panel-debt-corner-badge .debt-badge-count {
                 display: inline-flex;
                 align-items: center;
@@ -291,7 +274,6 @@ const Utils = {
                 }
             }
 
-            /* Jadval qatoridagi qarz belgisi */
             .row-debt-badge {
                 display: inline-flex;
                 align-items: center;
@@ -326,7 +308,6 @@ const Utils = {
                 color: #4ade80;
             }
 
-            /* Jonli taymer pill */
             .live-countdown-pill {
                 display: inline-flex;
                 align-items: center;
@@ -354,7 +335,6 @@ const Utils = {
                 color: #fbbf24;
             }
 
-            /* Profil ogohlantirish banneri */
             .debt-warning-banner {
                 display: none;
                 align-items: center;
@@ -416,7 +396,6 @@ const Utils = {
                 white-space: nowrap;
             }
 
-            /* Profil qarzlar ro'yxati */
             .debts-section-card {
                 background: var(--g-card-bg, var(--bg-card));
                 border-radius: 12px;
@@ -561,11 +540,18 @@ const Utils = {
                 }
             });
 
-            if (triggeredDue && typeof onDueCallback === 'function') {
+            if (triggeredDue && typeof onDueCallback === 'function' && !this._isSyncingDue) {
                 const now = Date.now();
-                if (now - this._lastDueSyncAt > 10000) {
+                if (now - this._lastDueSyncAt > 4000) {
                     this._lastDueSyncAt = now;
-                    setTimeout(() => onDueCallback(), 1500);
+                    this._isSyncingDue = true;
+                    setTimeout(async () => {
+                        try {
+                            await onDueCallback();
+                        } finally {
+                            this._isSyncingDue = false;
+                        }
+                    }, 500);
                 }
             }
         };
@@ -582,4 +568,4 @@ const Utils = {
     }
 };
 
-console.log('✅ utils.js yuklandi (To\'liq + Qarzlar/Taymer)');
+console.log('✅ utils.js yuklandi (v2.0 — Server Time Sync + Qarzlar/Taymer)');
