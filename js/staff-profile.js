@@ -958,16 +958,19 @@ window.openPayDebtModal = function(debtId) {
                 <div class="profile-pay-field">
                     <label>To'lov usuli</label>
                     <select id="dpMethod">
-                        <option value="cash">Naqd pul</option>
-                        <option value="click">Click</option>
-                        <option value="payme">Payme</option>
-                        <option value="uzum">Uzum</option>
-                        <option value="uzcard">Uzcard</option>
-                        <option value="humo">Humo</option>
-                        <option value="paynet">Paynet</option>
-                        <option value="visa">Visa</option>
-                        <option value="other">Boshqa</option>
-                    </select>
+    <option value="cash">Naqd pul</option>
+    <option value="click">Click</option>
+    <option value="paynet">Paynet</option>
+    <option value="payme">Payme</option>
+    <option value="uzum">Uzum</option>
+    <option value="uzcard">Uzcard</option>
+    <option value="humo">Humo</option>
+    <option value="visa">Visa</option>
+    <option value="mastercard">Mastercard</option>
+    <option value="applepay">Apple Pay</option>
+    <option value="googlepay">Google Pay</option>
+    <option value="other">Boshqa</option>
+</select>
                 </div>
                 <div class="profile-pay-field">
                     <label>Izoh</label>
