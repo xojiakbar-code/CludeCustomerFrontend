@@ -1127,9 +1127,9 @@ function openTeacherPayModal(options) {
     var unpaidTotal = teacherDebtsList.filter(isOpenDebt).reduce(function(s, d) { return s + debtRemaining(d); }, 0);
     var amount = options.amount || unpaidTotal || Number(currentTeacher.paymentAmount || currentTeacher.salary || 0);
     var month = new Date(Date.now() + 5 * 60 * 60 * 1000).toISOString().slice(0, 7);
-    var methodOptions = ['cash', 'click', 'payme', 'uzum', 'uzcard', 'humo', 'paynet', 'visa', 'other'].map(function(id) {
-        return '<option value="' + id + '">' + PAYMENT_METHODS[id].name + '</option>';
-    }).join('');
+    var methodOptions = Object.values(PAYMENT_METHODS).map(function(m) {
+    return '<option value="' + m.id + '">' + m.name + '</option>';
+}).join('');
 
     var backdrop = document.createElement('div');
     backdrop.id = 'payTeacherDebtModal';
