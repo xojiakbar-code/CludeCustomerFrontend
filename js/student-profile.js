@@ -13,6 +13,7 @@ let studentLessonsCache = [];
 let attendanceByDate = {};
 let groupsMap = {};
 let isSilentRefreshing = false;
+let lastExpireReload = 0;
 
 // XARITA (MapLibre GL)
 let map = null;
@@ -701,7 +702,33 @@ function showLessonDetail(lesson, status) {
 // ============================================================
 // PROFIL + REJA + TO'LOVLAR + QARZLARNI RENDER QILISH
 // ============================================================
+// ⭐ Taymer tugagan, lekin qarz yozuvi yo'q bo'lsa: ekranda virtual qarz
+function addOverdueDebt(student) {
+    var due = student.nextPaymentDate || student.nextpaymentdate;
+    var amount = Number(student.paymentAmount || student.paymentamount || student.monthlyPayment || student.monthlypayment || 0) || 0;
+    var debts = Array.isArray(student.debts) ? student.debts : [];
+    if ((student.status || 'active') !== 'active' || amount <= 0 || !(Date.parse(due || '') <= Date.now())) return;
+    var hasOpen = debts.some(function(d) {
+        return d.status !== 'paid' && Number(d.remainingAmount ?? (d.amount - (d.paidAmount || 0))) > 0;
+    });
+    if (hasOpen) return;
+
+    student.debts = [{
+        id: 'overdue',
+        virtual: true,
+        amount: amount,
+        remainingAmount: amount,
+        paidAmount: 0,
+        status: 'unpaid',
+        dueDate: due,
+        paymentType: student.paymentType || student.paymenttype
+    }].concat(debts);
+    student.unpaidDebtCount = 1;
+    student.unpaidDebtAmount = amount;
+}
+
 function renderProfile(student) {
+    addOverdueDebt(student);
     function setText(id, value) {
         var el = document.getElementById(id);
         if (el) el.textContent = (value !== undefined && value !== null && value !== '') ? value : '-';
@@ -820,6 +847,9 @@ function renderProfile(student) {
 
     if (typeof Utils !== 'undefined' && typeof Utils.startCountdownLoop === 'function') {
         Utils.startCountdownLoop(function() {
+            // Muddati o'tgan holatda serverga har sekundda so'rov yubormaslik uchun
+            if (Date.now() - lastExpireReload < 30000) return;
+            lastExpireReload = Date.now();
             refreshStudentDebtsSilently();
         });
     }
@@ -1026,6 +1056,7 @@ function openPayDebtModal(debtId) {
     if (amtInput) {
         amtInput.value = remAmt;
         amtInput.max = remAmt;
+        amtInput.min = debt.virtual ? remAmt : 1;
     }
     if (methodInput) methodInput.value = 'cash';
     if (noteInput) noteInput.value = "Qarz to'lovi (" + (debt.periodLabel || formatDateTimeTashkent(debt.dueDate)) + ")";
@@ -1053,6 +1084,17 @@ function closePayDebtModal() {
     if (modal) modal.classList.remove('active');
 }
 
+async function payOverdue(payload) {
+    var token = localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken');
+    var baseUrl = window.__API_BASE_URL__ || API.baseURL;
+    var response = await fetch(baseUrl + '/api/students/' + studentId + '/pay-overdue', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    });
+    return response.json();
+}
+
 async function handlePayDebtSubmit(e) {
     e.preventDefault();
     var debtId = document.getElementById('payDebtId') ? document.getElementById('payDebtId').value : '';
@@ -1072,15 +1114,12 @@ async function handlePayDebtSubmit(e) {
     }
 
     try {
-        var res = await API.payDebt(debtId, {
-            paymentMethod: method || 'cash',
-            note: note,
-            amount: amtRaw
-        });
+        var payload = { paymentMethod: method || 'cash', note: note, amount: amtRaw };
+        var res = debtId === 'overdue' ? await payOverdue(payload) : await API.payDebt(debtId, payload);
 
         if (res && res.success) {
             closePayDebtModal();
-            showGlassToast("Qarz muvaffaqiyatli to'landi!");
+            showGlassToast(res.warning || "Qarz muvaffaqiyatli to'landi!", Boolean(res.warning));
             await loadStudentProfile();
         } else {
             showGlassToast((res && res.message) || "Qarzni to'lashda xatolik!", true);
@@ -1650,6 +1689,12 @@ function setupListeners() {
         if (e.key === 'Escape') closePayDebtModal();
     });
 }
+
+// Sahifaga qaytilganda ma'lumotni yangilash (modal yopiq bo'lsa)
+document.addEventListener('visibilitychange', function() {
+    var modal = document.getElementById('payDebtModal');
+    if (!document.hidden && !(modal && modal.classList.contains('active'))) refreshStudentDebtsSilently();
+});
 
 window.openPayDebtModal = openPayDebtModal;
 window.closePayDebtModal = closePayDebtModal;
