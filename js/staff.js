@@ -557,6 +557,7 @@ window.openQuickPayModal = function(staffId) {
 
             backdrop.remove();
             showSuccess('To\'lov muvaffaqiyatli saqlandi!');
+            if (json.warning) showError('Qarz yangilanmadi: ' + json.warning);
             await loadStaff(true);
         } catch (err) {
             btn.disabled = false;
