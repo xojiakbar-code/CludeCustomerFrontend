@@ -226,6 +226,22 @@ function updateTeacherSalarySummary(modal, mode) {
     }
 }
 
+// ⭐ Taymer tugagan bo'lsa, server qarz yozmagan bo'lsa ham "qarz" ko'rsatiladi
+function withOverdueDebt(teacher) {
+    const due = Date.parse(teacher.nextPaymentDate || '');
+    const amount = Number(teacher.paymentAmount || teacher.salary) || 0;
+    if ((teacher.status || 'active') === 'active' && amount > 0 && due <= Date.now()
+        && !(Number(teacher.unpaidDebtCount) > 0)) {
+        return { ...teacher, unpaidDebtCount: 1, unpaidDebtAmount: amount };
+    }
+    return teacher;
+}
+
+function refreshCornerBadge(serverTotal) {
+    const summed = teachersData.reduce((sum, t) => sum + (Number(t.unpaidDebtCount) || 0), 0);
+    updateTeachersCornerBadge(Math.max(Number(serverTotal) || 0, summed));
+}
+
 function getDueTargetsKey() {
     const dueIds = [];
     teachersData.forEach(t => {
@@ -247,6 +263,10 @@ function startTeachersCountdown() {
         const dueKey = getDueTargetsKey();
         if (!dueKey || dueKey === lastAutoSyncedTargetsKey) return;
         lastAutoSyncedTargetsKey = dueKey;
+        // Avval ekranda darhol qarz ko'rsatamiz, keyin serverdan yangilaymiz
+        teachersData = teachersData.map(withOverdueDebt);
+        refreshCornerBadge(Number(document.getElementById('teachersDebtCornerCount')?.textContent));
+        filterTeachers();
         await loadTeachers({ showToast: false, silent: true });
     });
 }
@@ -667,10 +687,9 @@ async function loadTeachers(options = {}) {
                 }));
             }
 
-            const totalDebtCount = typeof data.totalUnpaidDebtCount === 'number'
-                ? data.totalUnpaidDebtCount
-                : teachersData.reduce((sum, t) => sum + (Number(t.unpaidDebtCount) || 0), 0);
-            updateTeachersCornerBadge(totalDebtCount);
+            if (data.debtSyncError) console.warn('Qarz hisoblash xatosi:', data.debtSyncError);
+            teachersData = teachersData.map(withOverdueDebt);
+            refreshCornerBadge(data.totalUnpaidDebtCount);
 
             if (!silent) hideTeacherSkeleton();
             filterTeachers();
