@@ -902,64 +902,120 @@ function updateTeacherSalary(teacher) {
     setText('teacherTotalSalaryDisplay2', formatMoney(totalPaid));
 }
 
+const PAYMENT_METHODS = {
+    cash: { id: 'cash', name: 'Naqd pul', emoji: '💵', icon: 'https://www.gazeta.uz/sp/32221828/img/tild3365-3235-4161-a437-316637323436__banknoti-uzb.png' },
+    click: { id: 'click', name: 'Click', emoji: '📱', icon: 'https://minora.uz/images/logo/click-logo.png' },
+    paynet: { id: 'paynet', name: 'Paynet', emoji: '💳', icon: 'https://frankfurt.apollo.olxcdn.com/v1/files/qum4yr71mite1-UZ/image' },
+    payme: { id: 'payme', name: 'Payme', emoji: '📲', icon: 'https://upload.wikimedia.org/wikipedia/commons/a/a9/Paymeuz_logo.png' },
+    uzum: { id: 'uzum', name: 'Uzum', emoji: '🟣', icon: 'https://admin.uzum.com/wp-content/uploads/2024/09/og-image.jpg' },
+    uzcard: { id: 'uzcard', name: 'Uzcard', emoji: '💳', icon: 'https://bank.uz/upload/yp/static/058/0584015c28a78f817d6385b99ed3680a.jpg' },
+    humo: { id: 'humo', name: 'Humo', emoji: '🟠', icon: 'https://payform.global/img/humo.png' },
+    visa: { id: 'visa', name: 'Visa', emoji: '💳', icon: 'https://i.pinimg.com/originals/1f/50/0c/1f500cb49b3c529f6a88b9a0fa6070e4.jpg?nii=t' },
+    other: { id: 'other', name: 'Boshqa', emoji: '💳', icon: 'https://png.pngtree.com/png-clipart/20211017/original/pngtree-credit-card-vector-illustration-png-image_6857353.png' }
+};
+
+function renderPaymentMethodDisplay(methodId) {
+    const method = PAYMENT_METHODS[methodId] || PAYMENT_METHODS.cash;
+    return `
+        <span style="display:inline-flex;align-items:center;gap:6px;font-size:0.75rem;">
+            <img src="${method.icon}" style="width:22px;height:22px;object-fit:contain;border-radius:4px;background:white;padding:2px;border:1px solid var(--border-color);" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-block';">
+            <span style="display:none;font-size:1rem;">${method.emoji}</span>
+            <span style="font-weight:500;">${method.name}</span>
+        </span>
+    `;
+}
+
+function formatMonthName(month) {
+    if (!month) return '-';
+    const monthNames = {
+        '01': 'Yanvar', '02': 'Fevral', '03': 'Mart', '04': 'Aprel',
+        '05': 'May', '06': 'Iyun', '07': 'Iyul', '08': 'Avgust',
+        '09': 'Sentabr', '10': 'Oktabr', '11': 'Noyabr', '12': 'Dekabr'
+    };
+    const parts = String(month).split('-');
+    if (parts.length === 2) return (monthNames[parts[1]] || parts[1]) + ' ' + parts[0];
+    return month;
+}
+
+let teacherPaymentsData = [];
+
+function debtRemaining(d) {
+    return d.remainingAmount !== undefined
+        ? Number(d.remainingAmount) || 0
+        : Math.max(0, (Number(d.amount) || 0) - (Number(d.paidAmount) || 0));
+}
+
+function isOpenDebt(d) { return d.status !== 'paid' && debtRemaining(d) > 0; }
+
+function money(v) { return formatMoney(v); }
+
 function renderPayments(payments) {
-    var container = document.getElementById('teacherPaymentsList');
+    var container = document.getElementById('paymentsSection');
     if (!container) return;
 
-    var salaryPayments = (payments || []).filter(function(p) {
-        var pType = p.paymentType || p.paymenttype || '';
-        return !pType || pType === 'teacher_salary';
+    teacherPaymentsData = (payments || []).filter(function(p) {
+        var type = p.paymentType || p.paymenttype || '';
+        return !type || type === 'teacher_salary';
+    }).sort(function(a, b) {
+        return new Date(b.paidAt || b.createdAt || b.createdat || 0) - new Date(a.paidAt || a.createdAt || a.createdat || 0);
     });
 
-    var paidOnly = salaryPayments.filter(function(p) {
-        return (p.status || '').toLowerCase() === 'paid';
-    });
-    var totalPaid = paidOnly.reduce(function(sum, p) { return sum + (Number(p.amount) || 0); }, 0);
-
-    if (currentTeacher) {
-        currentTeacher.totalPaid = totalPaid;
+    function sum(statuses) {
+        return teacherPaymentsData
+            .filter(function(p) { return statuses.indexOf(p.status) !== -1; })
+            .reduce(function(s, p) { return s + (Number(p.amount) || 0); }, 0);
     }
+    var totalPaid = sum(['paid']);
+    var unpaidTotal = teacherDebtsList.filter(isOpenDebt).reduce(function(s, d) { return s + debtRemaining(d); }, 0);
 
-    var totalEl = document.getElementById('teacherTotalSalaryDisplay2');
-    if (totalEl) totalEl.textContent = formatMoney(totalPaid);
-
+    if (currentTeacher) currentTeacher.totalPaid = totalPaid;
     var paidDisplayEl = document.getElementById('teacherTotalPaidDisplay');
-    if (paidDisplayEl) paidDisplayEl.textContent = formatMoney(totalPaid);
+    if (paidDisplayEl) paidDisplayEl.textContent = money(totalPaid);
 
-    if (salaryPayments.length === 0) {
-        container.innerHTML = '<div class="empty-state"><i class="fas fa-money-bill"></i><p>To\'lovlar mavjud emas</p></div>';
-        return;
+    function card(cls, icon, label, value) {
+        return '<div class="payment-stat-card">' +
+            '<div class="stat-icon-payment ' + cls + '"><i class="fas ' + icon + '"></i></div>' +
+            '<div class="stat-info-payment"><div class="stat-label-payment">' + label + '</div>' +
+            '<div class="stat-value-payment ' + cls + '">' + money(value) + '</div></div></div>';
     }
 
-    var sorted = salaryPayments.slice().sort(function(a, b) {
-        var da = new Date(a.paidAt || a.paidat || a.createdAt || a.createdat || 0).getTime();
-        var db = new Date(b.paidAt || b.paidat || b.createdAt || b.createdat || 0).getTime();
-        return db - da;
-    });
-
-    var html = sorted.map(function(p) {
-        var st = (p.status || '').toLowerCase();
-        var sLabel = st === 'paid' ? 'To\'langan' : st === 'pending' ? 'Kutilmoqda' : 'To\'lanmagan';
-        var sClass = st === 'paid' ? 'paid' : st === 'pending' ? 'pending' : 'unpaid';
-        var pDate = p.paidAt || p.paidat || p.createdAt || p.createdat || p.paymentDate || p.date || null;
-        var methodLabel = formatPaymentMethod(p.paymentMethod || p.paymentmethod || 'cash');
-        var titleText = (p.note && String(p.note).trim() !== '')
-            ? String(p.note).trim()
-            : 'O\'qituvchi maoshi' + (p.month ? ' (' + p.month + ')' : '');
-
-        return '<div class="payment-item-full">' +
-            '<div class="payment-info">' +
-                '<span class="payment-name">' + escapeHtml(titleText) + '</span>' +
-                '<span class="payment-date"><i class="fas fa-calendar-alt"></i> ' + escapeHtml(formatDateTimeFull(pDate)) + ' • <i class="fas fa-wallet"></i> ' + escapeHtml(methodLabel) + (p.month ? ' • ' + escapeHtml(p.month) : '') + '</span>' +
+    var html = '<div class="payments-header">' +
+            '<div class="payments-header-left">' +
+                '<span class="payments-title"><i class="fas fa-money-bill-wave"></i> To\'lovlar</span>' +
+                '<span class="payments-count">(' + teacherPaymentsData.length + ' ta)</span>' +
             '</div>' +
-            '<div class="payment-amount-box">' +
-                '<span class="payment-amount">' + formatMoney(p.amount) + '</span>' +
-                '<span class="status status-badge ' + sClass + '">' + sLabel + '</span>' +
-            '</div>' +
+            '<button type="button" class="btn-pay-now" onclick="openTeacherPayModal()"><i class="fas fa-plus"></i> To\'lov qilish</button>' +
+        '</div>' +
+        '<div class="payments-stats-grid">' +
+            card('paid', 'fa-check-circle', 'To\'langan', totalPaid) +
+            card('pending', 'fa-clock', 'Kutilmoqda', sum(['pending'])) +
+            card('unpaid', 'fa-times-circle', 'Bekor / To\'lanmagan', sum(['unpaid', 'failed'])) +
+            card('remaining', 'fa-exclamation-triangle', 'Jami qolgan qarz', unpaidTotal) +
         '</div>';
-    }).join('');
 
-    container.innerHTML = '<div class="payments-scroll-container">' + html + '</div>';
+    if (teacherPaymentsData.length === 0) {
+        html += '<div class="payments-empty"><i class="fas fa-money-bill-wave"></i><p>To\'lovlar tarixi bo\'sh</p></div>';
+    } else {
+        html += '<div class="payments-list">' + teacherPaymentsData.map(function(p) {
+            var st = p.status || 'unpaid';
+            var cls = st === 'paid' ? 'paid' : (st === 'pending' ? 'pending' : 'unpaid');
+            var label = st === 'paid' ? '✅ To\'langan' : (st === 'pending' ? '⏳ Kutilmoqda' : '❌ To\'lanmagan');
+            var sep = '<span style="margin:0 6px;color:var(--text-muted);">•</span>';
+            return '<div class="payment-item-full">' +
+                '<div class="payment-info">' +
+                    '<span class="payment-name">' + money(p.amount) + '</span>' +
+                    '<span class="payment-date">' +
+                        (p.month ? '<i class="fas fa-calendar-alt"></i> ' + escapeHtml(formatMonthName(p.month)) + sep : '') +
+                        renderPaymentMethodDisplay(p.paymentMethod || p.paymentmethod) + sep +
+                        '<i class="fas fa-clock"></i> ' + escapeHtml(formatDateTimeFull(p.paidAt || p.createdAt || p.createdat)) +
+                    '</span>' +
+                    (p.note ? '<span style="font-size:0.72rem;color:var(--text-muted);margin-top:4px;"><i class="fas fa-comment"></i> ' + escapeHtml(p.note) + '</span>' : '') +
+                '</div>' +
+                '<div class="payment-amount-box"><span class="payment-status-badge ' + cls + '">' + label + '</span></div>' +
+            '</div>';
+        }).join('') + '</div>';
+    }
+    container.innerHTML = html;
 }
 
 // ⭐ Taymer tugagan, lekin qarz yozuvi yo'q bo'lsa: ekranda virtual qarz
@@ -984,203 +1040,146 @@ function addOverdueDebt(teacher) {
     teacher.unpaidDebtAmount = amount;
 }
 
-async function payOverdue(payload) {
-    var token = localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken');
-    var baseUrl = window.__API_BASE_URL__ || API.baseURL;
-    var response = await fetch(baseUrl + '/api/teachers/' + teacherId + '/pay-overdue', {
-        method: 'POST',
-        headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-    });
-    return response.json();
-}
-
 function renderTeacherDebts(debts) {
-    var container = document.getElementById('teacherDebtsList');
-    var summaryBadge = document.getElementById('teacherDebtsSummaryBadge');
+    var container = document.getElementById('debtsSection');
     if (!container) return;
 
     teacherDebtsList = Array.isArray(debts) ? debts.slice() : [];
+    var open = teacherDebtsList.filter(isOpenDebt);
+    var unpaidTotal = open.reduce(function(s, d) { return s + debtRemaining(d); }, 0);
+    var paidFromDebts = teacherDebtsList.reduce(function(s, d) { return s + (Number(d.paidAmount) || 0); }, 0);
+    var color = unpaidTotal > 0 ? '#ff3b30' : 'var(--cf-green-text)';
 
-    var unpaidDebts = teacherDebtsList.filter(function(d) { return d.status !== 'paid'; });
-    var unpaidTotal = unpaidDebts.reduce(function(sum, d) {
-        var rem = d.remainingAmount !== undefined ? Number(d.remainingAmount) : Math.max(0, (Number(d.amount) || 0) - (Number(d.paidAmount) || 0));
-        return sum + rem;
-    }, 0);
-
-    if (summaryBadge) {
-        summaryBadge.textContent = unpaidDebts.length > 0
-            ? '(' + unpaidDebts.length + ' ta to\'lanmagan • ' + formatMoney(unpaidTotal) + ')'
-            : '(To\'lanmagan qarz yo\'q)';
+    function box(label, value, valueColor) {
+        return '<div class="debt-summary-box"><div class="ds-label">' + label + '</div>' +
+            '<div class="ds-val"' + (valueColor ? ' style="color:' + valueColor + ';"' : '') + '>' + value + '</div></div>';
     }
+
+    var html = '<div class="debts-section-header">' +
+            '<div class="debts-section-title" style="color:' + color + ';">' +
+                '<i class="fas fa-file-invoice-dollar"></i> Qarzlar <span class="payments-count">(' + open.length + ' ta to\'lanmagan)</span>' +
+            '</div>' +
+        '</div>' +
+        '<div class="debt-summary-grid">' +
+            box('Jami qarzdorlik', money(unpaidTotal), color) +
+            box('To\'lanmagan to\'lovlar', open.length + ' ta') +
+            box('Qarzlar bo\'yicha to\'langan', money(paidFromDebts), 'var(--cf-green-text)') +
+        '</div>';
 
     if (teacherDebtsList.length === 0) {
-        container.innerHTML = '<div class="empty-state"><i class="fas fa-check-circle"></i><p>Qarzlar mavjud emas</p></div>';
-        return;
+        html += '<div class="payments-empty" style="padding:24px 16px;"><i class="fas fa-check-circle" style="color:var(--cf-green-text);opacity:0.75;"></i><p>To\'lanmagan qarzlar mavjud emas</p></div>';
+    } else {
+        var sorted = teacherDebtsList.slice().sort(function(a, b) {
+            var diff = (isOpenDebt(a) ? 0 : 1) - (isOpenDebt(b) ? 0 : 1);
+            return diff || new Date(a.dueDate || 0) - new Date(b.dueDate || 0);
+        });
+        html += '<div class="debts-list">' + sorted.map(function(d) {
+            var isPaid = !isOpenDebt(d);
+            var isPartial = d.status === 'partial' && !isPaid;
+            var total = Number(d.amount) || 0;
+            var paid = Number(d.paidAmount) || 0;
+            var label = isPaid ? '✅ To\'langan' : (isPartial ? '⏳ Qisman to\'langan' : '❌ To\'lanmagan');
+            return '<div class="debt-item-row ' + (isPaid ? 'paid' : (isPartial ? 'partial' : '')) + '">' +
+                '<div class="debt-item-info">' +
+                    '<div class="debt-item-amount">' + escapeHtml(d.periodLabel ? d.periodLabel + ' • ' : '') + money(isPaid ? total : debtRemaining(d)) + '</div>' +
+                    '<div class="debt-item-meta">' +
+                        '<span><i class="fas fa-calendar-times"></i> Muddat: ' + escapeHtml(formatDateTimeFull(d.dueDate)) + '</span>' +
+                        '<span>• ' + escapeHtml(formatPaymentTypeLabel(d.paymentType)) + '</span>' +
+                        '<span>• Summa: ' + money(total) + '</span>' +
+                        (paid > 0 ? '<span>• To\'langan: ' + money(paid) + '</span>' : '') +
+                        (isPaid && d.paidAt ? '<span>• Yopilgan: ' + escapeHtml(formatDateTimeFull(d.paidAt)) + '</span>' : '') +
+                    '</div>' +
+                '</div>' +
+                '<div class="debt-item-actions">' +
+                    '<span class="payment-status-badge ' + (isPaid ? 'paid' : (isPartial ? 'pending' : 'unpaid')) + '">' + label + '</span>' +
+                    (isPaid ? '' : '<button type="button" class="btn-pay-debt" onclick="openPayDebtModal(\'' + escapeHtml(d.id || d._id) + '\')"><i class="fas fa-money-bill-wave"></i> To\'lash</button>') +
+                '</div>' +
+            '</div>';
+        }).join('') + '</div>';
     }
-
-    var sorted = teacherDebtsList.slice().sort(function(a, b) {
-        var aPaid = a.status === 'paid' ? 1 : 0;
-        var bPaid = b.status === 'paid' ? 1 : 0;
-        if (aPaid !== bPaid) return aPaid - bPaid;
-        return new Date(a.dueDate || 0).getTime() - new Date(b.dueDate || 0).getTime();
-    });
-
-    var html = sorted.map(function(d) {
-        var isPaid = d.status === 'paid';
-        var isPartial = d.status === 'partial';
-        var rowClass = isPaid ? 'paid' : (isPartial ? 'partial' : '');
-        var totalAmt = Number(d.amount) || 0;
-        var paidAmt = Number(d.paidAmount) || 0;
-        var remainingAmt = d.remainingAmount !== undefined ? Number(d.remainingAmount) : Math.max(0, totalAmt - paidAmt);
-
-        var statusBadge = isPaid
-            ? '<span class="status-badge paid">To\'langan</span>'
-            : (isPartial ? '<span class="status-badge pending">Qisman to\'langan</span>' : '<span class="status-badge unpaid">To\'lanmagan</span>');
-
-        var payBtn = !isPaid
-            ? '<button type="button" class="btn-pay-debt" onclick="openPayDebtModal(\'' + escapeHtml(d.id || d._id) + '\')"><i class="fas fa-check"></i> To\'lash</button>'
-            : '';
-
-        var metaParts = [
-            '<span><i class="fas fa-clock"></i> Muddat: ' + escapeHtml(formatDateTimeFull(d.dueDate)) + '</span>',
-            '<span><i class="fas fa-tag"></i> ' + escapeHtml(formatPaymentTypeLabel(d.paymentType)) + '</span>'
-        ];
-        if (isPartial) {
-            metaParts.push('<span>To\'langan: ' + escapeHtml(formatMoney(paidAmt)) + ' • Qoldi: <strong>' + escapeHtml(formatMoney(remainingAmt)) + '</strong></span>');
-        }
-        if (isPaid && d.paidAt) {
-            metaParts.push('<span><i class="fas fa-check"></i> To\'landi: ' + escapeHtml(formatDateTimeFull(d.paidAt)) + '</span>');
-        }
-
-        return '<div class="debt-item-row ' + rowClass + '">' +
-            '<div class="debt-item-info">' +
-                '<div class="debt-item-amount">' + formatMoney(isPaid ? totalAmt : remainingAmt) + (isPartial ? ' <span style="font-size:0.75rem;color:var(--text-muted);font-weight:500;">(Jami: ' + formatMoney(totalAmt) + ')</span>' : '') + '</div>' +
-                '<div class="debt-item-meta">' + metaParts.join('') + '</div>' +
-            '</div>' +
-            '<div class="debt-item-actions">' +
-                statusBadge +
-                payBtn +
-            '</div>' +
-        '</div>';
-    }).join('');
-
-    container.innerHTML = '<div class="debts-list">' + html + '</div>';
+    container.innerHTML = html;
 }
 
+// ============================================================
+// TO'LOV MODALI (POST /api/teachers/:id/payments)
+// ============================================================
 function openPayDebtModal(debtId) {
-    var debt = (teacherDebtsList || []).find(function(d) { return String(d.id || d._id) === String(debtId); });
-    if (!debt) {
-        showGlassToast('Qarz topilmadi!', true);
-        return;
-    }
+    var debt = teacherDebtsList.find(function(d) { return String(d.id || d._id) === String(debtId); });
+    if (!debt) { showGlassToast('Qarz topilmadi!', true); return; }
+    var remaining = debtRemaining(debt);
+    openTeacherPayModal({
+        amount: remaining,
+        max: remaining,
+        min: debt.virtual ? remaining : 1,
+        note: 'Qarz to\'lovi'
+    });
+}
 
-    var totalAmt = Number(debt.amount) || 0;
-    var paidAmt = Number(debt.paidAmount) || 0;
-    var remainingAmt = debt.remainingAmount !== undefined ? Number(debt.remainingAmount) : Math.max(0, totalAmt - paidAmt);
+function openTeacherPayModal(options) {
+    if (!currentTeacher) return;
+    options = options || {};
+    var old = document.getElementById('payTeacherDebtModal');
+    if (old) old.remove();
 
-    var oldModal = document.getElementById('payTeacherDebtModal');
-    if (oldModal) oldModal.remove();
+    var unpaidTotal = teacherDebtsList.filter(isOpenDebt).reduce(function(s, d) { return s + debtRemaining(d); }, 0);
+    var amount = options.amount || unpaidTotal || Number(currentTeacher.paymentAmount || currentTeacher.salary || 0);
+    var month = new Date(Date.now() + 5 * 60 * 60 * 1000).toISOString().slice(0, 7);
+    var methodOptions = ['cash', 'click', 'payme', 'uzum', 'uzcard', 'humo', 'paynet', 'visa', 'other'].map(function(id) {
+        return '<option value="' + id + '">' + PAYMENT_METHODS[id].name + '</option>';
+    }).join('');
 
     var backdrop = document.createElement('div');
     backdrop.id = 'payTeacherDebtModal';
-    backdrop.className = 'debt-pay-modal-backdrop';
-    backdrop.innerHTML = `
-        <div class="debt-pay-modal-card">
-            <div class="debt-pay-modal-header">
-                <h3><i class="fas fa-money-bill-wave" style="color:#1ba34f;"></i> Qarzni to'lash</h3>
-                <button type="button" class="debt-pay-modal-close" id="closePayDebtModal">×</button>
-            </div>
-            <form id="payTeacherDebtForm">
-                <div class="debt-pay-modal-body">
-                    <div class="debt-pay-summary-box">
-                        <div class="debt-pay-summary-row">
-                            <span style="color:var(--text-muted);">O'qituvchi:</span>
-                            <strong>${escapeHtml((currentTeacher && (currentTeacher.fullName || currentTeacher.fullname)) || '-')}</strong>
-                        </div>
-                        <div class="debt-pay-summary-row">
-                            <span style="color:var(--text-muted);">Qarz muddati:</span>
-                            <span>${escapeHtml(formatDateTimeFull(debt.dueDate))}</span>
-                        </div>
-                        <div class="debt-pay-summary-row">
-                            <span style="color:var(--text-muted);">Qolgan qarz summasi:</span>
-                            <strong style="color:#ff3b30;">${escapeHtml(formatMoney(remainingAmt))}</strong>
-                        </div>
-                    </div>
-
-                    <div class="debt-pay-field">
-                        <label for="payDebtAmountInput">To'lanadigan summa (so'm) *</label>
-                        <input type="number" id="payDebtAmountInput" value="${escapeHtml(String(remainingAmt))}" min="${debt.virtual ? escapeHtml(String(remainingAmt)) : 1}" max="${escapeHtml(String(remainingAmt))}" step="any" required />
-                    </div>
-
-                    <div class="debt-pay-field">
-                        <label for="payDebtMethodSelect">To'lov usuli</label>
-                        <select id="payDebtMethodSelect">
-                            <option value="cash">Naqd pul</option>
-                            <option value="card">Plastik karta</option>
-                            <option value="transfer">Bank o'tkazmasi</option>
-                        </select>
-                    </div>
-
-                    <div class="debt-pay-field">
-                        <label for="payDebtNoteInput">Izoh (ixtiyoriy)</label>
-                        <input type="text" id="payDebtNoteInput" placeholder="Masalan: Oylik qarz to'lovi" value="Qarz to'lovi" />
-                    </div>
-                </div>
-                <div class="debt-pay-modal-footer">
-                    <button type="button" class="debt-pay-btn-cancel" id="cancelPayDebtBtn">Bekor qilish</button>
-                    <button type="submit" class="debt-pay-btn-confirm" id="confirmPayDebtBtn">
-                        <i class="fas fa-check"></i> To'lash
-                    </button>
-                </div>
-            </form>
-        </div>
-    `;
+    backdrop.className = 'profile-pay-backdrop';
+    backdrop.innerHTML =
+        '<div class="profile-pay-modal">' +
+            '<h3 style="margin:0 0 14px;display:flex;align-items:center;gap:8px;"><i class="fas fa-money-bill-wave" style="color:#1ba34f;"></i> O\'qituvchiga to\'lov qilish</h3>' +
+            '<form id="teacherPayForm">' +
+                '<div class="profile-pay-field"><label>Summa (so\'m)</label>' +
+                    '<input type="number" id="tpAmount" value="' + amount + '" min="' + (options.min || 1) + '"' + (options.max ? ' max="' + options.max + '"' : '') + ' step="any" required /></div>' +
+                '<div class="profile-pay-field"><label>Oy</label><input type="month" id="tpMonth" value="' + month + '" required /></div>' +
+                '<div class="profile-pay-field"><label>To\'lov usuli</label><select id="tpMethod">' + methodOptions + '</select></div>' +
+                '<div class="profile-pay-field"><label>Izoh</label><input type="text" id="tpNote" value="' + escapeHtml(options.note || '') + '" placeholder="Izoh kiriting..." /></div>' +
+                '<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;">' +
+                    '<button type="button" class="btn-action btn-back" id="tpCancel">Bekor qilish</button>' +
+                    '<button type="submit" class="btn-pay-now" id="tpSubmit"><i class="fas fa-check"></i> Saqlash</button>' +
+                '</div>' +
+            '</form>' +
+        '</div>';
     document.body.appendChild(backdrop);
 
-    function closeModal() {
-        backdrop.remove();
-    }
-
-    backdrop.querySelector('#closePayDebtModal').addEventListener('click', closeModal);
-    backdrop.querySelector('#cancelPayDebtBtn').addEventListener('click', closeModal);
-    backdrop.addEventListener('click', function(e) {
-        if (e.target === backdrop) closeModal();
-    });
-
-    backdrop.querySelector('#payTeacherDebtForm').addEventListener('submit', async function(e) {
+    backdrop.addEventListener('click', function(e) { if (e.target === backdrop) backdrop.remove(); });
+    backdrop.querySelector('#tpCancel').addEventListener('click', function() { backdrop.remove(); });
+    backdrop.querySelector('#teacherPayForm').addEventListener('submit', async function(e) {
         e.preventDefault();
-        var payAmount = parseFloat(backdrop.querySelector('#payDebtAmountInput').value) || 0;
-        var paymentMethod = backdrop.querySelector('#payDebtMethodSelect').value || 'cash';
-        var note = backdrop.querySelector('#payDebtNoteInput').value.trim();
-
-        if (payAmount <= 0 || payAmount > remainingAmt) {
-            showGlassToast('To\'lov summasi 1 dan ' + formatMoney(remainingAmt) + ' gacha bo\'lishi kerak!', true);
-            return;
-        }
-
-        var btn = backdrop.querySelector('#confirmPayDebtBtn');
+        var btn = backdrop.querySelector('#tpSubmit');
         btn.disabled = true;
         btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saqlanmoqda...';
-
         try {
-            var payload = { amount: payAmount, paymentMethod: paymentMethod, note: note };
-            var res = debt.virtual ? await payOverdue(payload) : await API.payDebt(debtId, payload);
+            var token = localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken');
+            var baseUrl = window.__API_BASE_URL__ || API.baseURL;
+            var response = await fetch(baseUrl + '/api/teachers/' + teacherId + '/payments', {
+                method: 'POST',
+                headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    amount: parseFloat(backdrop.querySelector('#tpAmount').value),
+                    month: backdrop.querySelector('#tpMonth').value,
+                    paymentMethod: backdrop.querySelector('#tpMethod').value,
+                    note: backdrop.querySelector('#tpNote').value.trim()
+                })
+            });
+            var res = await response.json();
+            if (!res.success) throw new Error(res.message || 'Xatolik!');
 
-            if (res && res.success) {
-                closeModal();
-                showGlassToast(res.warning || 'Qarz muvaffaqiyatli to\'landi!', Boolean(res.warning));
-                await refreshTeacherFinancials();
-            } else {
-                showGlassToast((res && res.message) || 'To\'lovda xatolik!', true);
-                btn.disabled = false;
-                btn.innerHTML = '<i class="fas fa-check"></i> To\'lash';
-            }
+            backdrop.remove();
+            showGlassToast(res.warning || 'To\'lov saqlandi!', Boolean(res.warning));
+            // Ro'yxatda darhol ko'rsatamiz, keyin serverdan yangilaymiz
+            if (res.data) renderPayments([res.data].concat(teacherPaymentsData));
+            await refreshTeacherFinancials();
         } catch (err) {
-            console.error('❌ Qarz to\'lash xatosi:', err);
-            showGlassToast('Tarmoq xatosi!', true);
             btn.disabled = false;
-            btn.innerHTML = '<i class="fas fa-check"></i> To\'lash';
+            btn.innerHTML = '<i class="fas fa-check"></i> Saqlash';
+            showGlassToast(err.message || 'Server xatosi!', true);
         }
     });
 }
@@ -1206,10 +1205,7 @@ async function refreshTeacherFinancials() {
     isFinancialRefreshing = true;
 
     try {
-        var [teacherRes, paymentsRes] = await Promise.all([
-            API.getTeacher(teacherId),
-            API.getPayments({ teacherId: teacherId, paymentType: 'teacher_salary' })
-        ]);
+        var teacherRes = await API.getTeacher(teacherId);
 
         if (teacherRes && teacherRes.success && teacherRes.data) {
             currentTeacher = teacherRes.data;
@@ -1217,10 +1213,7 @@ async function refreshTeacherFinancials() {
             renderTeacherDebts(currentTeacher.debts || []);
             renderDebtWarningBanner(currentTeacher);
 
-            var paymentsList = (paymentsRes && paymentsRes.success && Array.isArray(paymentsRes.data))
-                ? paymentsRes.data
-                : (currentTeacher.salaryPayments || []);
-            renderPayments(paymentsList);
+            renderPayments(currentTeacher.salaryPayments || []);
             updateTeacherSalary(currentTeacher);
             startProfileCountdown();
         }
@@ -1738,7 +1731,6 @@ document.addEventListener('DOMContentLoaded', async function() {
     await Promise.all([
         loadTeacherProfile(),
         loadTeacherLessons(),
-        loadTeacherPayments(),
         loadTeacherAttendance()
     ]);
 
@@ -1795,9 +1787,7 @@ async function loadTeacherProfile() {
             renderTeacherDebts(currentTeacher.debts || []);
             renderDebtWarningBanner(currentTeacher);
             renderProfile(currentTeacher);
-            if (Array.isArray(currentTeacher.salaryPayments)) {
-                renderPayments(currentTeacher.salaryPayments);
-            }
+            renderPayments(currentTeacher.salaryPayments || []);
             updateTeacherSalary(currentTeacher);
             await renderStudents(currentTeacher);
 
@@ -1863,18 +1853,6 @@ async function loadTeacherLessons() {
         renderWorkingHours(lessons);
         renderWeeklyTimetable(lessons);
     } catch (e) { console.error('❌', e); renderWeeklyTimetable([]); }
-}
-
-async function loadTeacherPayments() {
-    try {
-        var data = await API.getPayments({ teacherId: teacherId, paymentType: 'teacher_salary' });
-        if (data.success) {
-            renderPayments(data.data || []);
-            if (currentTeacher) {
-                updateTeacherSalary(currentTeacher);
-            }
-        }
-    } catch (e) { console.error('❌', e); }
 }
 
 async function loadTeacherAttendance() {
