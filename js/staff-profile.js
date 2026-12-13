@@ -1098,6 +1098,13 @@ window.openStaffPayModal = function(prefillAmount = null, prefillNote = '') {
 
             backdrop.remove();
             showSuccess('To\'lov saqlandi!');
+            if (json.warning) showError('Qarz yangilanmadi: ' + json.warning);
+
+            // Ro'yxatda darhol ko'rsatamiz, keyin serverdan yangilaymiz
+            if (json.data) {
+                staffPaymentsData.unshift(normalizeRow(json.data));
+                renderPaymentsSection();
+            }
             await loadStaffProfile(staffId, true);
         } catch (err) {
             btn.disabled = false;
@@ -1358,6 +1365,13 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     loadStaffProfile(staffId, false);
+
+    // Boshqa oynadan qaytganda ma'lumotlar yangilanadi
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && currentStaff && !document.querySelector('.profile-pay-backdrop')) {
+            loadStaffProfile(staffId, true);
+        }
+    });
 
     let resizeTimeout;
     window.addEventListener('resize', () => {
