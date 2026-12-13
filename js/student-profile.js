@@ -42,15 +42,18 @@ const JS_DAY_TO_NAME = {
 const LESSON_COLORS = ['color-1', 'color-2', 'color-3', 'color-4', 'color-5', 'color-6'];
 
 const PAYMENT_METHODS = {
-    cash: { id: 'cash', name: 'Naqd pul', emoji: '💵', icon: 'https://www.gazeta.uz/sp/32221828/img/tild3365-3235-4161-a437-316637323436__banknoti-uzb.png' },
-    click: { id: 'click', name: 'Click', emoji: '📱', icon: 'https://i.ibb.co/NgFhP4xQ/Click.png' },
-    payme: { id: 'payme', name: 'Payme', emoji: '📲', icon: 'https://upload.wikimedia.org/wikipedia/commons/a/a9/Paymeuz_logo.png' },
-    paynet: { id: 'paynet', name: 'Paynet', emoji: '💳', icon: 'https://frankfurt.apollo.olxcdn.com/v1/files/qum4yr71mite1-UZ/image' },
-    uzum: { id: 'uzum', name: 'Uzum', emoji: '🟣', icon: 'https://admin.uzum.com/wp-content/uploads/2024/09/og-image.jpg' },
-    uzcard: { id: 'uzcard', name: 'Uzcard', emoji: '💳', icon: 'https://bank.uz/upload/yp/static/058/0584015c28a78f817d6385b99ed3680a.jpg' },
-    humo: { id: 'humo', name: 'Humo', emoji: '🟠', icon: 'https://payform.global/img/humo.png' },
-    visa: { id: 'visa', name: 'Visa', emoji: '💳', icon: 'https://i.pinimg.com/originals/1f/50/0c/1f500cb49b3c529f6a88b9a0fa6070e4.jpg?nii=t' },
-    other: { id: 'other', name: 'Boshqa', emoji: '💳', icon: 'https://png.pngtree.com/png-clipart/20211017/original/pngtree-credit-card-vector-illustration-png-image_6857353.png' }
+    cash: { id: 'cash', name: 'Naqd pul', emoji: '💵', icon: '/Public/cash.png' },
+    click: { id: 'click', name: 'Click', emoji: '📱', icon: '/Public/click.png' },
+    paynet: { id: 'paynet', name: 'Paynet', emoji: '💳', icon: '/Public/paynet.png' },
+    payme: { id: 'payme', name: 'Payme', emoji: '📲', icon: '/Public/payme.png' },
+    uzum: { id: 'uzum', name: 'Uzum', emoji: '🟣', icon: '/Public/uzum.png' },
+    uzcard: { id: 'uzcard', name: 'Uzcard', emoji: '💳', icon: '/Public/uzcard.png' },
+    humo: { id: 'humo', name: 'Humo', emoji: '🟠', icon: '/Public/humo.png' },
+    visa: { id: 'visa', name: 'Visa', emoji: '💳', icon: '/Public/visa.png' },
+    mastercard: { id: 'mastercard', name: 'Mastercard', emoji: '💳', icon: '/Public/mastercard.png' },
+    applepay: { id: 'applepay', name: 'Apple Pay', emoji: '📱', icon: '/Public/applepay.png' },
+    googlepay: { id: 'googlepay', name: 'Google Pay', emoji: '📱', icon: '/Public/googlepay.png' },
+    other: { id: 'other', name: 'Boshqa', emoji: '💳', icon: '/Public/other.png' }
 };
 
 const MAP_TILES = {
