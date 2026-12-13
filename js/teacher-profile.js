@@ -962,6 +962,39 @@ function renderPayments(payments) {
     container.innerHTML = '<div class="payments-scroll-container">' + html + '</div>';
 }
 
+// ⭐ Taymer tugagan, lekin qarz yozuvi yo'q bo'lsa: ekranda virtual qarz
+function addOverdueDebt(teacher) {
+    var due = teacher.nextPaymentDate || teacher.nextpaymentdate;
+    var amount = Number(teacher.paymentAmount || teacher.salary || 0) || 0;
+    var debts = Array.isArray(teacher.debts) ? teacher.debts : [];
+    if ((teacher.status || 'active') !== 'active' || amount <= 0 || !(Date.parse(due || '') <= Date.now())) return;
+    if (debts.some(function(d) { return d.status !== 'paid'; })) return;
+
+    teacher.debts = [{
+        id: 'overdue',
+        virtual: true,
+        amount: amount,
+        remainingAmount: amount,
+        paidAmount: 0,
+        status: 'unpaid',
+        dueDate: due,
+        paymentType: teacher.paymentType
+    }].concat(debts);
+    teacher.unpaidDebtCount = 1;
+    teacher.unpaidDebtAmount = amount;
+}
+
+async function payOverdue(payload) {
+    var token = localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken');
+    var baseUrl = window.__API_BASE_URL__ || API.baseURL;
+    var response = await fetch(baseUrl + '/api/teachers/' + teacherId + '/pay-overdue', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    });
+    return response.json();
+}
+
 function renderTeacherDebts(debts) {
     var container = document.getElementById('teacherDebtsList');
     var summaryBadge = document.getElementById('teacherDebtsSummaryBadge');
@@ -1077,7 +1110,7 @@ function openPayDebtModal(debtId) {
 
                     <div class="debt-pay-field">
                         <label for="payDebtAmountInput">To'lanadigan summa (so'm) *</label>
-                        <input type="number" id="payDebtAmountInput" value="${escapeHtml(String(remainingAmt))}" min="1" max="${escapeHtml(String(remainingAmt))}" step="any" required />
+                        <input type="number" id="payDebtAmountInput" value="${escapeHtml(String(remainingAmt))}" min="${debt.virtual ? escapeHtml(String(remainingAmt)) : 1}" max="${escapeHtml(String(remainingAmt))}" step="any" required />
                     </div>
 
                     <div class="debt-pay-field">
@@ -1131,15 +1164,12 @@ function openPayDebtModal(debtId) {
         btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saqlanmoqda...';
 
         try {
-            var res = await API.payDebt(debtId, {
-                amount: payAmount,
-                paymentMethod: paymentMethod,
-                note: note
-            });
+            var payload = { amount: payAmount, paymentMethod: paymentMethod, note: note };
+            var res = debt.virtual ? await payOverdue(payload) : await API.payDebt(debtId, payload);
 
             if (res && res.success) {
                 closeModal();
-                showGlassToast('Qarz muvaffaqiyatli to\'landi!');
+                showGlassToast(res.warning || 'Qarz muvaffaqiyatli to\'landi!', Boolean(res.warning));
                 await refreshTeacherFinancials();
             } else {
                 showGlassToast((res && res.message) || 'To\'lovda xatolik!', true);
@@ -1183,6 +1213,7 @@ async function refreshTeacherFinancials() {
 
         if (teacherRes && teacherRes.success && teacherRes.data) {
             currentTeacher = teacherRes.data;
+            addOverdueDebt(currentTeacher);
             renderTeacherDebts(currentTeacher.debts || []);
             renderDebtWarningBanner(currentTeacher);
 
@@ -1760,6 +1791,7 @@ async function loadTeacherProfile() {
             if (currentTeacher.studentCount > 0) studentCount = currentTeacher.studentCount;
             currentTeacher.studentCount = studentCount;
 
+            addOverdueDebt(currentTeacher);
             renderTeacherDebts(currentTeacher.debts || []);
             renderDebtWarningBanner(currentTeacher);
             renderProfile(currentTeacher);
@@ -1887,5 +1919,10 @@ function setupListeners() {
 
     setupAttendanceFilter();
 }
+
+// Sahifaga qaytilganda ma'lumotni yangilash (modal yopiq bo'lsa)
+document.addEventListener('visibilitychange', function() {
+    if (!document.hidden && currentTeacher && !document.getElementById('payTeacherDebtModal')) refreshTeacherFinancials();
+});
 
 console.log('✅ teacher-profile.js yuklandi (To\'lov rejasi + Qarzlar + Taymer)');
