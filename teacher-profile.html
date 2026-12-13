@@ -1190,6 +1190,119 @@
             -webkit-text-fill-color: #000000 !important;
         }
     </style>
+    <!-- ⭐ YANGI DIZAYN: faqat profil qismi. Yon panel va header o'zgarmaydi -->
+    <style>
+        .profile-container .profile-header-card,
+        .profile-container .stats-grid-3,
+        .profile-container .section-card,
+        .profile-container .debts-section-card {
+            background: var(--g-card-bg);
+            border: 1px solid var(--g-card-border);
+            border-radius: 14px;
+            box-shadow: var(--g-card-shadow);
+        }
+        .profile-container .section-card,
+        .profile-container .debts-section-card,
+        .profile-container .map-section { margin-bottom: 16px; }
+        .profile-container .debts-section-card { padding: 20px 24px; }
+
+        /* Profil sarlavhasi */
+        .profile-container .profile-avatar-large {
+            width: 96px;
+            height: 96px;
+            box-shadow: 0 0 0 3px var(--g-card-border), 0 8px 24px rgba(0, 0, 0, 0.25);
+        }
+        .profile-container .profile-info h2 { font-size: 1.5rem; letter-spacing: -0.02em; }
+        .profile-container .profile-badges { gap: 6px; margin-top: 12px; }
+        .profile-container .badge-item {
+            border-radius: 8px;
+            border: 1px solid var(--g-card-border);
+            background: var(--g-ghost-hover);
+            padding: 5px 11px;
+            font-size: 0.74rem;
+        }
+
+        /* Statistika: uchta alohida katak */
+        .profile-container .stats-grid-3 {
+            background: none;
+            border: 0;
+            box-shadow: none;
+            padding: 0;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .profile-container .stat-item-center {
+            padding: 18px 12px;
+            background: var(--g-card-bg);
+            border: 1px solid var(--g-card-border);
+            border-radius: 14px;
+            box-shadow: var(--g-card-shadow);
+        }
+        .profile-container .stat-item-center .stat-number { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+
+        .profile-container .section-title {
+            padding-bottom: 12px;
+            margin-bottom: 14px;
+            border-bottom: 1px solid var(--g-card-border);
+            font-size: 0.95rem;
+        }
+
+        /* To'lov rejasi va summalar */
+        .profile-container .profile-schedule-box {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 10px;
+            margin: 0 0 10px;
+            padding: 0;
+            background: none;
+            border: 0;
+        }
+        .profile-container .profile-schedule-item,
+        .profile-container .salary-item {
+            background: var(--g-ghost-hover);
+            border: 1px solid var(--g-card-border);
+            border-radius: 10px;
+            padding: 14px 16px;
+        }
+        .profile-container .ps-label,
+        .profile-container .salary-item .info .label {
+            font-size: 0.68rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 6px;
+        }
+        .profile-container .salary-item:hover { transform: none; }
+        .profile-container .salary-item .info .value { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+        .profile-container .salary-item .color-blue,
+        .profile-container .salary-item .color-red { color: var(--text-primary); }
+
+        .profile-container .payment-item-full {
+            border: 1px solid var(--g-card-border);
+            border-radius: 10px;
+            margin-bottom: 8px;
+            background: var(--g-ghost-hover);
+        }
+        .profile-container .payment-item-full:last-child { border-bottom: 1px solid var(--g-card-border); }
+
+        @media (max-width: 768px) {
+            .profile-container .section-card,
+            .profile-container .debts-section-card { padding: 16px; }
+            .profile-container .profile-badges { justify-content: center; }
+        }
+    </style>
+    <style>
+        [data-theme="light"] select option { background-color: #ffffff !important; color: #1c1c1e !important; }
+        .debt-pay-btn-cancel {
+            padding: 9px 18px;
+            border-radius: 10px;
+            border: 1px solid var(--g-card-border);
+            background: var(--g-card-bg);
+            box-shadow: var(--g-card-shadow);
+        }
+        .debt-pay-btn-cancel:hover { background: var(--g-ghost-hover); }
+        .debt-pay-btn-confirm { padding: 9px 20px; border-radius: 10px; }
+    </style>
 </head>
 <body>
     <div class="app-container">
@@ -1475,7 +1588,7 @@
     <script src="js/i18n.js"></script>
     <script src="js/utils.js"></script>
     <script src="js/avatar-upload.js"></script>
-    <script src="js/teacher-profile.js"></script>
+    <script src="js/teacher-profile.js?v=20261213d"></script>
     <script src="js/avatar-media.js"></script>
 </body>
 </html>
