@@ -1303,6 +1303,465 @@
         .debt-pay-btn-cancel:hover { background: var(--g-ghost-hover); }
         .debt-pay-btn-confirm { padding: 9px 20px; border-radius: 10px; }
     </style>
+    <!-- ⭐ Xodim profili bilan bir xil to'lov va qarz ko'rinishi -->
+    <style>
+:root { --g-soft-bg: linear-gradient(180deg, rgba(0, 0, 0, 0.02) 0%, rgba(0, 0, 0, 0.05) 100%); }
+[data-theme="dark"] { --g-soft-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0.07) 100%); }
+.payment-warning {
+            padding: 12px 16px;
+            background: #fff3e0;
+            border-radius: 8px;
+            border-left: 4px solid #ff9500;
+            margin-bottom: 20px;
+        }
+.payment-warning .warning-title {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #e65100;
+        }
+.payment-warning .warning-text {
+            font-size: 0.75rem;
+            color: #bf360c;
+            margin-top: 4px;
+        }
+[data-theme="dark"] .payment-warning { background: #3a2a1a; border-left-color: #ff9500; }
+[data-theme="dark"] .payment-warning .warning-title { color: #ff9a4a; }
+[data-theme="dark"] .payment-warning .warning-text { color: #ffb74d; }
+.payments-section {
+            padding: 20px 24px;
+            background: var(--g-card-bg);
+            border-radius: 12px;
+            border: 1px solid var(--g-card-border);
+            box-shadow: var(--g-card-shadow);
+            margin-bottom: 20px;
+        }
+.payments-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+.payments-header-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+.payments-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+.payments-count {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+.payments-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+.payment-stat-card {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 14px;
+            background: var(--g-soft-bg);
+            border-radius: 10px;
+            border: 1px solid var(--g-card-border);
+            box-shadow: inset 0 1px 0 var(--g-highlight);
+            min-width: 0;
+        }
+.stat-icon-payment {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            flex-shrink: 0;
+        }
+.stat-icon-payment.paid { background: linear-gradient(180deg, var(--cf-green-soft-top), var(--cf-green-soft-bottom)); color: var(--cf-green-text); }
+.stat-icon-payment.pending { background: #fff3e0; color: #ff9500; }
+.stat-icon-payment.unpaid { background: #fef2f2; color: #ff3b30; }
+.stat-icon-payment.remaining { background: #fef3c7; color: #d97706; }
+[data-theme="dark"] .stat-icon-payment.paid { background: linear-gradient(180deg, var(--cf-green-soft-top), var(--cf-green-soft-bottom)); color: var(--cf-green-text); }
+[data-theme="dark"] .stat-icon-payment.pending { background: #3a2a1a; color: #ff9a4a; }
+[data-theme="dark"] .stat-icon-payment.unpaid { background: #3a1a1a; color: #ff6b6b; }
+[data-theme="dark"] .stat-icon-payment.remaining { background: #3a2a1a; color: #fbbf24; }
+.stat-info-payment {
+            min-width: 0;
+            flex: 1;
+        }
+.stat-label-payment {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+.stat-value-payment {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+.stat-value-payment.paid { color: var(--cf-green-text); }
+.stat-value-payment.pending { color: var(--color-warning); }
+.stat-value-payment.unpaid { color: var(--color-danger); }
+.stat-value-payment.remaining { color: #d97706; }
+[data-theme="dark"] .stat-value-payment.remaining { color: #fbbf24; }
+.payments-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 300px;
+            overflow-y: auto;
+            padding-right: 6px;
+        }
+.payments-list::-webkit-scrollbar { width: 6px; }
+.payments-list::-webkit-scrollbar-track { background: var(--bg-hover); border-radius: 10px; }
+.payments-list::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 10px; }
+.payment-item-full {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 14px;
+            border: 1px solid var(--g-card-border);
+            transition: background 0.2s ease, border-color 0.2s ease;
+            gap: 12px;
+            background: var(--g-card-bg);
+            box-shadow: inset 0 1px 0 var(--g-highlight);
+            border-radius: 10px;
+        }
+.payment-item-full:hover { background: var(--bg-active); }
+.payment-item-full .payment-info { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+.payment-item-full .payment-name {
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            word-break: break-word;
+        }
+.payment-item-full .payment-date {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+.payment-item-full .payment-amount-box {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+.payment-item-full .payment-amount {
+            font-weight: 700;
+            color: var(--cf-green-text);
+            font-size: 0.95rem;
+            white-space: nowrap;
+        }
+.payment-status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+.payment-status-badge.paid { background: linear-gradient(180deg, var(--cf-green-soft-top), var(--cf-green-soft-bottom)); color: var(--cf-green-text); }
+.payment-status-badge.pending { background: #fef3c7; color: #92400e; }
+.payment-status-badge.unpaid { background: #fee2e2; color: #991b1b; }
+[data-theme="dark"] .payment-status-badge.paid { background: linear-gradient(180deg, var(--cf-green-soft-top), var(--cf-green-soft-bottom)); color: var(--cf-green-text); }
+[data-theme="dark"] .payment-status-badge.pending { background: #3a2a1a; color: #fbbf24; }
+[data-theme="dark"] .payment-status-badge.unpaid { background: #3a1a1a; color: #ff6b6b; }
+.payments-empty {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-muted);
+        }
+.payments-empty i {
+            font-size: 3rem;
+            display: block;
+            margin-bottom: 12px;
+            opacity: 0.3;
+        }
+.btn-pay-now {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 8px 15px;
+            border-radius: 8px;
+            border: 1px solid #14883f;
+            background: linear-gradient(180deg, #46d783 0%, #1ba34f 100%);
+            color: #ffffff;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+            white-space: nowrap;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 1px 3px rgba(0,0,0,0.12);
+        }
+.btn-pay-now:hover { filter: brightness(1.06); }
+.btn-pay-now:disabled { opacity: 0.6; cursor: not-allowed; }
+.debt-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+.debt-summary-box {
+            padding: 12px 14px;
+            border-radius: 10px;
+            background: var(--g-soft-bg);
+            border: 1px solid var(--g-card-border);
+            box-shadow: inset 0 1px 0 var(--g-highlight);
+        }
+.debt-summary-box .ds-label {
+            font-size: 0.68rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            color: var(--text-muted);
+        }
+.debt-summary-box .ds-val {
+            font-size: 1.05rem;
+            font-weight: 700;
+            margin-top: 4px;
+            color: var(--text-primary);
+        }
+.profile-pay-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 100001;
+            background: rgba(0, 0, 0, 0.58);
+            backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+.profile-pay-modal {
+            width: 100%;
+            max-width: 450px;
+            background: var(--bg-card, #1c1c1e);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 22px;
+            color: var(--text-primary);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.38);
+        }
+.profile-pay-field {
+            margin-bottom: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+.profile-pay-field label {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+.profile-pay-field input,
+        .profile-pay-field select {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: linear-gradient(180deg, var(--input-top), var(--input-bottom));
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            font-family: inherit;
+            outline: none;
+            box-sizing: border-box;
+        }
+.profile-pay-field input:focus,
+        .profile-pay-field select:focus {
+            border-color: var(--g-input-border-focus);
+            box-shadow: var(--g-ring);
+        }
+.status-badge.active,
+        .status-badge.present,
+        .status-badge.paid,
+        .badge-item.status-active,
+        .att-status-badge.present,
+        .payment-status-badge.paid,
+        .map-save-status.success {
+            background: linear-gradient(180deg, var(--cf-green-soft-top), var(--cf-green-soft-bottom)) !important;
+            color: var(--cf-green-text) !important;
+            border: 1px solid var(--cf-green-border-soft) !important;
+            box-shadow: inset 0 1px 0 var(--cf-green-hl), 0 1px 2px rgba(0, 0, 0, 0.06);
+        }
+    </style>
+    <!-- ⭐ YANGI DIZAYN: faqat profil qismi. Yon panel va header o'zgarmaydi -->
+    <style>
+        .profile-container .profile-card,
+        .profile-container .section-card,
+        .profile-container .payments-section,
+        .profile-container .debts-section-card {
+            background: var(--g-card-bg);
+            border: 1px solid var(--g-card-border);
+            border-radius: 14px;
+            box-shadow: var(--g-card-shadow);
+            margin-bottom: 16px;
+        }
+        .profile-container .payments-section,
+        .profile-container .debts-section-card { padding: 20px 24px; }
+        .profile-container .section-card:hover { border-color: var(--g-card-border); box-shadow: var(--g-card-shadow); }
+
+        /* Profil sarlavhasi */
+        .profile-container .profile-header { padding-bottom: 20px; margin-bottom: 16px; border-bottom: 1px solid var(--g-card-border); }
+        .profile-container .profile-avatar { box-shadow: 0 0 0 3px var(--g-card-border), 0 8px 24px rgba(0, 0, 0, 0.25); }
+        .profile-container .profile-avatar:hover { transform: none; }
+        .profile-container .profile-info h2 { font-size: 1.5rem; letter-spacing: -0.02em; }
+        .profile-container .profile-badges .badge-item { border-radius: 8px; border: 1px solid var(--g-card-border); padding: 5px 11px; }
+
+        /* Kataklar */
+        .profile-container .profile-schedule-box {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin: 0 0 10px;
+            padding: 0;
+            background: none;
+            border: 0;
+        }
+        .profile-container .details-grid { gap: 10px; margin-bottom: 16px; }
+        .profile-container .profile-schedule-item,
+        .profile-container .detail-item,
+        .profile-container .payment-stat-card,
+        .profile-container .debt-summary-box {
+            background: var(--g-soft-bg);
+            border: 1px solid var(--g-card-border);
+            border-radius: 10px;
+            padding: 14px 16px;
+        }
+        .profile-container .ps-label,
+        .profile-container .detail-item .detail-label,
+        .profile-container .stat-label-payment,
+        .profile-container .debt-summary-box .ds-label {
+            font-size: 0.68rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 6px;
+        }
+        .profile-container .detail-item .detail-value,
+        .profile-container .debt-summary-box .ds-val,
+        .profile-container .stat-value-payment { font-variant-numeric: tabular-nums; }
+
+        /* Maosh, ish kunlari, tavsif */
+        .profile-container .salary-breakdown,
+        .profile-container .work-days-section,
+        .profile-container .description-section {
+            background: var(--g-soft-bg);
+            border: 1px solid var(--g-card-border);
+            border-radius: 12px;
+            padding: 16px 18px;
+            margin-top: 12px;
+        }
+
+        /* Sarlavhalar */
+        .profile-container .section-title,
+        .profile-container .payments-header,
+        .profile-container .debts-section-header {
+            padding-bottom: 12px;
+            margin-bottom: 14px;
+            border-bottom: 1px solid var(--g-card-border);
+        }
+
+        .profile-container .payment-item-full {
+            border: 1px solid var(--g-card-border);
+            border-radius: 10px;
+            margin-bottom: 8px;
+            background: var(--g-soft-bg);
+        }
+
+        @media (max-width: 768px) {
+            .profile-container .payments-section,
+            .profile-container .debts-section-card { padding: 14px 16px; }
+            .profile-container .payment-stat-card { padding: 10px 12px; }
+        }
+        /* To'lov oynasidagi ro'yxat (select) ko'rinishi */
+        [data-theme="dark"] .profile-pay-field select { color-scheme: dark; }
+        [data-theme="dark"] .profile-pay-field select option { background-color: #1c1c1e; color: #ffffff; }
+        [data-theme="light"] .profile-pay-field select { color-scheme: light; }
+        [data-theme="light"] .profile-pay-field select option { background-color: #ffffff; color: #1c1c1e; }
+
+        /* "Bekor qilish" tugmasi */
+        .profile-pay-modal .btn-action.btn-back {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 18px;
+            border-radius: 8px;
+            border: 1px solid var(--btn-secondary-border, #3a3a3e);
+            background: linear-gradient(180deg, var(--btn-secondary-top, #2c2c2e), var(--btn-secondary-bottom, #222224));
+            box-shadow: inset 0 1px 0 var(--g-highlight);
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .profile-pay-modal .btn-action.btn-back:hover { filter: brightness(1.15); }
+        .profile-pay-modal .btn-pay-now { padding: 10px 18px; font-size: 0.85rem; }
+    </style>
+    <style>
+        .profile-container .payments-section,
+        .profile-container .debts-section-card { margin-bottom: 16px; }
+        /* Taymer katakdan chiqib ketmasligi uchun */
+        .profile-container .profile-schedule-item { min-width: 0; }
+        .profile-container .profile-schedule-item .live-countdown-pill {
+            display: inline-block;
+            max-width: 100%;
+            white-space: normal;
+            line-height: 1.45;
+            box-sizing: border-box;
+        }
+        .profile-container .debts-section-header { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }
+        .profile-container .debts-section-title { display:flex; align-items:center; gap:8px; font-weight:700; }
+        .profile-container .debts-list { display:flex; flex-direction:column; gap:10px; margin-top:12px; }
+        .profile-container .debt-item-row {
+            display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+            margin:0; padding:14px 16px; border-radius:12px; opacity:1;
+            background: var(--g-soft-bg);
+            border:1px solid rgba(255,59,48,0.35); border-left:4px solid #ff3b30;
+        }
+        .profile-container .debt-item-row.partial { border-color:rgba(255,159,10,0.35); border-left-color:#ff9f0a; }
+        .profile-container .debt-item-row.paid { border-color:rgba(52,199,89,0.3); border-left-color:#34c759; }
+        .profile-container .debt-item-info { flex:1 1 240px; min-width:0; }
+        .profile-container .debt-item-amount { font-size:1rem; font-weight:700; color:var(--text-primary, inherit); }
+        .profile-container .debt-item-meta { display:flex; flex-wrap:wrap; gap:4px 8px; margin-top:5px; font-size:0.74rem; color:var(--text-muted); }
+        .profile-container .debt-item-actions { display:flex; align-items:center; gap:10px; }
+        .profile-container .btn-pay-debt {
+            display:inline-flex; align-items:center; gap:6px; padding:8px 16px; cursor:pointer;
+            border:1px solid #1ba34f; border-radius:10px; font-weight:700; font-size:0.78rem; color:#fff;
+            background:linear-gradient(180deg, #3fd27a 0%, #1ba34f 100%);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.35);
+        }
+        .profile-container .btn-pay-debt:hover { filter:brightness(1.06); transform:none; }
+        .profile-container .stat-value-payment { overflow:visible; white-space:normal; }
+        .profile-container .stat-info-payment { min-width:0; }
+        @media (max-width: 768px) {
+            .profile-container .payments-stats-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+            .profile-container .debt-summary-grid { grid-template-columns: 1fr; gap: 8px; }
+            .profile-container .payment-stat-card { flex-direction: column; align-items: flex-start; gap: 6px; }
+            .profile-container .stat-value-payment { font-size: 0.85rem; }
+            .profile-container .payment-item-full { flex-direction: column; align-items: flex-start; }
+        }
+    </style>
 </head>
 <body>
     <div class="app-container">
@@ -1540,9 +1999,8 @@
                 </div>
 
                 <!-- TO'LOVLAR BO'LIMI (ENG PASTDA) -->
-                <div class="section-card" id="paymentsSection">
-                    <div class="section-title"><i class="fas fa-money-bill-wave"></i> To'lovlar <span class="sub-text">(Jami: <span id="teacherTotalSalaryDisplay2">0 so'm</span>)</span></div>
-                    <div id="teacherPaymentsList"><div class="empty-state"><i class="fas fa-money-bill"></i><p>To'lovlar mavjud emas</p></div></div>
+                <div class="payments-section" id="paymentsSection">
+                    <div class="payments-empty"><i class="fas fa-money-bill-wave"></i><p>Yuklanmoqda...</p></div>
                 </div>
 
                 <!-- QARZLAR BO'LIMI (TO'LOVLAR OSTIDA) -->
@@ -1588,7 +2046,7 @@
     <script src="js/i18n.js"></script>
     <script src="js/utils.js"></script>
     <script src="js/avatar-upload.js"></script>
-    <script src="js/teacher-profile.js?v=20261213d"></script>
+    <script src="js/teacher-profile.js?v=20261213e"></script>
     <script src="js/avatar-media.js"></script>
 </body>
 </html>
