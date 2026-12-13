@@ -508,16 +508,20 @@ window.openQuickPayModal = function(staffId) {
                 </div>
                 <div class="quick-pay-field">
                     <label>To'lov usuli</label>
-                    <select id="qpMethod">
-                        <option value="cash">Naqd pul</option>
-                        <option value="click">Click</option>
-                        <option value="payme">Payme</option>
-                        <option value="uzum">Uzum</option>
-                        <option value="uzcard">Uzcard</option>
-                        <option value="humo">Humo</option>
-                        <option value="paynet">Paynet</option>
-                        <option value="other">Boshqa</option>
-                    </select>
+                  <select id="qpMethod">
+    <option value="cash">Naqd pul</option>
+    <option value="click">Click</option>
+    <option value="paynet">Paynet</option>
+    <option value="payme">Payme</option>
+    <option value="uzum">Uzum</option>
+    <option value="uzcard">Uzcard</option>
+    <option value="humo">Humo</option>
+    <option value="visa">Visa</option>
+    <option value="mastercard">Mastercard</option>
+    <option value="applepay">Apple Pay</option>
+    <option value="googlepay">Google Pay</option>
+    <option value="other">Boshqa</option>
+</select>
                 </div>
                 <div class="quick-pay-field">
                     <label>Izoh (ixtiyoriy)</label>
