@@ -280,6 +280,22 @@ function updateStudentsCornerBadge(count) {
     }
 }
 
+// ⭐ Taymer tugagan bo'lsa, server qarz yozmagan bo'lsa ham "qarz" ko'rsatiladi
+function withOverdueDebt(student) {
+    const due = Date.parse(student.nextPaymentDate || student.nextpaymentdate || '');
+    const amount = parseMoneyNumber(getStudentPaymentAmount(student));
+    if ((student.status || 'active') === 'active' && amount > 0 && due <= Date.now()
+        && !(Number(student.unpaidDebtCount) > 0)) {
+        return { ...student, unpaidDebtCount: 1, unpaidDebtAmount: amount };
+    }
+    return student;
+}
+
+function refreshCornerBadge(serverTotal) {
+    const summed = studentsData.reduce((sum, s) => sum + (Number(s.unpaidDebtCount) || 0), 0);
+    updateStudentsCornerBadge(Math.max(Number(serverTotal) || 0, summed));
+}
+
 function computeDueTargetsKey() {
     const nowMs = Date.now();
     const dueIds = [];
@@ -300,6 +316,10 @@ async function handleDueCountdownTick() {
     const dueKey = computeDueTargetsKey();
     if (!dueKey || dueKey === lastAutoSyncedTargetsKey) return;
     lastAutoSyncedTargetsKey = dueKey;
+    // Avval ekranda darhol qarz ko'rsatamiz, keyin serverdan yangilaymiz
+    studentsData = studentsData.map(withOverdueDebt);
+    refreshCornerBadge(totalUnpaidDebtCount);
+    filterStudents();
     await silentReloadStudents();
 }
 
@@ -314,14 +334,12 @@ async function silentReloadStudents() {
                 lessonsMap[getStudentId(s)] = s.lessons || [];
             });
 
-            studentsData = (res.data || []).map(s => ({
+            if (res.debtSyncError) console.warn('Qarz hisoblash xatosi:', res.debtSyncError);
+            studentsData = (res.data || []).map(s => withOverdueDebt({
                 ...s,
                 lessons: lessonsMap[getStudentId(s)] || s.lessons || []
             }));
-
-            const fallbackCount = studentsData.reduce((sum, s) => sum + (Number(s.unpaidDebtCount) || 0), 0);
-            const totalCount = res.totalUnpaidDebtCount !== undefined ? Number(res.totalUnpaidDebtCount) : fallbackCount;
-            updateStudentsCornerBadge(totalCount);
+            refreshCornerBadge(res.totalUnpaidDebtCount);
             filterStudents();
         }
     } catch (err) {
@@ -644,12 +662,9 @@ async function loadData(silent = false) {
         if (groupsRes && groupsRes.success) groupsData = groupsRes.data || [];
 
         if (studentsRes && studentsRes.success) {
-            studentsData = studentsRes.data || [];
-            const fallbackCount = studentsData.reduce((sum, s) => sum + (Number(s.unpaidDebtCount) || 0), 0);
-            const totalCount = studentsRes.totalUnpaidDebtCount !== undefined
-                ? Number(studentsRes.totalUnpaidDebtCount)
-                : fallbackCount;
-            updateStudentsCornerBadge(totalCount);
+            if (studentsRes.debtSyncError) console.warn('Qarz hisoblash xatosi:', studentsRes.debtSyncError);
+            studentsData = (studentsRes.data || []).map(withOverdueDebt);
+            refreshCornerBadge(studentsRes.totalUnpaidDebtCount);
 
             await loadStudentsLessons();
             hideStudentSkeleton();
