@@ -344,6 +344,27 @@ function getDebtStats() {
     };
 }
 
+// Muddat o'tgan, lekin bazada ochiq qarz yo'q bo'lsa, qarz baribir ko'rsatiladi
+function addOverdueDebt() {
+    const s = currentStaff;
+    if (!s || (s.status || 'active') !== 'active') return;
+    if (!(Date.parse(s.nextPaymentDate || '') <= Date.now())) return;
+    if (getDebtStats().unpaidCount > 0) return;
+
+    const amount = Number(s.paymentAmount || s.salary || 0);
+    staffDebtsData.push({
+        id: 'overdue',
+        virtual: true,
+        status: 'unpaid',
+        amount,
+        remainingAmount: amount,
+        paidAmount: 0,
+        dueDate: s.nextPaymentDate,
+        periodLabel: "Muddati o'tgan to'lov",
+        paymentType: s.paymentType
+    });
+}
+
 function renderDebtWarningBanner() {
     const banner = document.getElementById('debtWarningBanner');
     if (!banner || !currentStaff) return;
@@ -907,6 +928,12 @@ window.openPayDebtModal = function(debtId) {
     document.getElementById('profileDebtPayModal')?.remove();
     const remaining = Number(debt.remainingAmount) || Number(debt.amount) || 0;
 
+    // Bazada yozuvi yo'q qarz oddiy to'lov orqali yopiladi
+    if (debt.virtual) {
+        openStaffPayModal(remaining, "Qarz to'lovi");
+        return;
+    }
+
     const backdrop = document.createElement('div');
     backdrop.id = 'profileDebtPayModal';
     backdrop.className = 'profile-pay-backdrop';
@@ -1241,6 +1268,7 @@ async function loadStaffProfile(id, isSilent = false) {
                 ? data.data.debts.map(normalizeRow)
                 : [];
 
+            addOverdueDebt();
             ensureSectionsOrder();
             renderDebtWarningBanner();
             renderProfile(currentStaff);
