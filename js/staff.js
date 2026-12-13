@@ -38,6 +38,23 @@ function formatMoney(amount) {
     return Math.round(num).toLocaleString('uz-UZ') + ' so\'m';
 }
 
+// Faol xodimning to'lov vaqti o'tib ketganmi
+function isPaymentOverdue(s) {
+    const due = Date.parse(s.nextPaymentDate || '');
+    return (s.status || 'active') === 'active' && due <= Date.now();
+}
+
+// Vaqt tugagan, lekin qarz hali yozilmagan bo'lsa ham "qarz" ko'rsatiladi
+function withOverdueDebt(item) {
+    if (item.unpaidDebtCount === 0 && isPaymentOverdue(item)) {
+        item.unpaidDebtCount = 1;
+        item.unpaidDebtAmount = item.paymentAmount;
+    }
+    return item;
+}
+
+let lastExpireReload = 0;
+
 function injectStaffLocalStyles() {
     if (document.getElementById('staffPayrollInlineStyles')) return;
     const style = document.createElement('style');
@@ -45,9 +62,11 @@ function injectStaffLocalStyles() {
     style.textContent = `
         .payroll-cell {
             display: flex;
-            flex-direction: column;
-            gap: 5px;
-            min-width: 155px;
+            flex-direction: row;
+            flex-wrap: nowrap;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
         }
         .payroll-meta {
             font-size: 0.72rem;
@@ -267,7 +286,7 @@ async function loadStaff(silent = false) {
         if (!silent) hideStaffSkeleton();
 
         if (staffJson.success) {
-            staffData = (staffJson.data || []).map(s => ({
+            staffData = (staffJson.data || []).map(s => withOverdueDebt({
                 ...s,
                 _id: String(s._id || s.id),
                 id: String(s.id || s._id),
@@ -279,15 +298,19 @@ async function loadStaff(silent = false) {
                 unpaidDebtCount: Number(s.unpaidDebtCount) || 0,
                 unpaidDebtAmount: Number(s.unpaidDebtAmount) || 0
             }));
+            if (staffJson.debtSyncError) console.warn('Qarz hisoblash xatosi:', staffJson.debtSyncError);
 
             const summedDebts = staffData.reduce((acc, s) => acc + (s.unpaidDebtCount || 0), 0);
-            totalDebtSummaryCount = typeof staffJson.totalUnpaidDebtCount === 'number'
-                ? staffJson.totalUnpaidDebtCount
-                : summedDebts;
+            totalDebtSummaryCount = Math.max(Number(staffJson.totalUnpaidDebtCount) || 0, summedDebts);
 
             filterAndRenderStaff();
             if (typeof Utils !== 'undefined' && typeof Utils.startCountdownLoop === 'function') {
-                Utils.startCountdownLoop(() => loadStaff(true));
+                // Vaqt tugaganda qayta yuklash (30 soniyada ko'pi bilan 1 marta)
+                Utils.startCountdownLoop(() => {
+                    if (Date.now() - lastExpireReload < 30000) return;
+                    lastExpireReload = Date.now();
+                    loadStaff(true);
+                });
             }
             if (!silent) setTimeout(() => showGlassToast('Xodimlar yuklandi'), 250);
         } else {
