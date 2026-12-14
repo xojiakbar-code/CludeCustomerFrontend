@@ -12,7 +12,15 @@ let studentAttendanceData = [];
 let studentLessonsCache = [];
 let attendanceByDate = {};
 let groupsMap = {};
-let isSilentRefreshing = false;
+var isSilentRefreshing = false;
+var studentCardLimitState = { payments: '10', debts: '10' };
+
+function getStudentCardVisibleItems(items, cardType) {
+    var list = Array.isArray(items) ? items : [];
+    var limit = studentCardLimitState[cardType] || '10';
+    return limit === 'all' ? list : list.slice(0, Math.max(1, Number(limit) || 10));
+}
+
 let lastExpireReload = 0;
 
 // XARITA (MapLibre GL)
@@ -886,6 +894,7 @@ function renderPaymentHistory(history) {
     if (!container) return;
 
     var list = Array.isArray(history) ? history : [];
+    var visibleList = getStudentCardVisibleItems(list, 'payments');
     if (countEl) countEl.textContent = '(' + list.length + ' ta)';
 
     if (list.length === 0) {
@@ -900,7 +909,7 @@ function renderPaymentHistory(history) {
         failed: "❌ Bekor qilingan"
     };
 
-    container.innerHTML = list.map(function(p) {
+    container.innerHTML = visibleList.map(function(p) {
         var methodObj = PAYMENT_METHODS[p.paymentMethod] || PAYMENT_METHODS.cash;
         var st = p.status || 'paid';
         var stClass = st === 'paid' ? 'paid' : (st === 'pending' ? 'pending' : (st === 'failed' ? 'failed' : 'unpaid'));
@@ -966,7 +975,8 @@ function renderDebtsSection(student) {
     }
 
     var sorted = openDebts.concat(paidDebts);
-    listEl.innerHTML = sorted.map(function(debt) {
+    var visibleDebts = getStudentCardVisibleItems(sorted, 'debts');
+    listEl.innerHTML = visibleDebts.map(function(debt) {
         var isPaid = debt.status === 'paid' || Number(debt.remainingAmount ?? 0) <= 0;
         var isPartial = !isPaid && debt.status === 'partial';
         var remAmt = Number(debt.remainingAmount ?? (debt.amount - (debt.paidAmount || 0))) || 0;
@@ -1552,6 +1562,30 @@ async function loadStudentProfile() {
         var data = await API.getStudent(studentId);
         if (data.success && data.data) {
             currentStudent = data.data;
+
+            // Profil endpointi paymentHistory ni qaytarmasa ham, umumiy payments endpointidan
+            // aynan shu studentga tegishli tranzaksiyalarni olib, tarixga qo'shamiz.
+            try {
+                var paymentsRes = await API.getPayments({ studentId: studentId });
+                var remotePayments = paymentsRes && paymentsRes.success && Array.isArray(paymentsRes.data)
+                    ? paymentsRes.data.filter(function(p) {
+                        var pid = p.studentId || p.studentid || (p.student && (p.student._id || p.student.id));
+                        return pid && String(pid) === String(studentId);
+                    })
+                    : [];
+                var embeddedPayments = Array.isArray(currentStudent.paymentHistory) ? currentStudent.paymentHistory : [];
+                var merged = embeddedPayments.concat(remotePayments);
+                var seen = {};
+                currentStudent.paymentHistory = merged.filter(function(p) {
+                    var key = String(p._id || p.id || '') || JSON.stringify([p.amount, p.paidAt, p.createdAt, p.month]);
+                    if (seen[key]) return false;
+                    seen[key] = true;
+                    return true;
+                });
+            } catch (paymentLoadError) {
+                // Profil endpointidagi mavjud paymentHistory bilan ishlashda davom etamiz.
+            }
+
             renderProfile(currentStudent);
 
             if (currentStudent.teacherName && studentLessonsCache.length > 0) {
@@ -1632,7 +1666,21 @@ async function loadStudentAttendance() {
     } catch (e) {}
 }
 
+function setupStudentCardLimitControls() {
+    document.querySelectorAll('[data-student-card-limit]').forEach(function(select) {
+        select.addEventListener('change', function() {
+            var type = select.getAttribute('data-student-card-limit');
+            if (!studentCardLimitState[type]) return;
+            studentCardLimitState[type] = select.value;
+            if (type === 'payments' && currentStudent) renderPaymentHistory(currentStudent.paymentHistory || []);
+            if (type === 'debts' && currentStudent) renderDebtsSection(currentStudent);
+        });
+    });
+}
+
 function setupListeners() {
+    setupStudentCardLimitControls();
+
     var logoutBtn = document.getElementById('logoutBtn');
     if (logoutBtn) {
         var nb = logoutBtn.cloneNode(true);
