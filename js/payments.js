@@ -6,7 +6,7 @@
 // ⭐ Aniq pul hisob-kitobi (tiyin asosida, float xatosiz)
 // ⭐ "Kutilmoqda" holatida rejalashtirilgan sana/vaqt/yil va tezkor tugmalar (scheduled-quick-btn)
 // ⭐ Qidiruv panelli + Telefon/Planshetga moslashuvchan Skeleton Loading
-// ⭐ Glassmorphism Toast + Ctrl+K / Esc + Detail Modal + Modal orqali tahrirlash
+// ⭐ Glassmorphism Toast + Ctrl+1/2/3 / Esc + Detail Modal + Modal orqali tahrirlash
 // ============================================================
 
 // ═══════════════════════════════════════════════════════════
@@ -1179,26 +1179,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 // ═══════════════════════════════════════════════════════════
-// ⭐ CTRL+K va ESC
+// ⭐ MODAL ESC boshqaruvi
 // ═══════════════════════════════════════════════════════════
 
 function setupKeyboardShortcuts() {
-    const searchInput = document.getElementById('searchInput');
-
     document.addEventListener('keydown', function(e) {
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && searchInput) {
-            e.preventDefault();
-            e.stopPropagation();
-            searchInput.focus();
-            searchInput.select();
-            return;
-        }
         if (e.key === 'Escape') {
-            if (searchInput && document.activeElement === searchInput) {
-                e.preventDefault();
-                searchInput.blur();
-                return;
-            }
             const paymentModal = document.getElementById('paymentModal');
             const detailModal = document.getElementById('detailModal');
             if (paymentModal && paymentModal.classList.contains('active')) {
@@ -2473,7 +2459,7 @@ async function deleteStaffPayment(staffId, paymentId) {
 // ═══════════════════════════════════════════════════════════
 
 function filterPayments() {
-    const search = (document.getElementById('searchInput')?.value || '').toLowerCase().trim();
+    const search = ''; // Card qidiruvlari alohida ishlaydi.
     const status = document.getElementById('statusFilter')?.value || 'all';
     const type = document.getElementById('paymentTypeFilter')?.value || 'all';
 
@@ -2538,12 +2524,13 @@ function setupPaymentSectionControls() {
 }
 
 function setupPaymentSectionKeyboardShortcuts() {
+    const shortcutSections = { '1': 'staff', '2': 'teacher', '3': 'student' };
     document.addEventListener('keydown', event => {
-        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        if ((event.ctrlKey || event.metaKey) && shortcutSections[event.key]) {
             event.preventDefault();
-            const section = paymentSectionState[lastPaymentSectionSearch] ? lastPaymentSectionSearch : 'staff';
+            const section = shortcutSections[event.key];
             const input = document.querySelector(`[data-section-search="${section}"]`);
-            if (input) { input.focus(); input.select(); }
+            if (input) { lastPaymentSectionSearch = section; input.focus(); input.select(); }
         }
         if (event.key === 'Escape' && document.activeElement?.matches('[data-section-search]')) document.activeElement.blur();
     });
@@ -2552,9 +2539,6 @@ function setupPaymentSectionKeyboardShortcuts() {
 function setupListeners() {
     setupPaymentSectionControls();
     setupPaymentSectionKeyboardShortcuts();
-
-    const searchInput = document.getElementById('searchInput');
-    if (searchInput) searchInput.addEventListener('input', filterPayments);
 
     const statusFilter = document.getElementById('statusFilter');
     if (statusFilter) statusFilter.addEventListener('change', filterPayments);
