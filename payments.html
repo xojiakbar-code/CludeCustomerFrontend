@@ -1407,11 +1407,6 @@
             </header>
 
             <section class="payments-toolbar">
-                <div class="search-box">
-                    <i class="fas fa-search"></i>
-                    <input type="text" id="searchInput" placeholder="Qidirish..." />
-                    <div class="search-shortcut"><kbd>Ctrl</kbd>+<kbd>K</kbd></div>
-                </div>
                 <div class="payments-filters">
                     <select id="statusFilter">
                         <option value="all">Barcha holat</option>
@@ -1504,7 +1499,7 @@
                     <div class="section-search-box">
                         <i class="fas fa-search"></i>
                         <input id="staffPaymentsSearch" data-section-search="staff" type="search" placeholder="Xodim to'lovlaridan qidirish..." autocomplete="off" />
-                        <span class="section-search-shortcut"><kbd>Ctrl</kbd>+<kbd>K</kbd></span>
+                        <span class="section-search-shortcut"><kbd>Ctrl</kbd>+<kbd>1</kbd></span>
                     </div>
                 </div>
                 <div class="payments-table-wrapper">
@@ -1527,6 +1522,43 @@
                 </div>
             </section>
 
+            <section class="payments-section" id="teacherPaymentsSection">
+                <div class="payments-section-title">
+                    <i class="fas fa-chalkboard-teacher"></i>
+                    O'qituvchi maoshlari
+                    <span class="count-badge" id="teacherPaymentsCount">0 ta</span>
+                </div>
+                <div class="payments-section-controls">
+                    <label for="teacherPaymentsPageSize">Nechta ko'rsatilsin:</label>
+                    <select id="teacherPaymentsPageSize" data-section="teacher" aria-label="O'qituvchi to'lovlari soni">
+                        <option value="10">10</option><option value="25">25</option><option value="40">40</option><option value="65">65</option><option value="80">80</option><option value="all">Hammasi</option>
+                    </select>
+                    <div class="section-search-box">
+                        <i class="fas fa-search"></i>
+                        <input id="teacherPaymentsSearch" data-section-search="teacher" type="search" placeholder="O'qituvchi to'lovlaridan qidirish..." autocomplete="off" />
+                        <span class="section-search-shortcut"><kbd>Ctrl</kbd>+<kbd>2</kbd></span>
+                    </div>
+                </div>
+                <div class="payments-table-wrapper">
+                    <table class="payments-table">
+                        <thead>
+                            <tr>
+                                <th>O'qituvchi</th>
+                                <th>Maosh</th>
+                                <th>Oy</th>
+                                <th>Holati</th>
+                                <th>To'lov usuli</th>
+                                <th>Sana va vaqt</th>
+                                <th>Amallar</th>
+                            </tr>
+                        </thead>
+                        <tbody id="teacherPaymentsBody">
+                            <tr><td colspan="7" class="payments-empty"><i class="fas fa-spinner fa-spin"></i><p>Yuklanmoqda...</p></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
             <section class="payments-section" id="studentPaymentsSection">
                 <div class="payments-section-title">
                     <i class="fas fa-user-graduate"></i>
@@ -1541,7 +1573,7 @@
                     <div class="section-search-box">
                         <i class="fas fa-search"></i>
                         <input id="studentPaymentsSearch" data-section-search="student" type="search" placeholder="O'quvchi to'lovlaridan qidirish..." autocomplete="off" />
-                        <span class="section-search-shortcut"><kbd>Ctrl</kbd>+<kbd>K</kbd></span>
+                        <span class="section-search-shortcut"><kbd>Ctrl</kbd>+<kbd>3</kbd></span>
                     </div>
                 </div>
                 <div class="payments-table-wrapper">
@@ -1560,43 +1592,6 @@
                         </thead>
                         <tbody id="studentPaymentsBody">
                             <tr><td colspan="8" class="payments-empty"><i class="fas fa-spinner fa-spin"></i><p>Yuklanmoqda...</p></td></tr>
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-
-            <section class="payments-section" id="teacherPaymentsSection">
-                <div class="payments-section-title">
-                    <i class="fas fa-chalkboard-teacher"></i>
-                    O'qituvchi maoshlari
-                    <span class="count-badge" id="teacherPaymentsCount">0 ta</span>
-                </div>
-                <div class="payments-section-controls">
-                    <label for="teacherPaymentsPageSize">Nechta ko'rsatilsin:</label>
-                    <select id="teacherPaymentsPageSize" data-section="teacher" aria-label="O'qituvchi to'lovlari soni">
-                        <option value="10">10</option><option value="25">25</option><option value="40">40</option><option value="65">65</option><option value="80">80</option><option value="all">Hammasi</option>
-                    </select>
-                    <div class="section-search-box">
-                        <i class="fas fa-search"></i>
-                        <input id="teacherPaymentsSearch" data-section-search="teacher" type="search" placeholder="O'qituvchi to'lovlaridan qidirish..." autocomplete="off" />
-                        <span class="section-search-shortcut"><kbd>Ctrl</kbd>+<kbd>K</kbd></span>
-                    </div>
-                </div>
-                <div class="payments-table-wrapper">
-                    <table class="payments-table">
-                        <thead>
-                            <tr>
-                                <th>O'qituvchi</th>
-                                <th>Maosh</th>
-                                <th>Oy</th>
-                                <th>Holati</th>
-                                <th>To'lov usuli</th>
-                                <th>Sana va vaqt</th>
-                                <th>Amallar</th>
-                            </tr>
-                        </thead>
-                        <tbody id="teacherPaymentsBody">
-                            <tr><td colspan="7" class="payments-empty"><i class="fas fa-spinner fa-spin"></i><p>Yuklanmoqda...</p></td></tr>
                         </tbody>
                     </table>
                 </div>
