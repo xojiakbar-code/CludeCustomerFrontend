@@ -1216,6 +1216,25 @@
     }
 </style>
 
+
+<style id="studentCardsFixedScroll">
+    #paymentsSection, #debtsSection {
+        height:470px; max-height:470px; min-height:0;
+        overflow-y:scroll; overflow-x:hidden;
+        scrollbar-gutter:stable;
+    }
+    #studentPaymentsHistoryList, #studentDebtsList {
+        height:auto; max-height:none; min-height:0;
+        overflow:visible; padding-right:0;
+    }
+    @media (max-width:768px) {
+        #paymentsSection, #debtsSection { height:400px; max-height:400px; }
+    }
+    @media (max-width:420px) {
+        #paymentsSection, #debtsSection { height:360px; max-height:360px; }
+    }
+</style>
+
 </head>
 <body>
     <div class="app-container">
