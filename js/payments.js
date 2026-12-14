@@ -422,11 +422,8 @@ function injectPaymentsSkeletonStyles() {
             flex-wrap: wrap;
             box-sizing: border-box;
         }
-        .skeleton-toolbar-search {
-            flex: 1;
-            min-width: 200px;
-            height: 40px;
-            border-radius: 8px;
+        .skeleton-toolbar-summary {
+            width: 250px; height: 52px; border-radius: 9px; flex: 0 1 250px;
         }
         .skeleton-toolbar-filters {
             display: flex;
@@ -573,9 +570,8 @@ function injectPaymentsSkeletonStyles() {
                 gap: 10px;
                 margin-bottom: 16px;
             }
-            .skeleton-toolbar-search {
-                min-width: 0;
-                width: 100%;
+.skeleton-toolbar-summary {
+                width: 100%; flex: 1 1 auto;
             }
             .skeleton-toolbar-filters {
                 display: grid;
@@ -693,7 +689,7 @@ function showPaymentsSkeleton() {
 
     const toolbarHtml = `
         <div class="skeleton-toolbar">
-            <div class="skeleton-box skeleton-toolbar-search"></div>
+            <div class="skeleton-box skeleton-toolbar-summary"></div>
             <div class="skeleton-toolbar-filters">
                 <div class="skeleton-box skeleton-toolbar-select"></div>
                 <div class="skeleton-box skeleton-toolbar-select"></div>
@@ -1426,8 +1422,40 @@ function populateSelects() {
 // ⭐ STATISTIKA + JAMI XARAJATLAR (BUTUN TIYIN HISOBI)
 // ═══════════════════════════════════════════════════════════
 
+function getPaymentTransactionDate(payment) {
+    const raw = payment?.paidAt || payment?.paidat || payment?.createdAt || payment?.createdat || payment?.date || payment?.timestamp;
+    const date = raw ? new Date(raw) : null;
+    return date && !isNaN(date.getTime()) ? date : null;
+}
+
+function getTransactionPeriodStart(period) {
+    const now = new Date();
+    if (period === 'today') return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (period === '6months') {
+        const start = new Date(now); start.setMonth(start.getMonth() - 6); return start;
+    }
+    if (period === 'year') {
+        const start = new Date(now); start.setFullYear(start.getFullYear() - 1); return start;
+    }
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+}
+
+function renderTransactionCount() {
+    const period = document.getElementById('transactionPeriod')?.value || 'month';
+    const start = getTransactionPeriodStart(period);
+    const now = new Date();
+    const allTransactions = [...paymentsData, ...staffPaymentsData];
+    const count = allTransactions.filter(payment => {
+        const date = getPaymentTransactionDate(payment);
+        return date && date >= start && date <= now;
+    }).length;
+    const countEl = document.getElementById('transactionCount');
+    if (countEl) countEl.textContent = `${count.toLocaleString('uz-UZ')} ta`;
+}
+
 function renderStats() {
     const totalCount = paymentsData.length + staffPaymentsData.length;
+    renderTransactionCount();
 
     const paidAmount = sumMoney([
         ...paymentsData.filter(p => p.status === 'paid').map(p => p.amount),
@@ -2537,6 +2565,9 @@ function setupPaymentSectionKeyboardShortcuts() {
 }
 
 function setupListeners() {
+    const transactionPeriod = document.getElementById('transactionPeriod');
+    if (transactionPeriod) transactionPeriod.addEventListener('change', renderTransactionCount);
+
     setupPaymentSectionControls();
     setupPaymentSectionKeyboardShortcuts();
 
