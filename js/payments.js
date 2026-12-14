@@ -22,6 +22,13 @@ let debtsSummaryMap = {};
 let scheduleWatcherInterval = null;
 let isScheduleRefreshing = false;
 
+const paymentSectionState = {
+    staff: { search: '', pageSize: '10' },
+    student: { search: '', pageSize: '10' },
+    teacher: { search: '', pageSize: '10' }
+};
+let lastPaymentSectionSearch = 'staff';
+
 // ⭐ TO'LOV USULLARI (Click yangi logosi bilan)
 const PAYMENT_METHODS = {
     cash: { id: 'cash', name: 'Naqd pul', emoji: '💵', icon: '/Public/cash.png' },
@@ -1828,20 +1835,47 @@ function updateScheduledPreview() {
 // ⭐ RENDER — XODIM TO'LOVLARI
 // ═══════════════════════════════════════════════════════════
 
+function getSectionView(payments, section) {
+    const state = paymentSectionState[section] || { search: '', pageSize: '10' };
+    const query = String(state.search || '').toLowerCase().trim();
+    let result = Array.isArray(payments) ? payments.slice() : [];
+    if (query) {
+        result = result.filter(p => {
+            const values = section === 'staff'
+                ? [p.staffName, p.note, p.month, p.paymentMethod, p.status]
+                : section === 'student'
+                    ? [p.studentName, p.teacherName, p.note, p.month, p.paymentMethod, p.status]
+                    : [p.teacherName, p.note, p.month, p.paymentMethod, p.status];
+            return values.some(v => String(v || '').toLowerCase().includes(query));
+        });
+    }
+    const limit = state.pageSize === 'all' ? result.length : Math.max(1, Number(state.pageSize) || 10);
+    return { all: result, visible: result.slice(0, limit) };
+}
+
+function updateSectionCount(id, total, visible) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = total === visible ? `${total} ta` : `${visible}/${total} ta`;
+}
+
 function renderStaffPayments(payments) {
     const tbody = document.getElementById('staffPaymentsBody');
     const countBadge = document.getElementById('staffPaymentsCount');
     if (!tbody) return;
 
-    if (!payments || payments.length === 0) {
+    const sectionView = getSectionView(payments, 'staff');
+    const visiblePayments = sectionView.visible;
+    updateSectionCount('staffPaymentsCount', sectionView.all.length, visiblePayments.length);
+
+    if (!visiblePayments || visiblePayments.length === 0) {
         tbody.innerHTML = `<tr><td colspan="7" class="payments-empty"><i class="fas fa-money-bill-wave"></i><p>To'lovlar mavjud emas</p></td></tr>`;
         if (countBadge) countBadge.textContent = '0 ta';
         return;
     }
 
-    if (countBadge) countBadge.textContent = `${payments.length} ta`;
+    if (countBadge) countBadge.textContent = `${sectionView.all.length} ta`;
 
-    tbody.innerHTML = payments.map(payment => {
+    tbody.innerHTML = visiblePayments.map(payment => {
         const statusClass = getStatusClass(payment.status);
         const statusLabel = formatStatus(payment.status);
         const paidAt = formatDateTimeFull(payment.paidAt || payment.createdAt);
@@ -1899,15 +1933,19 @@ function renderStudentPayments(payments) {
     const countBadge = document.getElementById('studentPaymentsCount');
     if (!tbody) return;
 
-    if (!payments || payments.length === 0) {
+    const sectionView = getSectionView(payments, 'student');
+    const visiblePayments = sectionView.visible;
+    updateSectionCount('studentPaymentsCount', sectionView.all.length, visiblePayments.length);
+
+    if (!visiblePayments || visiblePayments.length === 0) {
         tbody.innerHTML = `<tr><td colspan="8" class="payments-empty"><i class="fas fa-user-graduate"></i><p>Ma'lumot yo'q</p><p class="sub">O'quvchi to'lovlari mavjud emas</p></td></tr>`;
         if (countBadge) countBadge.textContent = '0 ta';
         return;
     }
 
-    if (countBadge) countBadge.textContent = `${payments.length} ta`;
+    if (countBadge) countBadge.textContent = `${sectionView.all.length} ta`;
 
-    tbody.innerHTML = payments.map(payment => {
+    tbody.innerHTML = visiblePayments.map(payment => {
         const statusClass = getStatusClass(payment.status);
         const statusLabel = formatStatus(payment.status);
         const paidAt = formatDateTimeFull(payment.paidAt || payment.createdAt);
@@ -1954,15 +1992,19 @@ function renderTeacherPayments(payments) {
     const countBadge = document.getElementById('teacherPaymentsCount');
     if (!tbody) return;
 
-    if (!payments || payments.length === 0) {
+    const sectionView = getSectionView(payments, 'teacher');
+    const visiblePayments = sectionView.visible;
+    updateSectionCount('teacherPaymentsCount', sectionView.all.length, visiblePayments.length);
+
+    if (!visiblePayments || visiblePayments.length === 0) {
         tbody.innerHTML = `<tr><td colspan="7" class="payments-empty"><i class="fas fa-chalkboard-teacher"></i><p>Ma'lumot yo'q</p><p class="sub">O'qituvchi maoshlari mavjud emas</p></td></tr>`;
         if (countBadge) countBadge.textContent = '0 ta';
         return;
     }
 
-    if (countBadge) countBadge.textContent = `${payments.length} ta`;
+    if (countBadge) countBadge.textContent = `${sectionView.all.length} ta`;
 
-    tbody.innerHTML = payments.map(payment => {
+    tbody.innerHTML = visiblePayments.map(payment => {
         const statusClass = getStatusClass(payment.status);
         const statusLabel = formatStatus(payment.status);
         const paidAt = formatDateTimeFull(payment.paidAt || payment.createdAt);
@@ -2472,7 +2514,45 @@ function filterPayments() {
 // ⭐ EVENT LISTENERLAR — DELEGATION BILAN
 // ═══════════════════════════════════════════════════════════
 
+function refreshPaymentSection() { filterPayments(); }
+
+function setupPaymentSectionControls() {
+    document.querySelectorAll('[data-section-search]').forEach(input => {
+        input.addEventListener('focus', () => { lastPaymentSectionSearch = input.dataset.sectionSearch; });
+        input.addEventListener('mouseenter', () => { lastPaymentSectionSearch = input.dataset.sectionSearch; });
+        input.addEventListener('input', () => {
+            const section = input.dataset.sectionSearch;
+            if (paymentSectionState[section]) paymentSectionState[section].search = input.value;
+            lastPaymentSectionSearch = section;
+            refreshPaymentSection();
+        });
+    });
+    document.querySelectorAll('[data-section]').forEach(select => {
+        select.addEventListener('change', () => {
+            const section = select.dataset.section;
+            if (paymentSectionState[section]) paymentSectionState[section].pageSize = select.value;
+            lastPaymentSectionSearch = section;
+            refreshPaymentSection();
+        });
+    });
+}
+
+function setupPaymentSectionKeyboardShortcuts() {
+    document.addEventListener('keydown', event => {
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+            event.preventDefault();
+            const section = paymentSectionState[lastPaymentSectionSearch] ? lastPaymentSectionSearch : 'staff';
+            const input = document.querySelector(`[data-section-search="${section}"]`);
+            if (input) { input.focus(); input.select(); }
+        }
+        if (event.key === 'Escape' && document.activeElement?.matches('[data-section-search]')) document.activeElement.blur();
+    });
+}
+
 function setupListeners() {
+    setupPaymentSectionControls();
+    setupPaymentSectionKeyboardShortcuts();
+
     const searchInput = document.getElementById('searchInput');
     if (searchInput) searchInput.addEventListener('input', filterPayments);
 
