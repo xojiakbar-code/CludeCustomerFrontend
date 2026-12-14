@@ -670,6 +670,24 @@
             .payment-total-card .total-subtitle { display: none; }
         }
 
+        /* ═══════════════ FIXED PAYMENT CARDS + LOCAL CONTROLS ═══════════════ */
+        .payments-section { display:flex; flex-direction:column; min-height:0; }
+        .payments-section-title { flex:0 0 auto; flex-wrap:wrap; }
+        .payments-section-controls { display:flex; align-items:center; gap:8px; margin:0 0 12px; flex-wrap:wrap; }
+        .payments-section-controls label { color:var(--text-muted); font-size:.74rem; white-space:nowrap; }
+        .payments-section-controls select, .section-search-box input { height:36px; box-sizing:border-box; border:1px solid var(--input-border); border-radius:8px; background:var(--input-bg); color:var(--text-primary); font:inherit; font-size:.78rem; outline:none; box-shadow:var(--hl),var(--shadow-sm); }
+        .payments-section-controls select { min-width:92px; padding:0 10px; cursor:pointer; }
+        .section-search-box { position:relative; flex:1 1 230px; min-width:180px; }
+        .section-search-box i { position:absolute; left:11px; top:50%; transform:translateY(-50%); color:var(--text-muted); pointer-events:none; font-size:.78rem; }
+        .section-search-box input { width:100%; padding:0 70px 0 32px; }
+        .payments-section-controls select:focus, .section-search-box input:focus { border-color:var(--input-border-focus); box-shadow:0 0 0 3px var(--ring); }
+        .section-search-shortcut { position:absolute; right:8px; top:50%; transform:translateY(-50%); color:var(--text-muted); font-size:.62rem; pointer-events:none; white-space:nowrap; }
+        .section-search-shortcut kbd { padding:2px 4px; border:1px solid var(--surface-border); border-radius:4px; background:var(--surface-grad); }
+        .payments-table-wrapper { height:520px; max-height:520px; min-height:0; overflow:auto; overscroll-behavior:contain; scrollbar-gutter:stable; }
+        .payments-table-wrapper thead th { position:sticky; top:0; z-index:3; background:var(--surface-grad); }
+        @media (max-width:768px) { .payments-section-controls { align-items:stretch; } .payments-section-controls label { align-self:center; } .section-search-box { flex-basis:100%; } .payments-table-wrapper { height:420px; max-height:420px; } }
+        @media (max-width:420px) { .payments-section-controls select { flex:1; } .payments-section-controls label { width:100%; } }
+
         /* ═══════════════ SECTION & TABLE ═══════════════ */
         .payments-section { padding: 20px 32px; }
         @media (max-width: 768px) { .payments-section { padding: 16px; } }
@@ -704,9 +722,20 @@
             background: var(--surface-grad);
             border: 1px solid var(--surface-border);
             border-radius: 12px;
-            overflow: hidden;
-            overflow-x: auto;
+            height: 520px;
+            max-height: 520px;
+            min-height: 0;
+            overflow: auto;
+            overscroll-behavior: contain;
+            scrollbar-gutter: stable;
             box-shadow: var(--hl), var(--shadow-sm);
+        }
+
+        .payments-table-wrapper thead th {
+            position: sticky;
+            top: 0;
+            z-index: 3;
+            background: var(--surface-grad);
         }
 
         .payments-table { width: 100%; border-collapse: collapse; min-width: 1200px; }
@@ -1467,6 +1496,17 @@
                     Xodim maoshlari
                     <span class="count-badge" id="staffPaymentsCount">0 ta</span>
                 </div>
+                <div class="payments-section-controls">
+                    <label for="staffPaymentsPageSize">Nechta ko'rsatilsin:</label>
+                    <select id="staffPaymentsPageSize" data-section="staff" aria-label="Xodim to'lovlari soni">
+                        <option value="10">10</option><option value="25">25</option><option value="40">40</option><option value="65">65</option><option value="80">80</option><option value="all">Hammasi</option>
+                    </select>
+                    <div class="section-search-box">
+                        <i class="fas fa-search"></i>
+                        <input id="staffPaymentsSearch" data-section-search="staff" type="search" placeholder="Xodim to'lovlaridan qidirish..." autocomplete="off" />
+                        <span class="section-search-shortcut"><kbd>Ctrl</kbd>+<kbd>K</kbd></span>
+                    </div>
+                </div>
                 <div class="payments-table-wrapper">
                     <table class="payments-table">
                         <thead>
@@ -1492,6 +1532,17 @@
                     <i class="fas fa-user-graduate"></i>
                     O'quvchi to'lovlari
                     <span class="count-badge" id="studentPaymentsCount">0 ta</span>
+                </div>
+                <div class="payments-section-controls">
+                    <label for="studentPaymentsPageSize">Nechta ko'rsatilsin:</label>
+                    <select id="studentPaymentsPageSize" data-section="student" aria-label="O'quvchi to'lovlari soni">
+                        <option value="10">10</option><option value="25">25</option><option value="40">40</option><option value="65">65</option><option value="80">80</option><option value="all">Hammasi</option>
+                    </select>
+                    <div class="section-search-box">
+                        <i class="fas fa-search"></i>
+                        <input id="studentPaymentsSearch" data-section-search="student" type="search" placeholder="O'quvchi to'lovlaridan qidirish..." autocomplete="off" />
+                        <span class="section-search-shortcut"><kbd>Ctrl</kbd>+<kbd>K</kbd></span>
+                    </div>
                 </div>
                 <div class="payments-table-wrapper">
                     <table class="payments-table">
@@ -1519,6 +1570,17 @@
                     <i class="fas fa-chalkboard-teacher"></i>
                     O'qituvchi maoshlari
                     <span class="count-badge" id="teacherPaymentsCount">0 ta</span>
+                </div>
+                <div class="payments-section-controls">
+                    <label for="teacherPaymentsPageSize">Nechta ko'rsatilsin:</label>
+                    <select id="teacherPaymentsPageSize" data-section="teacher" aria-label="O'qituvchi to'lovlari soni">
+                        <option value="10">10</option><option value="25">25</option><option value="40">40</option><option value="65">65</option><option value="80">80</option><option value="all">Hammasi</option>
+                    </select>
+                    <div class="section-search-box">
+                        <i class="fas fa-search"></i>
+                        <input id="teacherPaymentsSearch" data-section-search="teacher" type="search" placeholder="O'qituvchi to'lovlaridan qidirish..." autocomplete="off" />
+                        <span class="section-search-shortcut"><kbd>Ctrl</kbd>+<kbd>K</kbd></span>
+                    </div>
                 </div>
                 <div class="payments-table-wrapper">
                     <table class="payments-table">
