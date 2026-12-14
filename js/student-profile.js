@@ -1567,11 +1567,11 @@ async function loadStudentProfile() {
             // aynan shu studentga tegishli tranzaksiyalarni olib, tarixga qo'shamiz.
             try {
                 var paymentsRes = await API.getPayments({ studentId: studentId });
+                // Backend /api/payments?studentId=... allaqachon student bo'yicha filterlaydi.
+                // Turli versiyalarda studentId/studentid field nomi farq qilishi mumkin,
+                // shuning uchun response qaytgan bo'lsa uni qo'shimcha frontend filterlamaymiz.
                 var remotePayments = paymentsRes && paymentsRes.success && Array.isArray(paymentsRes.data)
-                    ? paymentsRes.data.filter(function(p) {
-                        var pid = p.studentId || p.studentid || (p.student && (p.student._id || p.student.id));
-                        return pid && String(pid) === String(studentId);
-                    })
+                    ? paymentsRes.data
                     : [];
                 var embeddedPayments = Array.isArray(currentStudent.paymentHistory) ? currentStudent.paymentHistory : [];
                 var merged = embeddedPayments.concat(remotePayments);
