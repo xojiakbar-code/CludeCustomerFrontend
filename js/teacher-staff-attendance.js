@@ -16,6 +16,52 @@ const TeacherStaffAttendance = {
     _botSettings: {},
     _editingBot: false,
 
+    // Native alert()/prompt() ayrim muhitda ko'rinmasdan bostiriladi
+    // (confirm() bilan bo'lganidek) — shuning uchun toast/modal.
+    _toast(msg, type = 'error') {
+        if (typeof showToast === 'function') { showToast(msg, type); return; }
+        if (typeof showGlassToast === 'function') { showGlassToast(msg); return; }
+        console.log(msg);
+    },
+    _promptReason() {
+        return new Promise((resolve) => {
+            const old = document.getElementById('tsReasonPrompt');
+            if (old) old.remove();
+            const m = document.createElement('div');
+            m.id = 'tsReasonPrompt';
+            m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px;';
+            m.innerHTML = `<div style="background:var(--bg-card,#fff);color:var(--text-primary,#111);border-radius:12px;padding:20px;width:100%;max-width:380px;">
+                <h4 style="margin:0 0 12px;">Sababni kiriting</h4>
+                <input id="tsReasonInput" type="text" placeholder="Sababni yozing..." maxlength="100" autocomplete="off"
+                    style="width:100%;box-sizing:border-box;padding:10px 14px;border:1px solid var(--border-color,#ddd);border-radius:8px;background:var(--bg-input,#fff);color:inherit;" />
+                <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
+                    <button type="button" id="tsReasonCancel" style="padding:10px 18px;border-radius:8px;border:1px solid var(--border-color,#ddd);background:transparent;color:inherit;cursor:pointer;font-weight:600;">Bekor qilish</button>
+                    <button type="button" id="tsReasonOk" style="padding:10px 18px;border-radius:8px;border:none;background:var(--text-primary,#111);color:var(--bg-primary,#fff);cursor:pointer;font-weight:600;">Saqlash</button>
+                </div></div>`;
+            document.body.appendChild(m);
+            const input = document.getElementById('tsReasonInput');
+            setTimeout(() => input.focus(), 50);
+            const done = (v) => { m.remove(); resolve(v); };
+            document.getElementById('tsReasonCancel').addEventListener('click', () => done(null));
+            document.getElementById('tsReasonOk').addEventListener('click', () => done(input.value.trim()));
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') { e.preventDefault(); done(input.value.trim()); }
+                else if (e.key === 'Escape') done(null);
+            });
+            m.addEventListener('click', (e) => { if (e.target === m) done(null); });
+        });
+    },
+    // Davomat qatorini shaxsga moslash: type bo'lmasa ham id maydoni yetarli
+    _attFor(person) {
+        const isT = this._currentType === 'teachers';
+        return this._attendances.find(a => {
+            const id = isT ? (a.teacherId ?? a.teacherid) : (a.staffId ?? a.staffid);
+            if (id == null || String(id) !== String(person._id)) return false;
+            if (a.type && a.type !== (isT ? 'teacher' : 'staff')) return false;
+            return true;
+        });
+    },
+
     // ═══════════════════════════════════════════════════════
     // INIT
     // ═══════════════════════════════════════════════════════
@@ -237,17 +283,17 @@ const TeacherStaffAttendance = {
         const botPassword = botPasswordInput.value.trim();
 
         if (!botToken && !hasToken) {
-            alert('Bot Token kiritilishi shart!');
+            this._toast('Bot Token kiritilishi shart!');
             botTokenInput.focus();
             return;
         }
         if (channelId && !/^-?\d+$/.test(channelId)) {
-            alert('Kanal ID faqat raqamlardan iborat bo\'lsin!');
+            this._toast('Kanal ID faqat raqamlardan iborat bo\'lsin!');
             channelIdInput.focus();
             return;
         }
         if (botPassword && botPassword.length < 4) {
-            alert('Parol kamida 4 ta belgidan iborat bo\'lishi kerak!');
+            this._toast('Parol kamida 4 ta belgidan iborat bo\'lishi kerak!');
             botPasswordInput.focus();
             return;
         }
@@ -269,7 +315,7 @@ const TeacherStaffAttendance = {
             const res = await API.put(endpoint, payload);
 
             if (res.success) {
-                alert('✅ Bot sozlamalari saqlandi! Token va parol shifrlangan holda saqlanadi.');
+                this._toast('✅ Bot sozlamalari saqlandi! Token va parol shifrlangan holda saqlanadi.', 'success');
                 this._editingBot = false;
                 await this.loadData();
                 this.render();
@@ -290,13 +336,13 @@ Siz kiritgan bot @${res.botUsername || 'bot'} kanalingizda xabar yuborish huquqi
 6. "Save" (Saqlash) tugmasini bosing.
 7. Qaytib kelib, "Sozlamalarni saqlash" tugmasini yana bir bor bosing.
                 `;
-                alert(guide);
+                this._toast(guide);
             } else {
-                alert(res.message || 'Xatolik yuz berdi!');
+                this._toast(res.message || 'Xatolik yuz berdi!');
             }
         } catch (error) {
             console.error(error);
-            alert('Tarmoq xatosi!');
+            this._toast('Tarmoq xatosi!');
         } finally {
             const stillThere = btn && document.body.contains(btn);
             if (stillThere) { btn.disabled = false; btn.innerHTML = originalHtml; }
@@ -339,9 +385,7 @@ Siz kiritgan bot @${res.botUsername || 'bot'} kanalingizda xabar yuborish huquqi
         const svgAbsent = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>`;
 
         const rows = people.map((person, index) => {
-            const att = this._attendances.find(a => 
-                (this._currentType === 'teachers' ? (a.type === 'teacher' && String(a.teacherId) === String(person._id)) : (a.type === 'staff' && String(a.staffId) === String(person._id)))
-            );
+            const att = this._attFor(person);
             
             const status = att ? (att.attendance || att.status) : null;
             const nameStyle = "max-width: 250px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block;";
@@ -455,9 +499,7 @@ Siz kiritgan bot @${res.botUsername || 'bot'} kanalingizda xabar yuborish huquqi
         let present = 0, reason = 0, absent = 0, notMarked = 0;
 
         people.forEach(p => {
-            const att = this._attendances.find(a => 
-                (this._currentType === 'teachers' ? (a.type === 'teacher' && String(a.teacherId) === String(p._id)) : (a.type === 'staff' && String(a.staffId) === String(p._id)))
-            );
+            const att = this._attFor(p);
             const st = att ? (att.attendance || att.status) : null;
             if (!att || !st) notMarked++;
             else if (st === 'present') present++;
@@ -478,7 +520,7 @@ Siz kiritgan bot @${res.botUsername || 'bot'} kanalingizda xabar yuborish huquqi
     // ⭐ ASOSIY TUZATISH: JS ichida ham tekshiruv
     async setStatus(id, status) {
         if (this._lockStatus.locked) {
-            alert('Davomat yuborilgan va muzlatilgan. Avval tahrirlash uchun oching.');
+            this._toast('Davomat yuborilgan va muzlatilgan. Avval tahrirlash uchun oching.');
             return;
         }
 
@@ -489,25 +531,25 @@ Siz kiritgan bot @${res.botUsername || 'bot'} kanalingizda xabar yuborish huquqi
 
         // Muzlatilgan bo'lsa to'xtatamiz
         if (person.status === 'frozen' || person.status === 'inactive') {
-            alert('Muzlatilgan yoki faol emas xodim/o\'qituvchi uchun davomat belgilash mumkin emas!');
+            this._toast('Muzlatilgan yoki faol emas xodim/o\'qituvchi uchun davomat belgilash mumkin emas!');
             return;
         }
 
         let reason = '';
         if (status === 'absent_reason') {
-            reason = prompt('Sababni yozing:', '');
+            reason = await this._promptReason();
             if (reason === null) return; 
             if (!reason.trim()) {
-                alert('Sabab yozilishi shart!');
+                this._toast('Sabab yozilishi shart!');
                 return;
             }
         }
 
         const entityType = this._currentType === 'teachers' ? 'teacher' : 'staff';
-        const existingIndex = this._attendances.findIndex(a =>
-            a.type === entityType &&
-            (entityType === 'teacher' ? String(a.teacherId) === String(id) : String(a.staffId) === String(id))
-        );
+        const existingIndex = this._attendances.findIndex(a => {
+            const aid = entityType === 'teacher' ? (a.teacherId ?? a.teacherid) : (a.staffId ?? a.staffid);
+            return aid != null && String(aid) === String(id) && (!a.type || a.type === entityType);
+        });
 
         if (existingIndex >= 0) {
             this._attendances[existingIndex].attendance = status;
@@ -535,13 +577,13 @@ Siz kiritgan bot @${res.botUsername || 'bot'} kanalingizda xabar yuborish huquqi
         try {
             const res = await API.createAttendance(payload);
             if (!res.success) {
-                alert('Xatolik yuz berdi: ' + (res.message || '') + (res.error ? ' (' + res.error + ')' : ''));
+                this._toast('Xatolik yuz berdi: ' + (res.message || '') + (res.error ? ' (' + res.error + ')' : ''));
                 await this.loadData();
                 this.render();
             }
         } catch (error) {
             console.error('Tarmoq xatosi:', error);
-            alert('Tarmoq xatosi!');
+            this._toast('Tarmoq xatosi!');
             await this.loadData();
             this.render();
         }
@@ -553,7 +595,7 @@ Siz kiritgan bot @${res.botUsername || 'bot'} kanalingizda xabar yuborish huquqi
         if (stats.notMarked > 0) {
             if (!(await appConfirm(`${stats.notMarked} ta kishi belgilanmagan. Baribir yuborishni xohlaysizmi?`))) return;
         } else if (stats.total === 0) {
-            alert('Yuborish uchun ma\'lumot yo\'q!');
+            this._toast('Yuborish uchun ma\'lumot yo\'q!');
             return;
         }
 
@@ -574,15 +616,17 @@ Siz kiritgan bot @${res.botUsername || 'bot'} kanalingizda xabar yuborish huquqi
             });
 
             if (res.success) {
-                alert('✅ Telegramga muvaffaqiyatli yuborildi!');
-                await this.loadData(); 
+                const ch = res.channel?.success ? 'Kanal: ✅' : 'Kanal: —';
+                const per = res.personal ? `Shaxsiy: ${res.personal.sent || 0} yuborildi${res.personal.failed ? `, ${res.personal.failed} xato` : ''}` : '';
+                this._toast(`${res.message || '✅ Telegramga muvaffaqiyatli yuborildi!'}\n${ch} · ${per}`, 'success');
+                await this.loadData();
                 this.render();
             } else {
-                alert(res.message || 'Yuborishda xatolik!');
+                this._toast('❌ ' + (res.message || 'Yuborishda xatolik!') + (res.error ? ` (${res.error})` : ''));
             }
         } catch (error) {
             console.error('Telegramga yuborish xatosi:', error);
-            alert('Tarmoq xatosi!');
+            this._toast('❌ Tarmoq xatosi: ' + (error.message || error));
         } finally {
             if (btn) { btn.disabled = false; btn.innerHTML = originalHtml; }
         }
@@ -600,15 +644,15 @@ Siz kiritgan bot @${res.botUsername || 'bot'} kanalingizda xabar yuborish huquqi
             });
 
             if (res.success) {
-                alert('✅ Tahrirlash uchun ochildi! Endi o\'zgartirishingiz mumkin.');
+                this._toast('✅ Tahrirlash uchun ochildi! Endi o\'zgartirishingiz mumkin.', 'success');
                 await this.loadData(); 
                 this.render();
             } else {
-                alert(res.message || 'Xatolik!');
+                this._toast('❌ ' + (res.message || 'Xatolik!') + (res.error ? ` (${res.error})` : ''));
             }
         } catch (error) {
             console.error('Unlock xatosi:', error);
-            alert('Tarmoq xatosi!');
+            this._toast('❌ Tarmoq xatosi: ' + (error.message || error));
         }
     }
 };

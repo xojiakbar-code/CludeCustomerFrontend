@@ -1231,22 +1231,16 @@ function renderGroupCard(group) {
                 </button>
             `;
         }
-    } else if (hasTelegram && !isVerified) {
-        actionButton = `
-            <button type="button" class="btn-group-setup"
-                    onclick="event.stopPropagation(); openEditModal('${group._id}')"
-                    style="flex: 1;">
-                <i class="fas fa-cog"></i>
-                <span>Tekshirish kerak</span>
-            </button>
-        `;
     } else {
+        // Guruh boti yo'q bo'lsa ham asosiy bot (Sozlamalar > Telegram)
+        // orqali yuboriladi — tugma doim ko'rinadi
         actionButton = `
-            <button type="button" class="btn-group-setup"
-                    onclick="event.stopPropagation(); openEditModal('${group._id}')"
+            <button type="button" class="btn-group-send"
+                    onclick="event.stopPropagation(); handleSendAttendance('${group._id}')"
+                    title="Davomatni Telegramga yuborish (asosiy bot orqali)"
                     style="flex: 1;">
-                <i class="fas fa-plus"></i>
-                <span>Bot qo'shish</span>
+                <i class="fab fa-telegram-plane"></i>
+                <span>Telegramga yuborish</span>
             </button>
         `;
     }
@@ -1363,7 +1357,7 @@ async function handleSendAttendance(groupId) {
     const todayDate = getTodayDateStr();
     const chatTypeLabel = group.telegram?.chatType === 'group' ? 'Guruh' : 'Kanal';
 
-    const confirmed = confirm(
+    const confirmed = await appConfirm(
         `📤 "${group.name}" guruhining bugungi davomatini Telegramga yuborishni tasdiqlaysizmi?\n\n` +
         `📅 Sana: ${formatDateUz(todayDate)}\n` +
         `📢 ${chatTypeLabel}: @${group.telegram?.botUsername || 'bot'}\n` +
@@ -1444,7 +1438,7 @@ async function handleEditAttendance(groupId) {
         }
     }
 
-    const confirmed = confirm(
+    const confirmed = await appConfirm(
         `⚠️ Tahrirlash uchun quyidagi xabarlar Telegramdan o'chiriladi:\n\n` +
         `📢 ${chatTypeLabel} xabari\n` +
         `👥 O'quvchilarning shaxsiy xabarlari\n` +
@@ -1902,7 +1896,7 @@ async function deleteTelegram() {
         return;
     }
 
-    if (!confirm('Telegram sozlamalarini o\'chirmoqchimisiz?\n\nBu guruh uchun bot, kanal/guruh va webhook o\'chiriladi.')) {
+    if (!(await appConfirm('Telegram sozlamalarini o\'chirmoqchimisiz?\n\nBu guruh uchun bot, kanal/guruh va webhook o\'chiriladi.'))) {
         return;
     }
 

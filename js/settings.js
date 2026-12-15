@@ -601,6 +601,8 @@ async function loadTelegramSettings() {
 function updateTelegramStatusBadge(settings) {
     const badge = document.getElementById('telegramStatusBadge');
     if (!badge) return;
+    // botTokenSet kelmasa ham username borligi ulanganlik belgisi
+    if (settings.botUsername && !settings.botTokenSet) settings = { ...settings, botTokenSet: true };
     if (!settings.botTokenSet && !settings.channelId) {
         badge.className = 'telegram-status not-connected';
         badge.innerHTML = '<i class="fas fa-circle"></i> Sozlanmagan';

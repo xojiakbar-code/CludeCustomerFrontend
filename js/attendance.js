@@ -716,12 +716,19 @@ function renderGroupsTab() {
                     <div class="group-progress-bar-fill ${stats.level}" style="width:${stats.percent}%; height: 100%; border-radius: 3px; background: ${stats.level === 'high' ? '#34c759' : stats.level === 'medium' ? '#ff9500' : '#ff3b30'};"></div>
                 </div>
 
-                <div class="group-actions-row">
-                    <button class="btn-group-davomat" 
+                <div class="group-actions-row" style="display:flex; gap:8px;">
+                    <button class="btn-group-davomat"
                             onclick="window.openDavomatModal('${group._id}')"
-                            style="width: 100%; padding: 12px; background: ${isDone ? 'linear-gradient(180deg, #34c759 0%, #2fb350 100%)' : 'var(--text-primary)'}; color: ${isDone ? '#fff' : 'var(--bg-primary)'}; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s;">
+                            style="flex:1; padding: 12px; background: ${isDone ? 'linear-gradient(180deg, #34c759 0%, #2fb350 100%)' : 'var(--text-primary)'}; color: ${isDone ? '#fff' : 'var(--bg-primary)'}; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s;">
                         <i class="fas fa-${isDone ? 'edit' : 'clipboard-check'}"></i>
                         <span>${isDone ? 'Tahrirlash' : 'Davomat qilish'}</span>
+                    </button>
+                    <button class="btn-group-telegram" id="groupSendBtn-${group._id}"
+                            onclick="window.sendGroupAttendanceTelegram('${group._id}')"
+                            title="Saqlangan davomatni Telegramga yuborish"
+                            style="flex:1; padding: 12px; background: #229ED9; color: #fff; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s;">
+                        <i class="fab fa-telegram-plane"></i>
+                        <span>Telegramga yuborish</span>
                     </button>
                 </div>
             </div>
@@ -746,6 +753,43 @@ window.openDavomatModal = function(groupId) {
             renderGroupsTab();
         }
     });
+};
+
+// Guruh kartasidan Telegramga yuborish (saqlangan davomat bazadan olinadi)
+window.sendGroupAttendanceTelegram = async function(groupId) {
+    const group = allGroups.find(g => String(g._id) === String(groupId));
+    const stats = group ? calculateGroupStats(group) : null;
+    if (stats && stats.marked === 0) {
+        showToast('Avval davomatni belgilang va Saqlang!', 'error');
+        return;
+    }
+    if (typeof appConfirm === 'function') {
+        if (!(await appConfirm(`"${group ? group.name : 'Guruh'}" davomatini Telegramga yuborishni tasdiqlaysizmi?`))) return;
+    }
+    const btn = document.getElementById(`groupSendBtn-${groupId}`);
+    const originalHtml = btn ? btn.innerHTML : '';
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Yuborilmoqda...'; }
+    try {
+        const res = await API.post(`/api/groups/${groupId}/attendance/send`, { date: currentDate });
+        if (res.success) {
+            const r = res.result || {};
+            let msg = '✅ Davomat Telegramga yuborildi!';
+            msg += `\n📢 Kanal/guruh: ${r.channel?.sent || r.group?.sent ? '✅' : '—'}`;
+            msg += `\n👥 O'quvchilar: ${r.students?.sent || 0} yuborildi`;
+            if (r.students?.failed > 0) msg += `, ${r.students.failed} xato`;
+            if (r.students?.skipped > 0) msg += `, ${r.students.skipped} o'tkazildi (botga ulanmagan)`;
+            msg += `\n👨‍🏫 O'qituvchi: ${r.teacher?.sent ? '✅' : '—'}`;
+            showToast(msg, 'success');
+            await loadGroupsData();
+            renderGroupsTab();
+        } else {
+            showToast('❌ ' + (res.message || 'Yuborishda xatolik!'), 'error');
+        }
+    } catch (error) {
+        showToast('❌ Tarmoq xatosi: ' + (error.message || error), 'error');
+    } finally {
+        if (btn && document.body.contains(btn)) { btn.disabled = false; btn.innerHTML = originalHtml; }
+    }
 };
 
 // ============================================================

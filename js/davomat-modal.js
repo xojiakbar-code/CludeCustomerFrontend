@@ -13,6 +13,8 @@ const DavomatModal = {
     _onSave: null,
     _isSaving: false,
     _isManuallyUnlocked: false,
+    _isSending: false,
+    _isLocked: false,
 
     ICONS: {
         present: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><polyline points="20 6 9 17 4 12"/></svg>`,
@@ -33,6 +35,8 @@ const DavomatModal = {
         this._isSaving = false;
         this._attendanceData = new Map();
         this._isManuallyUnlocked = false;
+        this._isSending = false;
+        this._isLocked = false;
 
         this._buildLoadingModal();
 
@@ -205,6 +209,11 @@ const DavomatModal = {
                         Bekor qilish
                     </button>
                     
+                    <button class="btn-secondary" type="button" id="davomatSendBtn"
+                            style="width:auto !important; flex:none !important; padding: 10px 20px; font-size: 0.85rem; font-weight: 600; border-radius: 8px; cursor: pointer; display:flex; align-items:center; gap:8px; white-space:nowrap;">
+                        <i class="fab fa-telegram-plane"></i> Telegramga yuborish
+                    </button>
+
                     <button class="btn-primary" type="button" id="davomatSaveBtn" 
                             style="width:auto !important; flex:none !important; padding: 10px 20px; font-size: 0.85rem; font-weight: 600; border-radius: 8px; cursor: pointer; display:flex; align-items:center; gap:8px; white-space:nowrap;">
                         ${this.ICONS.save} Saqlash
@@ -270,6 +279,9 @@ const DavomatModal = {
 
         const saveBtn = document.getElementById('davomatSaveBtn');
         if (saveBtn) saveBtn.addEventListener('click', () => this._handleSave());
+
+        const sendBtn = document.getElementById('davomatSendBtn');
+        if (sendBtn) sendBtn.addEventListener('click', () => this._handleSendTelegram());
 
         modal.querySelectorAll('.dm-status-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
@@ -470,6 +482,87 @@ const DavomatModal = {
             setTimeout(() => {
                 if (saveStatus) saveStatus.style.display = 'none';
             }, 2000);
+        }
+    },
+
+    // Saqlash + Telegramga yuborish: avval davomat bazaga yoziladi,
+    // keyin /attendance/send chaqiriladi; natija toast bilan chiqadi,
+    // muvaffaqiyatda modal qulflanadi (tugmalar o'chadi).
+    async _handleSendTelegram() {
+        if (this._isSending || this._isSaving || this._isLocked) return;
+
+        const stats = this._calculateStats();
+        if (stats.present === 0 && stats.reason === 0 && stats.absent === 0) {
+            showToast('Hech kim belgilanmagan!', 'error');
+            return;
+        }
+        if (stats.notMarked > 0 && typeof appConfirm === 'function') {
+            if (!(await appConfirm(`${stats.notMarked} ta o'quvchi belgilanmagan. Baribir Telegramga yuborishni xohlaysizmi?`))) return;
+        }
+
+        const attendanceList = [];
+        let hasValidationError = false;
+        this._students.forEach(st => {
+            const data = this._attendanceData.get(String(st._id));
+            if (data && data.attendance !== 'not_marked') {
+                if (data.attendance === 'absent_reason' && (!data.reason || data.reason.trim() === '')) {
+                    showToast(`❌ ${st.fullName}: Sabab yozilishi shart!`, 'error');
+                    hasValidationError = true;
+                }
+                attendanceList.push({ studentId: String(st._id), attendance: data.attendance, reason: data.reason || '' });
+            }
+        });
+        if (hasValidationError) return;
+
+        this._isSending = true;
+        const sendBtn = document.getElementById('davomatSendBtn');
+        const saveBtn = document.getElementById('davomatSaveBtn');
+        const saveStatus = document.getElementById('dmSaveStatus');
+        const originalHtml = sendBtn ? sendBtn.innerHTML : '';
+        if (sendBtn) { sendBtn.disabled = true; sendBtn.innerHTML = `${this.ICONS.spinner} Yuborilmoqda...`; }
+        if (saveBtn) saveBtn.disabled = true;
+        if (saveStatus) { saveStatus.className = 'davomat-save-status loading'; saveStatus.innerHTML = `${this.ICONS.spinner} Yuborilmoqda...`; saveStatus.style.display = 'flex'; }
+
+        try {
+            const groupId = this._currentGroup._id;
+            const date = this._currentDate;
+
+            const saveRes = await API.post(`/api/groups/${groupId}/attendance/save`, { date, attendance: attendanceList });
+            if (!saveRes.success) {
+                showToast('❌ Saqlanmadi: ' + (saveRes.message || 'xatolik'), 'error');
+                return;
+            }
+
+            const res = await API.post(`/api/groups/${groupId}/attendance/send`, { date, attendance: attendanceList });
+            if (res.success) {
+                const r = res.result || {};
+                let msg = '✅ Davomat Telegramga yuborildi!';
+                msg += `\n📢 Kanal/guruh: ${r.channel?.sent || r.group?.sent ? '✅' : '—'}`;
+                msg += `\n👥 O'quvchilar: ${r.students?.sent || 0} yuborildi`;
+                if (r.students?.failed > 0) msg += `, ${r.students.failed} xato`;
+                if (r.students?.skipped > 0) msg += `, ${r.students.skipped} o'tkazildi (botga ulanmagan)`;
+                msg += `\n👨‍🏫 O'qituvchi: ${r.teacher?.sent ? '✅' : '—'}`;
+                showToast(msg, 'success');
+                this._isLocked = true;
+                if (saveStatus) { saveStatus.className = 'davomat-save-status success'; saveStatus.innerHTML = `${this.ICONS.lock} Yuborildi va qulflandi`; saveStatus.style.display = 'flex'; }
+                document.querySelectorAll('#davomatModal .dm-status-btn').forEach(b => { b.disabled = true; });
+                if (typeof this._onSave === 'function') await this._onSave({ groupId, date, stats });
+                setTimeout(() => { this.close(); }, 1200);
+            } else {
+                showToast('❌ ' + (res.message || 'Telegramga yuborishda xatolik!'), 'error');
+                if (saveStatus) { saveStatus.className = 'davomat-save-status error'; saveStatus.innerHTML = '❌ Yuborilmadi'; }
+            }
+        } catch (error) {
+            console.error('❌ Telegramga yuborish xatosi:', error);
+            showToast('❌ Tarmoq xatosi: ' + (error.message || error), 'error');
+        } finally {
+            this._isSending = false;
+            if (!this._isLocked) {
+                if (sendBtn) { sendBtn.disabled = false; sendBtn.innerHTML = originalHtml; }
+                if (saveBtn) saveBtn.disabled = false;
+            } else if (sendBtn) {
+                sendBtn.innerHTML = `${this.ICONS.lock} Yuborildi`;
+            }
         }
     },
 
