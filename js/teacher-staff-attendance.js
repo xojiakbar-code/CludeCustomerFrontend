@@ -186,9 +186,9 @@ const TeacherStaffAttendance = {
                     <div class="ts-skeleton-box" style="width:38px;height:38px;border-radius:50%;flex-shrink:0;"></div>
                 </div>`;
         }
-        // Xodimlar tabidagina bot kartasi skeletoni ham chiqadi
+        // Har ichki tabda o'z bot kartasi skeletoni chiqadi
         // (real karta joyida: ichki tablar ostida, statistika ustida)
-        const staffBotSkeleton = this._currentType === 'staff' ? `
+        const staffBotSkeleton = `
                 <div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:12px;padding:18px 22px;margin-bottom:16px;box-sizing:border-box;">
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
                         <div class="ts-skeleton-box" style="width:210px;max-width:60%;height:18px;border-radius:6px;"></div>
@@ -202,7 +202,7 @@ const TeacherStaffAttendance = {
                         <div class="ts-skeleton-box" style="width:140px;max-width:45%;height:42px;"></div>
                         <div class="ts-skeleton-box" style="width:160px;max-width:45%;height:42px;"></div>
                     </div>
-                </div>` : '';
+                </div>`;
         this._container.innerHTML = `
             <div class="ts-container" aria-hidden="true">
                 <div style="display:flex;gap:8px;margin-bottom:20px;background:var(--bg-hover);padding:6px;border-radius:12px;border:1px solid var(--border-color);box-sizing:border-box;">
@@ -286,7 +286,9 @@ const TeacherStaffAttendance = {
                     </button>
                 </div>
 
-                ${this._currentType === 'staff' ? '<!-- Xodimlar davomat boti kartasi shu yerga ko\'chiriladi (faqat Xodimlar tabida) --><div id="staffBotSlot"></div>' : ''}
+                ${this._currentType === 'staff'
+                    ? '<!-- Xodimlar davomat boti kartasi shu yerga ko\'chiriladi (faqat Xodimlar tabida) --><div id="staffBotSlot"></div>'
+                    : '<!-- O\'qituvchilar davomat boti kartasi shu yerga ko\'chiriladi (faqat O\'qituvchilar tabida) --><div id="teacherBotSlot"></div>'}
 
                 <!-- Table Area -->
                 <div id="ts-table-container">
@@ -297,7 +299,7 @@ const TeacherStaffAttendance = {
             </div>
         `;
 
-        // Xodimlar boti kartasi: faqat Xodimlar tabida, statistika ustida
+        // Bot kartasi: har biri faqat o'z ichki tabida, statistika ustida
         if (typeof window.syncStaffBotCardVisibility === 'function') window.syncStaffBotCardVisibility();
     },
 
@@ -463,8 +465,8 @@ const TeacherStaffAttendance = {
         if (this._currentType === type) return;
         this._currentType = type;
         this._editingBot = false;
-        // O'qituvchilarga o'tilsa bot kartasi darhol yashirinadi,
-        // Xodimlargada esa render tugagach slotga chiqadi
+        // Tab almashsa boshqa bot kartasi darhol yashirinadi,
+        // o'z kartasi render tugagach slotga chiqadi
         if (typeof window.syncStaffBotCardVisibility === 'function') window.syncStaffBotCardVisibility();
         this.init(this._container.id, { date: this._date });
     },

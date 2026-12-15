@@ -1,0 +1,170 @@
+/* ⭐ Davomat boti kartalari (xodimlar/o'qituvchilar — har biri faqat o'z ichki tabida) */
+.staff-bot-card {
+    padding: 18px 22px;
+    background: var(--g-toolbar-bg, var(--bg-card));
+    border: 1px solid var(--g-card-border, var(--border-color));
+    border-radius: var(--g-radius-lg, 12px);
+    margin-bottom: 16px;
+    backdrop-filter: blur(30px) saturate(180%);
+    -webkit-backdrop-filter: blur(30px) saturate(180%);
+    box-shadow: var(--g-card-shadow, none);
+    box-sizing: border-box;
+}
+.staff-bot-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap; margin-bottom: 6px;
+}
+.staff-bot-head h3 {
+    margin: 0; font-size: 1rem; font-weight: 700; color: var(--text-primary);
+    display: flex; align-items: center; gap: 8px;
+}
+.staff-bot-badge {
+    font-size: 0.75rem; font-weight: 600; padding: 4px 12px; border-radius: 999px;
+    background: var(--bg-hover, rgba(128,128,128,.15)); color: var(--text-muted);
+    border: 1px solid var(--border-color); white-space: nowrap;
+}
+.staff-bot-badge.connected {
+    background: rgba(52, 199, 89, .15); color: #34c759; border-color: rgba(52, 199, 89, .4);
+}
+.staff-bot-desc { margin: 0 0 14px; font-size: 0.82rem; color: var(--text-muted); line-height: 1.45; }
+.staff-bot-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px;
+}
+.staff-bot-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.staff-bot-field label {
+    font-size: 0.8rem; font-weight: 600; color: var(--text-muted);
+    display: flex; align-items: center; gap: 6px;
+}
+.staff-bot-optional { opacity: .65; font-weight: 400; }
+.staff-bot-field input, .staff-bot-field select {
+    padding: 10px 14px; height: 42px; box-sizing: border-box; width: 100%;
+    border: 1px solid var(--g-input-border, var(--border-color));
+    border-radius: var(--g-radius, 8px); font-size: 0.85rem;
+    background: var(--g-input-bg, var(--bg-hover)); color: var(--text-primary);
+    outline: none; font-family: inherit;
+}
+.staff-bot-field input:focus, .staff-bot-field select:focus { border-color: #229ed9; }
+.staff-bot-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+.staff-bot-btn {
+    display: inline-flex; align-items: center; gap: 8px; height: 42px;
+    padding: 0 20px; border-radius: var(--g-radius, 8px); font-size: 0.85rem;
+    font-weight: 600; font-family: inherit; cursor: pointer; border: 1px solid transparent;
+    transition: opacity .15s ease, transform .1s ease;
+}
+.staff-bot-btn:active { transform: scale(.98); }
+.staff-bot-btn:disabled { opacity: .55; cursor: wait; }
+.staff-bot-btn.primary { background: #229ed9; color: #fff; }
+.staff-bot-btn.secondary {
+    background: var(--bg-hover, rgba(128,128,128,.12)); color: var(--text-primary);
+    border-color: var(--border-color);
+}
+.staff-bot-btn.danger {
+    background: rgba(255, 59, 48, .12); color: #ff3b30; border-color: rgba(255, 59, 48, .35);
+    margin-left: auto;
+}
+.staff-bot-status { margin: 12px 0 0; font-size: 0.85rem; line-height: 1.45; color: var(--text-muted); }
+.staff-bot-status.ok { color: #34c759; }
+.staff-bot-status.err { color: #ff3b30; }
+@media (max-width: 768px) {
+    .staff-bot-card { padding: 14px; }
+    .staff-bot-grid { grid-template-columns: minmax(0, 1fr); }
+    .staff-bot-btn { flex: 1; justify-content: center; padding: 0 12px; }
+    .staff-bot-btn.danger { margin-left: 0; }
+}
+
+/* ⭐ Stat kartalar: BELGILANMAGAN kabi uzun yozuv kartadan chiqmasin */
+.davomat-stats { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.davomat-stat { overflow: hidden; padding: 10px 2px; }
+.davomat-stat-label {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    line-height: 1.25;
+    max-width: 100%;
+    font-size: clamp(0.5rem, 1.6vw, 0.6rem);
+    letter-spacing: 0.2px;
+}
+.ts-stats {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 20px;
+}
+.ts-stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 15px 4px;
+    text-align: center;
+    min-width: 0;
+    overflow: hidden;
+    box-sizing: border-box;
+}
+.ts-stat-value { font-size: 1.4rem; font-weight: 800; line-height: 1.1; }
+.ts-stat-label {
+    font-size: clamp(0.52rem, 1.8vw, 0.7rem);
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    margin-top: 4px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+@media (max-width: 640px) {
+    .ts-stats { gap: 6px; }
+    .ts-stat-card { padding: 10px 2px; border-radius: 10px; }
+    .ts-stat-value { font-size: 1.1rem; }
+    .davomat-stats { gap: 6px; padding: 10px 8px; }
+    .davomat-stat-value { font-size: 1rem; }
+}
+
+/* ⭐ Muzlatilgan davomat banneri */
+.att-lock-banner {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    padding: 14px 18px; margin-bottom: 16px;
+    background: rgba(52, 199, 89, 0.1);
+    border: 1px solid rgba(52, 199, 89, 0.3);
+    border-radius: 12px;
+}
+.att-lock-banner.expired {
+    background: rgba(255, 149, 0, 0.1);
+    border-color: rgba(255, 149, 0, 0.35);
+}
+.att-lock-icon {
+    width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
+    background: rgba(52, 199, 89, 0.2); color: #34c759;
+    display: flex; align-items: center; justify-content: center; font-size: 1.1rem;
+}
+.att-lock-banner.expired .att-lock-icon { background: rgba(255,149,0,.2); color: #ff9500; }
+.att-lock-text { flex: 1; min-width: 200px; }
+.att-lock-text h4 { margin: 0 0 4px; color: var(--text-primary); font-size: 0.95rem; }
+.att-lock-text p { margin: 0; color: var(--text-muted); font-size: 0.8rem; line-height: 1.45; }
+.att-lock-edit-btn {
+    padding: 10px 20px; background: var(--text-primary); color: var(--bg-primary);
+    border: none; border-radius: 8px; font-weight: 600; font-size: 0.85rem;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+    font-family: inherit;
+}
+.att-lock-edit-btn:disabled { opacity: .55; cursor: wait; }
+
+/* ⭐ Staff-bot maydonlari: Render uslubi (******** + ko'z + qalam) */
+.staff-bot-input-wrap { position: relative; display: flex; align-items: center; }
+.staff-bot-input-wrap input, .staff-bot-input-wrap select { flex: 1; min-width: 0; }
+.staff-bot-input-wrap.has-actions input { padding-right: 76px; }
+.staff-bot-input-wrap.has-actions select { padding-right: 44px; }
+.staff-bot-field-actions {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    display: flex; gap: 2px;
+}
+.staff-bot-icon-btn {
+    width: 32px; height: 32px; border: none; border-radius: 6px;
+    background: transparent; color: var(--text-muted);
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    font-size: 0.85rem; padding: 0;
+}
+.staff-bot-icon-btn:hover { background: var(--bg-hover, rgba(128,128,128,.15)); color: var(--text-primary); }
+.staff-bot-icon-btn.active { color: #229ed9; }
+.staff-bot-field input[readonly], .staff-bot-field select:disabled {
+    opacity: 0.75; cursor: not-allowed;
+}

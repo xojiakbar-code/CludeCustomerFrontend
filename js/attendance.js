@@ -245,9 +245,10 @@ function showAttendanceSkeleton(tabType = 'staff') {
     const mainTabs = document.querySelector('.main-tabs');
     const tabStaff = document.getElementById('tab-content-staff');
     const tabGroups = document.getElementById('tab-content-groups');
-    const staffBotCard = document.getElementById('staffBotCard');
-
-    if (staffBotCard) staffBotCard.style.display = 'none';
+    ['staffBotCard', 'teacherBotCard'].forEach(id => {
+        const c = document.getElementById(id);
+        if (c) c.style.display = 'none';
+    });
     if (toolbar) toolbar.style.display = 'none';
     if (mainTabs) mainTabs.style.display = 'none';
     if (tabStaff) tabStaff.style.display = 'none';
@@ -382,9 +383,8 @@ function showAttendanceSkeleton(tabType = 'staff') {
         contentHtml = searchHtml + cardsHtml;
     }
 
-    // Xodimlar boti skeletoni bu yerda YO'Q: boshlang'ich ichki tab
-    // O'qituvchilar, bot kartasi faqat Xodimlar tabida chiqadi
-    // (uning skeletoni teacher-staff-attendance.js renderSkeleton ichida).
+    // Bot kartasi skeletoni bu yerda YO'Q: u teacher-staff-attendance.js
+    // renderSkeleton ichida (har ichki tabda o'z boti).
     skeleton.innerHTML = toolbarHtml + tabsHtml + contentHtml;
     container.appendChild(skeleton);
 }
@@ -404,7 +404,7 @@ function hideAttendanceSkeleton() {
     if (tabStaff) tabStaff.style.display = '';
     if (tabGroups) tabGroups.style.display = '';
 
-    // Bot kartasi faqat Xodimlar ichki tabida ko'rinadi
+    // Bot kartasi faqat o'z ichki tabida ko'rinadi
     syncStaffBotCardVisibility();
 }
 
@@ -550,7 +550,7 @@ function switchTab(tabName) {
         c.classList.toggle('active', c.id === `tab-content-${tabName}`);
     });
 
-    // Guruhlar tabida xodimlar boti kartasi ko'rinmasligi kerak
+    // Guruhlar tabida bot kartalari ko'rinmasligi kerak
     syncStaffBotCardVisibility();
 
     // ⭐ renderCurrentTab async — fire-and-forget
@@ -570,17 +570,53 @@ async function renderCurrentTab() {
 }
 
 // ============================================================
-// ⭐ XODIMLAR DAVOMAT BOTI (faqat Xodimlar ichki tabida)
-// Backend: /api/settings/staff-bot (GET/PUT/DELETE + /verify)
-// Karta O'qituvchilar va Guruhlar tablarida KO'RINMAYDI: u
-// TeacherStaffAttendance.render() chizgan #staffBotSlot ichiga
-// (ichki tablar ostida, statistika ustida) ko'chiriladi.
+// ⭐ DAVOMAT BOTLARI: Xodimlar boti (faqat Xodimlar ichki tabida)
+// va O'qituvchilar boti (faqat O'qituvchilar ichki tabida).
+// Backend: /api/settings/{staff,teacher}-bot (GET/PUT/DELETE
+// + /verify + /reveal). Kartalar TeacherStaffAttendance.render()
+// chizgan slot ichiga (ichki tablar ostida, statistika ustida)
+// ko'chiriladi; boshqa tabda ko'rinmaydi (aralashmaydi).
 // ============================================================
-function detachStaffBotCard() {
-    // Karta #staffAttendanceContainer ichidagi slotda turgan bo'lsa,
-    // container qayta chizilishidan (innerHTML) oldin uni saqlab
-    // qolish uchun tashqariga chiqarib yashiramiz.
-    const card = document.getElementById('staffBotCard');
+const BOT_CARD_CONFIGS = [
+    {
+        prefix: 'staffBot', api: '/api/settings/staff-bot', innerType: 'staff',
+        slotId: 'staffBotSlot', title: 'Xodimlar davomat boti',
+        who: 'Xodimlar', whoGen: 'xodimlar'
+    },
+    {
+        prefix: 'teacherBot', api: '/api/settings/teacher-bot', innerType: 'teachers',
+        slotId: 'teacherBotSlot', title: "O'qituvchilar davomat boti",
+        who: "O'qituvchilar", whoGen: "o'qituvchilar"
+    }
+];
+const BOT_STARS = '********';
+
+function botCardEls(cfg) {
+    const p = cfg.prefix;
+    return {
+        card: document.getElementById(p + 'Card'),
+        badge: document.getElementById(p + 'Badge'),
+        token: document.getElementById(p + 'Token'),
+        chatType: document.getElementById(p + 'ChatType'),
+        channelId: document.getElementById(p + 'ChannelId'),
+        password: document.getElementById(p + 'Password'),
+        verifyBtn: document.getElementById(p + 'VerifyBtn'),
+        saveBtn: document.getElementById(p + 'SaveBtn'),
+        deleteBtn: document.getElementById(p + 'DeleteBtn'),
+        status: document.getElementById(p + 'Status'),
+        tokenEye: document.getElementById(p + 'TokenEye'),
+        tokenEdit: document.getElementById(p + 'TokenEdit'),
+        chatTypeEdit: document.getElementById(p + 'ChatTypeEdit'),
+        channelIdEdit: document.getElementById(p + 'ChannelIdEdit'),
+        passwordEye: document.getElementById(p + 'PasswordEye'),
+        passwordEdit: document.getElementById(p + 'PasswordEdit')
+    };
+}
+
+function detachBotCard(cfg) {
+    // Karta slotda turgan bo'lsa, container qayta chizilishidan
+    // (innerHTML) oldin uni saqlab qolish uchun tashqariga chiqarib yashiramiz.
+    const card = document.getElementById(cfg.prefix + 'Card');
     if (!card) return;
     card.style.display = 'none';
     const container = document.querySelector('.attendance-container');
@@ -588,273 +624,255 @@ function detachStaffBotCard() {
         container.insertBefore(card, container.firstChild);
     }
 }
+function detachStaffBotCard() { BOT_CARD_CONFIGS.forEach(detachBotCard); }
 
-function syncStaffBotCardVisibility() {
-    const card = document.getElementById('staffBotCard');
-    if (!card) return;
-    const show = activeTab === 'staff' &&
-        typeof TeacherStaffAttendance !== 'undefined' &&
-        TeacherStaffAttendance._currentType === 'staff';
-    const slot = document.getElementById('staffBotSlot');
-    if (show && slot) {
-        if (card.parentNode !== slot) slot.appendChild(card);
-        card.style.display = '';
-    } else {
-        detachStaffBotCard();
-    }
-}
-window.detachStaffBotCard = detachStaffBotCard;
-window.syncStaffBotCardVisibility = syncStaffBotCardVisibility;
-
-function staffBotEls() {
-    return {
-        badge: document.getElementById('staffBotBadge'),
-        token: document.getElementById('staffBotToken'),
-        chatType: document.getElementById('staffBotChatType'),
-        channelId: document.getElementById('staffBotChannelId'),
-        password: document.getElementById('staffBotPassword'),
-        verifyBtn: document.getElementById('staffBotVerifyBtn'),
-        saveBtn: document.getElementById('staffBotSaveBtn'),
-        deleteBtn: document.getElementById('staffBotDeleteBtn'),
-        status: document.getElementById('staffBotStatus'),
-        tokenEye: document.getElementById('staffBotTokenEye'),
-        tokenEdit: document.getElementById('staffBotTokenEdit'),
-        chatTypeEdit: document.getElementById('staffBotChatTypeEdit'),
-        channelIdEdit: document.getElementById('staffBotChannelIdEdit'),
-        passwordEye: document.getElementById('staffBotPasswordEye'),
-        passwordEdit: document.getElementById('staffBotPasswordEdit')
-    };
-}
-
-function setStaffBotStatus(text, kind) {
-    const { status } = staffBotEls();
-    if (!status) return;
-    if (!text) { status.style.display = 'none'; status.textContent = ''; return; }
-    status.style.display = '';
-    status.className = 'staff-bot-status' + (kind ? ' ' + kind : '');
-    status.textContent = text;
-}
-
-// Render uslubi: saqlangan maydon ******** + readonly,
-// ko'z = ko'rish, qalam = shu maydonni tahrirlash (har biriga alohida)
-const staffBotState = {
-    settings: {},
-    editing: { token: false, chatType: false, channelId: false, password: false },
-    revealed: { token: false, password: false }
-};
-const STAFF_BOT_STARS = '********';
-
-function applyStaffBotSettings(s) {
-    const els = staffBotEls();
-    if (!els.badge) return;
-    s = s || {};
-    staffBotState.settings = s;
-    staffBotState.editing = { token: false, chatType: false, channelId: false, password: false };
-    staffBotState.revealed = { token: false, password: false };
-    const connected = !!s.botTokenSet;
-    els.badge.textContent = connected
-        ? 'Ulangan' + (s.botUsername ? ' @' + s.botUsername : '')
-        : 'Sozlanmagan';
-    els.badge.classList.toggle('connected', connected);
-
-    // Token: saqlangan bo'lsa ******** (bo'sh emas), readonly
-    els.token.type = 'password';
-    els.token.value = connected ? STAFF_BOT_STARS : '';
-    els.token.placeholder = '123456789:ABCdef...';
-    els.token.readOnly = connected;
-    if (els.tokenEye) { els.tokenEye.style.display = connected ? '' : 'none'; els.tokenEye.innerHTML = '<i class="fas fa-eye"></i>'; els.tokenEye.classList.remove('active'); }
-    if (els.tokenEdit) { els.tokenEdit.style.display = connected ? '' : 'none'; els.tokenEdit.classList.remove('active'); }
-
-    els.chatType.value = s.channelType === 'group' ? 'group' : 'channel';
-    els.chatType.disabled = connected;
-    if (els.chatTypeEdit) { els.chatTypeEdit.style.display = connected ? '' : 'none'; els.chatTypeEdit.classList.remove('active'); }
-
-    els.channelId.value = s.channelId || '';
-    els.channelId.readOnly = connected;
-    if (els.channelIdEdit) { els.channelIdEdit.style.display = connected ? '' : 'none'; els.channelIdEdit.classList.remove('active'); }
-
-    // Parol: o'rnatilgan bo'lsa ********, readonly
-    els.password.type = 'password';
-    els.password.value = s.botPasswordSet ? STAFF_BOT_STARS : '';
-    els.password.placeholder = 'Parol qo\'yilmasa bo\'sh qoldiring';
-    els.password.readOnly = !!s.botPasswordSet;
-    if (els.passwordEye) { els.passwordEye.style.display = s.botPasswordSet ? '' : 'none'; els.passwordEye.innerHTML = '<i class="fas fa-eye"></i>'; els.passwordEye.classList.remove('active'); }
-    if (els.passwordEdit) { els.passwordEdit.style.display = s.botPasswordSet ? '' : 'none'; els.passwordEdit.classList.remove('active'); }
-
-    els.deleteBtn.style.display = connected ? '' : 'none';
-}
-
-// Qalam: faqat shu maydon ochiladi; qayta bosilsa bekor (eski holat)
-function toggleStaffBotFieldEdit(field) {
-    const els = staffBotEls();
-    const map = {
-        token: { input: els.token, btn: els.tokenEdit, placeholder: 'Yangi bot token kiriting' },
-        chatType: { input: els.chatType, btn: els.chatTypeEdit },
-        channelId: { input: els.channelId, btn: els.channelIdEdit, placeholder: '-1001234567890 yoki @kanal_nomi' },
-        password: { input: els.password, btn: els.passwordEdit, placeholder: 'Yangi kirish paroli kiriting' }
-    };
-    const m = map[field];
-    if (!m || !m.input) return;
-    if (staffBotState.editing[field]) {
-        applyStaffBotSettings(staffBotState.settings);
-        return;
-    }
-    staffBotState.editing[field] = true;
-    if (m.btn) m.btn.classList.add('active');
-    if (field === 'chatType') {
-        m.input.disabled = false;
-    } else {
-        m.input.readOnly = false;
-        if (field === 'token' || field === 'password') {
-            // ******** ustiga yozib bo'lmaydi — yangi qiymat uchun tozalanadi
-            m.input.value = '';
-            m.input.type = 'password';
-            staffBotState.revealed[field] = false;
-            const eye = field === 'token' ? els.tokenEye : els.passwordEye;
-            if (eye) { eye.innerHTML = '<i class="fas fa-eye"></i>'; eye.classList.remove('active'); }
-        }
-        if (m.placeholder) m.input.placeholder = m.placeholder;
-    }
-    m.input.focus();
-    if (m.input.select) m.input.select();
-}
-
-// Ko'z: saqlangan qiymatni serverdan olib ko'rsatish / yashirish
-async function toggleStaffBotReveal(field) {
-    const els = staffBotEls();
-    const input = field === 'token' ? els.token : els.password;
-    const eye = field === 'token' ? els.tokenEye : els.passwordEye;
-    if (!input) return;
-    // Tahrirlash rejimida yozilayotgan qiymat shunchaki ko'rsatiladi
-    if (staffBotState.editing[field]) {
-        const show = input.type === 'password';
-        input.type = show ? 'text' : 'password';
-        if (eye) { eye.innerHTML = show ? '<i class="fas fa-eye-slash"></i>' : '<i class="fas fa-eye"></i>'; eye.classList.toggle('active', show); }
-        return;
-    }
-    if (staffBotState.revealed[field]) {
-        staffBotState.revealed[field] = false;
-        input.value = STAFF_BOT_STARS;
-        input.type = 'password';
-        if (eye) { eye.innerHTML = '<i class="fas fa-eye"></i>'; eye.classList.remove('active'); }
-        return;
-    }
-    if (eye) eye.disabled = true;
-    try {
-        const res = await API.post('/api/settings/staff-bot/reveal', {
-            field: field === 'token' ? 'botToken' : 'botPassword'
-        });
-        if (res && res.success && res.value) {
-            staffBotState.revealed[field] = true;
-            input.value = res.value;
-            input.type = 'text';
-            if (eye) { eye.innerHTML = '<i class="fas fa-eye-slash"></i>'; eye.classList.add('active'); }
+function syncBotCardsVisibility() {
+    BOT_CARD_CONFIGS.forEach(cfg => {
+        const card = document.getElementById(cfg.prefix + 'Card');
+        if (!card) return;
+        const show = activeTab === 'staff' &&
+            typeof TeacherStaffAttendance !== 'undefined' &&
+            TeacherStaffAttendance._currentType === cfg.innerType;
+        const slot = document.getElementById(cfg.slotId);
+        if (show && slot) {
+            if (card.parentNode !== slot) slot.appendChild(card);
+            card.style.display = '';
         } else {
-            setStaffBotStatus('❌ ' + ((res && res.message) || 'Ko\'rsatib bo\'lmadi'), 'err');
+            detachBotCard(cfg);
         }
-    } catch (e) {
-        setStaffBotStatus('❌ Tarmoq xatosi: ' + (e.message || e), 'err');
-    } finally {
-        if (eye) eye.disabled = false;
-    }
-}
-
-async function loadStaffBotSettings() {
-    try {
-        const res = await API.get('/api/settings/staff-bot', {}, false);
-        if (res && res.success) applyStaffBotSettings(res.settings);
-        else applyStaffBotSettings({});
-    } catch (e) {
-        applyStaffBotSettings({});
-    }
-}
-
-function staffBotPayload() {
-    const els = staffBotEls();
-    const st = staffBotState;
-    return {
-        // Tahrirlanmayotgan saqlangan maydon ******** ketadi = o'zgarmagan
-        botToken: st.editing.token || !st.settings.botTokenSet ? els.token.value.trim() : STAFF_BOT_STARS,
-        channelType: els.chatType.value,
-        channelId: els.channelId.value.trim(),
-        botPassword: st.editing.password || !st.settings.botPasswordSet ? els.password.value.trim() : STAFF_BOT_STARS
-    };
-}
-
-async function withStaffBotBusy(btn, fn) {
-    const els = staffBotEls();
-    [els.verifyBtn, els.saveBtn, els.deleteBtn].forEach(b => { if (b) b.disabled = true; });
-    try { await fn(); } finally {
-        [els.verifyBtn, els.saveBtn, els.deleteBtn].forEach(b => { if (b) b.disabled = false; });
-    }
-}
-
-function initStaffBotCard() {
-    const els = staffBotEls();
-    if (!els.badge) return;
-
-    loadStaffBotSettings();
-
-    if (els.tokenEye) els.tokenEye.addEventListener('click', () => toggleStaffBotReveal('token'));
-    if (els.passwordEye) els.passwordEye.addEventListener('click', () => toggleStaffBotReveal('password'));
-    if (els.tokenEdit) els.tokenEdit.addEventListener('click', () => toggleStaffBotFieldEdit('token'));
-    if (els.chatTypeEdit) els.chatTypeEdit.addEventListener('click', () => toggleStaffBotFieldEdit('chatType'));
-    if (els.channelIdEdit) els.channelIdEdit.addEventListener('click', () => toggleStaffBotFieldEdit('channelId'));
-    if (els.passwordEdit) els.passwordEdit.addEventListener('click', () => toggleStaffBotFieldEdit('password'));
-
-    els.verifyBtn.addEventListener('click', () => withStaffBotBusy(els.verifyBtn, async () => {
-        setStaffBotStatus('Tekshirilmoqda...');
-        try {
-            const res = await API.post('/api/settings/staff-bot/verify', staffBotPayload());
-            if (res && res.success) {
-                setStaffBotStatus(res.message, 'ok');
-                if (res.channelType) els.chatType.value = res.channelType;
-            } else {
-                setStaffBotStatus('❌ ' + ((res && res.message) || 'Tekshirib bo\'lmadi'), 'err');
-            }
-        } catch (e) {
-            setStaffBotStatus('❌ Tarmoq xatosi: ' + (e.message || e), 'err');
-        }
-    }));
-
-    els.saveBtn.addEventListener('click', () => withStaffBotBusy(els.saveBtn, async () => {
-        setStaffBotStatus('Saqlanmoqda...');
-        try {
-            const res = await API.put('/api/settings/staff-bot', staffBotPayload());
-            if (res && res.success) {
-                const s = res.settings || {};
-                setStaffBotStatus('✅ Bot ulandi' + (s.botUsername ? ': @' + s.botUsername : '') +
-                    (s.channelTitle ? ' — ' + s.channelTitle : '') +
-                    '. Xodimlar davomati endi shu bot orqali yuboriladi.', 'ok');
-                showToast('Xodimlar davomat boti ulandi!', 'success');
-                await loadStaffBotSettings();
-            } else {
-                setStaffBotStatus('❌ ' + ((res && res.message) || 'Saqlab bo\'lmadi'), 'err');
-            }
-        } catch (e) {
-            setStaffBotStatus('❌ Tarmoq xatosi: ' + (e.message || e), 'err');
-        }
-    }));
-
-    els.deleteBtn.addEventListener('click', async () => {
-        if (typeof appConfirm === 'function') {
-            if (!(await appConfirm('Xodimlar davomat botini uzasizmi? Bot qayta ulanmaguncha xodimlar davomati Telegramga yuborilmaydi.'))) return;
-        }
-        await withStaffBotBusy(els.deleteBtn, async () => {
-            try {
-                const res = await API.delete('/api/settings/staff-bot');
-                if (res && res.success) {
-                    setStaffBotStatus('Bot uzildi. Xodimlar davomati Telegramga yuborilmaydi.', 'ok');
-                    applyStaffBotSettings({});
-                } else {
-                    setStaffBotStatus('❌ ' + ((res && res.message) || 'Uzib bo\'lmadi'), 'err');
-                }
-            } catch (e) {
-                setStaffBotStatus('❌ Tarmoq xatosi: ' + (e.message || e), 'err');
-            }
-        });
     });
 }
+window.detachStaffBotCard = detachStaffBotCard;
+window.syncStaffBotCardVisibility = syncBotCardsVisibility;
+window.syncBotCardsVisibility = syncBotCardsVisibility;
+
+function makeBotCard(cfg) {
+    const state = {
+        settings: {},
+        editing: { token: false, chatType: false, channelId: false, password: false },
+        revealed: { token: false, password: false }
+    };
+    const els = () => botCardEls(cfg);
+
+    function setStatus(text, kind) {
+        const { status } = els();
+        if (!status) return;
+        if (!text) { status.style.display = 'none'; status.textContent = ''; return; }
+        status.style.display = '';
+        status.className = 'staff-bot-status' + (kind ? ' ' + kind : '');
+        status.textContent = text;
+    }
+
+    // Render uslubi: saqlangan maydon ******** + readonly,
+    // ko'z = ko'rish, qalam = shu maydonni tahrirlash (har biriga alohida)
+    function applySettings(s) {
+        const e = els();
+        if (!e.badge) return;
+        s = s || {};
+        state.settings = s;
+        state.editing = { token: false, chatType: false, channelId: false, password: false };
+        state.revealed = { token: false, password: false };
+        const connected = !!s.botTokenSet;
+        e.badge.textContent = connected
+            ? 'Ulangan' + (s.botUsername ? ' @' + s.botUsername : '')
+            : 'Sozlanmagan';
+        e.badge.classList.toggle('connected', connected);
+
+        e.token.type = 'password';
+        e.token.value = connected ? BOT_STARS : '';
+        e.token.placeholder = '123456789:ABCdef...';
+        e.token.readOnly = connected;
+        if (e.tokenEye) { e.tokenEye.style.display = connected ? '' : 'none'; e.tokenEye.innerHTML = '<i class="fas fa-eye"></i>'; e.tokenEye.classList.remove('active'); }
+        if (e.tokenEdit) { e.tokenEdit.style.display = connected ? '' : 'none'; e.tokenEdit.classList.remove('active'); }
+
+        e.chatType.value = s.channelType === 'group' ? 'group' : 'channel';
+        e.chatType.disabled = connected;
+        if (e.chatTypeEdit) { e.chatTypeEdit.style.display = connected ? '' : 'none'; e.chatTypeEdit.classList.remove('active'); }
+
+        e.channelId.value = s.channelId || '';
+        e.channelId.readOnly = connected;
+        if (e.channelIdEdit) { e.channelIdEdit.style.display = connected ? '' : 'none'; e.channelIdEdit.classList.remove('active'); }
+
+        e.password.type = 'password';
+        e.password.value = s.botPasswordSet ? BOT_STARS : '';
+        e.password.placeholder = 'Parol qo\'yilmasa bo\'sh qoldiring';
+        e.password.readOnly = !!s.botPasswordSet;
+        if (e.passwordEye) { e.passwordEye.style.display = s.botPasswordSet ? '' : 'none'; e.passwordEye.innerHTML = '<i class="fas fa-eye"></i>'; e.passwordEye.classList.remove('active'); }
+        if (e.passwordEdit) { e.passwordEdit.style.display = s.botPasswordSet ? '' : 'none'; e.passwordEdit.classList.remove('active'); }
+
+        e.deleteBtn.style.display = connected ? '' : 'none';
+    }
+
+    function toggleFieldEdit(field) {
+        const e = els();
+        const map = {
+            token: { input: e.token, btn: e.tokenEdit, placeholder: 'Yangi bot token kiriting' },
+            chatType: { input: e.chatType, btn: e.chatTypeEdit },
+            channelId: { input: e.channelId, btn: e.channelIdEdit, placeholder: '-1001234567890 yoki @kanal_nomi' },
+            password: { input: e.password, btn: e.passwordEdit, placeholder: 'Yangi kirish paroli (ixtiyoriy)' }
+        };
+        const m = map[field];
+        if (!m || !m.input) return;
+        if (state.editing[field]) {
+            applySettings(state.settings);
+            return;
+        }
+        state.editing[field] = true;
+        if (m.btn) m.btn.classList.add('active');
+        if (field === 'chatType') {
+            m.input.disabled = false;
+        } else {
+            m.input.readOnly = false;
+            if (field === 'token' || field === 'password') {
+                m.input.value = '';
+                m.input.type = 'password';
+                state.revealed[field] = false;
+                const eye = field === 'token' ? e.tokenEye : e.passwordEye;
+                if (eye) { eye.innerHTML = '<i class="fas fa-eye"></i>'; eye.classList.remove('active'); }
+            }
+            if (m.placeholder) m.input.placeholder = m.placeholder;
+        }
+        m.input.focus();
+        if (m.input.select) m.input.select();
+    }
+
+    async function toggleReveal(field) {
+        const e = els();
+        const input = field === 'token' ? e.token : e.password;
+        const eye = field === 'token' ? e.tokenEye : e.passwordEye;
+        if (!input) return;
+        if (state.editing[field]) {
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            if (eye) { eye.innerHTML = show ? '<i class="fas fa-eye-slash"></i>' : '<i class="fas fa-eye"></i>'; eye.classList.toggle('active', show); }
+            return;
+        }
+        if (state.revealed[field]) {
+            state.revealed[field] = false;
+            input.value = BOT_STARS;
+            input.type = 'password';
+            if (eye) { eye.innerHTML = '<i class="fas fa-eye"></i>'; eye.classList.remove('active'); }
+            return;
+        }
+        if (eye) eye.disabled = true;
+        try {
+            const res = await API.post(cfg.api + '/reveal', {
+                field: field === 'token' ? 'botToken' : 'botPassword'
+            });
+            if (res && res.success && res.value) {
+                state.revealed[field] = true;
+                input.value = res.value;
+                input.type = 'text';
+                if (eye) { eye.innerHTML = '<i class="fas fa-eye-slash"></i>'; eye.classList.add('active'); }
+            } else {
+                setStatus('❌ ' + ((res && res.message) || 'Ko\'rsatib bo\'lmadi'), 'err');
+            }
+        } catch (err) {
+            setStatus('❌ Tarmoq xatosi: ' + (err.message || err), 'err');
+        } finally {
+            if (eye) eye.disabled = false;
+        }
+    }
+
+    async function loadSettings() {
+        try {
+            const res = await API.get(cfg.api, {}, false);
+            if (res && res.success) applySettings(res.settings);
+            else applySettings({});
+        } catch (err) {
+            applySettings({});
+        }
+    }
+
+    function payload() {
+        const e = els();
+        return {
+            botToken: state.editing.token || !state.settings.botTokenSet ? e.token.value.trim() : BOT_STARS,
+            channelType: e.chatType.value,
+            channelId: e.channelId.value.trim(),
+            botPassword: state.editing.password || !state.settings.botPasswordSet ? e.password.value.trim() : BOT_STARS
+        };
+    }
+
+    async function withBusy(fn) {
+        const e = els();
+        [e.verifyBtn, e.saveBtn, e.deleteBtn].forEach(b => { if (b) b.disabled = true; });
+        try { await fn(); } finally {
+            [e.verifyBtn, e.saveBtn, e.deleteBtn].forEach(b => { if (b) b.disabled = false; });
+        }
+    }
+
+    function init() {
+        const e = els();
+        if (!e.badge) return;
+        loadSettings();
+
+        if (e.tokenEye) e.tokenEye.addEventListener('click', () => toggleReveal('token'));
+        if (e.passwordEye) e.passwordEye.addEventListener('click', () => toggleReveal('password'));
+        if (e.tokenEdit) e.tokenEdit.addEventListener('click', () => toggleFieldEdit('token'));
+        if (e.chatTypeEdit) e.chatTypeEdit.addEventListener('click', () => toggleFieldEdit('chatType'));
+        if (e.channelIdEdit) e.channelIdEdit.addEventListener('click', () => toggleFieldEdit('channelId'));
+        if (e.passwordEdit) e.passwordEdit.addEventListener('click', () => toggleFieldEdit('password'));
+
+        e.verifyBtn.addEventListener('click', () => withBusy(async () => {
+            setStatus('Tekshirilmoqda...');
+            try {
+                const res = await API.post(cfg.api + '/verify', payload());
+                if (res && res.success) {
+                    setStatus(res.message, 'ok');
+                    if (res.channelType) els().chatType.value = res.channelType;
+                } else {
+                    setStatus('❌ ' + ((res && res.message) || 'Tekshirib bo\'lmadi'), 'err');
+                }
+            } catch (err) {
+                setStatus('❌ Tarmoq xatosi: ' + (err.message || err), 'err');
+            }
+        }));
+
+        e.saveBtn.addEventListener('click', () => withBusy(async () => {
+            setStatus('Saqlanmoqda...');
+            try {
+                const res = await API.put(cfg.api, payload());
+                if (res && res.success) {
+                    const s = res.settings || {};
+                    setStatus('✅ Bot ulandi' + (s.botUsername ? ': @' + s.botUsername : '') +
+                        (s.channelTitle ? ' — ' + s.channelTitle : '') +
+                        '. ' + cfg.who + ' davomati endi shu bot orqali yuboriladi.', 'ok');
+                    showToast(cfg.title + ' ulandi!', 'success');
+                    await loadSettings();
+                } else {
+                    setStatus('❌ ' + ((res && res.message) || 'Saqlab bo\'lmadi'), 'err');
+                }
+            } catch (err) {
+                setStatus('❌ Tarmoq xatosi: ' + (err.message || err), 'err');
+            }
+        }));
+
+        e.deleteBtn.addEventListener('click', async () => {
+            if (typeof appConfirm === 'function') {
+                if (!(await appConfirm(cfg.title + 'ni uzasizmi? Bot qayta ulanmaguncha ' + cfg.whoGen + ' davomati Telegramga yuborilmaydi.'))) return;
+            }
+            await withBusy(async () => {
+                try {
+                    const res = await API.delete(cfg.api);
+                    if (res && res.success) {
+                        setStatus('Bot uzildi. ' + cfg.who + ' davomati Telegramga yuborilmaydi.', 'ok');
+                        applySettings({});
+                    } else {
+                        setStatus('❌ ' + ((res && res.message) || 'Uzib bo\'lmadi'), 'err');
+                    }
+                } catch (err) {
+                    setStatus('❌ Tarmoq xatosi: ' + (err.message || err), 'err');
+                }
+            });
+        });
+    }
+
+    return { init, loadSettings };
+}
+
+const botCards = BOT_CARD_CONFIGS.map(makeBotCard);
+function initStaffBotCard() { botCards.forEach(c => c.init()); }
 
 // ============================================================
 // DOMContentLoaded
