@@ -19,7 +19,7 @@ function loadSidebar(activePage = null, containerId = 'sidebarContainer') {
             <div class="sidebar-brand">
                 <div class="brand-icon"><i class="fas fa-crown"></i></div>
                 <div class="brand-text">
-                    <span class="brand-name">Admin Customer</span>
+                    <span class="brand-name">Clude CRM</span>
                     <span class="brand-version">v3.0</span>
                 </div>
             </div>
@@ -101,7 +101,7 @@ function loadSidebar(activePage = null, containerId = 'sidebarContainer') {
                     <div class="sidebar-user-avatar" id="sidebarUserAvatar">A</div>
                     <div class="sidebar-user-text">
                         <div class="sidebar-user-name" id="sidebarUserName">Admin</div>
-                        <div class="sidebar-user-role" id="sidebarUserRole">Admin Customer</div>
+                        <div class="sidebar-user-role" id="sidebarUserRole">Clude CRM</div>
                     </div>
                 </div>
                 <button id="logoutBtn" class="btn-logout" type="button">
@@ -132,7 +132,7 @@ function loadSidebar(activePage = null, containerId = 'sidebarContainer') {
             if (userInfoEl) userInfoEl.style.display = 'flex';
             if (avatarEl) avatarEl.textContent = Auth.getUserInitial ? Auth.getUserInitial() : (user.fullName || 'A').charAt(0).toUpperCase();
             if (nameEl) nameEl.textContent = user.fullName || 'Admin';
-            if (roleEl) roleEl.textContent = user.role === 'admin_customer' ? 'Admin Customer' : (user.role || 'Admin');
+            if (roleEl) roleEl.textContent = user.role === 'admin_customer' ? 'Clude CRM' : (user.role || 'Admin');
         }
     }
 

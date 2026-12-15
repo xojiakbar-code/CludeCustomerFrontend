@@ -156,7 +156,7 @@ const Auth = {
                     schoolName: serverUser.schoolName || '',
                     language: serverUser.language || 'uz',
                     // ⭐ O'CHIRILDI: theme: serverUser.theme || 'auto' — endi 'auto' hech qayerda yozilmaydi
-                    brandName: serverUser.brandName || 'Admin Customer',
+                    brandName: serverUser.brandName || 'Clude CRM',
                     logo: serverUser.logo || null
                 };
 
@@ -287,7 +287,7 @@ const Auth = {
     updateSidebarBrand(user) {
         if (!user) return;
 
-        const brandName = user.brandName || 'Admin Customer';
+        const brandName = user.brandName || 'Clude CRM';
         const logoUrl = user.logo;
         const pref = localStorage.getItem('logoBgPreference') || 'transparent';
 
