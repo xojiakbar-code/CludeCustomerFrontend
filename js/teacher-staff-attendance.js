@@ -241,8 +241,8 @@ const TeacherStaffAttendance = {
         const info = (typeof attLockInfo === 'function') ? attLockInfo(this._lockStatus.lock) : null;
         const expired = !!(info && info.expired);
         const canEdit = !info || info.canEdit;
-        const left = info && info.remainingText
-            ? ` Tahrirlash uchun qolgan vaqt: <b>${info.remainingText}</b> (yuborilgan vaqtdan 20 soat).`
+        const left = info && !expired
+            ? ` <b>${typeof attLockDeadlineText === 'function' ? attLockDeadlineText(this._lockStatus.lock) : 'Keyingi darsgacha tahrirlash mumkin.'}</b>`
             : '';
         return `
             <div class="att-lock-banner ${expired ? 'expired' : ''}">
@@ -250,7 +250,7 @@ const TeacherStaffAttendance = {
                 <div class="att-lock-text">
                     <h4>${expired ? 'Davomat to\'liq muzlagan!' : 'Davomat yuborilgan va muzlatilgan!'}</h4>
                     <p>${expired
-                        ? 'Yuborilganidan 20 soat o\'tgan — endi tahrirlash mumkin emas.'
+                        ? 'Keyingi dars vaqti o\'tgan — endi tahrirlash mumkin emas.'
                         : 'Tahrirlash bosilsa Telegramdagi xabarlar o\'chiriladi va davomat ochiladi.' + left}</p>
                 </div>
                 ${canEdit ? `<button class="att-lock-edit-btn" onclick="TeacherStaffAttendance.unlock()"><i class="fas fa-edit"></i> Tahrirlash</button>` : ''}
@@ -495,7 +495,7 @@ const TeacherStaffAttendance = {
             if (res.success) {
                 const ch = res.channel?.success ? 'Kanal: ✅' : 'Kanal: —';
                 const per = res.personal ? `Shaxsiy: ${res.personal.sent || 0} yuborildi${res.personal.failed ? `, ${res.personal.failed} xato` : ''}` : '';
-                this._toast(`${res.message || '✅ Telegramga muvaffaqiyatli yuborildi!'}\n${ch} · ${per}\n🔒 Davomat muzlatildi. Tahrirlash 20 soat ichida mumkin.`, 'success');
+                this._toast(`${res.message || '✅ Telegramga muvaffaqiyatli yuborildi!'}\n${ch} · ${per}\n🔒 Davomat muzlatildi. ${typeof attLockDeadlineText === 'function' ? attLockDeadlineText(res.lock) : 'Keyingi darsgacha tahrirlash mumkin.'}`, 'success');
                 await this.loadData();
                 this.render();
             } else if (res.networkError || res.timeout) {

@@ -132,8 +132,8 @@ const DavomatModal = {
         if (!this._isLocked) return '';
         const info = (typeof attLockInfo === 'function') ? attLockInfo(this._lock) : null;
         const expired = !!(info && info.expired);
-        const left = info && info.remainingText
-            ? ` Tahrirlash uchun qolgan vaqt: <b>${info.remainingText}</b> (yuborilgan vaqtdan 20 soat).`
+        const left = info && !expired
+            ? ` <b>${typeof attLockDeadlineText === 'function' ? attLockDeadlineText(this._lock) : 'Keyingi darsgacha tahrirlash mumkin.'}</b>`
             : '';
         return `
             <div class="att-lock-banner ${expired ? 'expired' : ''}" style="margin: 14px 16px 0;">
@@ -141,7 +141,7 @@ const DavomatModal = {
                 <div class="att-lock-text">
                     <h4>${expired ? 'Davomat to\'liq muzlagan!' : 'Davomat yuborilgan va muzlatilgan!'}</h4>
                     <p>${expired
-                        ? 'Yuborilganidan 20 soat o\'tgan — endi tahrirlash mumkin emas.'
+                        ? 'Keyingi dars vaqti o\'tgan — endi tahrirlash mumkin emas.'
                         : 'Tahrirlash bosilsa Telegramdagi xabarlar o\'chiriladi va davomat ochiladi.' + left}</p>
                 </div>
                 ${(!info || info.canEdit) ? `<button type="button" class="att-lock-edit-btn" id="davomatUnlockBtn"><i class="fas fa-edit"></i> Tahrirlash</button>` : ''}
@@ -621,7 +621,7 @@ const DavomatModal = {
                 if (r.students?.failed > 0) msg += `, ${r.students.failed} xato`;
                 if (r.students?.skipped > 0) msg += `, ${r.students.skipped} o'tkazildi (botga ulanmagan)`;
                 msg += `\n👨‍🏫 O'qituvchi: ${r.teacher?.sent ? '✅' : '—'}`;
-                showToast(msg + '\n🔒 Davomat muzlatildi. Tahrirlash 20 soat ichida mumkin.', 'success');
+                showToast(msg + '\n🔒 Davomat muzlatildi. ' + (typeof attLockDeadlineText === 'function' ? attLockDeadlineText(res.lock) : 'Keyingi darsgacha tahrirlash mumkin.'), 'success');
                 this._isLocked = true;
                 this._lock = res.lock || { sentAt: new Date().toISOString(), lockedAt: new Date().toISOString() };
                 if (typeof this._onSave === 'function') await this._onSave({ groupId, date, stats });

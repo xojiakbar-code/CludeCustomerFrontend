@@ -1142,8 +1142,8 @@ function renderGroupsTab() {
                 ${isLocked ? `<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;padding:8px 12px;border-radius:8px;background:rgba(52,199,89,.1);border:1px solid rgba(52,199,89,.3);color:var(--text-muted);font-size:0.78rem;">
                     <i class="fas fa-lock" style="color:#34c759;"></i>
                     <span>${canEditLock
-                        ? 'Yuborilgan va muzlatilgan' + (lockInfo && lockInfo.remainingText ? ` · tahrirlashga ${lockInfo.remainingText} qoldi` : '')
-                        : 'To\'liq muzlagan (20 soat o\'tgan)'}</span>
+                        ? 'Yuborilgan va muzlatilgan · ' + (typeof attLockDeadlineText === 'function' ? attLockDeadlineText(lock) : 'Keyingi darsgacha tahrirlash mumkin.')
+                        : 'To\'liq muzlagan (keyingi dars vaqti o\'tgan)'}</span>
                 </div>` : ''}
                 <div class="group-actions-row" style="display:flex; gap:8px;">
                     <button class="btn-group-davomat"
@@ -1216,7 +1216,7 @@ window.sendGroupAttendanceTelegram = async function(groupId) {
             if (r.students?.failed > 0) msg += `, ${r.students.failed} xato`;
             if (r.students?.skipped > 0) msg += `, ${r.students.skipped} o'tkazildi (botga ulanmagan)`;
             msg += `\n👨‍🏫 O'qituvchi: ${r.teacher?.sent ? '✅' : '—'}`;
-            showToast(msg + '\n🔒 Davomat muzlatildi. Tahrirlash 20 soat ichida mumkin.', 'success');
+            showToast(msg + '\n🔒 Davomat muzlatildi. ' + (typeof attLockDeadlineText === 'function' ? attLockDeadlineText(res.lock) : 'Keyingi darsgacha tahrirlash mumkin.'), 'success');
             await loadGroupsData();
             renderGroupsTab();
         } else {

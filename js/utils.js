@@ -581,23 +581,23 @@ const Utils = {
 console.log('✅ utils.js yuklandi (v2.0 — Server Time Sync + Qarzlar/Taymer)');
 
 // ============================================================
-// DAVOMAT MUZLATISH — 20 soatlik tahrirlash oynasi (umumiy)
-// Yuborilgach davomat muzlaydi; Tahrirlash faqat yuborilgan
-// vaqtdan 20 soat ichida, keyin tugma yo'qoladi (to'liq muzlash).
+// DAVOMAT MUZLATISH — keyingi darsgacha tahrirlash (umumiy)
+// Yuborilgach davomat muzlaydi; Tahrirlash faqat keyingi dars
+// boshlanguncha (server lockka editDeadline yozadi), keyin
+// tugma yo'qoladi (to'liq muzlash).
 // ============================================================
-window.ATT_EDIT_WINDOW_HOURS = 20;
 window.attLockInfo = function (lock) {
     if (!lock) return null;
     const sentRaw = lock.sentAt || lock.sentat || lock.lockedAt || lock.lockedat || lock.createdAt || lock.createdat;
     const sent = sentRaw ? new Date(sentRaw) : null;
     const sentValid = sent && !isNaN(sent.getTime());
     let deadline = lock.editDeadline ? new Date(lock.editDeadline) : null;
-    if ((!deadline || isNaN(deadline.getTime())) && sentValid) {
-        deadline = new Date(sent.getTime() + window.ATT_EDIT_WINDOW_HOURS * 3600 * 1000);
-    }
+    if (deadline && isNaN(deadline.getTime())) deadline = null;
+    // Eski lock (deadline yo'q): server keyingi darsni hisoblab beradi;
+    // bermasa canEdit server qiymatiga tayanadi.
     const remainingMs = deadline ? Math.max(0, deadline.getTime() - Date.now()) : null;
-    const canEdit = typeof lock.canEdit === 'boolean' && deadline
-        ? (lock.canEdit && remainingMs > 0)
+    const canEdit = typeof lock.canEdit === 'boolean'
+        ? (lock.canEdit && (!deadline || remainingMs > 0))
         : (deadline ? remainingMs > 0 : true);
     let remainingText = '';
     if (remainingMs !== null && remainingMs > 0) {
@@ -606,19 +606,36 @@ window.attLockInfo = function (lock) {
         const m = totalMin % 60;
         remainingText = h > 0 ? `${h} soat ${m} daqiqa` : `${m} daqiqa`;
     }
+    let deadlineText = lock.editDeadlineText || '';
+    if (!deadlineText && deadline) {
+        const p = {};
+        new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'Asia/Tashkent', day: '2-digit', month: '2-digit',
+            hour: '2-digit', minute: '2-digit', hour12: false
+        }).formatToParts(deadline).forEach(x => { p[x.type] = x.value; });
+        deadlineText = `${p.day}.${p.month} ${p.hour}:${p.minute}`;
+    }
     return {
         sentAt: sentValid ? sent : null,
         deadline,
+        deadlineText,
         remainingMs,
         remainingText,
         canEdit,
         expired: !!deadline && remainingMs <= 0
     };
 };
+// Banner yozuvi: "Keyingi darsgacha tahrirlash mumkin (DD.MM HH:MM gacha)"
+window.attLockDeadlineText = function (lock) {
+    const info = window.attLockInfo(lock);
+    if (!info || !info.deadlineText) return 'Keyingi darsgacha tahrirlash mumkin.';
+    return `Keyingi darsgacha tahrirlash mumkin (${info.deadlineText} gacha).`;
+};
 window.attLockWarnText = function (lock) {
     const info = window.attLockInfo(lock);
+    const until = info && info.deadlineText ? ` (${info.deadlineText} gacha)` : '';
     const left = info && info.remainingText ? `\n⏳ Tahrirlash uchun qolgan vaqt: ${info.remainingText}.` : '';
     return 'Diqqat! Tahrirlashni bosangiz Telegramdagi yuborilgan xabarlar o\'chiriladi va davomat qayta tahrirlash uchun ochiladi.\n\n' +
-        'Davomatni tahrirlab qayta yuborish faqat yuborilgan vaqtdan 20 soat ichida mumkin. 20 soat o\'tgach davomat to\'liq muzlaydi va Tahrirlash tugmasi yo\'qoladi.' +
+        `Davomatni tahrirlab qayta yuborish faqat keyingi darsgacha${until} mumkin. Keyingi dars boshlangach davomat to'liq muzlaydi va Tahrirlash tugmasi yo'qoladi.` +
         left + '\n\nDavom etasizmi?';
 };

@@ -6,7 +6,7 @@
 // ⭐ Ko'rish (Eye) tugmasi kartalarda va View modalda avatar
 // ⭐ Dinamik Turi / Til / Yo'nalish / Tavsif saqlanishi
 // ⭐ Telegram Bot (Kanal / Guruh) + Webhook tekshiruvi
-// ⭐ Davomat yuborish / Tahrirlash (20 soat lock)
+// ⭐ Davomat yuborish / Tahrirlash (keyingi darsgacha lock)
 // ⭐ "cc delete <guruh nomi>" tasdiqlash modali
 // ⭐ Skeleton Loading + Glassmorphism xabar
 // ============================================================
@@ -1135,7 +1135,7 @@ function renderGroupCard(group) {
         } else if (isLocked) {
             actionButton = `
                 <button type="button" class="btn-group-edit" disabled
-                        title="20 soat o'tgan — davomat to'liq muzlagan"
+                        title="Keyingi dars vaqti o'tgan — davomat to'liq muzlagan"
                         style="flex: 1; opacity: .6; cursor: not-allowed;">
                     <i class="fas fa-lock"></i>
                     <span>To'liq muzlagan</span>
@@ -1284,7 +1284,7 @@ async function handleSendAttendance(groupId) {
         `📢 ${chatTypeLabel}: @${group.telegram?.botUsername || 'bot'}\n` +
         `👥 O'quvchilarga shaxsiy xabar yuboriladi\n` +
         `👨‍🏫 O'qituvchiga shaxsiy xabar yuboriladi\n\n` +
-        `⚠️ Yuborilgach davomat muzlaydi. Tahrirlash faqat 20 soat ichida mumkin, keyin to'liq muzlaydi.`
+        `⚠️ Yuborilgach davomat muzlaydi. Tahrirlash faqat keyingi darsgacha mumkin, keyin to'liq muzlaydi.`
     );
 
     if (!confirmed) return;
@@ -1320,7 +1320,7 @@ async function handleSendAttendance(groupId) {
             if (!window._attendanceLocks[groupId]) {
                 window._attendanceLocks[groupId] = {};
             }
-            window._attendanceLocks[groupId][todayDate] = {
+            window._attendanceLocks[groupId][todayDate] = data.lock || {
                 lockedAt: new Date().toISOString(),
                 lockType: 'students'
             };
@@ -1352,7 +1352,7 @@ async function handleEditAttendance(groupId) {
     const lock = window._attendanceLocks?.[groupId]?.[todayDate];
     const lockInfo = lock && typeof attLockInfo === 'function' ? attLockInfo(lock) : null;
     if (lockInfo && lockInfo.expired) {
-        showToast('20 soat o\'tgan. Davomat to\'liq muzlagan, tahrirlash mumkin emas!', 'error');
+        showToast('Keyingi dars vaqti o\'tgan. Davomat to\'liq muzlagan, tahrirlash mumkin emas!', 'error');
         await loadAllData();
         return;
     }
@@ -1362,8 +1362,8 @@ async function handleEditAttendance(groupId) {
         `📢 ${chatTypeLabel} xabari\n` +
         `👥 O'quvchilarning shaxsiy xabarlari\n` +
         `👨‍🏫 O'qituvchining shaxsiy xabari\n\n` +
-        `Davomatni tahrirlab qayta yuborish faqat yuborilgan vaqtdan 20 soat ichida mumkin. ` +
-        `20 soat o'tgach davomat to'liq muzlaydi va Tahrirlash tugmasi yo'qoladi.` +
+        `Davomatni tahrirlab qayta yuborish faqat keyingi darsgacha${lockInfo && lockInfo.deadlineText ? ' (' + lockInfo.deadlineText + ' gacha)' : ''} mumkin. ` +
+        `Keyingi dars boshlangach davomat to'liq muzlaydi va Tahrirlash tugmasi yo'qoladi.` +
         (lockInfo && lockInfo.remainingText ? `\n⏳ Qolgan vaqt: ${lockInfo.remainingText}.` : '') +
         `\n\nDavom etishni tasdiqlaysizmi?`
     );
