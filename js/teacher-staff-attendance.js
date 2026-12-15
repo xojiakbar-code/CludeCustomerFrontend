@@ -279,7 +279,9 @@ const TeacherStaffAttendance = {
 
         const hasToken = this._botSettings && this._botSettings.botTokenSet === true;
         const botToken = botTokenInput.value.trim();
-        const channelId = channelIdInput.value.trim();
+        const rawChannelId = channelIdInput.value.trim();
+        const normalizeChannelId = (v) => { let s = String(v||'').trim().replace(/^https?:\/\/(t\.me|telegram\.me)\//i,'').replace(/\/$/,''); if (/^-?\d+$/.test(s)) return s; s = s.replace(/^@/,''); return /^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(s) ? '@'+s : null; };
+        const channelId = rawChannelId ? normalizeChannelId(rawChannelId) : '';
         const botPassword = botPasswordInput.value.trim();
 
         if (!botToken && !hasToken) {
@@ -287,8 +289,8 @@ const TeacherStaffAttendance = {
             botTokenInput.focus();
             return;
         }
-        if (channelId && !/^-?\d+$/.test(channelId)) {
-            this._toast('Kanal ID faqat raqamlardan iborat bo\'lsin!');
+        if (rawChannelId && !channelId) {
+            this._toast('Kanal ID noto\'g\'ri format! Misol: -1001234567890 yoki @kanal_nomi');
             channelIdInput.focus();
             return;
         }
@@ -338,7 +340,7 @@ Siz kiritgan bot @${res.botUsername || 'bot'} kanalingizda xabar yuborish huquqi
                 `;
                 this._toast(guide);
             } else {
-                this._toast(res.message || 'Xatolik yuz berdi!');
+                this._toast('❌ ' + (res.message || 'Xatolik yuz berdi!') + ((res.error && !(res.message||'').includes(res.error)) ? ` (${res.error})` : ''));
             }
         } catch (error) {
             console.error(error);
@@ -622,7 +624,7 @@ Siz kiritgan bot @${res.botUsername || 'bot'} kanalingizda xabar yuborish huquqi
                 await this.loadData();
                 this.render();
             } else {
-                this._toast('❌ ' + (res.message || 'Yuborishda xatolik!') + (res.error ? ` (${res.error})` : ''));
+                this._toast('❌ ' + (res.message || 'Yuborishda xatolik!') + ((res.error && !(res.message||'').includes(res.error)) ? ` (${res.error})` : '') + ((res.channel?.error && !(res.message||'').includes(res.channel.error)) ? `\nKanal: ${res.channel.error}` : ''));
             }
         } catch (error) {
             console.error('Telegramga yuborish xatosi:', error);

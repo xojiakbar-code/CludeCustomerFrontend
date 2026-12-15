@@ -549,7 +549,7 @@ const DavomatModal = {
                 if (typeof this._onSave === 'function') await this._onSave({ groupId, date, stats });
                 setTimeout(() => { this.close(); }, 1200);
             } else {
-                showToast('❌ ' + (res.message || 'Telegramga yuborishda xatolik!'), 'error');
+                showToast('❌ ' + (res.message || 'Telegramga yuborishda xatolik!') + ((res.error && !(res.message||'').includes(res.error)) ? ` (${res.error})` : '') + ((res.result?.channel?.error && !(res.message||'').includes(res.result.channel.error)) ? `\nKanal: ${res.result.channel.error}` : ''), 'error');
                 if (saveStatus) { saveStatus.className = 'davomat-save-status error'; saveStatus.innerHTML = '❌ Yuborilmadi'; }
             }
         } catch (error) {

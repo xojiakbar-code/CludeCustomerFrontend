@@ -783,7 +783,7 @@ window.sendGroupAttendanceTelegram = async function(groupId) {
             await loadGroupsData();
             renderGroupsTab();
         } else {
-            showToast('❌ ' + (res.message || 'Yuborishda xatolik!'), 'error');
+            showToast('❌ ' + (res.message || 'Yuborishda xatolik!') + ((res.error && !(res.message||'').includes(res.error)) ? ` (${res.error})` : '') + ((res.result?.channel?.error && !(res.message||'').includes(res.result.channel.error)) ? `\nKanal: ${res.result.channel.error}` : ''), 'error');
         }
     } catch (error) {
         showToast('❌ Tarmoq xatosi: ' + (error.message || error), 'error');

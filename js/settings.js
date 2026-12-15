@@ -634,9 +634,11 @@ function updateTelegramStatusBadge(settings) {
 
 async function saveTelegramSettings() {
     const botTokenInput = document.getElementById('telegramBotToken').value.trim();
-    const channelId = document.getElementById('telegramChannelId').value.trim();
-    // Kanal ID ixtiyoriy — faqat kiritilsa formati tekshiriladi
-    if (channelId && !/^-?\d+$/.test(channelId)) return showTelegramMessage('❌ Kanal ID noto\'g\'ri format!\n\n📌 Faqat raqamlar. Misol: -1001234567890', 'error');
+    const rawChannelId = document.getElementById('telegramChannelId').value.trim();
+    const normalizeChannelId = (v) => { let s = String(v||'').trim().replace(/^https?:\/\/(t\.me|telegram\.me)\//i,'').replace(/\/$/,''); if (/^-?\d+$/.test(s)) return s; s = s.replace(/^@/,''); return /^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(s) ? '@'+s : null; };
+    const channelId = rawChannelId ? normalizeChannelId(rawChannelId) : '';
+    // Kanal ID ixtiyoriy: -100... yoki @username / t.me/username
+    if (rawChannelId && !channelId) return showTelegramMessage('❌ Kanal ID noto\'g\'ri format!\n\n📌 Misol: -1001234567890 yoki @kanal_nomi', 'error');
 
     const isNewToken = botTokenInput && !botTokenInput.includes('...');
     if (!isNewToken && !telegramSettings?.botTokenSet) return showTelegramMessage('❌ Bot Token kiritilishi shart!', 'error');

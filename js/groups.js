@@ -1006,7 +1006,7 @@ async function loadAllData() {
         loadAttendanceLocks().then(() => { if (_seq === loadAllData._seq) renderGroups(); });
     } catch (error) {
         console.error('❌ Yuklash xatosi:', error);
-        showToast('Tarmoq xatosi!', 'error');
+        showToast('❌ Tarmoq xatosi: ' + (error.message || error), 'error');
     }
 }
 
@@ -1406,7 +1406,7 @@ async function handleSendAttendance(groupId) {
 
             await loadAllData();
         } else {
-            showToast(data.message || 'Yuborishda xatolik!', 'error');
+            showToast('❌ ' + (data.message || 'Yuborishda xatolik!') + ((data.error && !(data.message||'').includes(data.error)) ? ` (${data.error})` : '') + ((data.result?.channel?.error && !(data.message||'').includes(data.result.channel.error)) ? `\nKanal: ${data.result.channel.error}` : ''), 'error');
         }
     } catch (error) {
         hideLoadingOverlay();
@@ -1756,7 +1756,9 @@ async function verifyAndSaveTelegram() {
     const verifyBtn = document.getElementById('verifyTelegramBtn');
 
     const rawBotToken = botTokenInput?.value?.trim() || '';
-    const channelId = channelIdInput?.value?.trim() || '';
+    const rawChannelId = channelIdInput?.value?.trim() || '';
+    const normalizeChannelId = (v) => { let s = String(v||'').trim().replace(/^https?:\/\/(t\.me|telegram\.me)\//i,'').replace(/\/$/,''); if (/^-?\d+$/.test(s)) return s; s = s.replace(/^@/,''); return /^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(s) ? '@'+s : null; };
+    const channelId = rawChannelId ? (normalizeChannelId(rawChannelId) || '') : '';
     const chatType = chatTypeSelect?.value || 'channel';
 
     if (!rawBotToken) {
@@ -1771,8 +1773,8 @@ async function verifyAndSaveTelegram() {
         return;
     }
 
-    if (!/^-?\d+$/.test(channelId)) {
-        showToast('ID faqat raqamlardan iborat bo\'lishi kerak! Misol: -1001234567890', 'error');
+    if (!channelId) {
+        showToast('ID noto\'g\'ri format! Misol: -1001234567890 yoki @kanal_nomi', 'error');
         if (channelIdInput) channelIdInput.focus();
         return;
     }
