@@ -13,8 +13,6 @@ const TeacherStaffAttendance = {
     _attendances: [],
     _lockStatus: { locked: false, lock: null },
     _isLoading: false,
-    _botSettings: {},
-    _editingBot: false,
 
     // Native alert()/prompt() ayrim muhitda ko'rinmasdan bostiriladi
     // (confirm() bilan bo'lganidek) — shuning uchun toast/modal.
@@ -111,14 +109,12 @@ const TeacherStaffAttendance = {
     async loadData() {
         const isTeachers = this._currentType === 'teachers';
         const lockType = isTeachers ? 'teachers' : 'staff';
-        const botEndpoint = isTeachers ? '/api/settings/teacher-bot' : null; // xodimlar: alohida bot yo'q, asosiy bot
         
-        const [teachersRes, staffRes, attRes, lockRes, botRes] = await Promise.all([
+        const [teachersRes, staffRes, attRes, lockRes] = await Promise.all([
             API.getTeachers(),
             API.getStaff(),
             API.getAttendances({ date: this._date }),
-            API.getLockStatus(this._date, lockType),
-            botEndpoint ? API.get(botEndpoint) : Promise.resolve(null)
+            API.getLockStatus(this._date, lockType)
         ]);
 
         this._teachers = (teachersRes && teachersRes.success) ? teachersRes.data : [];
@@ -131,11 +127,6 @@ const TeacherStaffAttendance = {
             this._lockStatus = { locked: false, lock: null };
         }
 
-        if (botRes && botRes.success) {
-            this._botSettings = botRes.settings || {};
-        } else {
-            this._botSettings = {};
-        }
     },
 
     render() {
@@ -164,8 +155,6 @@ const TeacherStaffAttendance = {
                     </button>
                 </div>
 
-                ${this._currentType === 'teachers' ? `<!-- BOT SOZLAMALARI (faqat o'qituvchilar) -->
-                <div id="ts-bot-settings">${this.renderBotSettings()}</div>` : ''}
 
                 <!-- Table Area -->
                 <div id="ts-table-container">
@@ -177,180 +166,6 @@ const TeacherStaffAttendance = {
         `;
     },
 
-    renderBotSettings() {
-        const isTeacher = this._currentType === 'teachers';
-        const settings = this._botSettings || {};
-        const channelId = String(settings.channelId || '').replace(/"/g, '&quot;');
-        const verified = settings.verified === true;
-
-        const hasToken = settings.botTokenSet === true;
-        const hasPassword = settings.botPasswordSet === true;
-        const locked = hasToken && !this._editingBot;
-        const DOTS = '••••••••••••';
-
-        const inputStyle = 'width: 100%; padding: 10px 14px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-input); color: var(--text-primary); font-size: 0.85rem; box-sizing: border-box;';
-        const lockedStyle = inputStyle + ' opacity: 0.7; cursor: not-allowed; letter-spacing: 2px;';
-        const labelStyle = 'display: block; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); margin-bottom: 6px;';
-        const btnMain = 'padding: 10px 20px; background: var(--text-primary); color: var(--bg-primary); border: none; border-radius: 8px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; font-size: 0.85rem;';
-        const btnGhost = 'padding: 10px 20px; background: transparent; color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 8px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; font-size: 0.85rem;';
-
-        let tokenField, passwordField, channelAttr, buttons;
-
-        if (locked) {
-            tokenField = `<input type="text" id="botTokenInput" value="${DOTS}" readonly disabled style="${lockedStyle}" />`;
-            passwordField = hasPassword
-                ? `<input type="text" id="botPasswordInput" value="${DOTS}" readonly disabled style="${lockedStyle}" />`
-                : `<input type="text" id="botPasswordInput" value="" placeholder="Parol o'rnatilmagan" readonly disabled style="${lockedStyle}" />`;
-            channelAttr = 'readonly disabled style="' + lockedStyle.replace('letter-spacing: 2px;', '') + '"';
-            buttons = `
-                <button onclick="TeacherStaffAttendance.startEditBot()" style="${btnMain}">
-                    <i class="fas fa-edit"></i> Tahrirlash
-                </button>`;
-        } else {
-            tokenField = `<input type="password" id="botTokenInput" autocomplete="new-password"
-                placeholder="${hasToken ? "Yangi token (bo'sh qoldirsangiz o'zgarmaydi)" : '123456789:ABCdefGHI...'}" style="${inputStyle}" />`;
-            passwordField = `<input type="password" id="botPasswordInput" autocomplete="new-password"
-                placeholder="${hasPassword ? "Yangi parol (bo'sh qoldirsangiz o'zgarmaydi)" : 'Kiritish shart emas'}" style="${inputStyle}" />`;
-            channelAttr = `style="${inputStyle}"`;
-            buttons = `
-                <button onclick="TeacherStaffAttendance.saveBotSettings(event)" style="${btnMain}">
-                    <i class="fas fa-save"></i> Sozlamalarni saqlash
-                </button>
-                ${hasToken ? `<button onclick="TeacherStaffAttendance.cancelEditBot()" style="${btnGhost}">
-                    <i class="fas fa-times"></i> Bekor qilish
-                </button>` : ''}`;
-        }
-
-        return `
-            <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; margin-bottom: 20px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
-                    <h3 style="font-size: 1rem; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 8px;">
-                        <i class="fab fa-telegram" style="color: #0088cc; font-size: 1.2rem;"></i>
-                        O'qituvchilar boti sozlamalari
-                    </h3>
-                    <span style="background: ${verified ? 'rgba(52, 199, 89, 0.1)' : 'var(--bg-hover)'}; color: ${verified ? '#34c759' : 'var(--text-muted)'}; padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; border: 1px solid ${verified ? 'rgba(52, 199, 89, 0.3)' : 'var(--border-color)'};">
-                        ${verified ? 'Ulangan' : 'Sozlanmagan'}
-                    </span>
-                </div>
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
-                    <div>
-                        <label style="${labelStyle}">Bot Token</label>
-                        ${tokenField}
-                    </div>
-                    <div>
-                        <label style="${labelStyle}">Kanal ID (ixtiyoriy)</label>
-                        <input type="text" id="botChannelIdInput" value="${channelId}" placeholder="-1001234567890" ${channelAttr} />
-                    </div>
-                    <div>
-                        <label style="${labelStyle}">Ro'yxatdan o'tish paroli</label>
-                        ${passwordField}
-                    </div>
-                </div>
-                <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 15px;">
-                    ${buttons}
-                </div>
-            </div>
-        `;
-    },
-
-    startEditBot() {
-        this._editingBot = true;
-        this.refreshBotSettings();
-        const el = document.getElementById('botTokenInput');
-        if (el) el.focus();
-    },
-
-    cancelEditBot() {
-        this._editingBot = false;
-        this.refreshBotSettings();
-    },
-
-    refreshBotSettings() {
-        const box = document.getElementById('ts-bot-settings');
-        if (box) box.innerHTML = this.renderBotSettings();
-        else this.render();
-    },
-
-    async saveBotSettings(e) {
-        const botTokenInput = document.getElementById('botTokenInput');
-        const channelIdInput = document.getElementById('botChannelIdInput');
-        const botPasswordInput = document.getElementById('botPasswordInput');
-        if (!botTokenInput || !channelIdInput || !botPasswordInput) return;
-
-        const hasToken = this._botSettings && this._botSettings.botTokenSet === true;
-        const botToken = botTokenInput.value.trim();
-        const rawChannelId = channelIdInput.value.trim();
-        const normalizeChannelId = (v) => { let s = String(v||'').trim().replace(/^https?:\/\/(t\.me|telegram\.me)\//i,'').replace(/\/$/,''); if (/^-?\d+$/.test(s)) return s; s = s.replace(/^@/,''); return /^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(s) ? '@'+s : null; };
-        const channelId = rawChannelId ? normalizeChannelId(rawChannelId) : '';
-        const botPassword = botPasswordInput.value.trim();
-
-        if (!botToken && !hasToken) {
-            this._toast('Bot Token kiritilishi shart!');
-            botTokenInput.focus();
-            return;
-        }
-        if (rawChannelId && !channelId) {
-            this._toast('Kanal ID noto\'g\'ri format! Misol: -1001234567890 yoki @kanal_nomi');
-            channelIdInput.focus();
-            return;
-        }
-        if (botPassword && botPassword.length < 4) {
-            this._toast('Parol kamida 4 ta belgidan iborat bo\'lishi kerak!');
-            botPasswordInput.focus();
-            return;
-        }
-
-        const btn = e?.target?.closest('button') || e?.currentTarget;
-        let originalHtml = '';
-        if (btn) {
-            originalHtml = btn.innerHTML;
-            btn.disabled = true;
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Tekshirilmoqda...';
-        }
-
-        const endpoint = '/api/settings/teacher-bot';
-        const payload = { channelId };
-        if (botToken) payload.botToken = botToken;
-        if (botPassword) payload.botPassword = botPassword;
-
-        try {
-            const res = await API.put(endpoint, payload);
-
-            if (res.success) {
-                this._toast('✅ Bot sozlamalari saqlandi! Token va parol shifrlangan holda saqlanadi.', 'success');
-                this._editingBot = false;
-                await this.loadData();
-                this.render();
-            } else if (res.action === 'make_admin' || res.action === 'add_bot') {
-                const guide = `
-⚠️ DIQQAT! BOTINGIZ KANALDA ADMIN EMAS!
-
-Siz kiritgan bot @${res.botUsername || 'bot'} kanalingizda xabar yuborish huquqiga ega emas.
-
-📌 ANIQ YECHIM (Telegramda bajaring):
-1. Telegram'da o'zingizning kanalingizni (yoki guruhini) oching.
-2. Kanal nomiga bosing -> "Manage" (Boshqarish) -> "Administrators" (Administratorlar).
-3. "Add Administrator" (Administrator qo'shish) tugmasini bosing.
-4. Ro'yxatdan @${res.botUsername || 'bot'} ni qidirib toping va tanlang.
-5. Ruxsatlar (Permissions) bo'limida quyidagilarni YOQING (✅):
-   - Post Messages (Xabar yuborish)
-   - Delete Messages (Xabarlarni o'chirish)
-6. "Save" (Saqlash) tugmasini bosing.
-7. Qaytib kelib, "Sozlamalarni saqlash" tugmasini yana bir bor bosing.
-                `;
-                this._toast(guide);
-            } else {
-                this._toast('❌ ' + (res.message || 'Xatolik yuz berdi!') + ((res.error && !(res.message||'').includes(res.error)) ? ` (${res.error})` : ''));
-            }
-        } catch (error) {
-            console.error(error);
-            this._toast('Tarmoq xatosi!');
-        } finally {
-            const stillThere = btn && document.body.contains(btn);
-            if (stillThere) { btn.disabled = false; btn.innerHTML = originalHtml; }
-        }
-    },
-    
     renderLockBanner() {
         return `
             <div style="display: flex; align-items: center; gap: 15px; padding: 16px 20px; margin-bottom: 20px; background: rgba(52, 199, 89, 0.1); border: 1px solid rgba(52, 199, 89, 0.3); border-radius: 12px; flex-wrap: wrap;">
