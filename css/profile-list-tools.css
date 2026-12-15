@@ -88,3 +88,24 @@
     color: var(--text-muted); font-size: .88rem; font-weight: 600;
 }
 .today-schedule-line i { font-size: .95rem; opacity: .75; }
+
+/* Profil jadvali: eski student timetable uslubida jadval (Kun | Vaqt/Dars) */
+.profile-schedule-table-wrap{overflow-x:auto;border:1px solid var(--border-color);border-radius:14px;background:var(--bg-card)}
+.profile-schedule-table{width:100%;border-collapse:collapse;min-width:420px;font-size:.88rem}
+.profile-schedule-table th{padding:11px 14px;text-align:left;font-size:.7rem;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);background:var(--bg-hover);border-bottom:1px solid var(--border-color)}
+.profile-schedule-table td{padding:10px 14px;vertical-align:top;border-bottom:1px solid var(--border-color);color:var(--text-primary)}
+.profile-schedule-table tbody tr:last-child td{border-bottom:none}
+.profile-schedule-table tbody tr:hover td{background:var(--bg-hover)}
+.profile-schedule-table tr.today-row td{background:var(--bg-hover);box-shadow:inset 3px 0 0 var(--text-primary)}
+.profile-schedule-table .sched-day{font-weight:700;white-space:nowrap;width:150px}
+.profile-schedule-table .sched-day .today-badge{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--btn-primary-bg,var(--text-primary));color:var(--btn-primary-color,var(--bg-primary));font-size:.65rem;font-weight:800;text-transform:uppercase;letter-spacing:.5px;vertical-align:middle}
+.profile-schedule-table .sched-empty{display:flex;align-items:center;gap:8px;color:var(--text-muted);font-weight:600}
+.profile-schedule-table .sched-empty i{opacity:.65}
+.profile-schedule-table .sched-entry{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 0}
+.profile-schedule-table .sched-entry+.sched-entry{border-top:1px dashed var(--border-color)}
+.profile-schedule-table .sched-time{font-weight:700;white-space:nowrap}
+.profile-schedule-table .sched-subject{font-weight:600}
+.profile-schedule-table .sched-extra{color:var(--text-muted);font-size:.82rem}
+.profile-schedule-table .timetable-lesson{cursor:pointer}
+@media(max-width:640px){.profile-schedule-table{min-width:340px}.profile-schedule-table .sched-day{width:110px}}
+.profile-schedule-table .timetable-lesson{height:auto;min-height:0;max-height:none;flex-direction:row;align-items:center;flex-wrap:wrap;box-shadow:none;border:none;background:transparent;padding:6px 0 6px 10px;font-size:.88rem}

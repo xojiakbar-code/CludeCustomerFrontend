@@ -561,33 +561,23 @@ function renderWeeklyTimetable(lessons) {
         statsEl.textContent = '(' + totalLessons + ' ta dars, ' + h + ':' + String(m).padStart(2, '0') + ' soat)';
     }
 
-    if (totalLessons === 0) {
-        container.innerHTML = '';
-        wrapper.style.display = 'none';
-        if (emptyEl) emptyEl.style.display = 'block';
-        return;
-    }
-
     wrapper.style.display = 'block';
     if (emptyEl) emptyEl.style.display = 'none';
+    container.style.display = 'block';
+    container.style.minWidth = '0';
 
-    container.style.display = 'grid';
-    container.style.gridTemplateColumns = 'repeat(7, minmax(190px, 1fr))';
-    container.style.gap = '14px';
-
-    var html = '';
+    var html = '<div class="profile-schedule-table-wrap"><table class="profile-schedule-table"><thead><tr><th>Kun</th><th>Dars</th></tr></thead><tbody>';
 
     DAY_ORDER.forEach(function(day) {
         var isToday = day === todayName;
         var dayLessons = studentLessonsCache.filter(function(l) { return l.day === day; });
         dayLessons.sort(function(a, b) { return timeToMinutes(a.startTime) - timeToMinutes(b.startTime); });
 
-        html += '<div class="timetable-column ' + (isToday ? 'today-column' : '') + '">';
-        html += '<div class="timetable-column-header ' + (isToday ? 'today' : '') + '">' + (DAY_SHORT[day] || day) + '</div>';
-        html += '<div class="timetable-column-body">';
+        html += '<tr class="' + (isToday ? 'today-row' : '') + '">';
+        html += '<td class="sched-day">' + escapeHtml(day) + (isToday ? '<span class="today-badge">Bugun</span>' : '') + '</td><td>';
 
         if (dayLessons.length === 0) {
-            html += '<div class="timetable-column-empty plain-empty"><i class="fas fa-lock"></i><span>' + (isToday ? 'Bugun dars yo\'q' : 'Dars yo\'q') + '</span></div>';
+            html += '<span class="sched-empty"><i class="fas fa-lock"></i><span>' + (isToday ? 'Bugun dars yo\'q' : 'Dars yo\'q') + '</span></span>';
         } else {
             dayLessons.forEach(function(lesson, idx) {
                 var status = getLessonStatusForDate(lesson, getTodayDateTashkent());
@@ -596,18 +586,17 @@ function renderWeeklyTimetable(lessons) {
                 var statusBadge = getStatusBadgeSvg(statusClass);
                 var teacherLabel = lesson.teacherName || (currentStudent && currentStudent.teacherName) || '';
 
-                html += '<div class="timetable-lesson ' + colorClass + ' status-' + statusClass + '" data-day="' + escapeHtml(day) + '" data-index="' + idx + '">';
-                html += '<div class="lesson-header-row">';
-                html += '<div class="lesson-subject">' + escapeHtml(lesson.subject || 'Fan') + (lesson.group ? ' - ' + escapeHtml(lesson.group) : '') + '</div>';
+                html += '<div class="sched-entry timetable-lesson ' + colorClass + ' status-' + statusClass + '" data-day="' + escapeHtml(day) + '" data-index="' + idx + '">';
+                html += '<span class="sched-time">' + escapeHtml(lesson.startTime || '') + ' — ' + escapeHtml(lesson.endTime || '') + '</span>';
+                html += '<span class="sched-subject">' + escapeHtml(lesson.subject || 'Fan') + (lesson.group ? ' - ' + escapeHtml(lesson.group) : '') + '</span>';
                 html += '<span class="lesson-status-badge ' + statusClass + '">' + statusBadge + '</span>';
-                html += '</div>';
-                html += '<div class="lesson-time">' + escapeHtml(lesson.startTime || '') + '—' + escapeHtml(lesson.endTime || '') + '</div>';
-                if (teacherLabel) html += '<div class="lesson-extra-text">' + escapeHtml(teacherLabel) + '</div>';
+                if (teacherLabel) html += '<span class="sched-extra">' + escapeHtml(teacherLabel) + '</span>';
                 html += '</div>';
             });
         }
-        html += '</div></div>';
+        html += '</td></tr>';
     });
+    html += '</tbody></table></div>';
 
     container.innerHTML = html;
 

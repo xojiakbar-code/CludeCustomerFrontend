@@ -1163,9 +1163,16 @@ function renderProfile(staff) {
     const todayWorkLine = todayWork.length > 0
         ? `<div class="today-schedule-line"><i class="fas fa-clock"></i><span>Bugun: ${todayWork.map(d => `${escapeHtml(d.startTime || '-')} — ${escapeHtml(d.endTime || '-')}`).join(', ')}</span></div>`
         : `<div class="today-schedule-line"><i class="fas fa-lock"></i><span>Bugun ish yo'q</span></div>`;
-    const workDaysHtml = (staff.workDays && Array.isArray(staff.workDays) && staff.workDays.length > 0)
-        ? `<div class="work-days-section"><div class="section-title">${SVG_ICONS.workDays} Ish kunlari</div>${todayWorkLine}${staff.workDays.map(d => `<div class="work-day-item"><span class="day-name">${escapeHtml(d.day || '-')}</span><span><span class="day-time">${escapeHtml(d.startTime || '-')} — ${escapeHtml(d.endTime || '-')}</span>${d.subject ? `<span class="day-subject">| ${escapeHtml(d.subject)}</span>` : ''}</span></div>`).join('')}</div>`
-        : `<div class="work-days-section"><div class="section-title">${SVG_ICONS.workDays} Ish kunlari</div>${todayWorkLine}<div class="work-day-item"><span class="day-name" style="color:var(--text-muted);">Ish kunlari belgilanmagan</span></div></div>`;
+    const staffDayOrder = ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'];
+    const staffWorkRows = staffDayOrder.map(day => {
+        const isToday = day === todayNameStaff;
+        const dayWork = (Array.isArray(staff.workDays) ? staff.workDays : []).filter(d => d.day === day);
+        const cell = dayWork.length === 0
+            ? `<span class="sched-empty"><i class="fas fa-lock"></i><span>${isToday ? "Bugun ish yo'q" : "Ish yo'q"}</span></span>`
+            : dayWork.map(d => `<div class="sched-entry"><span class="sched-time">${escapeHtml(d.startTime || '-')} — ${escapeHtml(d.endTime || '-')}</span>${d.subject ? `<span class="sched-extra">${escapeHtml(d.subject)}</span>` : ''}</div>`).join('');
+        return `<tr class="${isToday ? 'today-row' : ''}"><td class="sched-day">${escapeHtml(day)}${isToday ? '<span class="today-badge">Bugun</span>' : ''}</td><td>${cell}</td></tr>`;
+    }).join('');
+    const workDaysHtml = `<div class="work-days-section"><div class="section-title">${SVG_ICONS.workDays} Ish kunlari</div>${todayWorkLine}<div class="profile-schedule-table-wrap"><table class="profile-schedule-table"><thead><tr><th>Kun</th><th>Vaqt</th></tr></thead><tbody>${staffWorkRows}</tbody></table></div></div>`;
 
     const descriptionHtml = (staff.description && staff.description.trim() !== '' && staff.description !== 'null')
         ? `<div class="description-section"><div class="section-title">${SVG_ICONS.description} Qisqacha tavsif</div><div class="desc-text">${escapeHtml(staff.description)}</div></div>`
