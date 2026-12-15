@@ -230,3 +230,34 @@ html[data-theme] body .app-container .sidebar .sidebar-brand .brand-icon.has-log
     box-shadow: none !important;
     border-radius: 11px !important;
 }
+
+/* ============================================================
+   HEADER / SIDEBAR-BRAND CHIZIG'I TEKKIS (batch 8)
+   Barcha sahifalarda bir xil balandlik: sidebar logo qatori va
+   yuqori header pastki chizig'i bitta chiziqda turadi.
+   ============================================================ */
+html body .app-container .sidebar .sidebar-brand,
+html body .app-container .main-content .top-header {
+    height: 73px !important;
+    min-height: 73px !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+    margin: 0 !important;
+}
+html body .app-container .sidebar .sidebar-brand {
+    padding: 0 16px !important;
+}
+html body .app-container .main-content .top-header {
+    padding: 0 32px !important;
+}
+@media (max-width: 768px) {
+    html body .app-container .sidebar .sidebar-brand,
+    html body .app-container .main-content .top-header {
+        height: 65px !important;
+        min-height: 65px !important;
+    }
+    html body .app-container .main-content .top-header {
+        padding: 0 16px !important;
+    }
+}

@@ -3128,13 +3128,12 @@ body {
     .data-table { min-width: 1100px !important; }
     .payments-table { min-width: 1000px !important; }
 }
-/* Harakatlar ustuni (oxirgi) o'ngda yopishib tursin */
+/* Batch 8: harakatlar ustuni sticky EMAS — yopishib qolib yonidagi
+   ustun matnini yopardi (xodimlar sahifasi). Jadval gorizontal
+   scroll bo'ladi, tugmalar ustun ichida to'liq ko'rinadi. */
 .data-table th:last-child, .data-table td:last-child,
 .staff-table th:last-child, .staff-table td:last-child,
 .payments-table th:last-child, .payments-table td:last-child {
-    position: sticky;
-    right: 0;
-    background: var(--bg-card, #1e293b);
-    z-index: 2;
-    box-shadow: -6px 0 12px rgba(0,0,0,.12);
+    position: static;
+    white-space: nowrap;
 }

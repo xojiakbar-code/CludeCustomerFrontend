@@ -456,7 +456,15 @@ function applyLogoBackgroundToSidebar() {
     const pref = localStorage.getItem('logoBgPreference') || 'transparent';
     const hasMedia = sidebarIcon.querySelector('img, video') !== null;
 
-    if (pref === 'white' && hasMedia) {
+    if (!hasMedia) {
+        // Standart toj logo: fon/rang sidebar.css dan keladi (dark: oq fon +
+        // qora toj). Inline transparent qo'yilsa qora toj qora fonda yo'qoladi.
+        sidebarIcon.style.removeProperty('background');
+        sidebarIcon.style.removeProperty('padding');
+        sidebarIcon.style.removeProperty('border-radius');
+        return;
+    }
+    if (pref === 'white') {
         sidebarIcon.style.setProperty('background', '#ffffff', 'important');
         sidebarIcon.style.setProperty('padding', '4px', 'important');
         sidebarIcon.style.setProperty('border-radius', '8px', 'important');
