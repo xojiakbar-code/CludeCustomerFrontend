@@ -509,6 +509,9 @@ const TeacherStaffAttendance = {
                 this._toast(`${res.message || '✅ Telegramga muvaffaqiyatli yuborildi!'}\n${ch} · ${per}`, 'success');
                 await this.loadData();
                 this.render();
+            } else if (res.networkError || res.timeout) {
+                this._toast('❌ ' + res.message + '\nQayta yuborishdan oldin Telegram guruhda xabar kelganini tekshiring (takror ketmasligi uchun).');
+                await this.loadData(); this.render();
             } else {
                 this._toast('❌ ' + (res.message || 'Yuborishda xatolik!') + ((res.error && !(res.message||'').includes(res.error)) ? ` (${res.error})` : '') + ((res.channel?.error && !(res.message||'').includes(res.channel.error)) ? `\nKanal: ${res.channel.error}` : ''));
             }

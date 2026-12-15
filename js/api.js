@@ -146,8 +146,9 @@ const API = {
 
             return {
                 success: false,
-                message: error?.message || 'Tarmoq xatosi!',
+                message: 'Server bilan aloqa uzildi (server qayta ishga tushayotgan bo\'lishi mumkin). Bir necha soniyadan keyin qayta urinib ko\'ring.',
                 status: 0,
+                networkError: true,
                 error
             };
         }
