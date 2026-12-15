@@ -1,9 +1,9 @@
 /* ============================================================
    HAFTALIK DARS JADVALI — 7 KUN USTUN
    Cloudflare uslubi, oq-qora yaltiroq palitra
-   Card: 170px QAT'IY + ICHIDA SCROLL
+   Card: 128px QAT'IY + ICHIDA SCROLL
    Ustun: BALANDLIGI QAT'IY (dars ko'p bo'lsa ICHIDA scroll)
-   O'rdak: 3D SVG (oq-qora, tebranadi)
+   Bo'sh kun: qulf iconi + "Dam olish kuni"
    Rang va gradientlar faqat CSS o'zgaruvchilarida (:root / dark)
    ============================================================ */
 
@@ -132,13 +132,13 @@
 .weekly-timetable-wrapper {
     overflow-x: auto;
     overflow-y: auto;
-    max-height: 800px;
+    max-height: 560px;
     border: 1px solid var(--g-card-border);
     border-radius: var(--g-radius-lg);
     background: var(--g-card-bg);
     -webkit-overflow-scrolling: touch;
     position: relative;
-    padding: 16px;
+    padding: 12px;
     box-shadow: var(--g-card-shadow);
 }
 
@@ -162,10 +162,10 @@
 /* ⭐ Grid: 7 kun */
 .weekly-timetable {
     display: grid;
-    grid-template-columns: repeat(7, minmax(190px, 1fr));
-    gap: 14px;
+    grid-template-columns: repeat(7, minmax(170px, 1fr));
+    gap: 10px;
     padding: 4px;
-    min-width: 1360px;
+    min-width: 1240px;
     align-items: start;
 }
 
@@ -177,13 +177,13 @@
 .timetable-column {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
     background: var(--g-card-bg);
     border-radius: var(--g-radius-lg);
-    padding: 10px;
+    padding: 8px;
     border: 1px solid var(--g-card-border);
     box-shadow: var(--g-card-shadow);
-    height: 460px;        /* ⭐ QAT'IY BALANDLIK — o'zgarmaydi */
+    height: 330px;        /* ⭐ QAT'IY BALANDLIK — o'zgarmaydi */
     flex-shrink: 0;
     transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
     position: relative;
@@ -219,7 +219,7 @@
 
 /* ═══ USTUN SARLAVHASI ═══ */
 .timetable-column-header {
-    padding: 12px 8px;
+    padding: 9px 8px;
     text-align: center;
     font-size: 0.72rem;
     font-weight: 800;
@@ -272,7 +272,7 @@
 .timetable-column-body {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
     flex: 1;
     overflow-y: auto;
     overflow-x: hidden;
@@ -315,199 +315,78 @@
 }
 
 /* ═══════════════════════════════════════════════════════════
-   BO'SH USTUN — UXLASH (3D O'RDAK SVG, oq-qora)
+   BO'SH USTUN — QULF ICONI + "DAM OLISH KUNI"
    ═══════════════════════════════════════════════════════════ */
 
 .timetable-column-empty {
     text-align: center;
-    padding: 24px 10px;
+    padding: 16px 8px;
     color: var(--text-muted);
-    font-size: 0.75rem;
-    font-style: italic;
-    opacity: 0.95;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 12px;
+    gap: 6px;
     flex: 1;
-    min-height: 160px;
-}
-
-.timetable-column-empty .zzz-svg {
-    width: 100px;
-    height: 100px;
-    display: block;
-    overflow: visible;
-    flex-shrink: 0;
-    /* ⭐ SVG rangi oq-qora (grayscale) + ikkita drop-shadow — 3D chuqurlik hissi */
-    filter: grayscale(1) drop-shadow(0 3px 4px rgba(0, 0, 0, 0.14)) drop-shadow(0 12px 20px rgba(0, 0, 0, 0.16));
-}
-
-[data-theme="dark"] .timetable-column-empty .zzz-svg {
-    filter: grayscale(1) drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35)) drop-shadow(0 12px 20px rgba(0, 0, 0, 0.45));
-}
-
-/* ⭐ BUTUN SAHNA (yostiq + o'rdak) — hammakdek asta tebranadi */
-.timetable-column-empty .zzz-scene {
-    animation: zzzSceneSway 4.5s ease-in-out infinite;
-    transform-origin: 30px 58px;
-}
-
-@keyframes zzzSceneSway {
-    0%, 100% { transform: rotate(-1.4deg); }
-    50%      { transform: rotate(1.4deg); }
-}
-
-/* ⭐ 3D O'RDAK — nafas olish */
-.timetable-column-empty .zzz-duck {
-    animation: zzzDuckBreathe 3.5s ease-in-out infinite;
-    transform-origin: 30px 44px;
-}
-
-@keyframes zzzDuckBreathe {
-    0%, 100% { transform: scale(1) translateY(0); }
-    50% { transform: scale(1.03) translateY(-1.2px); }
-}
-
-/* ⭐ BOSH */
-.timetable-column-empty .zzz-head {
-    animation: zzzHeadBob 3.5s ease-in-out infinite;
-    transform-origin: 43px 35px;
-}
-
-@keyframes zzzHeadBob {
-    0%, 100% { transform: translateY(0) rotate(0deg); }
-    50% { transform: translateY(-0.8px) rotate(-2deg); }
-}
-
-/* ⭐ QANOT */
-.timetable-column-empty .zzz-wing {
-    animation: zzzWingTwitch 4s ease-in-out infinite;
-    transform-origin: 28px 43px;
-}
-
-@keyframes zzzWingTwitch {
-    0%, 85%, 100% { transform: scale(1); }
-    92% { transform: scale(1.07); }
-}
-
-/* ⭐ TUMShUQ */
-.timetable-column-empty .zzz-beak {
-    animation: zzzBeakSnore 3.5s ease-in-out infinite;
-    transform-origin: 50px 35px;
-}
-
-@keyframes zzzBeakSnore {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.1) translateX(0.6px); }
-}
-
-/* ⭐ KO'Z */
-.timetable-column-empty .zzz-eye {
-    animation: zzzEyeBlink 5s ease-in-out infinite;
-    transform-origin: 42px 33px;
-}
-
-@keyframes zzzEyeBlink {
-    0%, 86%, 100% { transform: scaleY(1); }
-    90%, 95% { transform: scaleY(0.1); }
-}
-
-/* ⭐ OYOQLAR */
-.timetable-column-empty .zzz-leg {
-    animation: zzzLegTwitch 3s ease-in-out infinite;
-    transform-origin: center;
-    transform-box: fill-box;
-}
-
-@keyframes zzzLegTwitch {
-    0%, 90%, 100% { transform: translateY(0); }
-    95% { transform: translateY(-1px); }
-}
-
-/* ⭐ YOSTIQ */
-.timetable-column-empty .zzz-pillow {
-    animation: zzzPillowGlow 4s ease-in-out infinite;
-}
-
-@keyframes zzzPillowGlow {
-    0%, 100% { opacity: 0.22; }
-    50% { opacity: 0.35; }
-}
-
-/* ⭐ ERGA TUShGAN SOYA (kontakt soyasi) — 3D "erga tegib turish" hissi */
-.timetable-column-empty .zzz-shadow {
-    animation: zzzShadowPulse 3.5s ease-in-out infinite;
-    transform-origin: 30px 56px;
-}
-
-@keyframes zzzShadowPulse {
-    0%, 100% { opacity: 0.20; transform: scaleX(1); }
-    50%      { opacity: 0.30; transform: scaleX(0.93); }
-}
-
-/* ⭐ TANADAGI YALTIROQ (specular highlight) — hajm/porloqlik hissi */
-.timetable-column-empty .zzz-highlight {
-    opacity: 0.55;
-    animation: zzzHighlightShift 4.5s ease-in-out infinite;
-}
-
-@keyframes zzzHighlightShift {
-    0%, 100% { opacity: 0.45; }
-    50% { opacity: 0.65; }
-}
-
-/* ⭐ Z HARFLARI */
-.timetable-column-empty .zzz-letter {
-    animation: zzzFloat 3.5s ease-in-out infinite;
-    transform-origin: center;
-    transform-box: fill-box;
-}
-
-.timetable-column-empty .zzz-letter.z1 { animation-delay: 0s; }
-.timetable-column-empty .zzz-letter.z2 { animation-delay: 0.7s; }
-.timetable-column-empty .zzz-letter.z3 { animation-delay: 1.4s; }
-
-@keyframes zzzFloat {
-    0% { transform: translate(0, 0) scale(0.4); opacity: 0; }
-    20% { transform: translate(2px, -5px) scale(0.9); opacity: 1; }
-    60% { transform: translate(7px, -15px) scale(1.05); opacity: 0.9; }
-    100% { transform: translate(14px, -28px) scale(0.5); opacity: 0; }
-}
-
-/* ⭐ MATN */
-.timetable-column-empty .zzz-text {
-    font-size: 0.72rem;
-    font-weight: 500;
-    letter-spacing: 0.4px;
-    color: var(--text-muted);
-    opacity: 0.9;
-    font-style: italic;
+    min-height: 110px;
     user-select: none;
 }
 
-/* ⭐ DARK MODE */
-[data-theme="dark"] .timetable-column-empty {
-    color: #9ca3af;
+.timetable-column-empty .empty-lock {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--btn-secondary-bg);
+    border: 1px solid var(--btn-secondary-border);
+    box-shadow: var(--btn-secondary-shadow);
+    color: var(--text-muted);
+    margin-bottom: 4px;
 }
 
-[data-theme="dark"] .timetable-column-empty .zzz-text {
-    color: #9ca3af;
+.timetable-column-empty .empty-lock svg {
+    width: 20px;
+    height: 20px;
+    display: block;
+}
+
+.timetable-column.today-column .timetable-column-empty .empty-lock {
+    background: var(--btn-primary-bg);
+    border-color: var(--btn-primary-border);
+    color: var(--btn-primary-color);
+    box-shadow: var(--btn-primary-shadow);
+}
+
+.timetable-column-empty .empty-title {
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    color: var(--text-secondary);
+    line-height: 1.3;
+}
+
+.timetable-column-empty .empty-sub {
+    font-size: 0.7rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    opacity: 0.85;
+    line-height: 1.3;
 }
 
 /* ═══════════════════════════════════════════════════════════
-   DARS CARD — 170px QAT'IY
+   DARS CARD — 128px QAT'IY
    ═══════════════════════════════════════════════════════════ */
 
 .timetable-lesson {
     width: 100%;
-    height: 170px;
-    min-height: 170px;
-    max-height: 170px;
+    height: 128px;
+    min-height: 128px;
+    max-height: 128px;
     flex-shrink: 0;
     border-radius: 10px;
-    padding: 12px 14px;
+    padding: 10px 12px;
     cursor: pointer;
     transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, filter 0.2s ease, opacity 0.2s ease;
     overflow: hidden;
@@ -515,7 +394,7 @@
     box-shadow: var(--g-card-shadow);
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 5px;
     box-sizing: border-box;
     position: relative;
     font-size: 0.75rem;
@@ -907,8 +786,8 @@
 
 @media (max-width: 1200px) {
     .weekly-timetable {
-        grid-template-columns: repeat(7, minmax(170px, 1fr));
-        min-width: 1250px;
+        grid-template-columns: repeat(7, minmax(155px, 1fr));
+        min-width: 1120px;
     }
 }
 
@@ -916,24 +795,24 @@
     .weekly-timetable-wrapper { padding: 10px; }
 
     .weekly-timetable {
-        grid-template-columns: repeat(7, minmax(160px, 1fr));
-        min-width: 1150px;
-        gap: 10px;
+        grid-template-columns: repeat(7, minmax(145px, 1fr));
+        min-width: 1040px;
+        gap: 8px;
     }
 
     .timetable-column {
         padding: 8px;
         gap: 8px;
-        height: 400px;      /* ⭐ QAT'IY BALANDLIK (mobil) */
+        height: 290px;      /* ⭐ QAT'IY BALANDLIK (mobil) */
     }
 
-    .timetable-column-header { padding: 10px 6px; font-size: 0.68rem; }
+    .timetable-column-header { padding: 8px 6px; font-size: 0.68rem; }
 
     .timetable-lesson {
-        height: 150px;
-        min-height: 150px;
-        max-height: 150px;
-        padding: 10px 12px;
+        height: 115px;
+        min-height: 115px;
+        max-height: 115px;
+        padding: 9px 10px;
         border-radius: 10px;
     }
 
@@ -943,23 +822,19 @@
 
     .lesson-status-badge { width: 22px; height: 22px; padding: 2.5px; }
 
-    .timetable-column-empty .zzz-svg {
-        width: 78px;
-        height: 78px;
-    }
 }
 
 @media (max-width: 480px) {
     .weekly-timetable-wrapper { padding: 8px; }
 
     .timetable-column {
-        height: 360px;      /* ⭐ QAT'IY BALANDLIK (kichik ekran) */
+        height: 265px;      /* ⭐ QAT'IY BALANDLIK (kichik ekran) */
     }
 
     .timetable-lesson {
-        height: 140px;
-        min-height: 140px;
-        max-height: 140px;
+        height: 108px;
+        min-height: 108px;
+        max-height: 108px;
         padding: 10px;
     }
 
@@ -976,10 +851,6 @@
     .timetable-lesson-modal-content { padding: 20px; border-radius: 16px; }
     .lesson-detail-row { padding: 12px 14px; }
 
-    .timetable-column-empty .zzz-svg {
-        width: 68px;
-        height: 68px;
-    }
 }
 
 /* ⭐ RANGLI IKONKALAR UCHUN YANGILANGAN CSS */
@@ -1007,3 +878,7 @@
     align-items: center;
     gap: 4px;
 }
+
+/* Ish kartasi (bosilmaydi) */
+.timetable-lesson.no-click { cursor: default; }
+.timetable-lesson.no-click:hover { border-color: var(--g-card-border); box-shadow: var(--g-card-shadow); }

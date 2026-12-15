@@ -1159,20 +1159,19 @@ function renderProfile(staff) {
     }
 
     const todayNameStaff = ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba'][new Date(Date.now() + 5 * 60 * 60 * 1000).getUTCDay()];
-    const todayWork = (Array.isArray(staff.workDays) ? staff.workDays : []).filter(d => d.day === todayNameStaff);
-    const todayWorkLine = todayWork.length > 0
-        ? `<div class="today-schedule-line"><i class="fas fa-clock"></i><span>Bugun: ${todayWork.map(d => `${escapeHtml(d.startTime || '-')} — ${escapeHtml(d.endTime || '-')}`).join(', ')}</span></div>`
-        : `<div class="today-schedule-line"><i class="fas fa-lock"></i><span>Bugun ish yo'q</span></div>`;
     const staffDayOrder = ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'];
-    const staffWorkRows = staffDayOrder.map(day => {
+    const staffDayShort = { 'Dushanba': 'DUSH', 'Seshanba': 'SESH', 'Chorshanba': 'CHOR', 'Payshanba': 'PAY', 'Juma': 'JUMA', 'Shanba': 'SHAN', 'Yakshanba': 'YAK' };
+    const staffLockSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1.6" fill="currentColor" stroke="none"/></svg>';
+    const staffColumns = staffDayOrder.map(day => {
         const isToday = day === todayNameStaff;
-        const dayWork = (Array.isArray(staff.workDays) ? staff.workDays : []).filter(d => d.day === day);
-        const cell = dayWork.length === 0
-            ? `<span class="sched-empty"><i class="fas fa-lock"></i><span>${isToday ? "Bugun ish yo'q" : "Ish yo'q"}</span></span>`
-            : dayWork.map(d => `<div class="sched-entry"><span class="sched-time">${escapeHtml(d.startTime || '-')} — ${escapeHtml(d.endTime || '-')}</span>${d.subject ? `<span class="sched-extra">${escapeHtml(d.subject)}</span>` : ''}</div>`).join('');
-        return `<tr class="${isToday ? 'today-row' : ''}"><td class="sched-day">${escapeHtml(day)}${isToday ? '<span class="today-badge">Bugun</span>' : ''}</td><td>${cell}</td></tr>`;
+        const dayWork = (Array.isArray(staff.workDays) ? staff.workDays : []).filter(d => d.day === day)
+            .sort((a, b) => String(a.startTime || '').localeCompare(String(b.startTime || '')));
+        const body = dayWork.length === 0
+            ? `<div class="timetable-column-empty"><span class="empty-lock">${staffLockSvg}</span><span class="empty-title">Dam olish kuni</span><span class="empty-sub">${isToday ? "Bugun ish yo'q" : "Ish yo'q"}</span></div>`
+            : dayWork.map(d => `<div class="timetable-lesson no-click color-1"><div class="lesson-header-row"><div class="lesson-subject">${escapeHtml(d.subject || d.type || 'Ish vaqti')}</div></div><div class="lesson-time">${escapeHtml(d.startTime || '-')}—${escapeHtml(d.endTime || '-')}</div>${d.note ? `<div class="lesson-extra-text">${escapeHtml(d.note)}</div>` : ''}</div>`).join('');
+        return `<div class="timetable-column ${isToday ? 'today-column' : ''}"><div class="timetable-column-header ${isToday ? 'today' : ''}">${staffDayShort[day] || day}</div><div class="timetable-column-body">${body}</div></div>`;
     }).join('');
-    const workDaysHtml = `<div class="work-days-section"><div class="section-title">${SVG_ICONS.workDays} Ish kunlari</div>${todayWorkLine}<div class="profile-schedule-table-wrap"><table class="profile-schedule-table"><thead><tr><th>Kun</th><th>Vaqt</th></tr></thead><tbody>${staffWorkRows}</tbody></table></div></div>`;
+    const workDaysHtml = `<div class="work-days-section"><div class="section-title">${SVG_ICONS.workDays} Ish kunlari</div><div class="weekly-timetable-wrapper"><div class="weekly-timetable">${staffColumns}</div></div></div>`;
 
     const descriptionHtml = (staff.description && staff.description.trim() !== '' && staff.description !== 'null')
         ? `<div class="description-section"><div class="section-title">${SVG_ICONS.description} Qisqacha tavsif</div><div class="desc-text">${escapeHtml(staff.description)}</div></div>`
