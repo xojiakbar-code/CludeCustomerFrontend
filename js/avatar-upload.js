@@ -11,6 +11,8 @@ const AvatarUpload = {
     currentId: null,
     currentCallback: null,
     facingMode: 'user',
+    currentDeviceId: null,
+    _switchingCamera: false,
     pendingFile: null,
     availableCameras: [],
     _objectUrls: [],
@@ -128,6 +130,7 @@ const AvatarUpload = {
         this.currentId = id;
         this.currentCallback = null;
         this.facingMode = 'user';
+        this.currentDeviceId = null;
         this._buildModal(currentAvatar);
     },
 
@@ -136,6 +139,7 @@ const AvatarUpload = {
         this.currentId = null;
         this.currentCallback = callback;
         this.facingMode = 'user';
+        this.currentDeviceId = null;
         this._buildModal(null);
     },
 
@@ -267,8 +271,9 @@ const AvatarUpload = {
                         <button class="camera-btn camera-capture" type="button" id="captureBtn" title="Rasmga olish" aria-label="Rasmga olish">
                             <div class="inner-circle"></div>
                         </button>
-                        <button class="camera-icon-btn camera-switch" id="switchCameraBtn" type="button" title="Kamerani almashtirish" aria-label="Kamerani almashtirish">
-                            <i class="fas fa-sync-alt"></i>
+                        <button class="camera-icon-btn camera-switch" id="switchCameraBtn" type="button" title="Orqa kameraga o'tish" aria-label="Orqa kameraga o'tish">
+                            <i class="fas fa-sync-alt" aria-hidden="true"></i>
+                            <span class="camera-switch-label" id="switchCameraLabel">Orqa</span>
                         </button>
                     </div>
                 </div>
@@ -322,7 +327,7 @@ const AvatarUpload = {
                 .camera-hint-text { position: absolute; bottom: calc(152px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); z-index: 6; pointer-events: none; color: #fff; font-size: 0.88rem; font-weight: 500; text-align: center; white-space: nowrap; max-width: 92vw; padding: 8px 18px; border-radius: 999px; background: rgba(0,0,0,0.45); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
                 .camera-controls { position: absolute !important; bottom: calc(30px + env(safe-area-inset-bottom, 0px)) !important; left: 0; right: 0; z-index: 10 !important; display: grid !important; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 30px; box-sizing: border-box; }
                 .camera-controls-spacer { width: 56px; height: 56px; }
-                .camera-switch { position: static !important; justify-self: end; width: 56px; height: 56px; font-size: 1.15rem; }
+                .camera-switch { position: static !important; justify-self: end; width: 64px; height: 64px; font-size: 1.15rem; visibility: visible !important; opacity: 1 !important; display: flex !important; flex-direction: column; gap: 2px; } .camera-switch-label { font-size: 0.62rem; line-height: 1; font-weight: 700; letter-spacing: 0.02em; } .camera-switch:disabled { opacity: 0.65 !important; cursor: wait; } .camera-switch.switching i { animation: cameraSwitchSpin 0.7s linear infinite; } @keyframes cameraSwitchSpin { to { transform: rotate(360deg); } }
                 .camera-capture { width: 80px !important; height: 80px !important; background: transparent !important; border: 4px solid #fff !important; border-radius: 50%; display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; box-shadow: 0 4px 18px rgba(0,0,0,0.35); box-sizing: border-box; transition: transform 0.12s ease; -webkit-tap-highlight-color: transparent; }
                 .camera-capture .inner-circle { width: 62px; height: 62px; background: #fff; border-radius: 50%; transition: transform 0.12s ease, background 0.12s ease; }
                 .camera-capture:hover .inner-circle { background: #f0f0f0; }
@@ -343,7 +348,7 @@ const AvatarUpload = {
                     .camera-hint-text { font-size: 0.82rem; bottom: calc(144px + env(safe-area-inset-bottom, 0px)); }
                     .camera-capture { width: 74px !important; height: 74px !important; }
                     .camera-capture .inner-circle { width: 56px; height: 56px; }
-                    .camera-switch, .camera-controls-spacer { width: 50px; height: 50px; }
+                    .camera-switch { width: 58px; height: 58px; } .camera-controls-spacer { width: 50px; height: 50px; }
                     .camera-preview-actions { width: 100%; }
                     .camera-preview-btn { flex: 1; justify-content: center; padding: 14px 10px; }
                 }
@@ -395,6 +400,65 @@ const AvatarUpload = {
         } catch (e) {}
     },
 
+    _cameraLabelFacing(device) {
+        const label = String((device && device.label) || '').toLowerCase();
+        if (/back|rear|environment|orqa|задн|основн/.test(label)) return 'environment';
+        if (/front|user|selfie|old|передн|фронт/.test(label)) return 'user';
+        return null;
+    },
+
+    _updateCameraUi() {
+        const video = document.getElementById('cameraVideo');
+        if (video) video.style.transform = this.facingMode === 'user' ? 'scaleX(-1)' : 'none';
+
+        const btn = document.getElementById('switchCameraBtn');
+        const label = document.getElementById('switchCameraLabel');
+        const targetText = this.facingMode === 'user' ? 'Orqa' : 'Old';
+        if (btn) {
+            btn.style.visibility = 'visible';
+            btn.style.opacity = '1';
+            btn.title = targetText + ' kameraga o\'tish';
+            btn.setAttribute('aria-label', targetText + ' kameraga o\'tish');
+        }
+        if (label) label.textContent = targetText;
+    },
+
+    _rememberStream(stream, fallbackFacing) {
+        const track = stream && stream.getVideoTracks ? stream.getVideoTracks()[0] : null;
+        const settings = track && track.getSettings ? track.getSettings() : {};
+        this.currentDeviceId = settings.deviceId || this.currentDeviceId || null;
+        const device = this.availableCameras.find(d => d.deviceId && d.deviceId === this.currentDeviceId);
+        this.facingMode = settings.facingMode || this._cameraLabelFacing(device) || fallbackFacing || this.facingMode || 'user';
+        this._updateCameraUi();
+        return settings;
+    },
+
+    async _attachStream(stream, fallbackFacing) {
+        const video = document.getElementById('cameraVideo');
+        this.currentStream = stream;
+        if (video) {
+            video.srcObject = stream;
+            await new Promise((resolve) => {
+                let done = false;
+                const finish = () => { if (!done) { done = true; resolve(); } };
+                video.onloadedmetadata = finish;
+                setTimeout(finish, 1200);
+            });
+            try { await video.play(); } catch (e) {}
+        }
+        await this.loadAvailableCameras();
+        this._rememberStream(stream, fallbackFacing);
+    },
+
+    _showCameraStatus(message, type) {
+        this.showStatus(message, type || 'loading');
+        clearTimeout(this._cameraStatusTimer);
+        this._cameraStatusTimer = setTimeout(() => {
+            const el = document.getElementById('avatarUploadStatus');
+            if (el && el.textContent === message) { el.className = 'avatar-status'; el.textContent = ''; }
+        }, 2200);
+    },
+
     async openCamera() {
         this._enterFullscreen();
         try {
@@ -407,18 +471,25 @@ const AvatarUpload = {
             const previewView = document.getElementById('cameraPreviewView');
             if (previewView) previewView.style.display = 'none';
             cameraView.style.display = 'block';
+            this._updateCameraUi();
 
-            await this.loadAvailableCameras();
-
-            this.currentStream = await navigator.mediaDevices.getUserMedia({
-                video: { facingMode: { ideal: this.facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } },
-                audio: false
-            });
-            video.srcObject = this.currentStream;
-            await new Promise((resolve) => { video.onloadedmetadata = () => { video.play(); resolve(); }; });
-
-            const switchBtn = document.getElementById('switchCameraBtn');
-            if (switchBtn) switchBtn.style.visibility = this.availableCameras.length > 1 ? 'visible' : 'hidden';
+            const constraints = this.currentDeviceId
+                ? { deviceId: { exact: this.currentDeviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }
+                : { facingMode: { ideal: this.facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } };
+            let stream;
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ video: constraints, audio: false });
+            } catch (e) {
+                // Saqlangan deviceId endi mavjud bo'lmasa, old kameradan qayta ochamiz
+                this.currentDeviceId = null;
+                this.facingMode = 'user';
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: { ideal: 'user' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+                    audio: false
+                });
+            }
+            // Ruxsatdan keyin enumerateDevices haqiqiy kameralar ro'yxatini beradi
+            await this._attachStream(stream, this.facingMode);
         } catch (error) {
             const cameraView = document.getElementById('cameraView');
             const methods = document.getElementById('avatarMethods');
@@ -432,24 +503,98 @@ const AvatarUpload = {
     async loadAvailableCameras() {
         try {
             const devices = await navigator.mediaDevices.enumerateDevices();
-            this.availableCameras = devices.filter(d => d.kind === 'videoinput');
+            const seen = new Set();
+            this.availableCameras = devices.filter(d => {
+                if (d.kind !== 'videoinput' || !d.deviceId || seen.has(d.deviceId)) return false;
+                seen.add(d.deviceId);
+                return true;
+            });
         } catch (e) { this.availableCameras = []; }
+        return this.availableCameras;
     },
 
     async switchCamera() {
+        if (this._switchingCamera || !this.currentStream) return;
+        const btn = document.getElementById('switchCameraBtn');
+        this._switchingCamera = true;
+        if (btn) { btn.disabled = true; btn.classList.add('switching'); }
+
+        const oldFacing = this.facingMode;
+        const oldDeviceId = this.currentDeviceId;
+        const targetFacing = oldFacing === 'user' ? 'environment' : 'user';
+
         try {
-            if (this.currentStream) { this.currentStream.getTracks().forEach(t => t.stop()); this.currentStream = null; }
-            this.facingMode = this.facingMode === 'user' ? 'environment' : 'user';
-            const video = document.getElementById('cameraVideo');
-            if (!video) return;
-            this.currentStream = await navigator.mediaDevices.getUserMedia({
-                video: { facingMode: { ideal: this.facingMode } }, audio: false
-            });
-            video.srcObject = this.currentStream;
-            await video.play();
-            this.showStatus('🔄 Kamera almashtirildi', 'loading');
-            setTimeout(() => { const el = document.getElementById('avatarUploadStatus'); if (el && el.textContent.includes('almashtirildi')) { el.className = 'avatar-status'; el.textContent = ''; } }, 1500);
-        } catch (error) { this.showStatus('Almashtirish imkoni yo\'q', 'error'); }
+            await this.loadAvailableCameras();
+            if (this.availableCameras.length <= 1) {
+                this._showCameraStatus('Faqat bitta kamera topildi', 'error');
+                return;
+            }
+
+            const currentIndex = this.availableCameras.findIndex(d => d.deviceId === oldDeviceId);
+            const ordered = [];
+            const addDevice = (d) => { if (d && d.deviceId !== oldDeviceId && !ordered.some(x => x.deviceId === d.deviceId)) ordered.push(d); };
+            // Avval nomi bo'yicha qarama-qarshi kamera, keyin ro'yxat bo'yicha keyingisi
+            this.availableCameras.filter(d => this._cameraLabelFacing(d) === targetFacing).forEach(addDevice);
+            for (let i = 1; i <= this.availableCameras.length; i++) {
+                addDevice(this.availableCameras[(Math.max(currentIndex, 0) + i) % this.availableCameras.length]);
+            }
+
+            const attempts = [];
+            ordered.forEach(d => attempts.push({
+                video: { deviceId: { exact: d.deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } },
+                facing: this._cameraLabelFacing(d) || targetFacing,
+                deviceId: d.deviceId
+            }));
+            attempts.push({ video: { facingMode: { exact: targetFacing }, width: { ideal: 1280 }, height: { ideal: 720 } }, facing: targetFacing });
+            attempts.push({ video: { facingMode: { ideal: targetFacing }, width: { ideal: 1280 }, height: { ideal: 720 } }, facing: targetFacing });
+
+            // Ko'p telefonlarda yangi kamera eski oqim to'xtamaguncha ochilmaydi
+            this.currentStream.getTracks().forEach(t => t.stop());
+            this.currentStream = null;
+
+            let lastError = null;
+            for (const attempt of attempts) {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ video: attempt.video, audio: false });
+                    const track = stream.getVideoTracks()[0];
+                    const settings = track && track.getSettings ? track.getSettings() : {};
+                    const actualDeviceId = settings.deviceId || attempt.deviceId || null;
+                    const actualFacing = settings.facingMode || attempt.facing;
+                    // Brauzer facingMode ni e'tiborsiz qoldirib o'sha kamerani qaytarsa, keyingi usulni sinaymiz
+                    if ((oldDeviceId && actualDeviceId === oldDeviceId) ||
+                        (!oldDeviceId && settings.facingMode && settings.facingMode === oldFacing)) {
+                        stream.getTracks().forEach(t => t.stop());
+                        continue;
+                    }
+                    this.currentDeviceId = actualDeviceId;
+                    this.facingMode = actualFacing;
+                    await this._attachStream(stream, attempt.facing);
+                    this._showCameraStatus(targetFacing === 'environment' ? '📷 Orqa kamera' : '📷 Old kamera', 'loading');
+                    return;
+                } catch (e) { lastError = e; }
+            }
+
+            // Hech biri ishlamasa, eski kamerani qayta ochib oqimni saqlaymiz
+            const restoreConstraints = oldDeviceId
+                ? { deviceId: { exact: oldDeviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }
+                : { facingMode: { ideal: oldFacing }, width: { ideal: 1280 }, height: { ideal: 720 } };
+            try {
+                const restored = await navigator.mediaDevices.getUserMedia({ video: restoreConstraints, audio: false });
+                this.currentDeviceId = oldDeviceId;
+                this.facingMode = oldFacing;
+                await this._attachStream(restored, oldFacing);
+            } catch (e) {
+                const restored = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+                await this._attachStream(restored, oldFacing);
+            }
+            this._showCameraStatus('Faqat bitta kamera topildi', 'error');
+        } catch (error) {
+            this._showCameraStatus('Kamerani almashtirib bo\'lmadi', 'error');
+        } finally {
+            this._switchingCamera = false;
+            if (btn) { btn.disabled = false; btn.classList.remove('switching'); }
+            this._updateCameraUi();
+        }
     },
 
     stopCamera() {
@@ -494,8 +639,10 @@ const AvatarUpload = {
             tempCanvas.height = video.videoHeight;
             const tempCtx = tempCanvas.getContext('2d');
 
-            tempCtx.translate(tempCanvas.width, 0);
-            tempCtx.scale(-1, 1);
+            if (this.facingMode === 'user') {
+                tempCtx.translate(tempCanvas.width, 0);
+                tempCtx.scale(-1, 1);
+            }
             tempCtx.drawImage(video, 0, 0, tempCanvas.width, tempCanvas.height);
 
             const size = Math.min(tempCanvas.width, tempCanvas.height);
