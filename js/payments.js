@@ -229,7 +229,9 @@ function formatStatus(status) {
 }
 
 function renderPaymentMethodDisplay(methodId) {
-    const method = PAYMENT_METHODS[methodId] || PAYMENT_METHODS.cash;
+    // Eski Hisobotlar yozuvlaridagi card/bank qiymatlari ham to'g'ri chiqsin
+    const legacy = { card: { name: 'Karta', emoji: '💳', icon: '/Public/other.png' }, bank: { name: "Bank o'tkazmasi", emoji: '🏦', icon: '/Public/other.png' } };
+    const method = PAYMENT_METHODS[methodId] || legacy[methodId] || PAYMENT_METHODS.cash;
     const safeName = escapeHtml(method.name);
     const safeIcon = escapeHtml(method.icon);
     const safeEmoji = escapeHtml(method.emoji);
@@ -2061,17 +2063,24 @@ async function editOtherPayment(id) {
     const payment = paymentsData.find(p => String(p._id || p.id) === String(id));
     if (!payment) return;
     const amountStr = window.prompt ? null : null; // native prompt ishlamaydi — appPrompt ishlatiladi
-    let newAmount = null, newNote = null;
+    let newAmount = null, newNote = null, newMethod = null;
     if (typeof appPrompt === 'function') {
         newAmount = await appPrompt('Yangi summa (so\'m):', String(payment.amount || ''));
         if (newAmount === null) return;
         newNote = await appPrompt('Izoh:', payment.note || '');
         if (newNote === null) return;
+        const methodIds = Object.keys(PAYMENT_METHODS).join('/');
+        newMethod = await appPrompt("To'lov usuli (" + methodIds + '):', payment.paymentMethod || 'cash');
+        if (newMethod === null) return;
     } else { showError('Tahrirlash mavjud emas'); return; }
     const amount = Number(String(newAmount).replace(/\s+/g, '').replace(',', '.'));
     if (!(amount > 0)) { showError('Summa 0 dan katta bo\'lishi kerak!'); return; }
+    let methodId = String(newMethod || 'cash').trim().toLowerCase().replace(/[\s_-]+/g, '');
+    const methodAliases = { naqdpul: 'cash', naqd: 'cash', google: 'googlepay', apple: 'applepay', boshqa: 'other' };
+    if (methodAliases[methodId]) methodId = methodAliases[methodId];
+    if (!PAYMENT_METHODS[methodId]) { showError("To'lov usuli noto'g'ri! Masalan: googlepay"); return; }
     try {
-        const data = await API.updatePayment(id, { amount, note: newNote, status: 'paid' });
+        const data = await API.updatePayment(id, { amount, note: newNote, status: 'paid', paymentMethod: methodId });
         if (data.success) { showSuccess('Yangilandi!'); await loadData(); }
         else showError(data.message || 'Xatolik!');
     } catch (e) { showError('Tarmoq xatosi!'); }

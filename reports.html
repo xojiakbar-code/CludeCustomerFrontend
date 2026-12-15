@@ -22,8 +22,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
-    <link rel="stylesheet" href="css/sidebar.css?v=20261215b41" />
-    <link rel="stylesheet" href="css/style.css?v=20261215b41" />
+    <link rel="stylesheet" href="css/sidebar.css?v=20261215b42" />
+    <link rel="stylesheet" href="css/style.css?v=20261215b42" />
 
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
@@ -182,8 +182,8 @@
             .reports-container { padding: 16px; }
         }
     </style>
-    <link rel="stylesheet" href="css/skeleton.css?v=20261215b41" />
-    <link rel="stylesheet" href="css/calculator.css?v=20261215b41" />
+    <link rel="stylesheet" href="css/skeleton.css?v=20261215b42" />
+    <link rel="stylesheet" href="css/calculator.css?v=20261215b42" />
 </head>
 <body>
     <div class="app-container">
@@ -401,11 +401,18 @@
                 <input type="number" id="addMoneyAmount" min="1" step="any" required placeholder="0">
                 <label for="addMoneyMethod">To'lov usuli *</label>
                 <select id="addMoneyMethod">
-                    <option value="cash">Naqd</option>
-                    <option value="card">Karta</option>
+                    <option value="cash">Naqd pul</option>
                     <option value="click">Click</option>
+                    <option value="paynet">Paynet</option>
                     <option value="payme">Payme</option>
-                    <option value="bank">Bank o'tkazmasi</option>
+                    <option value="uzum">Uzum</option>
+                    <option value="uzcard">Uzcard</option>
+                    <option value="humo">Humo</option>
+                    <option value="visa">Visa</option>
+                    <option value="mastercard">Mastercard</option>
+                    <option value="applepay">Apple Pay</option>
+                    <option value="googlepay">Google Pay</option>
+                    <option value="other">Boshqa</option>
                 </select>
                 <label for="addMoneyNote">Izoh</label>
                 <textarea id="addMoneyNote" rows="2" placeholder="Izoh yozing..."></textarea>
@@ -419,12 +426,12 @@
     <script>
         window.__API_BASE_URL__ = 'https://cloud-api-lb.xojiakbarxasanboyev28.workers.dev';
     </script>
-    <script src="js/theme.js?v=20261215b41"></script>
+    <script src="js/theme.js?v=20261215b42"></script>
     <script src="js/api.js"></script>
-    <script src="js/auth.js?v=20261215b41"></script>
+    <script src="js/auth.js?v=20261215b42"></script>
     <script src="js/i18n.js"></script>
-    <script src="js/utils.js?v=20261215b41"></script>
-    <script src="js/reports.js?v=20261215b41"></script>
-    <script src="js/calculator.js?v=20261215b41"></script>
+    <script src="js/utils.js?v=20261215b42"></script>
+    <script src="js/reports.js?v=20261215b42"></script>
+    <script src="js/calculator.js?v=20261215b42"></script>
 </body>
 </html>

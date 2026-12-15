@@ -31,6 +31,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         modal.addEventListener('click', function(e) { if (e.target === this) closeModal(); });
     }
 
+    const methodSel = document.getElementById('addMoneyMethod');
+    if (methodSel && typeof window.paymentMethodOptionsHtml === 'function') {
+        methodSel.innerHTML = window.paymentMethodOptionsHtml(methodSel.value || 'cash');
+    }
+
     const addModal = document.getElementById('addMoneyModal');
     const closeAdd = () => { if (addModal) addModal.classList.remove('active'); };
     document.getElementById('addMoneyClose')?.addEventListener('click', closeAdd);

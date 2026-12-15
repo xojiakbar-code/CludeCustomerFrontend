@@ -1,4 +1,28 @@
 // ============================================================
+// TO'LOV USULLARI — yagona ro'yxat (Paymentsdagi bilan bir xil:
+// qiymat/nom/tartib). Barcha to'lov selectlari shundan oladi.
+// ============================================================
+window.CludePaymentMethods = [
+    { id: 'cash', name: 'Naqd pul' },
+    { id: 'click', name: 'Click' },
+    { id: 'paynet', name: 'Paynet' },
+    { id: 'payme', name: 'Payme' },
+    { id: 'uzum', name: 'Uzum' },
+    { id: 'uzcard', name: 'Uzcard' },
+    { id: 'humo', name: 'Humo' },
+    { id: 'visa', name: 'Visa' },
+    { id: 'mastercard', name: 'Mastercard' },
+    { id: 'applepay', name: 'Apple Pay' },
+    { id: 'googlepay', name: 'Google Pay' },
+    { id: 'other', name: 'Boshqa' }
+];
+window.paymentMethodOptionsHtml = function (selected) {
+    return window.CludePaymentMethods.map(function (m) {
+        return '<option value="' + m.id + '"' + (m.id === selected ? ' selected' : '') + '>' + m.name + '</option>';
+    }).join('');
+};
+
+// ============================================================
 // Number input ustida sichqoncha g'ildiragi aylantirilsa brauzer
 // qiymatni o'zi kamaytirib/oshirib yuboradi (100000 -> 99990).
 // Fokusdagi number inputda wheel bo'lsa fokusni olib tashlaymiz:
