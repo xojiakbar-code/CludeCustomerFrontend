@@ -1276,7 +1276,7 @@ function setupStatDetails() {
                 iconFa: 'fa-money-bill-trend-up',
                 label: 'Jami xarajatlar',
                 value,
-                sub: "O'quvchi, o'qituvchi va xodim to'lovlari"
+                sub: "To'langan o'qituvchi va xodim maoshlari"
             });
         });
     }
@@ -1494,9 +1494,11 @@ function renderStats() {
         paymentsData.filter(p => paymentTypeOf(p) === 'student_fee' && p.status === 'paid').map(p => p.amount)
     );
 
+    // Jami xarajatlar: faqat to'langan xarajatlar (o'qituvchi/xodim maoshi),
+    // o'quvchi to'lovlari (daromad) kirmaydi
     const totalExpenseAmount = sumMoney([
-        ...paymentsData.map(p => p.amount),
-        ...staffPaymentsData.map(p => p.amount)
+        ...paymentsData.filter(p => paymentTypeOf(p) !== 'student_fee' && p.status === 'paid').map(p => p.amount),
+        ...staffPaymentsData.filter(p => p.status === 'paid').map(p => p.amount)
     ]);
 
     const el1 = document.getElementById('totalPaymentsCount');

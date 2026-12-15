@@ -553,8 +553,20 @@ async function loadTelegramSettings() {
             const channelInput = document.getElementById('telegramChannelId');
             if (channelInput) channelInput.value = settings.channelId || '';
             updateTelegramStatusBadge(settings);
+        } else {
+            const badge = document.getElementById('telegramStatusBadge');
+            if (badge) {
+                badge.className = 'telegram-status warning';
+                badge.innerHTML = '<i class="fas fa-exclamation-circle"></i> Holatni yuklab bo\'lmadi';
+            }
         }
-    } catch (error) {}
+    } catch (error) {
+        const badge = document.getElementById('telegramStatusBadge');
+        if (badge) {
+            badge.className = 'telegram-status warning';
+            badge.innerHTML = '<i class="fas fa-exclamation-circle"></i> Holatni yuklab bo\'lmadi';
+        }
+    }
 }
 
 function updateTelegramStatusBadge(settings) {
@@ -882,8 +894,7 @@ function renderDevices(sessions, currentId) {
         document.getElementById('currentDeviceApp').textContent = current.appVersion || 'Clude CRM v1.0';
         document.getElementById('currentDeviceLocation').textContent = '📍 ' + (current.location || 'Toshkent, O\'zbekiston');
         document.getElementById('currentDeviceTime').textContent = current.lastActive ? 'Hozir faol' : 'Noma\'lum';
-        document.getElementById('currentDeviceIp').textContent = current.ip || 'Noma\'lum';
-        document.getElementById('currentDeviceMac').textContent = current.mac || 'XX:XX:XX:XX:XX:XX';
+        document.getElementById('currentDeviceIp').textContent = current.ip || '—';
     }
     const otherDevices = sessions.filter(s => s.id !== currentId);
     if (otherDevices.length === 0) {
@@ -909,7 +920,7 @@ function renderDevices(sessions, currentId) {
             <div class="device-footer">
                 <span class="device-time"><i class="far fa-clock"></i> ${formatDate(device.lastActive)}</span>
                 <span class="device-ip"><i class="fas fa-network-wired"></i> ${device.ip || 'Noma\'lum'}</span>
-                <span class="device-mac"><i class="fas fa-code"></i> ${device.mac || 'XX:XX:XX:XX:XX:XX'}</span>
+                ${device.mac ? `<span class="device-mac"><i class="fas fa-code"></i> ${device.mac}</span>` : ''}
             </div>
         </div>
     `).join('');

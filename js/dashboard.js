@@ -440,6 +440,29 @@ function updateSubscriptionCountdown() {
     const endDate = endDateRaw ? new Date(endDateRaw) : null;
     const now = new Date();
 
+    // Obuna tugashiga <=7 kun qolsa yoki tugagan bo'lsa — ogohlantirish banneri
+    const warnEl = document.getElementById('subExpiryWarning');
+    if (warnEl && endDate && !isNaN(endDate.getTime())) {
+        const msLeft = endDate - now;
+        const daysLeft = Math.ceil(msLeft / (1000 * 60 * 60 * 24));
+        let warnHtml = '';
+        let warnStyle = '';
+        if (msLeft <= 0 || sub.status === 'expired' || sub.status === 'inactive') {
+            warnHtml = '⚠️ Obuna muddati tugagan! Xizmat uzilmasligi uchun obunani yangilang. <a href="settings.html" style="color:inherit;text-decoration:underline;">Sozlamalar</a>';
+            warnStyle = 'background:rgba(255,59,48,0.15);color:#ff3b30;border:1px solid rgba(255,59,48,0.45);';
+        } else if (daysLeft <= 7) {
+            warnHtml = `⚠️ Obuna tugashiga ${daysLeft} kun qoldi! Uzilish bo'lmasligi uchun oldindan yangilab qo'ying. <a href="settings.html" style="color:inherit;text-decoration:underline;">Sozlamalar</a>`;
+            warnStyle = 'background:rgba(255,149,0,0.15);color:#ff9500;border:1px solid rgba(255,149,0,0.45);';
+        }
+        if (warnEl.dataset.warn !== warnHtml) {
+            warnEl.dataset.warn = warnHtml;
+            warnEl.innerHTML = warnHtml;
+            warnEl.style.cssText = warnHtml
+                ? 'display:block;margin-bottom:12px;padding:14px 18px;border-radius:14px;font-weight:700;font-size:0.95rem;' + warnStyle
+                : 'display:none;';
+        }
+    }
+
     if (subStatusEl) {
         if (sub.status === 'active' && endDate && endDate > now) {
             subStatusEl.className = 'value status-active';

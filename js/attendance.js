@@ -618,13 +618,16 @@ function calculateGroupStats(group) {
         }
     });
 
-    const uniqueAttendances = Array.from(studentStatusMap.values());
+    // Faqat guruhning hozirgi a'zolari hisoblanadi (chiqib ketgan o'quvchi
+    // eski davomat yozuvi hisoblagichlarni Jami'dan oshirib yubormasin)
+    const uniqueAttendances = Array.from(studentStatusMap.values())
+        .filter(a => groupStudentIds.length === 0 || groupStudentIds.includes(String(a.studentId)));
 
     const total = groupStudentIds.length;
     const present = uniqueAttendances.filter(a => a.attendance === 'present').length;
     const absent = uniqueAttendances.filter(a => a.attendance === 'absent').length;
     const reason = uniqueAttendances.filter(a => a.attendance === 'absent_reason').length;
-    const notMarked = total - uniqueAttendances.length;
+    const notMarked = Math.max(0, total - uniqueAttendances.length);
 
     const marked = uniqueAttendances.length;
     const percent = total > 0 ? Math.round((marked / total) * 100) : 0;
