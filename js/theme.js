@@ -140,7 +140,9 @@ const Theme = {
         );
 
         toggleBtns.forEach(btn => {
+            if (btn.dataset.themeBound) return;
             const newBtn = btn.cloneNode(true);
+            newBtn.dataset.themeBound = '1';
             btn.parentNode.replaceChild(newBtn, btn);
 
             newBtn.addEventListener('click', (e) => {
@@ -168,6 +170,7 @@ const Theme = {
 // SAHIFA YUKLANGANDA ISHGA TUSHISH
 // ============================================================
 // ❗ DOMContentLoaded ni kutmaymiz — darhol qo'llaymiz
+window.Theme = Theme;
 Theme.applyTheme(Theme.currentTheme);
 
 document.addEventListener('DOMContentLoaded', () => {

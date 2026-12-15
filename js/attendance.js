@@ -494,33 +494,9 @@ function initSidebar() {
 }
 
 function initThemeToggle() {
-    const btn = document.getElementById('themeToggleHeader');
-    if (!btn) return;
-    const html = document.documentElement;
-
-    function updateIcons(theme) {
-        const moon = btn.querySelector('.moon-icon');
-        const sun = btn.querySelector('.sun-icon');
-        if (theme === 'dark') {
-            if (moon) moon.style.display = 'none';
-            if (sun) sun.style.display = 'block';
-        } else {
-            if (moon) moon.style.display = 'block';
-            if (sun) sun.style.display = 'none';
-        }
-    }
-
-    const saved = localStorage.getItem('theme') || 'light';
-    html.setAttribute('data-theme', saved);
-    updateIcons(saved);
-
-    btn.addEventListener('click', () => {
-        const cur = html.getAttribute('data-theme');
-        const next = cur === 'dark' ? 'light' : 'dark';
-        html.setAttribute('data-theme', next);
-        localStorage.setItem('theme', next);
-        updateIcons(next);
-    });
+    // theme.js tugmani o'zi bog'laydi; bu yerda ikkinchi handler qo'shilsa
+    // theme ikki marta almashib, tugma ishlamayotgandek ko'rinadi.
+    if (typeof Theme !== 'undefined' && Theme.updateToggleIcons) Theme.updateToggleIcons();
 }
 
 // ============================================================
