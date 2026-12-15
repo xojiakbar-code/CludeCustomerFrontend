@@ -75,11 +75,8 @@ const Utils = {
     formatDate(date) {
         if (!date) return '-';
         const d = new Date(date);
-        return d.toLocaleDateString('uz', {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric'
-        });
+        const months = ['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'];
+        return `${d.getDate()}-${months[d.getMonth()]}, ${d.getFullYear()}`;
     },
 
     formatTime(time) {

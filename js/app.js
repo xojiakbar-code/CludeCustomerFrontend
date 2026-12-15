@@ -123,15 +123,12 @@ function getColorFromName(name) {
 function formatDate(date) {
     if (!date) return '-';
     const d = new Date(date);
-    return d.toLocaleDateString('uz', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric'
-    });
+    const months = ['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'];
+    return `${d.getDate()}-${months[d.getMonth()]}, ${d.getFullYear()}`;
 }
 
 function formatNumber(num) {
     return num?.toLocaleString() || '0';
 }
 
-console.log('✅ app.js yuklandi (Admin-Customer)');
+console.log('✅ app.js yuklandi (Clude CRM)');

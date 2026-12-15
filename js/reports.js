@@ -156,15 +156,14 @@ function renderDashboard() {
             </div>
             <div class="table-responsive">
                 <table>
-                    <thead><tr><th>O'quvchi</th><th>Telefon</th><th>Qarz Miqdori</th><th>Amallar</th></tr></thead>
+                    <thead><tr><th>O'quvchi</th><th>Telefon</th><th>Qarz Miqdori</th></tr></thead>
                     <tbody>
-                        ${debtors.length === 0 ? '<tr><td colspan="4" style="text-align:center; padding: 20px;">Qarzdorlar yo\'q</td></tr>' : 
+                        ${debtors.length === 0 ? '<tr><td colspan="3" style="text-align:center; padding: 20px;">Qarzdorlar yo\'q</td></tr>' : 
                         debtors.slice(0, 10).map(d => `
                             <tr>
                                 <td><strong>${d.fullName}</strong></td>
                                 <td>${d.phone || 'N/A'}</td>
                                 <td style="color: #ff3b30; font-weight: 700;">${d.remaining.toLocaleString('uz-UZ')} so'm</td>
-                                <td><button class="btn-action btn-red" title="O'chirish"><i class="fas fa-trash"></i></button></td>
                             </tr>
                         `).join('')}
                     </tbody>
@@ -227,7 +226,7 @@ function renderRevenueChart() {
     const data = new Array(daysInMonth).fill(0);
 
     currentData.payments.forEach(p => {
-        if (p.status === 'paid' && p.paidAt) {
+        if (p.status === 'paid' && p.paymentType === 'student_fee' && p.paidAt) {
             const d = new Date(p.paidAt);
             if (d.getFullYear() == year && (d.getMonth() + 1) == month) {
                 const day = d.getDate();
@@ -317,7 +316,7 @@ function showDetails(type) {
     if (type === 'revenue') {
         title.innerHTML = '<i class="fas fa-wallet" style="color:#34c759;"></i> Daromad Tafsilotlari';
         let html = '<h4 style="margin-bottom:12px;font-size:0.9rem;">Oxirgi 5 ta to\'lov:</h4>';
-        const recent = currentData.payments.filter(p=>p.status==='paid').sort((a,b)=>new Date(b.paidAt)-new Date(a.paidAt)).slice(0,5);
+        const recent = currentData.payments.filter(p=>p.status==='paid' && p.paymentType==='student_fee').sort((a,b)=>new Date(b.paidAt)-new Date(a.paidAt)).slice(0,5);
         if(recent.length === 0) html += '<p style="text-align:center; color:var(--text-muted);">To\'lovlar yo\'q</p>';
         recent.forEach(p => {
             html += `<div class="modal-list-item"><span>${p.studentName || 'O\'quvchi'}</span> <strong>+${(p.amount||0).toLocaleString('uz-UZ')} so'm</strong></div>`;

@@ -26,9 +26,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const today = new Date();
     const dateEl = document.getElementById('todayDate');
     if (dateEl) {
-        dateEl.textContent = ' - ' + today.toLocaleDateString('uz', { 
-            year: 'numeric', month: 'long', day: 'numeric' 
-        });
+        const months = ['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'];
+        dateEl.textContent = ` - ${today.getDate()}-${months[today.getMonth()]}, ${today.getFullYear()}`;
     }
 
     await loadAllData();
@@ -39,7 +38,11 @@ async function loadAllData() {
     try {
         console.log('📊 Barcha ma\'lumotlar yuklanmoqda...');
         
-        const stats = await API.getDashboardStats();
+        const [stats, teachers, students] = await Promise.all([
+            API.getDashboardStats(),
+            API.getTeachers(),
+            API.getStudents()
+        ]);
         if (stats.success) {
             const data = stats.data;
             document.getElementById('allTeachers').textContent = data.teacherCount || 0;
@@ -47,21 +50,21 @@ async function loadAllData() {
             document.getElementById('allPayments').textContent = data.paymentCount || 0;
         }
 
-        const teachers = await API.getTeachers();
+        const attendanceJobs = [];
         if (teachers.success) {
             allTeachers = teachers.data || [];
-            await loadTeacherAttendance(allTeachers);
+            attendanceJobs.push(loadTeacherAttendance(allTeachers));
         } else {
             renderTeacherAttendance([]);
         }
 
-        const students = await API.getStudents();
         if (students.success) {
             allStudents = students.data || [];
-            await loadStudentAttendance(allStudents);
+            attendanceJobs.push(loadStudentAttendance(allStudents));
         } else {
             renderStudentAttendance([]);
         }
+        await Promise.all(attendanceJobs);
 
         I18N.updateUI();
         
@@ -72,7 +75,7 @@ async function loadAllData() {
 }
 
 async function loadTeacherAttendance(teachers) {
-    for (const teacher of teachers) {
+    await Promise.all(teachers.map(async (teacher) => {
         try {
             const att = await API.getAttendances({ 
                 studentId: teacher._id, 
@@ -91,12 +94,12 @@ async function loadTeacherAttendance(teachers) {
             teacher.attendanceStatus = 'absent';
             teacher.attendanceReason = '';
         }
-    }
+    }));
     renderTeacherAttendance(teachers);
 }
 
 async function loadStudentAttendance(students) {
-    for (const student of students) {
+    await Promise.all(students.map(async (student) => {
         try {
             const att = await API.getAttendances({ 
                 studentId: student._id, 
@@ -121,7 +124,7 @@ async function loadStudentAttendance(students) {
             student.attendanceStatus = 'absent';
             student.attendanceReason = '';
         }
-    }
+    }));
     renderStudentAttendance(students);
 }
 
