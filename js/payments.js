@@ -34,7 +34,7 @@ let paymentsLoadError = null;
 // bo'lmasa studentId/teacherId dan xulosa chiqarish
 function paymentTypeOf(payment) {
     const t = payment?.paymentType || payment?.paymenttype || payment?.type;
-    if (t === 'teacher_salary' || t === 'student_fee' || t === 'staff_salary') return t;
+    if (t === 'teacher_salary' || t === 'student_fee' || t === 'staff_salary' || t === 'other_income') return t;
     if (payment?.studentId || payment?.studentid) return 'student_fee';
     if (payment?.teacherId || payment?.teacherid) return 'teacher_salary';
     return t || 'student_fee';
@@ -1560,7 +1560,7 @@ function renderStats() {
     // Jami xarajatlar: faqat to'langan xarajatlar (o'qituvchi/xodim maoshi),
     // o'quvchi to'lovlari (daromad) kirmaydi
     const totalExpenseAmount = sumMoney([
-        ...paymentsData.filter(p => paymentTypeOf(p) !== 'student_fee' && p.status === 'paid').map(p => p.amount),
+        ...paymentsData.filter(p => paymentTypeOf(p) === 'teacher_salary' && p.status === 'paid').map(p => p.amount),
         ...staffPaymentsData.filter(p => p.status === 'paid').map(p => p.amount)
     ]);
 
@@ -2023,11 +2023,58 @@ function renderStaffPayments(payments) {
 // ═══════════════════════════════════════════════════════════
 
 function renderPayments(payments) {
-    const studentPayments = (payments || []).filter(p => paymentTypeOf(p) !== 'teacher_salary');
+    const studentPayments = (payments || []).filter(p => paymentTypeOf(p) === 'student_fee');
     const teacherPayments = (payments || []).filter(p => paymentTypeOf(p) === 'teacher_salary');
+    const otherPayments = (payments || []).filter(p => paymentTypeOf(p) === 'other_income');
 
     renderStudentPayments(studentPayments);
     renderTeacherPayments(teacherPayments);
+    renderOtherPayments(otherPayments);
+}
+
+function renderOtherPayments(payments) {
+    const tbody = document.getElementById('otherPaymentsBody');
+    const countBadge = document.getElementById('otherPaymentsCount');
+    if (!tbody) return;
+    const list = (payments || []).slice().sort((a, b) => new Date(b.paidAt || b.createdAt || 0) - new Date(a.paidAt || a.createdAt || 0));
+    if (countBadge) countBadge.textContent = `${list.length} ta`;
+    if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="payments-empty"><i class="fas fa-plus-circle"></i><p>Ma'lumot yo'q</p><p class="sub">Hisobotlardan pul qo'shsangiz, shu yerda chiqadi</p></td></tr>`;
+        return;
+    }
+    tbody.innerHTML = list.map(payment => {
+        const pid = escapeHtml(payment._id || payment.id || '');
+        return `<tr>
+            <td><strong style="color:var(--color-success,#34c759);">+${escapeHtml(formatMoney(payment.amount || 0))}</strong></td>
+            <td>${renderPaymentMethodDisplay(payment.paymentMethod)}</td>
+            <td>${escapeHtml(payment.note || '-')}</td>
+            <td>${escapeHtml(formatDateTimeFull(payment.paidAt || payment.createdAt))}</td>
+            <td><div class="actions-container">
+                <button type="button" class="btn-icon-action edit" onclick="editOtherPayment('${pid}')" title="Tahrirlash"><i class="fas fa-edit"></i></button>
+                <button type="button" class="btn-icon-action delete" onclick="deletePayment('${pid}')" title="O'chirish"><i class="fas fa-trash"></i></button>
+            </div></td>
+        </tr>`;
+    }).join('');
+}
+
+async function editOtherPayment(id) {
+    const payment = paymentsData.find(p => String(p._id || p.id) === String(id));
+    if (!payment) return;
+    const amountStr = window.prompt ? null : null; // native prompt ishlamaydi — appPrompt ishlatiladi
+    let newAmount = null, newNote = null;
+    if (typeof appPrompt === 'function') {
+        newAmount = await appPrompt('Yangi summa (so\'m):', String(payment.amount || ''));
+        if (newAmount === null) return;
+        newNote = await appPrompt('Izoh:', payment.note || '');
+        if (newNote === null) return;
+    } else { showError('Tahrirlash mavjud emas'); return; }
+    const amount = Number(String(newAmount).replace(/\s+/g, '').replace(',', '.'));
+    if (!(amount > 0)) { showError('Summa 0 dan katta bo\'lishi kerak!'); return; }
+    try {
+        const data = await API.updatePayment(id, { amount, note: newNote, status: 'paid' });
+        if (data.success) { showSuccess('Yangilandi!'); await loadData(); }
+        else showError(data.message || 'Xatolik!');
+    } catch (e) { showError('Tarmoq xatosi!'); }
 }
 
 function renderStudentPayments(payments) {
@@ -2655,7 +2702,7 @@ function filterPayments() {
     if (status !== 'all') filteredStaff = filteredStaff.filter(p => p.status === status);
 
     if (type === 'student_fee') {
-        filtered = filtered.filter(p => paymentTypeOf(p) !== 'teacher_salary');
+        filtered = filtered.filter(p => paymentTypeOf(p) === 'student_fee' || paymentTypeOf(p) === 'other_income');
         filteredStaff = [];
     } else if (type === 'teacher_salary') {
         filtered = filtered.filter(p => paymentTypeOf(p) === 'teacher_salary');

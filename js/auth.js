@@ -152,6 +152,38 @@ function appConfirm(message) {
 }
 window.appConfirm = appConfirm;
 
+// Native prompt() o'rniga sahifa ichidagi kiritish modali
+function appPrompt(message, defaultValue) {
+    return new Promise((resolve) => {
+        const overlay = document.createElement('div');
+        overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:10000000;display:flex;padding:16px;box-sizing:border-box;';
+        overlay.innerHTML = `
+            <div style="background:var(--card-bg,#1e293b);color:var(--text,#f1f5f9);border-radius:14px;max-width:420px;width:100%;margin:auto;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.4);box-sizing:border-box;">
+                <div data-role="msg" style="font-size:15px;line-height:1.55;margin-bottom:14px;"></div>
+                <input data-role="input" type="text" style="width:100%;box-sizing:border-box;padding:11px 12px;border-radius:9px;border:1px solid rgba(148,163,184,.4);background:transparent;color:inherit;font-size:15px;outline:none;margin-bottom:18px;">
+                <div style="display:flex;gap:10px;justify-content:flex-end;">
+                    <button type="button" data-act="cancel" style="padding:10px 18px;border-radius:9px;border:1px solid rgba(148,163,184,.4);background:transparent;color:inherit;cursor:pointer;font-size:14px;">Bekor qilish</button>
+                    <button type="button" data-act="ok" style="padding:10px 18px;border-radius:9px;border:none;background:#007aff;color:#fff;cursor:pointer;font-size:14px;font-weight:600;">Saqlash</button>
+                </div>
+            </div>`;
+        overlay.querySelector('[data-role="msg"]').textContent = message;
+        const input = overlay.querySelector('[data-role="input"]');
+        input.value = defaultValue || '';
+        let settled = false;
+        const done = (val) => { if (settled) return; settled = true; overlay.remove(); document.removeEventListener('keydown', onKey); resolve(val); };
+        const onKey = (e) => { if (e.key === 'Escape') done(null); else if (e.key === 'Enter') done(input.value); };
+        overlay.addEventListener('click', (e) => {
+            const act = e.target?.dataset?.act;
+            if (act === 'ok') done(input.value);
+            else if (act === 'cancel' || e.target === overlay) done(null);
+        });
+        document.addEventListener('keydown', onKey);
+        document.body.appendChild(overlay);
+        input.focus(); input.select();
+    });
+}
+window.appPrompt = appPrompt;
+
 const Auth = {
     async login(email, password) {
         try {

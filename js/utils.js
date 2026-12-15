@@ -330,7 +330,11 @@ const Utils = {
                 font-weight: 600;
                 font-variant-numeric: tabular-nums;
                 color: var(--text-primary);
-                white-space: nowrap;
+                white-space: normal;
+                overflow-wrap: anywhere;
+                max-width: 100%;
+                box-sizing: border-box;
+                line-height: 1.35;
             }
             .live-countdown-pill.paused {
                 color: var(--text-muted);
@@ -518,10 +522,15 @@ const Utils = {
                 font-weight: 600;
                 margin-bottom: 4px;
             }
+            .profile-schedule-item { min-width: 0; overflow: hidden; box-sizing: border-box; }
+            .profile-schedule-item .ps-label { overflow-wrap: anywhere; }
             .profile-schedule-item .ps-value {
                 font-size: 0.9rem;
                 font-weight: 700;
                 color: var(--text-primary);
+                overflow-wrap: anywhere;
+                min-width: 0;
+                max-width: 100%;
             }
         `;
         document.head.appendChild(style);

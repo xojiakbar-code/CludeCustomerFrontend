@@ -3,7 +3,9 @@
 // ============================================================
 
 let revenueChartInstance = null;
-let currentData = { students: [], payments: [], groups: [], attendances: [] };
+let currentData = { students: [], payments: [], groups: [], attendances: [], staffPayments: [] };
+const isIncome = p => p.status === 'paid' && (p.paymentType === 'student_fee' || p.paymentType === 'other_income');
+const isZarar = p => p.status === 'paid' && p.paymentType === 'teacher_salary';
 
 document.addEventListener('DOMContentLoaded', async () => {
     const token = localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken');
@@ -29,8 +31,41 @@ document.addEventListener('DOMContentLoaded', async () => {
         modal.addEventListener('click', function(e) { if (e.target === this) closeModal(); });
     }
 
+    const addModal = document.getElementById('addMoneyModal');
+    const closeAdd = () => { if (addModal) addModal.classList.remove('active'); };
+    document.getElementById('addMoneyClose')?.addEventListener('click', closeAdd);
+    document.getElementById('addMoneyCancel')?.addEventListener('click', closeAdd);
+    if (addModal) addModal.addEventListener('click', e => { if (e.target === addModal) closeAdd(); });
+    document.getElementById('addMoneyForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const amount = Number(document.getElementById('addMoneyAmount').value) || 0;
+        if (!(amount > 0)) { showGlassToast('Pul sonini kiriting!'); return; }
+        const btn = document.getElementById('addMoneySubmit');
+        btn.disabled = true;
+        try {
+            const res = await API.createPayment({
+                paymentType: 'other_income', amount, status: 'paid',
+                paymentMethod: document.getElementById('addMoneyMethod').value,
+                note: document.getElementById('addMoneyNote').value.trim(),
+                month: new Date().toISOString().slice(0, 7),
+                paidAt: new Date().toISOString()
+            });
+            if (!res || res.success === false) throw new Error((res && res.message) || 'Saqlanmadi');
+            closeAdd(); e.target.reset();
+            await loadAllData();
+            showGlassToast("Pul qo'shildi — foydaga hisoblandi ✅");
+        } catch (err) {
+            showGlassToast('Xatolik: ' + (err.message || err));
+        } finally { btn.disabled = false; }
+    });
+
     await loadAllData();
 });
+
+function openAddMoney() {
+    const m = document.getElementById('addMoneyModal');
+    if (m) { m.classList.add('active'); setTimeout(() => document.getElementById('addMoneyAmount')?.focus(), 50); }
+}
 
 function showSkeleton() {
     const container = document.getElementById('reportsContainer');
@@ -56,8 +91,11 @@ function showSkeleton() {
     `).join('');
 
     container.innerHTML = `
+        <div style="display:flex;justify-content:flex-end;">
+            <button type="button" class="btn-add-money" onclick="openAddMoney()"><i class="fas fa-plus"></i> Pul qo'shish</button>
+        </div>
         <div class="kpi-grid">
-            ${[1,2,3,4].map(() => `
+            ${[1,2,3,4,5].map(() => `
                 <div class="kpi-card" style="pointer-events:none;">
                     <div class="skeleton-box" style="width:48px; height:48px; border-radius:12px; flex-shrink:0;"></div>
                     <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:4px;">
@@ -106,17 +144,19 @@ function showSkeleton() {
 async function loadAllData() {
     showSkeleton();
     try {
-        const [studentsRes, paymentsRes, groupsRes, attendancesRes] = await Promise.all([
+        const [studentsRes, paymentsRes, groupsRes, attendancesRes, staffPaymentsRes] = await Promise.all([
             API.getStudents(),
             API.getPayments(),
             API.getGroups(),
-            API.getAttendances()
+            API.getAttendances(),
+            (typeof API.getStaffPayments === 'function' ? API.getStaffPayments().catch(() => ({ data: [] })) : Promise.resolve({ data: [] }))
         ]);
 
         currentData.students = studentsRes.data || [];
         currentData.payments = paymentsRes.data || [];
         currentData.groups = groupsRes.data || [];
         currentData.attendances = attendancesRes.data || [];
+        currentData.staffPayments = staffPaymentsRes.data || [];
 
         renderDashboard();
         setTimeout(() => showGlassToast('Ma\'lumotlar yuklandi'), 300);
@@ -128,13 +168,16 @@ async function loadAllData() {
 }
 
 function renderDashboard() {
-    const totalRevenue = currentData.payments
-        .filter(p => p.status === 'paid' && p.paymentType === 'student_fee')
-        .reduce((sum, p) => sum + (p.amount || 0), 0);
+    const totalRevenue = currentData.payments.filter(isIncome)
+        .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+    // Zarar: o'qituvchiga berilgan maoshlar + xodim maoshlari (chiqim)
+    const totalZarar = currentData.payments.filter(isZarar).reduce((sum, p) => sum + (Number(p.amount) || 0), 0)
+        + (currentData.staffPayments || []).filter(p => p.status === 'paid').reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
 
     const activeStudentsCount = currentData.students.filter(s => s.status === 'active').length;
-    const totalDebt = currentData.students.reduce((sum, s) => sum + (s.remaining || 0), 0);
-    const debtors = currentData.students.filter(s => s.remaining > 0).sort((a,b) => b.remaining - a.remaining);
+    const debtOf = s => Number(s.unpaidDebtAmount ?? s.remaining ?? 0) || 0;
+    const totalDebt = currentData.students.reduce((sum, s) => sum + debtOf(s), 0);
+    const debtors = currentData.students.filter(s => debtOf(s) > 0).sort((a,b) => debtOf(b) - debtOf(a));
 
     let attendancePercent = 0;
     if (currentData.attendances.length > 0) {
@@ -158,10 +201,17 @@ function renderDashboard() {
     const currentMonthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 
     container.innerHTML = `
+        <div style="display:flex;justify-content:flex-end;">
+            <button type="button" class="btn-add-money" onclick="openAddMoney()"><i class="fas fa-plus"></i> Pul qo'shish</button>
+        </div>
         <div class="kpi-grid">
             <div class="kpi-card" onclick="showDetails('revenue')">
                 <div class="kpi-icon" style="color: #34c759;"><i class="fas fa-wallet"></i></div>
                 <div class="kpi-info"><span class="kpi-title">Umumiy Daromad</span><span class="kpi-value">${totalRevenue.toLocaleString('uz-UZ')}</span></div>
+            </div>
+            <div class="kpi-card" onclick="showDetails('zarar')">
+                <div class="kpi-icon" style="color: #ff9500;"><i class="fas fa-arrow-trend-down"></i></div>
+                <div class="kpi-info"><span class="kpi-title">Zarar</span><span class="kpi-value" style="color:#ff9500;">${totalZarar.toLocaleString('uz-UZ')}</span></div>
             </div>
             <div class="kpi-card" onclick="showDetails('students')">
                 <div class="kpi-icon" style="color: #007aff;"><i class="fas fa-users"></i></div>
@@ -185,7 +235,7 @@ function renderDashboard() {
                 </div>
                 <div class="chart-body"><canvas id="revenueChart"></canvas></div>
             </div>
-            <div class="chart-card">
+            <div class="chart-card occupancy-card">
                 <div class="chart-header"><div class="chart-title"><i class="fas fa-users-cog"></i> Guruhlar To'lishi</div></div>
                 <div class="chart-body">
                     <div class="occupancy-list">${renderOccupancy()}</div>
@@ -207,7 +257,7 @@ function renderDashboard() {
                             <tr>
                                 <td><strong>${d.fullName}</strong></td>
                                 <td>${d.phone || 'N/A'}</td>
-                                <td style="color: #ff3b30; font-weight: 700;">${d.remaining.toLocaleString('uz-UZ')} so'm</td>
+                                <td style="color: #ff3b30; font-weight: 700;">${debtOf(d).toLocaleString('uz-UZ')} so'm</td>
                             </tr>
                         `).join('')}
                     </tbody>
@@ -268,16 +318,16 @@ function renderRevenueChart() {
     for (let i = 1; i <= daysInMonth; i++) labels.push(i);
 
     const data = new Array(daysInMonth).fill(0);
-
+    const zararData = new Array(daysInMonth).fill(0);
+    const put = (arr, p) => {
+        const d = new Date(p.paidAt || p.createdAt);
+        if (d.getFullYear() == year && (d.getMonth() + 1) == month) arr[d.getDate() - 1] += (Number(p.amount) || 0);
+    };
     currentData.payments.forEach(p => {
-        if (p.status === 'paid' && p.paymentType === 'student_fee' && p.paidAt) {
-            const d = new Date(p.paidAt);
-            if (d.getFullYear() == year && (d.getMonth() + 1) == month) {
-                const day = d.getDate();
-                data[day - 1] += (p.amount || 0);
-            }
-        }
+        if (isIncome(p)) put(data, p);
+        if (isZarar(p)) put(zararData, p);
     });
+    (currentData.staffPayments || []).forEach(p => { if (p.status === 'paid') put(zararData, p); });
 
     const ctx = canvas.getContext('2d');
 
@@ -286,11 +336,23 @@ function renderRevenueChart() {
         data: {
             labels: labels,
             datasets: [{
-                label: 'Kunlik tushum',
+                label: 'Kunlik tushum (foyda)',
                 data: data,
                 borderColor: '#f1c40f', 
                 backgroundColor: '#ffffff',
                 pointBorderColor: '#f1c40f',
+                pointBorderWidth: 2,
+                pointRadius: 3,
+                pointHoverRadius: 5,
+                borderWidth: 2,
+                fill: false,
+                tension: 0
+            }, {
+                label: 'Zarar',
+                data: zararData,
+                borderColor: '#ff3b30',
+                backgroundColor: '#ffffff',
+                pointBorderColor: '#ff3b30',
                 pointBorderWidth: 2,
                 pointRadius: 3,
                 pointHoverRadius: 5,
@@ -304,7 +366,7 @@ function renderRevenueChart() {
             maintainAspectRatio: false,
             interaction: { mode: 'index', intersect: false },
             plugins: { 
-                legend: { display: false },
+                legend: { display: true, labels: { color: textColor, boxWidth: 12 } },
                 tooltip: {
                     backgroundColor: isDark ? 'rgba(30, 30, 35, 0.9)' : 'rgba(255, 255, 255, 0.9)',
                     titleColor: isDark ? '#fff' : '#000',
@@ -314,7 +376,7 @@ function renderRevenueChart() {
                             return `${context[0].label}-kun, ${month}.${year}`;
                         },
                         label: function(context) {
-                            return context.parsed.y.toLocaleString('uz-UZ') + ' so\'m';
+                            return context.dataset.label + ': ' + context.parsed.y.toLocaleString('uz-UZ') + ' so\'m';
                         }
                     }
                 }
@@ -360,13 +422,23 @@ function showDetails(type) {
     if (type === 'revenue') {
         title.innerHTML = '<i class="fas fa-wallet" style="color:#34c759;"></i> Daromad Tafsilotlari';
         let html = '<h4 style="margin-bottom:12px;font-size:0.9rem;">Oxirgi 5 ta to\'lov:</h4>';
-        const recent = currentData.payments.filter(p=>p.status==='paid' && p.paymentType==='student_fee').sort((a,b)=>new Date(b.paidAt)-new Date(a.paidAt)).slice(0,5);
+        const recent = currentData.payments.filter(isIncome).sort((a,b)=>new Date(b.paidAt)-new Date(a.paidAt)).slice(0,5);
         if(recent.length === 0) html += '<p style="text-align:center; color:var(--text-muted);">To\'lovlar yo\'q</p>';
         recent.forEach(p => {
-            html += `<div class="modal-list-item"><span>${p.studentName || 'O\'quvchi'}</span> <strong>+${(p.amount||0).toLocaleString('uz-UZ')} so'm</strong></div>`;
+            html += `<div class="modal-list-item"><span>${p.paymentType === 'other_income' ? ('Boshqa' + (p.note ? ': ' + p.note : '')) : (p.studentName || 'O\'quvchi')}</span> <strong>+${(p.amount||0).toLocaleString('uz-UZ')} so'm</strong></div>`;
         });
         body.innerHTML = html;
     } 
+    else if (type === 'zarar') {
+        title.innerHTML = '<i class="fas fa-arrow-trend-down" style="color:#ff9500;"></i> Zarar Tafsilotlari';
+        const rows = currentData.payments.filter(isZarar).map(p => ({ name: p.teacherName || 'O\'qituvchi', amount: p.amount, at: p.paidAt }))
+            .concat((currentData.staffPayments || []).filter(p => p.status === 'paid').map(p => ({ name: p.staffName || 'Xodim', amount: p.amount, at: p.paidAt || p.createdAt })))
+            .sort((a,b) => new Date(b.at) - new Date(a.at)).slice(0,5);
+        let html = '<h4 style="margin-bottom:12px;font-size:0.9rem;">Oxirgi chiqimlar (o\'qituvchi/xodim maoshlari):</h4>';
+        if (!rows.length) html += '<p style="text-align:center; color:var(--text-muted);">Chiqimlar yo\'q</p>';
+        rows.forEach(p => { html += `<div class="modal-list-item"><span>${p.name}</span> <strong style="color:#ff9500;">-${(Number(p.amount)||0).toLocaleString('uz-UZ')} so'm</strong></div>`; });
+        body.innerHTML = html;
+    }
     else if (type === 'students') {
         title.innerHTML = '<i class="fas fa-users" style="color:#007aff;"></i> Faol O\'quvchilar';
         let html = '<h4 style="margin-bottom:12px;font-size:0.9rem;">Oxirgi qo\'shilganlar:</h4>';
@@ -381,10 +453,11 @@ function showDetails(type) {
     else if (type === 'debt') {
         title.innerHTML = '<i class="fas fa-exclamation-circle" style="color:#ff3b30;"></i> Eng Katta Qarzdorlar';
         let html = '';
-        const debtors = currentData.students.filter(s=>s.remaining>0).sort((a,b)=>b.remaining-a.remaining).slice(0,5);
+        const debtOf2 = s => Number(s.unpaidDebtAmount ?? s.remaining ?? 0) || 0;
+        const debtors = currentData.students.filter(s=>debtOf2(s)>0).sort((a,b)=>debtOf2(b)-debtOf2(a)).slice(0,5);
         if(debtors.length===0) html = '<p style="text-align:center;color:var(--color-success); padding:20px;">Barcha to\'lovlar qilingan! ✅</p>';
         debtors.forEach(s => {
-            html += `<div class="modal-list-item"><span>${s.fullName}</span> <strong style="color:#ff3b30;">${s.remaining.toLocaleString('uz-UZ')} so'm</strong></div>`;
+            html += `<div class="modal-list-item"><span>${s.fullName}</span> <strong style="color:#ff3b30;">${debtOf2(s).toLocaleString('uz-UZ')} so'm</strong></div>`;
         });
         body.innerHTML = html;
     }

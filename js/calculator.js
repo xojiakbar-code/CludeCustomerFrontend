@@ -1,0 +1,190 @@
+// Floating calculator: draggable, resizable, history (localStorage), safe evaluator (no eval)
+(function () {
+    if (window.__cludeCalculator) return;
+    window.__cludeCalculator = true;
+    var HIST_KEY = 'cludeCalcHistory';
+    var expr = '';       // current expression string, e.g. "12+3*4"
+    var justEvaluated = false;
+
+    function loadHistory() {
+        try { var h = JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); return Array.isArray(h) ? h : []; }
+        catch (e) { return []; }
+    }
+    function saveHistory(h) { try { localStorage.setItem(HIST_KEY, JSON.stringify(h.slice(0, 50))); } catch (e) {} }
+
+    // Safe recursive-descent evaluator: numbers, + - * / % parentheses, unary minus
+    function evaluate(s) {
+        var i = 0;
+        function peek() { return s[i]; }
+        function parseExpr() {
+            var v = parseTerm();
+            while (peek() === '+' || peek() === '-') { var op = s[i++]; var r = parseTerm(); v = op === '+' ? v + r : v - r; }
+            return v;
+        }
+        function parseTerm() {
+            var v = parseFactor();
+            while (peek() === '*' || peek() === '/' || peek() === '%') {
+                var op = s[i++]; var r = parseFactor();
+                if ((op === '/' || op === '%') && r === 0) throw new Error('div0');
+                v = op === '*' ? v * r : op === '/' ? v / r : v % r;
+            }
+            return v;
+        }
+        function parseFactor() {
+            if (peek() === '-') { i++; return -parseFactor(); }
+            if (peek() === '+') { i++; return parseFactor(); }
+            if (peek() === '(') { i++; var v = parseExpr(); if (peek() !== ')') throw new Error('paren'); i++; return v; }
+            var start = i, dot = false;
+            while (i < s.length && (/[0-9]/.test(s[i]) || (s[i] === '.' && !dot))) { if (s[i] === '.') dot = true; i++; }
+            if (start === i) throw new Error('num');
+            return parseFloat(s.slice(start, i));
+        }
+        var result = parseExpr();
+        if (i !== s.length || !isFinite(result)) throw new Error('bad');
+        return Math.round(result * 1e10) / 1e10;
+    }
+
+    function pretty(s) { return s.replace(/\*/g, '×').replace(/\//g, '÷').replace(/-/g, '−'); }
+
+    function build() {
+        if (document.getElementById('calcFab')) return;
+        var fab = document.createElement('button');
+        fab.id = 'calcFab'; fab.className = 'calc-fab'; fab.type = 'button';
+        fab.title = 'Kalkulyator'; fab.setAttribute('aria-label', 'Kalkulyator');
+        fab.innerHTML = '<i class="fas fa-calculator"></i>';
+        document.body.appendChild(fab);
+
+        var win = document.createElement('div');
+        win.id = 'calcWindow'; win.className = 'calc-window';
+        win.innerHTML =
+            '<div class="calc-header" id="calcHeader"><span class="calc-title"><i class="fas fa-calculator"></i> Kalkulyator</span>' +
+            '<button type="button" id="calcHistBtn" title="Tarix"><i class="fas fa-history"></i></button>' +
+            '<button type="button" id="calcMinBtn" title="Kichraytirish">−</button>' +
+            '<button type="button" id="calcCloseBtn" title="Yopish">×</button></div>' +
+            '<div class="calc-body">' +
+            '<div class="calc-display"><div class="calc-expr" id="calcExpr"></div><div class="calc-value" id="calcValue">0</div></div>' +
+            '<div class="calc-keys" id="calcKeys"></div>' +
+            '<div class="calc-history" id="calcHistory"><h4>Tarix <button type="button" id="calcHistClear">Tozalash</button></h4><div id="calcHistoryList"></div></div>' +
+            '</div><div class="calc-resize" id="calcResize"></div>';
+        document.body.appendChild(win);
+
+        var keys = ['C', '⌫', '%', '÷', '7', '8', '9', '×', '4', '5', '6', '−', '1', '2', '3', '+', '(', ')', '0', '.', '='];
+        // 21 keys -> last row: ( ) 0 . = needs 5 cols; use grid span for =
+        var keysEl = win.querySelector('#calcKeys');
+        keys.forEach(function (k) {
+            var b = document.createElement('button');
+            b.type = 'button'; b.textContent = k; b.dataset.key = k;
+            if ('÷×−+%'.indexOf(k) >= 0) b.className = 'calc-op';
+            if (k === '=') { b.className = 'calc-eq'; }
+            b.addEventListener('click', function () { press(k); });
+            keysEl.appendChild(b);
+        });
+        // make '=' span last column nicely: grid is 4 cols, 21 items -> last row has 1; span it
+        var eqBtn = keysEl.lastChild; eqBtn.style.gridColumn = 'span 4';
+
+        function render() {
+            win.querySelector('#calcExpr').textContent = pretty(expr);
+            var val = '0';
+            if (expr) {
+                try { val = String(evaluate(expr)); }
+                catch (e) { val = pretty(expr); }
+            }
+            win.querySelector('#calcValue').textContent = val;
+        }
+        function renderHistory() {
+            var list = win.querySelector('#calcHistoryList');
+            var h = loadHistory();
+            list.innerHTML = h.length ? '' : '<div class="calc-history-empty">Tarix bo\'sh</div>';
+            h.forEach(function (item) {
+                var d = document.createElement('div');
+                d.className = 'calc-history-item';
+                d.textContent = pretty(item.expr) + ' = ' + item.result;
+                d.title = 'Bosilsa natija olinadi';
+                d.addEventListener('click', function () { expr = String(item.result); justEvaluated = false; render(); });
+                list.appendChild(d);
+            });
+        }
+        function press(k) {
+            if (k === 'C') { expr = ''; justEvaluated = false; }
+            else if (k === '⌫') { expr = expr.slice(0, -1); justEvaluated = false; }
+            else if (k === '=') {
+                if (!expr) return;
+                try {
+                    var r = evaluate(expr);
+                    var h = loadHistory(); h.unshift({ expr: expr, result: r, at: Date.now() }); saveHistory(h);
+                    expr = String(r); justEvaluated = true; renderHistory();
+                } catch (e) {
+                    win.querySelector('#calcValue').textContent = 'Xato';
+                    return;
+                }
+            } else {
+                var map = { '÷': '/', '×': '*', '−': '-' };
+                var ch = map[k] || k;
+                if (justEvaluated && /[0-9.(]/.test(ch)) expr = '';
+                justEvaluated = false;
+                if (expr.length < 80) expr += ch;
+            }
+            render();
+        }
+
+        fab.addEventListener('click', function () {
+            win.classList.toggle('open');
+            if (win.classList.contains('open')) { win.classList.remove('minimized'); render(); renderHistory(); }
+        });
+        win.querySelector('#calcCloseBtn').addEventListener('click', function () { win.classList.remove('open'); });
+        win.querySelector('#calcMinBtn').addEventListener('click', function () { win.classList.toggle('minimized'); });
+        win.querySelector('#calcHistBtn').addEventListener('click', function () {
+            win.querySelector('#calcHistory').classList.toggle('show'); renderHistory();
+        });
+        win.querySelector('#calcHistClear').addEventListener('click', function () { saveHistory([]); renderHistory(); });
+
+        document.addEventListener('keydown', function (e) {
+            if (!win.classList.contains('open') || win.classList.contains('minimized')) return;
+            var t = e.target;
+            if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+            if (/^[0-9.+\-*/%()]$/.test(e.key)) { press(e.key === '*' ? '×' : e.key === '/' ? '÷' : e.key === '-' ? '−' : e.key); e.preventDefault(); }
+            else if (e.key === 'Enter' || e.key === '=') { press('='); e.preventDefault(); }
+            else if (e.key === 'Backspace') { press('⌫'); e.preventDefault(); }
+            else if (e.key === 'Escape') { win.classList.remove('open'); }
+        });
+
+        // Drag by header (mouse + touch via pointer events)
+        var header = win.querySelector('#calcHeader');
+        header.addEventListener('pointerdown', function (e) {
+            if (e.target.closest('button')) return;
+            var r = win.getBoundingClientRect();
+            win.style.left = r.left + 'px'; win.style.top = r.top + 'px';
+            win.style.right = 'auto'; win.style.bottom = 'auto';
+            var dx = e.clientX - r.left, dy = e.clientY - r.top;
+            function move(ev) {
+                var x = Math.min(Math.max(0, ev.clientX - dx), window.innerWidth - 80);
+                var y = Math.min(Math.max(0, ev.clientY - dy), window.innerHeight - 50);
+                win.style.left = x + 'px'; win.style.top = y + 'px';
+            }
+            function up() { document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); }
+            document.addEventListener('pointermove', move);
+            document.addEventListener('pointerup', up);
+            e.preventDefault();
+        });
+        // Resize by corner handle
+        var handle = win.querySelector('#calcResize');
+        handle.addEventListener('pointerdown', function (e) {
+            var r = win.getBoundingClientRect();
+            win.style.left = r.left + 'px'; win.style.top = r.top + 'px';
+            win.style.right = 'auto'; win.style.bottom = 'auto';
+            function move(ev) {
+                var w = Math.min(Math.max(260, ev.clientX - r.left), window.innerWidth - r.left - 4);
+                var h = Math.min(Math.max(380, ev.clientY - r.top), window.innerHeight - r.top - 4);
+                win.style.width = w + 'px'; win.style.height = h + 'px';
+            }
+            function up() { document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); }
+            document.addEventListener('pointermove', move);
+            document.addEventListener('pointerup', up);
+            e.preventDefault(); e.stopPropagation();
+        });
+        render();
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);
+    else build();
+})();

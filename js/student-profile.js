@@ -721,9 +721,16 @@ function renderProfile(student) {
 
     var countdownEl = document.getElementById('studentNextCountdown');
     if (countdownEl) {
-        countdownEl.setAttribute('data-countdown-target', (sStatus === 'active' && nextDue) ? String(nextDue) : '');
-        countdownEl.setAttribute('data-countdown-status', sStatus);
-        countdownEl.setAttribute('data-countdown-mode', 'full');
+        if (!(pAmount > 0)) {
+            // Summa 0 bo'lsa qarz yaratilmaydi va taymer "Vaqti keldi"da qotib qoladi — sababini aniq ko'rsatamiz
+            countdownEl.removeAttribute('data-countdown-target');
+            countdownEl.textContent = "Summa belgilanmagan — tahrirlab to'lov summasini kiriting";
+            countdownEl.classList.add('due');
+        } else {
+            countdownEl.setAttribute('data-countdown-target', (sStatus === 'active' && nextDue) ? String(nextDue) : '');
+            countdownEl.setAttribute('data-countdown-status', sStatus);
+            countdownEl.setAttribute('data-countdown-mode', 'full');
+        }
     }
 
     var totalPaid = Number(student.totalPaid || 0) || 0;

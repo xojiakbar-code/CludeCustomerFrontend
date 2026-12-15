@@ -1382,6 +1382,10 @@ function showAddStudentModal() {
             showError('Barcha majburiy maydonlarni to\'ldiring!');
             return;
         }
+        if (!(paymentAmount > 0)) {
+            showError('To\'lov summasini kiriting (0 dan katta bo\'lishi kerak) — aks holda qarz/taymer ishlamaydi!');
+            return;
+        }
         if (password.length < 6) {
             showError('Parol kamida 6 ta belgi bo\'lishi kerak!');
             return;
@@ -1804,6 +1808,10 @@ async function editStudent(id) {
 
         if (!newFullName || !teacherId) {
             showError('Barcha majburiy maydonlarni to\'ldiring!');
+            return;
+        }
+        if (!(newPaymentAmount > 0)) {
+            showError('To\'lov summasini kiriting (0 dan katta bo\'lishi kerak) — aks holda qarz/taymer ishlamaydi!');
             return;
         }
         if (password && password.trim().length < 6) {
