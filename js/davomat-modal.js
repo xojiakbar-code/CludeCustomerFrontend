@@ -190,7 +190,17 @@ const DavomatModal = {
 
         const dayNames = ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba'];
         const dayName = this._getDayName(date, dayNames);
-        const todayLessons = (group.schedule || []).filter(l => l.day === dayName);
+        const DAY = { yakshanba:0, sunday:0, sun:0, dushanba:1, monday:1, mon:1, seshanba:2, tuesday:2, tue:2, chorshanba:3, wednesday:3, wed:3, payshanba:4, thursday:4, thu:4, juma:5, friday:5, fri:5, shanba:6, saturday:6, sat:6 };
+        const wd = dayNames.indexOf(dayName);
+        let sched = group.schedule || [];
+        if (typeof sched === 'string') { try { sched = JSON.parse(sched); } catch (e) { sched = []; } }
+        const todayLessons = (Array.isArray(sched) ? sched : []).filter(l => {
+            const raw = (l && typeof l === 'object') ? (l.day ?? l.kun ?? l.weekday ?? l.dayName ?? l.dayIndex) : l;
+            if (raw === undefined || raw === null) return false;
+            const key = String(raw).trim().toLowerCase().replace(/['’`]/g, '');
+            const idx = DAY[key] ?? (/^[0-7]$/.test(key) ? (key === '7' ? 0 : +key) : null);
+            return idx === wd;
+        });
         const hasGroupLesson = todayLessons.length > 0;
 
         const modal = document.createElement('div');
@@ -215,7 +225,7 @@ const DavomatModal = {
                         <div style="width:80px; height:80px; border-radius:50%; background:var(--bg-hover); display:flex; align-items:center; justify-content:center; margin-bottom:20px;">
                             <i class="fas fa-lock" style="font-size: 2.5rem; color: var(--text-muted);"></i>
                         </div>
-                        <h3 style="margin-bottom: 10px; font-size:1.2rem; color:var(--text-primary);">Davomat qulflangan</h3>
+                        <h3 style="margin-bottom: 10px; font-size:1.2rem; color:var(--text-primary);">Bugun dars kuni emas</h3>
                         <p style="color: var(--text-muted); margin-bottom: 24px; font-size:0.9rem;">Bu kunga (${dayName}) guruh uchun dars jadvali kiritilmagan.<br>Davomat qilish uchun vaqtincha qulfni ochishingiz mumkin.</p>
                         <button class="btn-primary" onclick="DavomatModal.unlockManually()" style="width: auto; padding: 12px 24px; font-weight:600; display:inline-flex; align-items:center; gap:8px; cursor:pointer; background:var(--text-primary); color:var(--bg-primary); border:none; border-radius:8px;">
                             ${this.ICONS.unlock} Qulfni ochish
@@ -303,7 +313,9 @@ const DavomatModal = {
         this._setupEventListeners();
     },
 
-    unlockManually() {
+    async unlockManually() {
+        if (typeof appConfirm === 'function'
+            && !(await appConfirm('Bugun bu guruhda dars kuni emas. Qulfni ochib davomat belgilaysizmi?'))) return;
         this._isManuallyUnlocked = true;
         this._buildModal();
     },
@@ -531,7 +543,9 @@ const DavomatModal = {
 
             const res = await API.post(`/api/groups/${groupId}/attendance/save`, {
                 date: date,
-                attendance: attendanceList
+                attendance: attendanceList,
+                scheduleGate: true,
+                scheduleOverride: this._isManuallyUnlocked
             });
 
             if (res.success) {
@@ -606,7 +620,7 @@ const DavomatModal = {
             const groupId = this._currentGroup._id;
             const date = this._currentDate;
 
-            const saveRes = await API.post(`/api/groups/${groupId}/attendance/save`, { date, attendance: attendanceList });
+            const saveRes = await API.post(`/api/groups/${groupId}/attendance/save`, { date, attendance: attendanceList, scheduleGate: true, scheduleOverride: this._isManuallyUnlocked });
             if (!saveRes.success) {
                 showToast('❌ Saqlanmadi: ' + (saveRes.message || 'xatolik'), 'error');
                 return;

@@ -13,6 +13,7 @@ const TeacherStaffAttendance = {
     _attendances: [],
     _lockStatus: { locked: false, lock: null },
     _isLoading: false,
+    _gateUnlocked: new Set(), // qulfi ochilganlar: type:id:date
 
     // Native alert()/prompt() ayrim muhitda ko'rinmasdan bostiriladi
     // (confirm() bilan bo'lganidek) — shuning uchun toast/modal.
@@ -58,6 +59,40 @@ const TeacherStaffAttendance = {
             if (a.type && a.type !== (isT ? 'teacher' : 'staff')) return false;
             return true;
         });
+    },
+
+    // Jadval tekshiruvi: shu kunda dars/ish kuni bormi?
+    _hasSchedule(person) {
+        const entries = this._currentType === 'teachers'
+            ? (person.lessons || person.schedule || [])
+            : (person.workDays || person.workdays || []);
+        const DAY = { yakshanba:0, sunday:0, sun:0, dushanba:1, monday:1, mon:1, seshanba:2, tuesday:2, tue:2, chorshanba:3, wednesday:3, wed:3, payshanba:4, thursday:4, thu:4, juma:5, friday:5, fri:5, shanba:6, saturday:6, sat:6 };
+        const m = String(this._date).match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (!m) return true;
+        const wd = new Date(+m[1], +m[2] - 1, +m[3]).getDay();
+        let arr = entries;
+        if (typeof arr === 'string') { try { arr = JSON.parse(arr); } catch (e) { arr = []; } }
+        if (!Array.isArray(arr)) return false;
+        return arr.some(e => {
+            const raw = (e && typeof e === 'object') ? (e.day ?? e.kun ?? e.weekday ?? e.dayName ?? e.dayIndex) : e;
+            if (raw === undefined || raw === null) return false;
+            const key = String(raw).trim().toLowerCase().replace(/['’`]/g, '');
+            const idx = DAY[key] ?? (/^[0-7]$/.test(key) ? (key === '7' ? 0 : +key) : null);
+            return idx === wd;
+        });
+    },
+    _gateKey(person) { return `${this._currentType}:${person._id}:${this._date}`; },
+    _isGateLocked(person) {
+        return !this._hasSchedule(person) && !this._gateUnlocked.has(this._gateKey(person));
+    },
+    async unlockGate(id) {
+        const isT = this._currentType === 'teachers';
+        const msg = isT
+            ? 'Bugun bu o\'qituvchida dars kuni emas. Qulfni ochib davomat belgilaysizmi?'
+            : 'Bugun bu xodimda ish kuni emas. Qulfni ochib davomat belgilaysizmi?';
+        if (typeof appConfirm === 'function' && !(await appConfirm(msg))) return;
+        this._gateUnlocked.add(`${this._currentType}:${id}:${this._date}`);
+        document.getElementById('ts-table-container').innerHTML = this.renderTable();
     },
 
     // ═══════════════════════════════════════════════════════
@@ -285,8 +320,9 @@ const TeacherStaffAttendance = {
 
             // ⭐ ASOSIY TUZATISH: Muzlatilganlarni aniqlash
             const isFrozen = person.status === 'frozen' || person.status === 'inactive';
-            const disabledAttr = (this._lockStatus.locked || isFrozen) ? 'disabled' : '';
-            const disabledStyle = (this._lockStatus.locked || isFrozen) ? 'opacity: 0.5; cursor: not-allowed;' : 'cursor: pointer;';
+            const gateLocked = this._isGateLocked(person);
+            const disabledAttr = (this._lockStatus.locked || isFrozen || gateLocked) ? 'disabled' : '';
+            const disabledStyle = (this._lockStatus.locked || isFrozen || gateLocked) ? 'opacity: 0.5; cursor: not-allowed;' : 'cursor: pointer;';
 
             return `
                 <tr style="border-bottom: 1px solid var(--border-color); ${isFrozen ? 'background: rgba(255,59,48,0.02);' : ''}">
@@ -304,6 +340,13 @@ const TeacherStaffAttendance = {
                                 <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">
                                     ${person.phone || (this._currentType === 'teachers' ? person.subject : person.position) || ''}
                                 </div>
+                                ${gateLocked ? `<div style="margin-top:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                    <span style="font-size:0.72rem;color:#ff9500;font-weight:600;"><i class="fas fa-lock"></i> Bugun ${this._currentType === 'teachers' ? 'dars' : 'ish'} kuni emas</span>
+                                    <button type="button" onclick="TeacherStaffAttendance.unlockGate('${person._id}')" ${this._lockStatus.locked ? 'disabled' : ''}
+                                        style="font-size:0.72rem;font-weight:700;padding:4px 10px;border-radius:6px;border:1px solid var(--border-color);background:var(--bg-hover);color:var(--text-primary);cursor:pointer;">
+                                        <i class="fas fa-lock-open"></i> Qulfni ochish
+                                    </button>
+                                </div>` : ''}
                             </div>
                         </div>
                     </td>
@@ -406,6 +449,11 @@ const TeacherStaffAttendance = {
 
         if (!person) return;
 
+        if (this._isGateLocked(person)) {
+            this._toast(`Bugun ${this._currentType === 'teachers' ? 'dars' : 'ish'} kuni emas. Avval qulfni oching.`);
+            return;
+        }
+
         // Muzlatilgan bo'lsa to'xtatamiz
         if (person.status === 'frozen' || person.status === 'inactive') {
             this._toast('Muzlatilgan yoki faol emas xodim/o\'qituvchi uchun davomat belgilash mumkin emas!');
@@ -445,7 +493,9 @@ const TeacherStaffAttendance = {
             date: this._date,
             attendance: status,
             reason: reason.trim(),
-            type: entityType
+            type: entityType,
+            scheduleGate: true,
+            scheduleOverride: this._gateUnlocked.has(this._gateKey(person))
         };
 
         if (entityType === 'teacher') payload.teacherId = id;

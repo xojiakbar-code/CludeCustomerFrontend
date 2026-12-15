@@ -116,6 +116,15 @@ function filterByDate(notifications, filter) {
     });
 }
 
+// Telefon raqamini qo'ng'iroq havolasiga aylantirish (avval escape)
+function linkifyPhone(text) {
+    const esc = String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return esc.replace(/(\+?\d[\d\s\-()]{7,}\d)/g, (m) => {
+        const tel = m.replace(/[^+\d]/g, '');
+        return tel.length >= 9 ? `<a href="tel:${tel}" style="font-weight:700;text-decoration:underline;">📞 ${m}</a>` : m;
+    });
+}
+
 // ============================================================
 // ⭐ XABARLARNI YUKLASH
 // ============================================================
@@ -264,7 +273,7 @@ function renderNotifications(notifications) {
                 <div class="notification-item ${isUnread ? 'unread' : ''}">
                     <div class="notification-body">
                         <span class="notification-title">${notif.title || 'Xabar'}</span>
-                        <p class="notification-message">${notif.message || ''}</p>
+                        <p class="notification-message">${linkifyPhone(notif.message || '')}</p>
                         <div class="notification-meta">
                             <span><i class="fas fa-user"></i> ${isSentByMe ? '✉️ Yuborgan: Men' : '✉️ Yuborgan: ' + sentByName}</span>
                             <span><i class="fas fa-user-check"></i> 📬 Qabul qiluvchi: ${recipientName}</span>
