@@ -11,6 +11,7 @@ const AvatarUpload = {
     currentId: null,
     currentCallback: null,
     facingMode: 'user',
+    pendingFile: null,
     availableCameras: [],
     _objectUrls: [],
 
@@ -250,20 +251,38 @@ const AvatarUpload = {
                     <div class="camera-mask-overlay">
                         <div class="camera-circle-guide"></div>
                     </div>
-                    <div class="camera-hint-text">Yuzingizni yashil doiraga to'g'rilang</div>
 
-                    <button class="camera-switch" id="switchCameraBtn" type="button" title="Kamerani almashtirish">
-                        <i class="fas fa-sync-alt"></i>
-                    </button>
-
-                    <div class="camera-controls">
-                        <button class="camera-btn camera-cancel" type="button" id="cancelCameraBtn">
+                    <div class="camera-topbar">
+                        <button class="camera-icon-btn camera-cancel" type="button" id="cancelCameraBtn" title="Yopish" aria-label="Yopish">
                             <i class="fas fa-times"></i>
                         </button>
-                        <button class="camera-btn camera-capture" type="button" id="captureBtn">
+                        <div class="camera-title">Rasmga olish</div>
+                        <div class="camera-topbar-spacer"></div>
+                    </div>
+
+                    <div class="camera-hint-text">Yuzingizni doiraga to'g'rilang</div>
+
+                    <div class="camera-controls">
+                        <div class="camera-controls-spacer"></div>
+                        <button class="camera-btn camera-capture" type="button" id="captureBtn" title="Rasmga olish" aria-label="Rasmga olish">
                             <div class="inner-circle"></div>
                         </button>
-                        <div class="spacer"></div>
+                        <button class="camera-icon-btn camera-switch" id="switchCameraBtn" type="button" title="Kamerani almashtirish" aria-label="Kamerani almashtirish">
+                            <i class="fas fa-sync-alt"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="cameraPreviewView" class="camera-preview-view" style="display:none;">
+                    <div class="camera-preview-title">Rasm tayyor</div>
+                    <img id="cameraPreviewImg" alt="Olingan rasm" />
+                    <div class="camera-preview-actions">
+                        <button class="camera-preview-btn camera-retake" type="button" id="retakeBtn">
+                            <i class="fas fa-redo"></i> Qayta olish
+                        </button>
+                        <button class="camera-preview-btn camera-use" type="button" id="usePhotoBtn">
+                            <i class="fas fa-check"></i> Rasmni ishlatish
+                        </button>
                     </div>
                 </div>
 
@@ -274,28 +293,60 @@ const AvatarUpload = {
 
         document.body.appendChild(modal);
 
-        if (!document.getElementById('cameraMaskStyles')) {
+        const oldCamStyles = document.getElementById('cameraMaskStyles');
+        if (oldCamStyles) oldCamStyles.remove();
+        if (!document.getElementById('cameraFullscreenStyles')) {
             const style = document.createElement('style');
-            style.id = 'cameraMaskStyles';
+            style.id = 'cameraFullscreenStyles';
             style.textContent = `
-                .avatar-modal-content { max-width: 540px !important; padding: 20px !important; }
-                .camera-view { position: relative !important; width: 100% !important; aspect-ratio: 3 / 4 !important; max-height: 60vh !important; border-radius: 20px !important; margin-bottom: 10px !important; background: #000; overflow: hidden; }
-                .camera-view video { position: absolute !important; top: 0 !important; left: 0 !important; width: 100% !important; height: 100% !important; object-fit: cover !important; }
-                .camera-view::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 120px; background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, transparent 100%); pointer-events: none; z-index: 4; }
-                .camera-mask-overlay { position: absolute; inset: 0; pointer-events: none; display: flex; align-items: center; justify-content: center; z-index: 5; }
-                .camera-circle-guide { width: 240px; height: 240px; border-radius: 50%; box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55); border: 3px dashed var(--cf-green-bottom, #1ba34f); box-sizing: border-box; position: relative; animation: pulseGuide 2s infinite; }
-                @keyframes pulseGuide { 0%, 100% { border-color: var(--cf-green-bottom, #1ba34f); box-shadow: 0 0 0 9999px rgba(0,0,0,0.55), 0 0 15px rgba(27,163,79,0.3); } 50% { border-color: var(--cf-green-text, #5be39b); box-shadow: 0 0 0 9999px rgba(0,0,0,0.55), 0 0 25px rgba(27,163,79,0.6); } }
-                .camera-hint-text { position: absolute; bottom: 110px; left: 50%; transform: translateX(-50%); color: #fff; font-size: 0.85rem; font-weight: 500; text-align: center; text-shadow: 0 2px 6px rgba(0,0,0,0.8); z-index: 6; pointer-events: none; width: 100%; }
-                .camera-controls { position: absolute !important; bottom: 25px !important; left: 0; right: 0; display: flex !important; justify-content: center !important; align-items: center !important; gap: 40px !important; z-index: 10 !important; }
-                .spacer { width: 56px; height: 56px; }
-                .camera-cancel { width: 56px !important; height: 56px !important; background: rgba(255, 255, 255, 0.15) !important; backdrop-filter: blur(15px) !important; -webkit-backdrop-filter: blur(15px) !important; border: 1px solid rgba(255, 255, 255, 0.3) !important; color: #fff !important; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: all 0.2s ease; }
-                .camera-cancel i { font-size: 1.2rem !important; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5)); }
-                .camera-cancel:active { transform: scale(0.9); background: rgba(255, 60, 60, 0.4) !important; }
-                .camera-capture { width: 76px !important; height: 76px !important; background: transparent !important; border: 4px solid #fff !important; border-radius: 50%; display: flex; align-items: center; justify-content: center; padding: 0; transition: transform 0.1s ease; box-shadow: 0 4px 15px rgba(0,0,0,0.3); box-sizing: border-box; }
-                .camera-capture .inner-circle { width: 58px; height: 58px; background: #fff; border-radius: 50%; transition: all 0.15s ease; }
-                .camera-capture:active { transform: scale(0.95); }
-                .camera-capture:active .inner-circle { background: #b0b0b0; transform: scale(0.9); }
-                .camera-switch { position: absolute; top: 20px; right: 20px; width: 44px; height: 44px; border-radius: 50%; background: rgba(255, 255, 255, 0.15); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.3); color: #fff; display: flex; align-items: center; justify-content: center; z-index: 10; font-size: 1rem; }
+                /* ===== Kamera: to'liq ekran ===== */
+                #avatarUploadModal.camera-fullscreen { padding: 0 !important; background: #000 !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+                #avatarUploadModal.camera-fullscreen .avatar-modal-content { width: 100vw !important; height: 100dvh !important; max-width: none !important; max-height: none !important; border-radius: 0 !important; border: 0 !important; padding: 0 !important; background: #000 !important; overflow: hidden !important; box-shadow: none !important; }
+                #avatarUploadModal.camera-fullscreen .avatar-modal-header,
+                #avatarUploadModal.camera-fullscreen .avatar-preview,
+                #avatarUploadModal.camera-fullscreen .avatar-methods { display: none !important; }
+                #avatarUploadModal.camera-fullscreen .avatar-status { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(150px + env(safe-area-inset-bottom, 0px)); z-index: 30; max-width: 90vw; background: rgba(0,0,0,0.55) !important; color: #fff !important; border: 1px solid rgba(255,255,255,0.25) !important; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+                .camera-view { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100dvh !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; background: #000; overflow: hidden; z-index: 20; }
+                .camera-view video { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; max-height: none !important; object-fit: cover !important; transform: scaleX(-1); }
+                .camera-view::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 130px; background: linear-gradient(to bottom, rgba(0,0,0,0.55), transparent); pointer-events: none; z-index: 3; }
+                .camera-view::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 220px; background: linear-gradient(to top, rgba(0,0,0,0.65), transparent); pointer-events: none; z-index: 3; }
+                .camera-mask-overlay { position: absolute; inset: 0; pointer-events: none; display: flex; align-items: center; justify-content: center; padding-bottom: 110px; box-sizing: border-box; background: transparent !important; z-index: 4; }
+                .camera-circle-guide { width: min(74vw, 54dvh, 430px); aspect-ratio: 1 / 1; height: auto; border-radius: 50%; box-shadow: 0 0 0 9999px rgba(0,0,0,0.45); border: 2.5px dashed rgba(74,222,128,0.95); box-sizing: border-box; animation: pulseGuide 2.4s infinite; }
+                @keyframes pulseGuide { 0%, 100% { border-color: rgba(74,222,128,0.95); } 50% { border-color: rgba(74,222,128,0.55); } }
+                .camera-topbar { position: absolute; top: 0; left: 0; right: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; padding: calc(16px + env(safe-area-inset-top, 0px)) 20px 0; box-sizing: border-box; }
+                .camera-title { color: #fff; font-size: 1rem; font-weight: 600; text-shadow: 0 1px 6px rgba(0,0,0,0.7); }
+                .camera-topbar-spacer { width: 48px; height: 48px; }
+                .camera-icon-btn { width: 48px; height: 48px; border-radius: 50%; background: rgba(255,255,255,0.14); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.28); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.05rem; cursor: pointer; padding: 0; transition: background 0.2s ease, transform 0.15s ease; -webkit-tap-highlight-color: transparent; }
+                .camera-icon-btn:hover { background: rgba(255,255,255,0.24); }
+                .camera-icon-btn:active { transform: scale(0.92); }
+                .camera-hint-text { position: absolute; bottom: calc(152px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); z-index: 6; pointer-events: none; color: #fff; font-size: 0.88rem; font-weight: 500; text-align: center; white-space: nowrap; max-width: 92vw; padding: 8px 18px; border-radius: 999px; background: rgba(0,0,0,0.45); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+                .camera-controls { position: absolute !important; bottom: calc(30px + env(safe-area-inset-bottom, 0px)) !important; left: 0; right: 0; z-index: 10 !important; display: grid !important; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 30px; box-sizing: border-box; }
+                .camera-controls-spacer { width: 56px; height: 56px; }
+                .camera-switch { position: static !important; justify-self: end; width: 56px; height: 56px; font-size: 1.15rem; }
+                .camera-capture { width: 80px !important; height: 80px !important; background: transparent !important; border: 4px solid #fff !important; border-radius: 50%; display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; box-shadow: 0 4px 18px rgba(0,0,0,0.35); box-sizing: border-box; transition: transform 0.12s ease; -webkit-tap-highlight-color: transparent; }
+                .camera-capture .inner-circle { width: 62px; height: 62px; background: #fff; border-radius: 50%; transition: transform 0.12s ease, background 0.12s ease; }
+                .camera-capture:hover .inner-circle { background: #f0f0f0; }
+                .camera-capture:active { transform: scale(0.94); }
+                .camera-capture:active .inner-circle { transform: scale(0.88); background: #d4d4d8; }
+                /* ===== Olingan rasm: to'liq ekran preview ===== */
+                .camera-preview-view { position: fixed; inset: 0; width: 100vw; height: 100dvh; background: #000; z-index: 25; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: calc(20px + env(safe-area-inset-top, 0px)) 20px calc(30px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; }
+                .camera-preview-title { color: #fff; font-size: 1.05rem; font-weight: 600; }
+                .camera-preview-view img { width: min(82vw, 56dvh, 420px); aspect-ratio: 1 / 1; object-fit: cover; border-radius: 50%; border: 3px solid rgba(255,255,255,0.85); box-shadow: 0 12px 44px rgba(0,0,0,0.6); background: #111; }
+                .camera-preview-actions { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+                .camera-preview-btn { display: inline-flex; align-items: center; gap: 8px; padding: 14px 26px; border-radius: 999px; font-size: 0.95rem; font-weight: 600; font-family: inherit; cursor: pointer; transition: background 0.2s ease, transform 0.15s ease; -webkit-tap-highlight-color: transparent; }
+                .camera-preview-btn:active { transform: scale(0.96); }
+                .camera-retake { background: rgba(255,255,255,0.14); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.3); color: #fff; }
+                .camera-retake:hover { background: rgba(255,255,255,0.24); }
+                .camera-use { background: #fff; border: 1px solid #fff; color: #111; }
+                .camera-use:hover { background: #e8e8ec; }
+                @media (max-width: 480px) {
+                    .camera-hint-text { font-size: 0.82rem; bottom: calc(144px + env(safe-area-inset-bottom, 0px)); }
+                    .camera-capture { width: 74px !important; height: 74px !important; }
+                    .camera-capture .inner-circle { width: 56px; height: 56px; }
+                    .camera-switch, .camera-controls-spacer { width: 50px; height: 50px; }
+                    .camera-preview-actions { width: 100%; }
+                    .camera-preview-btn { flex: 1; justify-content: center; padding: 14px 10px; }
+                }
             `;
             document.head.appendChild(style);
         }
@@ -313,19 +364,48 @@ const AvatarUpload = {
         document.getElementById('captureBtn').addEventListener('click', () => this.capturePhoto());
         document.getElementById('cancelCameraBtn').addEventListener('click', () => this.closeCamera());
         document.getElementById('switchCameraBtn').addEventListener('click', () => this.switchCamera());
+        document.getElementById('retakeBtn').addEventListener('click', () => this.retakePhoto());
+        document.getElementById('usePhotoBtn').addEventListener('click', () => this.usePhoto());
     },
 
     // ------------------------------------------------------------
     // KAMERA
     // ------------------------------------------------------------
+    _enterFullscreen() {
+        const modal = document.getElementById('avatarUploadModal');
+        if (!modal) return;
+        modal.classList.add('camera-fullscreen');
+        // Haqiqiy to'liq ekran (brauzer ruxsat bersa); bo'lmasa CSS 100dvh qoladi
+        try {
+            if (modal.requestFullscreen && !document.fullscreenElement) {
+                const pr = modal.requestFullscreen();
+                if (pr && pr.catch) pr.catch(() => {});
+            }
+        } catch (e) {}
+    },
+
+    _exitFullscreen() {
+        const modal = document.getElementById('avatarUploadModal');
+        if (modal) modal.classList.remove('camera-fullscreen');
+        try {
+            if (document.fullscreenElement && document.exitFullscreen) {
+                const pr = document.exitFullscreen();
+                if (pr && pr.catch) pr.catch(() => {});
+            }
+        } catch (e) {}
+    },
+
     async openCamera() {
+        this._enterFullscreen();
         try {
             const video = document.getElementById('cameraVideo');
             const cameraView = document.getElementById('cameraView');
             const methods = document.getElementById('avatarMethods');
 
-            if (!video || !cameraView) return;
+            if (!video || !cameraView) { this._exitFullscreen(); return; }
             if (methods) methods.style.display = 'none';
+            const previewView = document.getElementById('cameraPreviewView');
+            if (previewView) previewView.style.display = 'none';
             cameraView.style.display = 'block';
 
             await this.loadAvailableCameras();
@@ -338,14 +418,13 @@ const AvatarUpload = {
             await new Promise((resolve) => { video.onloadedmetadata = () => { video.play(); resolve(); }; });
 
             const switchBtn = document.getElementById('switchCameraBtn');
-            if (switchBtn) switchBtn.style.display = this.availableCameras.length > 1 ? 'flex' : 'none';
-
-            this.showStatus('📸 Kamera ochildi. Yuzingizni doiraga to\'g\'rilang.', 'loading');
+            if (switchBtn) switchBtn.style.visibility = this.availableCameras.length > 1 ? 'visible' : 'hidden';
         } catch (error) {
             const cameraView = document.getElementById('cameraView');
             const methods = document.getElementById('avatarMethods');
             if (cameraView) cameraView.style.display = 'none';
             if (methods) methods.style.display = 'grid';
+            this._exitFullscreen();
             this.showStatus('Kameraga ruxsat berilmadi yoki xatolik!', 'error');
         }
     },
@@ -369,6 +448,7 @@ const AvatarUpload = {
             video.srcObject = this.currentStream;
             await video.play();
             this.showStatus('🔄 Kamera almashtirildi', 'loading');
+            setTimeout(() => { const el = document.getElementById('avatarUploadStatus'); if (el && el.textContent.includes('almashtirildi')) { el.className = 'avatar-status'; el.textContent = ''; } }, 1500);
         } catch (error) { this.showStatus('Almashtirish imkoni yo\'q', 'error'); }
     },
 
@@ -377,21 +457,25 @@ const AvatarUpload = {
         const video = document.getElementById('cameraVideo');
         if (video) video.srcObject = null;
         const cameraView = document.getElementById('cameraView');
-        const methods = document.getElementById('avatarMethods');
         if (cameraView) cameraView.style.display = 'none';
-        if (methods) methods.style.display = 'grid';
-        const switchBtn = document.getElementById('switchCameraBtn');
-        if (switchBtn) switchBtn.style.display = 'none';
     },
 
     closeCamera() {
         this.stopCamera();
+        this.pendingFile = null;
+        const previewView = document.getElementById('cameraPreviewView');
+        if (previewView) previewView.style.display = 'none';
+        const methods = document.getElementById('avatarMethods');
+        if (methods) methods.style.display = 'grid';
+        this._exitFullscreen();
         const statusEl = document.getElementById('avatarUploadStatus');
         if (statusEl) { statusEl.className = 'avatar-status'; statusEl.textContent = ''; }
     },
 
     close() {
         this.stopCamera();
+        this.pendingFile = null;
+        this._exitFullscreen();
         this._revokeUrls();
         const modal = document.getElementById('avatarUploadModal');
         if (modal) modal.remove();
@@ -423,16 +507,40 @@ const AvatarUpload = {
             const ctx = canvas.getContext('2d');
             ctx.drawImage(tempCanvas, startX, startY, size, size, 0, 0, size, size);
 
-            this._setPreview(canvas.toDataURL('image/jpeg'), false);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
             this.stopCamera();
 
-            canvas.toBlob(async (blob) => {
-                const file = new File([blob], 'avatar_' + Date.now() + '.jpg', { type: 'image/jpeg' });
-                if (this.currentCallback) { this.currentCallback(file); this.close(); }
-                else { await this.handleFile(file); }
+            canvas.toBlob((blob) => {
+                if (!blob) { this.showStatus('Rasmga olishda xatolik!', 'error'); return; }
+                this.pendingFile = new File([blob], 'avatar_' + Date.now() + '.jpg', { type: 'image/jpeg' });
+                const previewImg = document.getElementById('cameraPreviewImg');
+                const previewView = document.getElementById('cameraPreviewView');
+                if (previewImg) previewImg.src = dataUrl;
+                if (previewView) previewView.style.display = 'flex';
             }, 'image/jpeg', 0.9);
 
         } catch (error) { this.showStatus('Rasmga olishda xatolik!', 'error'); }
+    },
+
+    retakePhoto() {
+        this.pendingFile = null;
+        const previewView = document.getElementById('cameraPreviewView');
+        if (previewView) previewView.style.display = 'none';
+        this.openCamera();
+    },
+
+    async usePhoto() {
+        const file = this.pendingFile;
+        if (!file) return;
+        this.pendingFile = null;
+        const previewView = document.getElementById('cameraPreviewView');
+        if (previewView) previewView.style.display = 'none';
+        const methods = document.getElementById('avatarMethods');
+        if (methods) methods.style.display = 'grid';
+        this._exitFullscreen();
+        this._setPreview(file, false);
+        if (this.currentCallback) { this.currentCallback(file); this.close(); }
+        else { await this.handleFile(file); }
     },
 
     // ------------------------------------------------------------
