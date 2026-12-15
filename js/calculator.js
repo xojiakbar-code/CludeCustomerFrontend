@@ -10,7 +10,17 @@
         try { var h = JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); return Array.isArray(h) ? h : []; }
         catch (e) { return []; }
     }
-    function saveHistory(h) { try { localStorage.setItem(HIST_KEY, JSON.stringify(h.slice(0, 50))); } catch (e) {} }
+    function saveHistory(h) {
+        try { localStorage.setItem(HIST_KEY, JSON.stringify(h.slice(0, 200))); } catch (e) {}
+        try { window.dispatchEvent(new CustomEvent('clude-calc-history-changed')); } catch (e) {}
+    }
+    // Shared history API (Hisobotlar "Tarix" card uses the same storage)
+    window.CludeCalcHistory = {
+        list: loadHistory,
+        set: function (h) { saveHistory(Array.isArray(h) ? h : []); },
+        clear: function () { saveHistory([]); },
+        count: function () { return loadHistory().length; }
+    };
 
     // Safe recursive-descent evaluator: numbers, + - * / % parentheses, unary minus
     function evaluate(s) {
@@ -111,7 +121,7 @@
                 if (!expr) return;
                 try {
                     var r = evaluate(expr);
-                    var h = loadHistory(); h.unshift({ expr: expr, result: r, at: Date.now() }); saveHistory(h);
+                    var h = loadHistory(); h.unshift({ id: Date.now() + '-' + Math.random().toString(36).slice(2, 8), expr: expr, result: r, at: Date.now() }); saveHistory(h);
                     expr = String(r); justEvaluated = true; renderHistory();
                 } catch (e) {
                     win.querySelector('#calcValue').textContent = 'Xato';
@@ -127,16 +137,63 @@
             render();
         }
 
+        // --- Window position/size: always fully inside the viewport ---
+        var STATE_KEY = 'cludeCalcWindow';
+        var MIN_W = 220, MIN_H = 320, EDGE = 8;
+        var state = null;
+        try { state = JSON.parse(localStorage.getItem(STATE_KEY) || 'null'); } catch (e) { state = null; }
+        if (!state || typeof state !== 'object') state = null;
+
+        function applyScale() {
+            var h = win.classList.contains('minimized') ? 460 : state.height;
+            var u = Math.min(state.width / 320, h / 460);
+            u = Math.max(0.55, Math.min(1.45, u));
+            win.style.setProperty('--calc-u', u.toFixed(3));
+        }
+        function clampState() {
+            var vw = window.innerWidth, vh = window.innerHeight;
+            var maxW = Math.max(160, vw - EDGE * 2), maxH = Math.max(200, vh - EDGE * 2);
+            state.width = Math.min(Math.max(Math.min(MIN_W, maxW), state.width || 320), maxW);
+            state.height = Math.min(Math.max(Math.min(MIN_H, maxH), state.height || 480), maxH);
+            var effH = win.classList.contains('minimized')
+                ? (win.querySelector('#calcHeader').offsetHeight || 52)
+                : state.height;
+            state.left = Math.min(Math.max(EDGE, state.left == null ? vw - state.width - 22 : state.left), Math.max(EDGE, vw - state.width - EDGE));
+            state.top = Math.min(Math.max(EDGE, state.top == null ? vh - effH - 90 : state.top), Math.max(EDGE, vh - effH - EDGE));
+            win.style.left = state.left + 'px'; win.style.top = state.top + 'px';
+            win.style.right = 'auto'; win.style.bottom = 'auto';
+            win.style.width = state.width + 'px';
+            if (!win.classList.contains('minimized')) win.style.height = state.height + 'px';
+            applyScale();
+        }
+        function saveState() { try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {} }
+        function ensureState() {
+            if (!state) {
+                var vw = window.innerWidth, vh = window.innerHeight;
+                var w = Math.min(320, Math.max(160, vw - EDGE * 2));
+                var h = Math.min(480, Math.max(200, vh - EDGE * 2));
+                state = { width: w, height: h, left: vw - w - 22, top: vh - h - 90 };
+            }
+            clampState(); // also repairs any offscreen saved position/size
+        }
+
         fab.addEventListener('click', function () {
             win.classList.toggle('open');
-            if (win.classList.contains('open')) { win.classList.remove('minimized'); render(); renderHistory(); }
+            if (win.classList.contains('open')) { win.classList.remove('minimized'); ensureState(); render(); renderHistory(); }
         });
         win.querySelector('#calcCloseBtn').addEventListener('click', function () { win.classList.remove('open'); });
-        win.querySelector('#calcMinBtn').addEventListener('click', function () { win.classList.toggle('minimized'); });
+        win.querySelector('#calcMinBtn').addEventListener('click', function () {
+            win.classList.toggle('minimized');
+            if (state) { clampState(); saveState(); }
+        });
         win.querySelector('#calcHistBtn').addEventListener('click', function () {
             win.querySelector('#calcHistory').classList.toggle('show'); renderHistory();
         });
         win.querySelector('#calcHistClear').addEventListener('click', function () { saveHistory([]); renderHistory(); });
+        window.addEventListener('clude-calc-history-changed', renderHistory);
+        window.addEventListener('resize', function () {
+            if (win.classList.contains('open') && state) { clampState(); saveState(); }
+        });
 
         document.addEventListener('keydown', function (e) {
             if (!win.classList.contains('open') || win.classList.contains('minimized')) return;
@@ -148,36 +205,32 @@
             else if (e.key === 'Escape') { win.classList.remove('open'); }
         });
 
-        // Drag by header (mouse + touch via pointer events)
+        // Drag by header (mouse + touch via pointer events); whole window stays on screen
         var header = win.querySelector('#calcHeader');
         header.addEventListener('pointerdown', function (e) {
             if (e.target.closest('button')) return;
-            var r = win.getBoundingClientRect();
-            win.style.left = r.left + 'px'; win.style.top = r.top + 'px';
-            win.style.right = 'auto'; win.style.bottom = 'auto';
-            var dx = e.clientX - r.left, dy = e.clientY - r.top;
+            ensureState();
+            var dx = e.clientX - state.left, dy = e.clientY - state.top;
             function move(ev) {
-                var x = Math.min(Math.max(0, ev.clientX - dx), window.innerWidth - 80);
-                var y = Math.min(Math.max(0, ev.clientY - dy), window.innerHeight - 50);
-                win.style.left = x + 'px'; win.style.top = y + 'px';
+                state.left = ev.clientX - dx; state.top = ev.clientY - dy;
+                clampState();
             }
-            function up() { document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); }
+            function up() { document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); saveState(); }
             document.addEventListener('pointermove', move);
             document.addEventListener('pointerup', up);
             e.preventDefault();
         });
-        // Resize by corner handle
+        // Resize by corner handle; contents scale via --calc-u (applyScale in clampState)
         var handle = win.querySelector('#calcResize');
         handle.addEventListener('pointerdown', function (e) {
-            var r = win.getBoundingClientRect();
-            win.style.left = r.left + 'px'; win.style.top = r.top + 'px';
-            win.style.right = 'auto'; win.style.bottom = 'auto';
+            ensureState();
+            var startX = e.clientX, startY = e.clientY, startW = state.width, startH = state.height;
             function move(ev) {
-                var w = Math.min(Math.max(260, ev.clientX - r.left), window.innerWidth - r.left - 4);
-                var h = Math.min(Math.max(380, ev.clientY - r.top), window.innerHeight - r.top - 4);
-                win.style.width = w + 'px'; win.style.height = h + 'px';
+                state.width = Math.min(startW + (ev.clientX - startX), window.innerWidth - state.left - EDGE);
+                state.height = Math.min(startH + (ev.clientY - startY), window.innerHeight - state.top - EDGE);
+                clampState();
             }
-            function up() { document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); }
+            function up() { document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); saveState(); }
             document.addEventListener('pointermove', move);
             document.addEventListener('pointerup', up);
             e.preventDefault(); e.stopPropagation();

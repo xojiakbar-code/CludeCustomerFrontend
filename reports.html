@@ -22,8 +22,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
-    <link rel="stylesheet" href="css/sidebar.css?v=20261215b42" />
-    <link rel="stylesheet" href="css/style.css?v=20261215b42" />
+    <link rel="stylesheet" href="css/sidebar.css?v=20261215b43" />
+    <link rel="stylesheet" href="css/style.css?v=20261215b43" />
 
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
@@ -67,7 +67,7 @@
         /* ⭐ KPI KARTALAR (4 ustun) */
         .kpi-grid {
             display: grid;
-            grid-template-columns: repeat(5, minmax(0, 1fr));
+            grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 16px;
             width: 100%;
             margin: 0 !important;
@@ -147,6 +147,22 @@
         .btn-action { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 12px; border-radius: 8px; font-size: 0.75rem; font-weight: 600; cursor: pointer; border: 1px solid transparent; transition: all 0.2s; }
         .btn-excel { background: linear-gradient(180deg, #21a366 0%, #107c41 100%); color: #fff; border-color: #0c5f31; padding: 8px 16px; }
         .btn-red { background: linear-gradient(180deg, #ff6b61 0%, #d92d20 100%); color: #fff; border-color: #b42318; }
+        /* Tarix (kalkulyator) — Cloudflare uslubidagi qizil tugmalar */
+        .btn-cf-red { background:#de2c2c; color:#fff; border:1px solid #c81e1e; border-radius:6px; padding:9px 16px; font-size:.85rem; font-weight:600; font-family:inherit; cursor:pointer; box-shadow:0 1px 2px rgba(0,0,0,.18); transition:background .15s ease; }
+        .btn-cf-red:hover:not(:disabled) { background:#b42318; }
+        .btn-cf-red:active:not(:disabled) { background:#912018; }
+        .btn-cf-red:disabled { opacity:.45; cursor:not-allowed; }
+        .calc-hist-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+        .calc-hist-toolbar label { display:inline-flex; align-items:center; gap:8px; font-size:.85rem; font-weight:600; color:var(--text-primary); cursor:pointer; }
+        .calc-hist-list { max-height:46vh; overflow-y:auto; border:1px solid var(--border-color); border-radius:12px; }
+        .calc-hist-row { display:flex; align-items:center; gap:12px; padding:11px 14px; border-bottom:1px solid var(--border-color); cursor:pointer; }
+        .calc-hist-row:last-child { border-bottom:none; }
+        .calc-hist-row:hover { background:var(--bg-hover); }
+        .calc-hist-row input[type="checkbox"], .calc-hist-toolbar input[type="checkbox"] { width:17px; height:17px; accent-color:#de2c2c; cursor:pointer; flex-shrink:0; }
+        .calc-hist-main { flex:1; min-width:0; text-align:right; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; color:var(--text-primary); font-weight:600; }
+        .calc-hist-date { font-size:.75rem; color:var(--text-muted); white-space:nowrap; }
+        .calc-hist-empty { text-align:center; color:var(--text-muted); padding:28px 16px; font-size:.9rem; }
+        .calc-hist-footer { display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end; margin-top:16px; }
 
         /* ⭐ MODAL */
         .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(5px); display: none; align-items: center; justify-content: center; z-index: 99999; padding: 20px; }
@@ -182,8 +198,8 @@
             .reports-container { padding: 16px; }
         }
     </style>
-    <link rel="stylesheet" href="css/skeleton.css?v=20261215b42" />
-    <link rel="stylesheet" href="css/calculator.css?v=20261215b42" />
+    <link rel="stylesheet" href="css/skeleton.css?v=20261215b43" />
+    <link rel="stylesheet" href="css/calculator.css?v=20261215b43" />
 </head>
 <body>
     <div class="app-container">
@@ -268,6 +284,13 @@
                     </div>
                 </div>
                 <div class="kpi-card" style="pointer-events:none;">
+                    <div class="skeleton-box" style="width:48px; height:48px; border-radius:12px; flex-shrink:0;"></div>
+                    <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:4px;">
+                        <div class="skeleton-box" style="width:60%; height:14px;"></div>
+                        <div class="skeleton-box" style="width:40%; height:22px;"></div>
+                    </div>
+                </div>
+                    <div class="kpi-card" style="pointer-events:none;">
                     <div class="skeleton-box" style="width:48px; height:48px; border-radius:12px; flex-shrink:0;"></div>
                     <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:4px;">
                         <div class="skeleton-box" style="width:60%; height:14px;"></div>
@@ -390,6 +413,25 @@
     </div>
 
 
+
+    <div class="modal-overlay" id="calcHistoryModal">
+        <div class="modal-content" style="max-width:560px;">
+            <div class="modal-header">
+                <h3><i class="fas fa-history" style="color:#af52de;"></i> Kalkulyator tarixi</h3>
+                <button class="modal-close" id="calcHistoryClose" type="button" style="background:none;border:none;font-size:1.5rem;cursor:pointer;color:var(--text-muted);">×</button>
+            </div>
+            <div class="calc-hist-toolbar">
+                <label><input type="checkbox" id="calcHistSelectAll"> Barchasini belgilash</label>
+                <span id="calcHistCount" style="font-size:.82rem;color:var(--text-muted);"></span>
+            </div>
+            <div class="calc-hist-list" id="calcHistList"></div>
+            <div class="calc-hist-footer">
+                <button type="button" class="btn-cf-red" id="calcHistDeleteSelected"><i class="fas fa-trash-alt"></i> Belgilanganlarni o'chirish</button>
+                <button type="button" class="btn-cf-red" id="calcHistDeleteAll"><i class="fas fa-trash"></i> Barchasini o'chirish</button>
+            </div>
+        </div>
+    </div>
+
     <div class="modal-overlay" id="addMoneyModal">
         <div class="modal-content" style="max-width:440px;">
             <div class="modal-header">
@@ -426,12 +468,12 @@
     <script>
         window.__API_BASE_URL__ = 'https://cloud-api-lb.xojiakbarxasanboyev28.workers.dev';
     </script>
-    <script src="js/theme.js?v=20261215b42"></script>
+    <script src="js/theme.js?v=20261215b43"></script>
     <script src="js/api.js"></script>
-    <script src="js/auth.js?v=20261215b42"></script>
+    <script src="js/auth.js?v=20261215b43"></script>
     <script src="js/i18n.js"></script>
-    <script src="js/utils.js?v=20261215b42"></script>
-    <script src="js/reports.js?v=20261215b42"></script>
-    <script src="js/calculator.js?v=20261215b42"></script>
+    <script src="js/utils.js?v=20261215b43"></script>
+    <script src="js/reports.js?v=20261215b43"></script>
+    <script src="js/calculator.js?v=20261215b43"></script>
 </body>
 </html>

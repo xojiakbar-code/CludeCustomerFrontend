@@ -64,8 +64,91 @@ document.addEventListener('DOMContentLoaded', async () => {
         } finally { btn.disabled = false; }
     });
 
+    const histModal = document.getElementById('calcHistoryModal');
+    document.getElementById('calcHistoryClose')?.addEventListener('click', closeCalcHistory);
+    if (histModal) histModal.addEventListener('click', e => { if (e.target === histModal) closeCalcHistory(); });
+    document.getElementById('calcHistSelectAll')?.addEventListener('change', e => {
+        document.querySelectorAll('.calc-hist-check').forEach(c => { c.checked = e.target.checked; });
+        updateCalcHistButtons();
+    });
+    document.getElementById('calcHistDeleteSelected')?.addEventListener('click', deleteSelectedCalcHistory);
+    document.getElementById('calcHistDeleteAll')?.addEventListener('click', deleteAllCalcHistory);
+    window.addEventListener('clude-calc-history-changed', () => {
+        updateTarixCount();
+        if (histModal && histModal.classList.contains('active')) renderCalcHistoryModal();
+    });
+
     await loadAllData();
 });
+
+// ===== Kalkulyator tarixi (calculator.js bilan bir xil localStorage) =====
+function getCalcHistory() {
+    if (window.CludeCalcHistory) return window.CludeCalcHistory.list();
+    try { const h = JSON.parse(localStorage.getItem('cludeCalcHistory') || '[]'); return Array.isArray(h) ? h : []; }
+    catch (e) { return []; }
+}
+function setCalcHistory(h) {
+    if (window.CludeCalcHistory) { window.CludeCalcHistory.set(h); return; }
+    try { localStorage.setItem('cludeCalcHistory', JSON.stringify(h)); } catch (e) {}
+    window.dispatchEvent(new CustomEvent('clude-calc-history-changed'));
+}
+function updateTarixCount() {
+    const el = document.getElementById('calcHistoryCount');
+    if (el) el.textContent = getCalcHistory().length + ' ta';
+}
+function escapeCalcHtml(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function openCalcHistory() {
+    renderCalcHistoryModal();
+    document.getElementById('calcHistoryModal')?.classList.add('active');
+}
+function closeCalcHistory() { document.getElementById('calcHistoryModal')?.classList.remove('active'); }
+function renderCalcHistoryModal() {
+    const list = document.getElementById('calcHistList');
+    if (!list) return;
+    const h = getCalcHistory();
+    const pretty = v => escapeCalcHtml(String(v == null ? '' : v).replace(/\*/g, '×').replace(/\//g, '÷').replace(/-/g, '−'));
+    list.innerHTML = h.length ? h.map((item, i) => {
+        const d = item.at ? new Date(item.at) : null;
+        const dateStr = d && !isNaN(d) ? d.toLocaleString('uz-UZ', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+        return `<label class="calc-hist-row">
+            <input type="checkbox" class="calc-hist-check" data-index="${i}">
+            <span class="calc-hist-date">${escapeCalcHtml(dateStr)}</span>
+            <span class="calc-hist-main">${pretty(item.expr)} = ${escapeCalcHtml(item.result)}</span>
+        </label>`;
+    }).join('') : '<div class="calc-hist-empty">Tarix bo\'sh — kalkulyatorda hisob qiling, natijalar shu yerda chiqadi.</div>';
+    list.querySelectorAll('.calc-hist-check').forEach(c => c.addEventListener('change', updateCalcHistButtons));
+    const all = document.getElementById('calcHistSelectAll');
+    if (all) { all.checked = false; all.disabled = !h.length; }
+    updateCalcHistButtons();
+}
+function updateCalcHistButtons() {
+    const h = getCalcHistory();
+    const checked = document.querySelectorAll('.calc-hist-check:checked').length;
+    const delSel = document.getElementById('calcHistDeleteSelected');
+    const delAll = document.getElementById('calcHistDeleteAll');
+    const count = document.getElementById('calcHistCount');
+    if (delSel) delSel.disabled = checked === 0;
+    if (delAll) delAll.disabled = h.length === 0;
+    if (count) count.textContent = h.length ? (checked ? checked + ' ta belgilandi / jami ' + h.length + ' ta' : 'Jami ' + h.length + ' ta') : '';
+    const all = document.getElementById('calcHistSelectAll');
+    if (all && h.length) all.checked = checked === h.length;
+}
+function deleteSelectedCalcHistory() {
+    const idx = new Set([...document.querySelectorAll('.calc-hist-check:checked')].map(c => Number(c.dataset.index)));
+    if (!idx.size) return;
+    setCalcHistory(getCalcHistory().filter((_, i) => !idx.has(i)));
+    renderCalcHistoryModal(); updateTarixCount();
+    showGlassToast('Belgilanganlar o\'chirildi');
+}
+async function deleteAllCalcHistory() {
+    if (!getCalcHistory().length) return;
+    if (typeof appConfirm === 'function' && !(await appConfirm('Kalkulyator tarixining barchasi o\'chirilsinmi?'))) return;
+    setCalcHistory([]);
+    renderCalcHistoryModal(); updateTarixCount();
+    showGlassToast('Tarix tozalandi');
+}
 
 function openAddMoney() {
     const m = document.getElementById('addMoneyModal');
@@ -100,7 +183,7 @@ function showSkeleton() {
             <button type="button" class="btn-add-money" onclick="openAddMoney()"><i class="fas fa-plus"></i> Pul qo'shish</button>
         </div>
         <div class="kpi-grid">
-            ${[1,2,3,4,5].map(() => `
+            ${[1,2,3,4,5,6].map(() => `
                 <div class="kpi-card" style="pointer-events:none;">
                     <div class="skeleton-box" style="width:48px; height:48px; border-radius:12px; flex-shrink:0;"></div>
                     <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:4px;">
@@ -229,6 +312,10 @@ function renderDashboard() {
             <div class="kpi-card" onclick="showDetails('debt')">
                 <div class="kpi-icon" style="color: #ff3b30;"><i class="fas fa-exclamation-circle"></i></div>
                 <div class="kpi-info"><span class="kpi-title">Umumiy Qarzdorlik</span><span class="kpi-value" style="color: ${totalDebt > 0 ? '#ff3b30' : 'inherit'}">${totalDebt.toLocaleString('uz-UZ')}</span></div>
+            </div>
+            <div class="kpi-card" onclick="openCalcHistory()" title="Kalkulyator tarixini ochish">
+                <div class="kpi-icon" style="color: #af52de;"><i class="fas fa-history"></i></div>
+                <div class="kpi-info"><span class="kpi-title">Tarix</span><span class="kpi-value" id="calcHistoryCount">${getCalcHistory().length} ta</span></div>
             </div>
         </div>
 
