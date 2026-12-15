@@ -17,7 +17,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const logoutBtn = document.getElementById('logoutBtn');
     if (logoutBtn) {
-        logoutBtn.addEventListener('click', () => { if (confirm('Haqiqatan ham chiqmoqchimisiz?')) Auth.logout(); });
+        logoutBtn.addEventListener('click', async () => { if (await appConfirm('Haqiqatan ham chiqmoqchimisiz?')) Auth.logout(); });
     }
 
     document.querySelectorAll('#themeToggleBtn, .theme-toggle-btn, #themeToggle').forEach(btn => {
@@ -102,7 +102,9 @@ function renderDashboard() {
             const d = new Date(a.date);
             return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
         });
-        const targetAtt = currentMonthAtt.length > 0 ? currentMonthAtt : currentData.attendances;
+        const _pool = currentMonthAtt.length > 0 ? currentMonthAtt : currentData.attendances;
+        const _studentAtt = _pool.filter(a => !a.type || a.type === 'student');
+        const targetAtt = _studentAtt.length > 0 ? _studentAtt : _pool;
         const presentCount = targetAtt.filter(a => a.attendance === 'present').length;
         attendancePercent = Math.round((presentCount / targetAtt.length) * 100);
     }

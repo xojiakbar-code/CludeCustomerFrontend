@@ -1685,7 +1685,7 @@ function setupListeners() {
     if (logoutBtn) {
         var nb = logoutBtn.cloneNode(true);
         logoutBtn.parentNode.replaceChild(nb, logoutBtn);
-        nb.addEventListener('click', function() { if (confirm('Chiqmoqchimisiz?')) Auth.logout(); });
+        nb.addEventListener('click', async function() { if (await appConfirm('Chiqmoqchimisiz?')) Auth.logout(); });
     }
     var backBtn = document.getElementById('backButton');
     if (backBtn) backBtn.addEventListener('click', function(e) { e.preventDefault(); window.location.href = 'students.html'; });

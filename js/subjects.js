@@ -139,9 +139,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 async function loadData(options = {}) {
     const { suppressError = false } = options;
+    const _seq = (loadData._seq = (loadData._seq || 0) + 1);
     try {
-        showSubjectsSkeleton();
+        if (!subjectsData || subjectsData.length === 0) showSubjectsSkeleton();
         const subjectsRes = await API.getSubjects();
+        if (_seq !== loadData._seq) return;
 
         if (subjectsRes && subjectsRes.success) {
             subjectsData = subjectsRes.data || [];
@@ -373,7 +375,7 @@ async function editSubject(id) {
 }
 
 async function deleteSubject(id) {
-    if (!confirm('Haqiqatan ham bu fanni o\'chirmoqchimisiz?')) return;
+    if (!(await appConfirm('Haqiqatan ham bu fanni o\'chirmoqchimisiz?'))) return;
     try {
         const data = await API.deleteSubject(id);
         if (data && data.success) {

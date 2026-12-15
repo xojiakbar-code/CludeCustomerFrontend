@@ -1795,7 +1795,7 @@ async function editTeacher(id) {
 }
 
 async function deleteTeacher(id) {
-    if (!confirm('Haqiqatan ham bu o\'qituvchini o\'chirmoqchimisiz?')) return;
+    if (!(await appConfirm('Haqiqatan ham bu o\'qituvchini o\'chirmoqchimisiz?'))) return;
     try {
         const data = await API.deleteTeacher(id);
         if (data.success) {

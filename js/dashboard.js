@@ -352,10 +352,10 @@ document.addEventListener('DOMContentLoaded', function () {
     if (logoutBtn) {
         const newBtn = logoutBtn.cloneNode(true);
         logoutBtn.parentNode.replaceChild(newBtn, logoutBtn);
-        newBtn.addEventListener('click', function (e) {
+        newBtn.addEventListener('click', async function (e) {
             e.preventDefault();
             e.stopPropagation();
-            if (confirm('Haqiqatan ham chiqmoqchimisiz?')) {
+            if (await appConfirm('Haqiqatan ham chiqmoqchimisiz?')) {
                 Auth.logout();
             }
         });
@@ -444,14 +444,15 @@ function updateSubscriptionCountdown() {
     const warnEl = document.getElementById('subExpiryWarning');
     if (warnEl && endDate && !isNaN(endDate.getTime())) {
         const msLeft = endDate - now;
-        const daysLeft = Math.ceil(msLeft / (1000 * 60 * 60 * 24));
+        const daysLeft = Math.floor(msLeft / (1000 * 60 * 60 * 24));
+        const hoursLeft = Math.floor((msLeft % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
         let warnHtml = '';
         let warnStyle = '';
         if (msLeft <= 0 || sub.status === 'expired' || sub.status === 'inactive') {
             warnHtml = '⚠️ Obuna muddati tugagan! Xizmat uzilmasligi uchun obunani yangilang. <a href="settings.html" style="color:inherit;text-decoration:underline;">Sozlamalar</a>';
             warnStyle = 'background:rgba(255,59,48,0.15);color:#ff3b30;border:1px solid rgba(255,59,48,0.45);';
         } else if (daysLeft <= 7) {
-            warnHtml = `⚠️ Obuna tugashiga ${daysLeft} kun qoldi! Uzilish bo'lmasligi uchun oldindan yangilab qo'ying. <a href="settings.html" style="color:inherit;text-decoration:underline;">Sozlamalar</a>`;
+            warnHtml = `⚠️ Obuna tugashiga ${daysLeft} kun ${hoursLeft} soat qoldi! Uzilish bo'lmasligi uchun oldindan yangilab qo'ying. <a href="settings.html" style="color:inherit;text-decoration:underline;">Sozlamalar</a>`;
             warnStyle = 'background:rgba(255,149,0,0.15);color:#ff9500;border:1px solid rgba(255,149,0,0.45);';
         }
         if (warnEl.dataset.warn !== warnHtml) {
@@ -560,7 +561,7 @@ function updateSubscriptionCountdown() {
                     <circle cx="12" cy="12" r="10"/>
                     <polyline points="12 6 12 12 16 14"/>
                 </svg>
-                ${days} <span class="countdown">kun ${hours}s ${minutes}m ${seconds}s</span>
+                ${days} <span class="countdown">kun ${hours} soat ${minutes} daqiqa ${seconds} soniya</span>
             `;
         } else {
             subDaysLeftEl.innerHTML = `

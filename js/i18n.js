@@ -420,12 +420,11 @@ const I18N = {
     },
 
     t(key) {
-        if (this._cache[key]) {
-            return this._cache[key];
-        }
+        const cacheKey = this.currentLanguage + ':' + key;
+        if (this._cache[cacheKey]) return this._cache[cacheKey];
         const translations = this.languages[this.currentLanguage]?.translations || this.languages.uz.translations;
         const result = translations[key] || key;
-        this._cache[key] = result;
+        this._cache[cacheKey] = result;
         return result;
     },
 
@@ -436,6 +435,7 @@ const I18N = {
         this._isUpdating = true;
         this.currentLanguage = lang;
         localStorage.setItem('admin-language', lang);
+        localStorage.setItem('admin-language-at', Date.now().toString());
         this._cache = {};
         
         this.updateUI();

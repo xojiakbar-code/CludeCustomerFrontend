@@ -6,7 +6,7 @@
 let allTeachers = [];
 let allStudents = [];
 let allPayments = [];
-let todayDate = new Date().toISOString().split('T')[0];
+let todayDate = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; })();
 
 document.addEventListener('DOMContentLoaded', async () => {
     console.log('🚀 All sahifasi yuklanmoqda...');
@@ -48,6 +48,7 @@ async function loadAllData() {
             document.getElementById('allTeachers').textContent = data.teacherCount || 0;
             document.getElementById('allStudents').textContent = data.studentCount || 0;
             document.getElementById('allPayments').textContent = data.paymentCount || 0;
+            const gEl = document.getElementById('allGroups'); if (gEl) gEl.textContent = data.groupCount || 0;
         }
 
         const attendanceJobs = [];
@@ -87,11 +88,11 @@ async function loadTeacherAttendance(teachers) {
                 teacher.attendanceId = att.data[0]._id;
                 teacher.attendanceReason = att.data[0].reason || '';
             } else {
-                teacher.attendanceStatus = 'absent';
+                teacher.attendanceStatus = 'not_marked';
                 teacher.attendanceReason = '';
             }
         } catch (e) {
-            teacher.attendanceStatus = 'absent';
+            teacher.attendanceStatus = 'not_marked';
             teacher.attendanceReason = '';
         }
     }));
@@ -117,11 +118,11 @@ async function loadStudentAttendance(students) {
                     }
                 }
             } else {
-                student.attendanceStatus = 'absent';
+                student.attendanceStatus = 'not_marked';
                 student.attendanceReason = '';
             }
         } catch (e) {
-            student.attendanceStatus = 'absent';
+            student.attendanceStatus = 'not_marked';
             student.attendanceReason = '';
         }
     }));
@@ -144,16 +145,18 @@ function renderTeacherAttendance(teachers) {
     }
 
     const cards = teachers.map(teacher => {
-        const status = teacher.attendanceStatus || 'absent';
+        const status = teacher.attendanceStatus || 'not_marked';
         const statusMap = {
             'present': '✅ Keldi',
             'absent_reason': '⚠️ Sababli',
-            'absent': '❌ Kelmadi'
+            'absent': '❌ Kelmadi',
+            'not_marked': '⚪ Belgilanmagan'
         };
         const statusClass = {
             'present': 'present',
             'absent_reason': 'absent-reason',
-            'absent': 'absent'
+            'absent': 'absent',
+            'not_marked': 'not-marked'
         };
 
         const showReason = status === 'absent_reason';
@@ -229,16 +232,18 @@ function renderStudentAttendance(students) {
     }
 
     const cards = students.map(student => {
-        const status = student.attendanceStatus || 'absent';
+        const status = student.attendanceStatus || 'not_marked';
         const statusMap = {
             'present': '✅ Keldi',
             'absent_reason': '⚠️ Sababli',
-            'absent': '❌ Kelmadi'
+            'absent': '❌ Kelmadi',
+            'not_marked': '⚪ Belgilanmagan'
         };
         const statusClass = {
             'present': 'present',
             'absent_reason': 'absent-reason',
-            'absent': 'absent'
+            'absent': 'absent',
+            'not_marked': 'not-marked'
         };
         
         const isFrozen = student.status === 'frozen' || student.status === 'inactive';

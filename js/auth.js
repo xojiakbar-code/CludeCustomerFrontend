@@ -4,6 +4,44 @@
 // ⭐ TUZATILDI: auth.js endi THEME ga umuman tegmaydi — theme ni faqat theme.js boshqaradi.
 // ============================================================
 
+// ============================================================
+// appConfirm: native confirm() o'rniga sahifa ichidagi modal.
+// Ba'zi brauzer/webview muhitlarida native confirm() dialog
+// ko'rsatmasdan darhol false qaytaradi — o'chirish va chiqish
+// tugmalari shu sabab "ishlamas" edi. Bu modal har joyda ishlaydi.
+// Bir vaqtda bitta modal: parallel chaqiruvlar bitta javob oladi.
+// ============================================================
+let _appConfirmPromise = null;
+function appConfirm(message) {
+    if (_appConfirmPromise) return _appConfirmPromise;
+    _appConfirmPromise = new Promise((resolve) => {
+        const overlay = document.createElement('div');
+        overlay.id = 'appConfirmOverlay';
+        overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:200000;display:flex;align-items:center;justify-content:center;padding:16px;';
+        overlay.innerHTML = `
+            <div style="background:var(--card-bg,#1e293b);color:var(--text,#f1f5f9);border-radius:14px;max-width:420px;width:100%;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.4);">
+                <div style="font-size:15px;line-height:1.55;white-space:pre-line;margin-bottom:20px;"></div>
+                <div style="display:flex;gap:10px;justify-content:flex-end;">
+                    <button type="button" data-act="cancel" style="padding:10px 18px;border-radius:9px;border:1px solid rgba(148,163,184,.4);background:transparent;color:inherit;cursor:pointer;font-size:14px;">Bekor qilish</button>
+                    <button type="button" data-act="ok" style="padding:10px 18px;border-radius:9px;border:none;background:#dc2626;color:#fff;cursor:pointer;font-size:14px;font-weight:600;">Ha, davom etish</button>
+                </div>
+            </div>`;
+        overlay.querySelector('div div').textContent = message;
+        const done = (val) => { overlay.remove(); _appConfirmPromise = null; document.removeEventListener('keydown', onKey); resolve(val); };
+        const onKey = (e) => { if (e.key === 'Escape') done(false); if (e.key === 'Enter') done(true); };
+        overlay.addEventListener('click', (e) => {
+            const act = e.target?.dataset?.act;
+            if (act === 'ok') done(true);
+            else if (act === 'cancel' || e.target === overlay) done(false);
+        });
+        document.addEventListener('keydown', onKey);
+        document.body.appendChild(overlay);
+        overlay.querySelector('[data-act="cancel"]')?.focus();
+    });
+    return _appConfirmPromise;
+}
+window.appConfirm = appConfirm;
+
 const Auth = {
     async login(email, password) {
         try {
@@ -123,7 +161,10 @@ const Auth = {
                 return { valid: true, reason: null };
             }
 
-            const serverUser = data.user;
+            const serverUser = data.user ? { ...data.user,
+                fullName: data.user.fullName || data.user.fullname || '',
+                schoolName: data.user.schoolName || data.user.schoolname || '',
+                brandName: data.user.brandName || data.user.brandname || 'Clude CRM' } : data.user;
             if (!serverUser) return { valid: false, reason: 'no_user' };
 
             const localUser = this.getUser();
@@ -170,9 +211,14 @@ const Auth = {
                 // ⭐ O'CHIRILDI: updatedUser.theme ni data-theme ga qo'llash — theme faqat theme.js da
 
                 if (updatedUser.language && typeof I18N !== 'undefined') {
-                    localStorage.setItem('admin-language', updatedUser.language);
-                    I18N.currentLanguage = updatedUser.language;
-                    I18N.updateUI();
+                    // Yaqinda lokal tanlangan tilni server sync bosib ketmasin
+                    const localAt = parseInt(localStorage.getItem('admin-language-at') || '0', 10);
+                    if (Date.now() - localAt > 60000 && I18N.currentLanguage !== updatedUser.language) {
+                        localStorage.setItem('admin-language', updatedUser.language);
+                        I18N.currentLanguage = updatedUser.language;
+                        I18N._cache = {};
+                        I18N.updateUI();
+                    }
                 }
 
                 document.dispatchEvent(new CustomEvent('profileUpdated', { detail: { user: updatedUser } }));
@@ -349,7 +395,8 @@ const Auth = {
         });
 
         document.querySelectorAll('.brand-version').forEach(el => {
-            el.style.display = 'none';
+            el.textContent = 'v1.0';
+            el.style.display = '';
         });
     },
 
@@ -395,10 +442,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         const newLogoutBtn = logoutBtn.cloneNode(true);
         logoutBtn.parentNode.replaceChild(newLogoutBtn, logoutBtn);
         
-        newLogoutBtn.addEventListener('click', function(e) {
+        newLogoutBtn.addEventListener('click', async function(e) {
             e.preventDefault();
             e.stopPropagation();
-            if (confirm('Haqiqatan ham tizimdan chiqmoqchimisiz?')) {
+            if (await appConfirm('Haqiqatan ham tizimdan chiqmoqchimisiz?')) {
                 Auth.logout();
             }
         });

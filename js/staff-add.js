@@ -450,7 +450,8 @@ async function uploadStaffAvatar(staffId, file) {
         const response = await fetch(`${getApiBaseUrl()}/api/staff/${staffId}/avatar`, {
             method: 'POST',
             headers: { 'Authorization': 'Bearer ' + getAuthToken() },
-            body: formData
+            body: formData,
+            signal: AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined
         });
         return await response.json();
     } catch (error) {
@@ -569,7 +570,7 @@ async function saveStaff() {
 
         setLoading(false);
         showSuccess(editingId ? 'Xodim muvaffaqiyatli yangilandi!' : 'Xodim muvaffaqiyatli qo\'shildi!');
-        setTimeout(() => { window.location.href = 'staff.html'; }, 1200);
+        setTimeout(() => { window.location.href = 'staff.html'; }, 300);
     } catch (error) {
         console.error('❌ Saqlash xatosi:', error);
         setLoading(false);

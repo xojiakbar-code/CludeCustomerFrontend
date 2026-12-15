@@ -987,6 +987,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 // MA'LUMOTLARNI YUKLASH
 // ═══════════════════════════════════════════════════════════
 async function loadAllData() {
+    const _seq = (loadAllData._seq = (loadAllData._seq || 0) + 1);
     try {
         const [groupsRes, teachersRes, studentsRes] = await Promise.all([
             API.getGroups(),
@@ -1000,12 +1001,13 @@ async function loadAllData() {
 
         console.log(`✅ Guruhlar: ${allGroups.length}, Ustozlar: ${allTeachers.length}, O'quvchilar: ${allStudents.length}`);
 
-        await loadAttendanceLocks();
-
+        if (_seq !== loadAllData._seq) return; // eski yuklash yangi ro'yxatni bosmasin
         updateStats();
         renderGroups();
         populateTeachersFilter();
         populateTeachersSelect();
+        // Locklar renderni bloklamasin: fon rejimida yuklab qayta chizamiz
+        loadAttendanceLocks().then(() => { if (_seq === loadAllData._seq) renderGroups(); });
     } catch (error) {
         console.error('❌ Yuklash xatosi:', error);
         showToast('Tarmoq xatosi!', 'error');
@@ -2885,8 +2887,8 @@ function setupListeners() {
 
     const logoutBtn = document.getElementById('logoutBtn');
     if (logoutBtn) {
-        logoutBtn.addEventListener('click', () => {
-            if (confirm('Haqiqatan ham chiqmoqchisiz?')) Auth.logout();
+        logoutBtn.addEventListener('click', async () => {
+            if (await appConfirm('Haqiqatan ham chiqmoqchisiz?')) Auth.logout();
         });
     }
 }

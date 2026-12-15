@@ -193,8 +193,8 @@ function setupListeners() {
     if (logoutBtn) {
         const newBtn = logoutBtn.cloneNode(true);
         logoutBtn.parentNode.replaceChild(newBtn, logoutBtn);
-        newBtn.addEventListener('click', function() {
-            if (confirm('Haqiqatan ham chiqmoqchimisiz?')) Auth.logout();
+        newBtn.addEventListener('click', async function() {
+            if (await appConfirm('Haqiqatan ham chiqmoqchimisiz?')) Auth.logout();
         });
     }
 
@@ -256,7 +256,7 @@ function setupListeners() {
         const newBtn = removeLogoBtn.cloneNode(true);
         removeLogoBtn.parentNode.replaceChild(newBtn, removeLogoBtn);
         newBtn.addEventListener('click', async function() {
-            if (!confirm('Logoni o\'chirmoqchimisiz?')) return;
+            if (!(await appConfirm('Logoni o\'chirmoqchimisiz?'))) return;
             const originalHtml = newBtn.innerHTML;
             newBtn.disabled = true;
             newBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> O\'chirilmoqda...';
@@ -656,7 +656,7 @@ async function testTelegram() {
 }
 
 async function deleteTelegramSettings() {
-    if (!confirm('Telegram sozlamalarini o\'chirmoqchimisiz?')) return;
+    if (!(await appConfirm('Telegram sozlamalarini o\'chirmoqchimisiz?'))) return;
     const btn = document.getElementById('deleteTelegramBtn');
     const originalHtml = btn.innerHTML;
     btn.disabled = true;
@@ -750,7 +750,7 @@ async function loadTelegramUsers() {
         const roleLabels = {
             teacher: { label: 'O\'qituvchilar', icon: 'fa-chalkboard-teacher', color: '#34c759' },
             student: { label: 'O\'quvchilar', icon: 'fa-graduation-cap', color: '#7c3aed' },
-            staff: { label: 'Xodimlar', icon: 'fa-users', color: '#007aff' }
+            staff: { label: 'Botga ulangan xodimlar', icon: 'fa-users', color: '#007aff' }
         };
 
         let html = '';
@@ -787,7 +787,7 @@ async function loadTelegramUsers() {
 }
 
 async function unlinkTelegramUser(id) {
-    if (!confirm('Haqiqatan ham bu foydalanuvchining Telegram ulanishini uzmoqchimisiz?')) return;
+    if (!(await appConfirm('Haqiqatan ham bu foydalanuvchining Telegram ulanishini uzmoqchimisiz?'))) return;
     try {
         const token = Auth.getToken();
         const response = await fetch(window.__API_BASE_URL__ + '/api/settings/telegram/users/' + id, {
@@ -950,7 +950,7 @@ async function renameDevice(deviceId) {
 }
 
 async function terminateSession(deviceId) {
-    if (!confirm('Haqiqatan ham bu sessiyani tugatmoqchimisiz?')) return;
+    if (!(await appConfirm('Haqiqatan ham bu sessiyani tugatmoqchimisiz?'))) return;
     try {
         const response = await API.delete(`/api/auth/sessions/${deviceId}`);
         if (response.success) { showSuccess('Sessiya tugatildi!'); loadDevices(); }
@@ -959,7 +959,7 @@ async function terminateSession(deviceId) {
 }
 
 async function terminateAllSessions() {
-    if (!confirm('Barcha boshqa qurilmalardagi sessiyalarni tugatmoqchimisiz? (Joriy qurilma qoladi)')) return;
+    if (!(await appConfirm('Barcha boshqa qurilmalardagi sessiyalarni tugatmoqchimisiz? (Joriy qurilma qoladi)'))) return;
     try {
         const response = await API.delete('/api/auth/sessions/terminate-all');
         if (response.success) { showSuccess('Barcha sessiyalar tugatildi!'); loadDevices(); }
@@ -983,8 +983,8 @@ function formatDate(date) {
 // ============================================================
 async function deleteAccount() {
     if (deleteAccountInProgress) return;
-    if (!confirm('⚠️ Haqiqatan ham hisobingizni o\'chirmoqchimisiz?')) return;
-    if (!confirm('⛔ Bu amal qaytarib bo\'lmaydi! Barcha ma\'lumotlaringiz o\'chib ketadi. Davom etmoqchimisiz?')) return;
+    if (!(await appConfirm('⚠️ Haqiqatan ham hisobingizni o\'chirmoqchimisiz?'))) return;
+    if (!(await appConfirm('⛔ Bu amal qaytarib bo\'lmaydi! Barcha ma\'lumotlaringiz o\'chib ketadi. Davom etmoqchimisiz?'))) return;
 
     const password = prompt('🔐 Xavfsizlik uchun parolingizni kiriting:');
     if (password === null) return;

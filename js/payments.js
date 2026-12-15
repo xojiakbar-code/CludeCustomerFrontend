@@ -1298,6 +1298,7 @@ function setupStatDetails() {
 // ═══════════════════════════════════════════════════════════
 
 async function loadData(silent = false) {
+    const _seq = (loadData._seq = (loadData._seq || 0) + 1);
     try {
         if (!silent) console.log("📡 Ma'lumotlar yuklanmoqda...");
 
@@ -1335,6 +1336,7 @@ async function loadData(silent = false) {
             debtsSummaryMap = debtsRes.data?.byEntity || debtsRes.byEntity || {};
         }
 
+        if (_seq !== loadData._seq) return;
         renderStats();
         filterPayments();
         populateSelects();
@@ -2484,7 +2486,7 @@ async function editStaffPayment(staffId, paymentId) {
 // ═══════════════════════════════════════════════════════════
 
 async function deletePayment(id) {
-    if (!confirm("Haqiqatan ham bu to'lovni o'chirmoqchimisiz?")) return;
+    if (!(await appConfirm("Haqiqatan ham bu to'lovni o'chirmoqchimisiz?"))) return;
     try {
         const data = await API.deletePayment(id);
         if (data.success) {
@@ -2499,7 +2501,7 @@ async function deletePayment(id) {
 }
 
 async function deleteStaffPayment(staffId, paymentId) {
-    if (!confirm("Haqiqatan ham bu to'lovni o'chirmoqchimisiz?")) return;
+    if (!(await appConfirm("Haqiqatan ham bu to'lovni o'chirmoqchimisiz?"))) return;
     try {
         const data = await API.deleteStaffPayment(staffId, paymentId);
         if (data.success) {

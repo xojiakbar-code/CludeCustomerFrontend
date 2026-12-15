@@ -1318,7 +1318,7 @@ async function loadStaffProfile(id, isSilent = false) {
 }
 
 async function deleteStaff(id) {
-    if (!confirm('Haqiqatan ham bu xodimni o\'chirmoqchimisiz?')) return;
+    if (!(await appConfirm('Haqiqatan ham bu xodimni o\'chirmoqchimisiz?'))) return;
     try {
         const res = await fetch(`${getApiBaseUrl()}/api/staff/${id}`, {
             method: 'DELETE',

@@ -9,7 +9,7 @@
 
 let allGroups = [];
 let allAttendances = [];
-let currentDate = new Date().toISOString().split('T')[0];
+let currentDate = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; })();
 
 // ⭐ TAB STATE
 let activeTab = 'staff';
@@ -290,8 +290,8 @@ function hideAttendanceSkeleton() {
     if (toolbar) toolbar.style.display = '';
     if (mainTabs) mainTabs.style.display = 'flex';
 
-    if (tabStaff) tabStaff.style.display = activeTab === 'staff' ? 'block' : 'none';
-    if (tabGroups) tabGroups.style.display = activeTab === 'groups' ? 'block' : 'none';
+    if (tabStaff) tabStaff.style.display = '';
+    if (tabGroups) tabGroups.style.display = '';
 }
 
 // ============================================================
@@ -432,6 +432,7 @@ function switchTab(tabName) {
     });
 
     document.querySelectorAll('.tab-content').forEach(c => {
+        c.style.display = '';
         c.classList.toggle('active', c.id === `tab-content-${tabName}`);
     });
 
@@ -495,8 +496,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const logoutBtn = document.getElementById('logoutBtn');
     if (logoutBtn) {
-        logoutBtn.addEventListener('click', () => {
-            if (confirm('Haqiqatan ham chiqmoqchisiz?')) Auth.logout();
+        logoutBtn.addEventListener('click', async () => {
+            if (await appConfirm('Haqiqatan ham chiqmoqchisiz?')) Auth.logout();
         });
     }
 

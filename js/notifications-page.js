@@ -257,7 +257,7 @@ function renderNotifications(notifications) {
         btn.addEventListener('click', async function(e) {
             e.stopPropagation();
             const id = this.dataset.id;
-            if (!confirm('Haqiqatan ham bu xabarni o\'chirmoqchimisiz?')) return;
+            if (!(await appConfirm('Haqiqatan ham bu xabarni o\'chirmoqchimisiz?'))) return;
             await deleteNotification(id);
         });
     });
@@ -350,10 +350,10 @@ function setupListeners() {
     if (logoutBtn) {
         const newLogoutBtn = logoutBtn.cloneNode(true);
         logoutBtn.parentNode.replaceChild(newLogoutBtn, logoutBtn);
-        newLogoutBtn.addEventListener('click', function(e) {
+        newLogoutBtn.addEventListener('click', async function(e) {
             e.preventDefault();
             e.stopPropagation();
-            if (confirm('Haqiqatan ham chiqmoqchimisiz?')) {
+            if (await appConfirm('Haqiqatan ham chiqmoqchimisiz?')) {
                 Auth.logout();
             }
         });

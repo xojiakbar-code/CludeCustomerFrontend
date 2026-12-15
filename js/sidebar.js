@@ -20,7 +20,7 @@ function loadSidebar(activePage = null, containerId = 'sidebarContainer') {
                 <div class="brand-icon"><i class="fas fa-crown"></i></div>
                 <div class="brand-text">
                     <span class="brand-name">Clude CRM</span>
-                    <span class="brand-version">v3.0</span>
+                    <span class="brand-version">v1.0</span>
                 </div>
             </div>
 
@@ -139,8 +139,8 @@ function loadSidebar(activePage = null, containerId = 'sidebarContainer') {
     // ⭐ LOGOUT
     const logoutBtn = document.getElementById('logoutBtn');
     if (logoutBtn) {
-        logoutBtn.addEventListener('click', () => {
-            if (confirm('Haqiqatan ham chiqmoqchimisiz?')) {
+        logoutBtn.addEventListener('click', async () => {
+            if (await appConfirm('Haqiqatan ham chiqmoqchimisiz?')) {
                 if (typeof Auth !== 'undefined' && Auth.logout) Auth.logout();
             }
         });

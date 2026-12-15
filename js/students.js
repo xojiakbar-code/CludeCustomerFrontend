@@ -328,8 +328,12 @@ async function handleDueCountdownTick() {
 async function silentReloadStudents() {
     if (isSilentSyncing || isStudentsLoading) return;
     isSilentSyncing = true;
+    const _seq = (silentReloadStudents._seq = (silentReloadStudents._seq || 0) + 1);
+    const _mutationAtStart = window._studentsMutationAt || 0;
     try {
         const res = await API.getStudents();
+        // So'rov davomida tahrir/qo'shish bo'lgan bo'lsa, eski snapshotni yozmaymiz
+        if (_seq !== silentReloadStudents._seq || (window._studentsMutationAt || 0) !== _mutationAtStart) return;
         if (res && res.success) {
             const lessonsMap = {};
             (studentsData || []).forEach(s => {
@@ -1456,6 +1460,13 @@ function showAddStudentModal() {
                     if (failed) lessonWarning = failed.message || 'Dars jadvali saqlanmadi';
                 }
 
+                window._studentsMutationAt = Date.now();
+                if (studentData.data) {
+                    const upd = studentData.data;
+                    const idx = studentsData.findIndex(x => String(getStudentId(x)) === String(id));
+                    if (idx >= 0) studentsData[idx] = { ...studentsData[idx], ...upd };
+                    filterStudents();
+                }
                 modal.remove();
                 if (lessonWarning) {
                     showError('O\'quvchi qo\'shildi, lekin dars jadvalida xato: ' + lessonWarning);
@@ -1921,7 +1932,7 @@ function viewStudent(id) {
 }
 
 async function deleteStudent(id) {
-    if (!confirm('Haqiqatan ham bu o\'quvchini o\'chirmoqchimisiz?')) return;
+    if (!(await appConfirm('Haqiqatan ham bu o\'quvchini o\'chirmoqchimisiz?'))) return;
     try {
         const data = await API.deleteStudent(id);
         if (data.success) {

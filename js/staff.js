@@ -263,6 +263,7 @@ function showGlassToast(message) {
 // XODIMLARNI YUKLASH
 // ============================================================
 async function loadStaff(silent = false) {
+    const _seq = (loadStaff._seq = (loadStaff._seq || 0) + 1);
     injectStaffLocalStyles();
     if (typeof Utils !== 'undefined' && typeof Utils.injectDebtStyles === 'function') {
         Utils.injectDebtStyles();
@@ -282,6 +283,7 @@ async function loadStaff(silent = false) {
         }
 
         const staffJson = await staffRes.json();
+        if (_seq !== loadStaff._seq) return;
 
         if (!silent) hideStaffSkeleton();
 
@@ -599,7 +601,7 @@ function filterAndRenderStaff() {
 }
 
 async function deleteStaff(id) {
-    if (!confirm('Haqiqatan ham bu xodimni o\'chirmoqchimisiz?')) return;
+    if (!(await appConfirm('Haqiqatan ham bu xodimni o\'chirmoqchimisiz?'))) return;
     try {
         const response = await fetch(`${getApiBaseUrl()}/api/staff/${id}`, {
             method: 'DELETE',
@@ -722,8 +724,8 @@ document.addEventListener('DOMContentLoaded', function() {
         filterAndRenderStaff();
     });
     document.getElementById('exportBtn')?.addEventListener('click', exportToExcel);
-    document.getElementById('logoutBtn')?.addEventListener('click', function() {
-        if (confirm('Haqiqatan ham chiqmoqchimisiz?')) Auth.logout();
+    document.getElementById('logoutBtn')?.addEventListener('click', async function() {
+        if (await appConfirm('Haqiqatan ham chiqmoqchimisiz?')) Auth.logout();
     });
 
     setupKeyboardShortcuts();

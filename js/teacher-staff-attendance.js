@@ -6,7 +6,7 @@
 
 const TeacherStaffAttendance = {
     _container: null,
-    _date: new Date().toISOString().split('T')[0],
+    _date: (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; })(),
     _currentType: 'teachers', // 'teachers' yoki 'staff'
     _teachers: [],
     _staff: [],
@@ -29,7 +29,7 @@ const TeacherStaffAttendance = {
         this._container = document.getElementById(containerId);
         if (!this._container) return;
 
-        this._date = options.date || new Date().toISOString().split('T')[0];
+        this._date = options.date || (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; })();
         this._isLoading = true;
         
         try {
@@ -340,7 +340,7 @@ Siz kiritgan bot @${res.botUsername || 'bot'} kanalingizda xabar yuborish huquqi
 
         const rows = people.map((person, index) => {
             const att = this._attendances.find(a => 
-                (this._currentType === 'teachers' ? a.teacherId === person._id : a.staffId === person._id)
+                (this._currentType === 'teachers' ? (a.type === 'teacher' && String(a.teacherId) === String(person._id)) : (a.type === 'staff' && String(a.staffId) === String(person._id)))
             );
             
             const status = att ? att.attendance : null;
@@ -456,7 +456,7 @@ Siz kiritgan bot @${res.botUsername || 'bot'} kanalingizda xabar yuborish huquqi
 
         people.forEach(p => {
             const att = this._attendances.find(a => 
-                (this._currentType === 'teachers' ? a.teacherId === p._id : a.staffId === p._id)
+                (this._currentType === 'teachers' ? (a.type === 'teacher' && String(a.teacherId) === String(p._id)) : (a.type === 'staff' && String(a.staffId) === String(p._id)))
             );
             if (!att) notMarked++;
             else if (att.attendance === 'present') present++;
@@ -547,7 +547,7 @@ Siz kiritgan bot @${res.botUsername || 'bot'} kanalingizda xabar yuborish huquqi
         const stats = this.calculateStats(this._currentType === 'teachers' ? this._teachers : this._staff);
         
         if (stats.notMarked > 0) {
-            if (!confirm(`${stats.notMarked} ta kishi belgilanmagan. Baribir yuborishni xohlaysizmi?`)) return;
+            if (!(await appConfirm(`${stats.notMarked} ta kishi belgilanmagan. Baribir yuborishni xohlaysizmi?`))) return;
         } else if (stats.total === 0) {
             alert('Yuborish uchun ma\'lumot yo\'q!');
             return;
@@ -585,7 +585,7 @@ Siz kiritgan bot @${res.botUsername || 'bot'} kanalingizda xabar yuborish huquqi
     },
 
     async unlock() {
-        if (!confirm('Diqqat! Telegramdagi eski xabarlar o\'chiriladi va davomat qayta tahrirlash uchun ochiladi. Davom etasizmi?')) return;
+        if (!(await appConfirm('Diqqat! Telegramdagi eski xabarlar o\'chiriladi va davomat qayta tahrirlash uchun ochiladi. Davom etasizmi?'))) return;
 
         const type = this._currentType === 'teachers' ? 'teachers' : 'staff';
 
