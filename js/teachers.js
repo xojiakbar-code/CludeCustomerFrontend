@@ -1406,7 +1406,7 @@ function showAddTeacherModal() {
                             </div>
                             <div class="form-group">
                                 <label id="teacherSalaryLabel"><i class="fas fa-money-bill"></i> Oylik maosh (so'm)</label>
-                                <input type="number" id="teacherSalary" placeholder="0" value="0" min="0"
+                                <input type="number" id="teacherSalary" placeholder="0" min="0"
                                        style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);" />
                             </div>
                         </div>
@@ -1745,7 +1745,7 @@ async function editTeacher(id) {
                             </div>
                             <div class="form-group">
                                 <label id="editTeacherSalaryLabel"><i class="fas fa-money-bill"></i> Oylik maosh (so'm)</label>
-                                <input type="number" id="editTeacherSalary" value="${escapeHtml(String(salary))}" min="0"
+                                <input type="number" id="editTeacherSalary" placeholder="0" value="${salary > 0 ? escapeHtml(String(salary)) : ''}" min="0"
                                        style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);" />
                             </div>
                         </div>

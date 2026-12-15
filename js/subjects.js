@@ -218,7 +218,7 @@ function showAddSubjectModal() {
                 </div>
                 <div class="form-group" style="margin-top:16px;">
                     <label>Narxi (so'm)</label>
-                    <input type="number" id="subjectPrice" placeholder="0" value="0" min="0" style="width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--border-color);background:var(--bg-input);color:var(--text-primary);margin-top:6px;outline:none;box-sizing:border-box;" />
+                    <input type="number" id="subjectPrice" placeholder="0" min="0" style="width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--border-color);background:var(--bg-input);color:var(--text-primary);margin-top:6px;outline:none;box-sizing:border-box;" />
                 </div>
                 <div class="modal-footer" style="margin-top:20px;">
                     <button type="button" class="btn-secondary" onclick="this.closest('.modal').remove()" style="width:auto;padding:8px 20px;font-size:0.8rem;cursor:pointer;">Bekor qilish</button>
@@ -288,7 +288,7 @@ async function editSubject(id) {
                 </div>
                 <div class="form-group" style="margin-top:16px;">
                     <label>Narxi (so'm)</label>
-                    <input type="number" id="editSubjectPrice" value="${Number(subject.price) || 0}" min="0" style="width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--border-color);background:var(--bg-input);color:var(--text-primary);margin-top:6px;outline:none;box-sizing:border-box;" />
+                    <input type="number" id="editSubjectPrice" placeholder="0" value="${Number(subject.price) > 0 ? Number(subject.price) : ''}" min="0" style="width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--border-color);background:var(--bg-input);color:var(--text-primary);margin-top:6px;outline:none;box-sizing:border-box;" />
                 </div>
                 <div class="form-group" style="margin-top:16px;">
                     <label>Holati</label>

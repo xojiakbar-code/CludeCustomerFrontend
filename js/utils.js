@@ -354,11 +354,31 @@ const Utils = {
                 font-weight: 600;
                 font-variant-numeric: tabular-nums;
                 color: var(--text-primary);
+                white-space: nowrap;
+                overflow-wrap: normal;
+                flex-shrink: 0;
+                box-sizing: border-box;
+                line-height: 1.35;
+            }
+            /* Jadvalda taymer/qarz siqilib ketmasin: ustun kengayadi,
+               tor ekranda jadval gorizontal scroll bo'ladi */
+            .data-table td:has(> .live-countdown-pill),
+            .staff-table td:has(.live-countdown-pill) {
+                min-width: 152px;
+                white-space: nowrap;
+            }
+            .data-table td:has(> .row-debt-badge),
+            .data-table td:has(> .row-debt-clear) {
+                min-width: 168px;
+                white-space: nowrap;
+            }
+            .row-debt-badge, .row-debt-clear { flex-shrink: 0; }
+            /* Profilda (katak ichida) taymer qatorga bo'linishi mumkin */
+            .profile-container .live-countdown-pill,
+            .profile-schedule-item .live-countdown-pill {
                 white-space: normal;
                 overflow-wrap: anywhere;
                 max-width: 100%;
-                box-sizing: border-box;
-                line-height: 1.35;
             }
             .live-countdown-pill.paused {
                 color: var(--text-muted);

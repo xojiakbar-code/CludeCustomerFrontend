@@ -1234,7 +1234,7 @@ function showAddStudentModal() {
                     <div class="student-form-grid">
                         <div class="form-group">
                             <label id="studentAmountLabel">Oylik to'lov (so'm)</label>
-                            <input type="number" id="studentMonthlyPayment" placeholder="0" value="0" min="0"
+                            <input type="number" id="studentMonthlyPayment" placeholder="0" min="0"
                                    style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);box-sizing:border-box;" />
                         </div>
                         <div class="form-group">
@@ -1603,7 +1603,7 @@ async function editStudent(id) {
                         </div>
                         <div class="form-group">
                             <label id="editStudentAmountLabel">${paymentType === 'daily' ? 'Kunlik to\'lov (so\'m)' : 'Oylik to\'lov (so\'m)'}</label>
-                            <input type="number" id="editStudentMonthlyPayment" value="${paymentAmount}" min="0"
+                            <input type="number" id="editStudentMonthlyPayment" placeholder="0" value="${paymentAmount > 0 ? paymentAmount : ''}" min="0"
                                    style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);box-sizing:border-box;" />
                         </div>
                     </div>
