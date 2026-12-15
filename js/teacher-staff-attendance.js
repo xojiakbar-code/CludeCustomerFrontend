@@ -343,7 +343,7 @@ Siz kiritgan bot @${res.botUsername || 'bot'} kanalingizda xabar yuborish huquqi
                 (this._currentType === 'teachers' ? (a.type === 'teacher' && String(a.teacherId) === String(person._id)) : (a.type === 'staff' && String(a.staffId) === String(person._id)))
             );
             
-            const status = att ? att.attendance : null;
+            const status = att ? (att.attendance || att.status) : null;
             const nameStyle = "max-width: 250px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block;";
             const initial = (person.fullName || 'U').charAt(0).toUpperCase();
 
@@ -458,10 +458,11 @@ Siz kiritgan bot @${res.botUsername || 'bot'} kanalingizda xabar yuborish huquqi
             const att = this._attendances.find(a => 
                 (this._currentType === 'teachers' ? (a.type === 'teacher' && String(a.teacherId) === String(p._id)) : (a.type === 'staff' && String(a.staffId) === String(p._id)))
             );
-            if (!att) notMarked++;
-            else if (att.attendance === 'present') present++;
-            else if (att.attendance === 'absent_reason') reason++;
-            else if (att.attendance === 'absent') absent++;
+            const st = att ? (att.attendance || att.status) : null;
+            if (!att || !st) notMarked++;
+            else if (st === 'present') present++;
+            else if (st === 'absent_reason') reason++;
+            else if (st === 'absent') absent++;
         });
 
         return { total: people.length, present, reason, absent, notMarked };
@@ -502,16 +503,19 @@ Siz kiritgan bot @${res.botUsername || 'bot'} kanalingizda xabar yuborish huquqi
             }
         }
 
-        const existingIndex = this._attendances.findIndex(a => 
-            (this._currentType === 'teachers' ? a.teacherId === id : a.staffId === id)
+        const entityType = this._currentType === 'teachers' ? 'teacher' : 'staff';
+        const existingIndex = this._attendances.findIndex(a =>
+            a.type === entityType &&
+            (entityType === 'teacher' ? String(a.teacherId) === String(id) : String(a.staffId) === String(id))
         );
-        
+
         if (existingIndex >= 0) {
             this._attendances[existingIndex].attendance = status;
+            this._attendances[existingIndex].status = status;
             this._attendances[existingIndex].reason = reason.trim();
         } else {
-            const newAtt = { attendance: status, reason: reason.trim(), date: this._date };
-            if (this._currentType === 'teachers') newAtt.teacherId = id;
+            const newAtt = { attendance: status, status: status, type: entityType, reason: reason.trim(), date: this._date };
+            if (entityType === 'teacher') newAtt.teacherId = id;
             else newAtt.staffId = id;
             this._attendances.push(newAtt);
         }
@@ -522,16 +526,16 @@ Siz kiritgan bot @${res.botUsername || 'bot'} kanalingizda xabar yuborish huquqi
             date: this._date,
             attendance: status,
             reason: reason.trim(),
-            type: this._currentType === 'teachers' ? 'teacher' : 'staff'
+            type: entityType
         };
 
-        if (this._currentType === 'teachers') payload.teacherId = id;
+        if (entityType === 'teacher') payload.teacherId = id;
         else payload.staffId = id;
 
         try {
             const res = await API.createAttendance(payload);
             if (!res.success) {
-                alert('Xatolik yuz berdi: ' + (res.message || ''));
+                alert('Xatolik yuz berdi: ' + (res.message || '') + (res.error ? ' (' + res.error + ')' : ''));
                 await this.loadData();
                 this.render();
             }
