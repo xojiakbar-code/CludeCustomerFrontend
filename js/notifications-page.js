@@ -95,7 +95,7 @@ function filterByDate(notifications, filter) {
     monthAgo.setMonth(monthAgo.getMonth() - 1);
 
     return notifications.filter(notif => {
-        const notifDate = new Date(notif.createdAt);
+        const notifDate = new Date((notif.createdAt || notif.createdat));
         
         switch (filter) {
             case 'today':
@@ -123,7 +123,7 @@ async function loadNotifications() {
         const token = Auth.getToken();
         if (!token) return;
 
-        const response = await API.get('/notifications');
+        const response = await API.get('/api/notifications');
         console.log('📨 Xabarlar javobi:', response);
 
         if (response.success) {
@@ -170,7 +170,7 @@ function renderNotifications(notifications) {
     // ⭐ Xabarlarni sana bo'yicha guruhlash
     const grouped = {};
     filtered.forEach(notif => {
-        const date = new Date(notif.createdAt);
+        const date = new Date((notif.createdAt || notif.createdat));
         const dateKey = date.toLocaleDateString('uz-UZ', {
             timeZone: 'Asia/Tashkent',
             year: 'numeric',
@@ -201,7 +201,7 @@ function renderNotifications(notifications) {
             const isUnread = !notif.isRead;
             const sentByName = notif.sentByName || 'Admin';
             const recipientName = notif.recipientName || 'Barcha adminlar';
-            const formattedDate = formatDateTimeTashkent(notif.createdAt);
+            const formattedDate = formatDateTimeTashkent((notif.createdAt || notif.createdat));
             const isSentByMe = notif.sentBy === user?._id;
 
             html += `
@@ -268,7 +268,7 @@ function renderNotifications(notifications) {
 // ============================================================
 async function markAsRead(id) {
     try {
-        const response = await API.post(`/notifications/${id}/read`);
+        const response = await API.post(`/api/notifications/${id}/read`);
         if (response.success) {
             showSuccess('Xabar o\'qilgan deb belgilandi!');
             await loadNotifications();
@@ -286,7 +286,7 @@ async function markAsRead(id) {
 // ============================================================
 async function deleteNotification(id) {
     try {
-        const response = await API.delete(`/notifications/${id}`);
+        const response = await API.delete(`/api/notifications/${id}`);
         if (response.success) {
             showSuccess('Xabar o\'chirildi!');
             await loadNotifications();

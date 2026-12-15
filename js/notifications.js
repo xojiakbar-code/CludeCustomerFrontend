@@ -192,7 +192,7 @@ function renderNotifications(notifications) {
     if (!container) return;
 
     var user = Auth.getUser();
-    var userId = user?._id;
+    var userId = user?._id || user?.id;
 
     // ⭐ FAQAT O'ZIGA KELGAN XABARLAR
     var filtered = notifications ? notifications.filter(function(n) {
@@ -201,14 +201,14 @@ function renderNotifications(notifications) {
         if (recipientIdStr && userIdStr) {
             return recipientIdStr === userIdStr;
         }
-        return n.recipientRole === 'all' || n.recipientRole === 'admin_customer';
+        var rr = n.recipientRole || n.recipientrole; return rr === 'all' || rr === 'admin_customer' || rr === 'admin_main';
     }) : [];
 
     // ⭐ SO'NGI 30 KUN
     var thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
     filtered = filtered.filter(function(n) {
-        var notifDate = new Date(n.createdAt);
+        var notifDate = new Date(n.createdAt || n.createdat);
         return notifDate >= thirtyDaysAgo;
     });
 
@@ -236,7 +236,7 @@ function renderNotifications(notifications) {
     // ⭐ Xabarlarni sana bo'yicha guruhlash
     var grouped = {};
     filteredByDate.forEach(function(notif) {
-        var date = new Date(notif.createdAt);
+        var date = new Date((notif.createdAt || notif.createdat) || notif.createdat);
         var dateKey = date.toLocaleDateString('uz-UZ', {
             timeZone: 'Asia/Tashkent',
             year: 'numeric',
@@ -261,7 +261,7 @@ function renderNotifications(notifications) {
         grouped[dateKey].forEach(function(notif) {
             var isUnread = !notif.isRead;
             var sentByName = notif.sentByName || 'Admin';
-            var formattedDate = formatDateTimeFull(notif.createdAt);
+            var formattedDate = formatDateTimeFull((notif.createdAt || notif.createdat));
             var isSentByMe = notif.sentBy === user?._id;
 
             html += 
@@ -335,7 +335,7 @@ function filterByDate(notifications, filter) {
     monthAgo.setMonth(monthAgo.getMonth() - 1);
 
     return notifications.filter(function(notif) {
-        var notifDate = new Date(notif.createdAt);
+        var notifDate = new Date((notif.createdAt || notif.createdat));
         switch (filter) {
             case 'today': return notifDate >= today;
             case 'week': return notifDate >= weekAgo;

@@ -181,7 +181,7 @@ async function updateSidebarBadge() {
         const userId = user?.id || user?._id;
 
         const myNotifications = data.data.filter(n => {
-            if (!n.recipientId) return n.recipientRole === 'all' || n.recipientRole === 'admin_customer';
+            if (!n.recipientId) { var rr = n.recipientRole || n.recipientrole; return rr === 'all' || rr === 'admin_customer' || rr === 'admin_main'; }
             if (!userId) return true;
             return String(n.recipientId) === String(userId);
         });

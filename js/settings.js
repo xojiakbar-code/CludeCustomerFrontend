@@ -869,7 +869,7 @@ async function saveProfile(e) {
             if (user) {
                 user.fullName = data.user?.fullName || fullName;
                 user.phone = data.user?.phone ?? phone;
-                user.schoolName = data.user?.schoolName ?? schoolName;
+                user.schoolName = data.user?.schoolName || schoolName;
                 localStorage.setItem('customerUser', JSON.stringify(user));
                 sessionStorage.setItem('customerUser', JSON.stringify(user));
                 Auth.updateUI(user);
