@@ -1384,69 +1384,6 @@
                             </div>
                         </div>
 
-                        <!-- ═══ TELEGRAM BOT ═══ -->
-                        <div class="form-section telegram">
-                            <div class="form-section-title">
-                                <i class="fab fa-telegram"></i> Telegram Bot
-                                <span class="tg-badge not-verified" id="botSettingsBadge">
-                                    <i class="fas fa-circle" style="font-size:0.45rem;"></i> Sozlanmagan
-                                </span>
-                            </div>
-
-                            <div class="tg-info-box">
-                                <i class="fas fa-info-circle"></i>
-                                <div>
-                                    <strong>Bu xodim uchun alohida bot.</strong>
-                                    <p>Xodim botga ro'yxatdan o'tadi va davomat xabarlarini oladi.</p>
-                                </div>
-                            </div>
-
-                            <div class="form-group">
-                                <label><i class="fas fa-key"></i> Bot Token <span class="required">*</span></label>
-                                <div style="position:relative;">
-                                    <input type="password" id="staffBotToken" placeholder="123456789:ABCdefGHI..." autocomplete="off" style="padding-right:44px;" />
-                                    <button type="button" class="bot-toggle password-toggle-btn" onclick="BotSettings.togglePassword('staffBotToken')">
-                                        <i class="fas fa-eye"></i>
-                                    </button>
-                                </div>
-                                <small class="input-help"><i class="fas fa-info-circle"></i> @BotFather dan yangi bot yarating</small>
-                            </div>
-
-                            <div class="form-group">
-                                <label for="staffChatType"><i class="fas fa-users"></i> Chat turi <span class="required">*</span></label>
-                                <select id="staffChatType">
-                                    <option value="channel">Kanal</option>
-                                    <option value="group">Guruh</option>
-                                </select>
-                            </div>
-
-                            <div class="form-row">
-                                <div class="form-group">
-                                    <label for="staffChannelId"><i class="fas fa-hashtag"></i> <span id="staffChatIdLabel">Kanal ID</span> <span class="required">*</span></label>
-                                    <input type="text" id="staffChannelId" placeholder="-1001234567890" autocomplete="off" />
-                                    <small class="input-help"><i class="fas fa-info-circle"></i> <span id="staffChatIdHelp"><code>-100</code> bilan boshlanadi</span></small>
-                                    <small class="input-help" id="staffChatIdError" role="alert" style="display:none;color:#ff3b30;"></small>
-                                </div>
-                                <div class="form-group">
-                                    <label><i class="fas fa-lock"></i> Botga kirish paroli <span class="required">*</span></label>
-                                    <div style="position:relative;">
-                                        <input type="password" id="staffBotPassword" minlength="6" placeholder="Kamida 6 ta belgi" autocomplete="new-password" style="padding-right:44px;" />
-                                        <button type="button" class="bot-toggle password-toggle-btn" onclick="BotSettings.togglePassword('staffBotPassword')">
-                                            <i class="fas fa-eye"></i>
-                                        </button>
-                                    </div>
-                                    <small class="input-help"><i class="fas fa-info-circle"></i> Xodim botga kirganda kiritadi</small>
-                                </div>
-                            </div>
-
-                            <div class="tg-actions">
-                                <button type="button" class="btn-secondary" id="saveStaffBotBtn" style="background: var(--btn-blue-bg); border-color: var(--btn-blue-border); color: var(--btn-blue-color); box-shadow: var(--btn-blue-hl), var(--btn-blue-shadow);">
-                                    <i class="fas fa-check-circle"></i> Botni tasdiqlash
-                                </button>
-                            </div>
-
-                            <div class="tg-verify-status" id="staffBotVerifyStatus"></div>
-                        </div>
 
                         <!-- ═══ ISH KUNLARI ═══ -->
                         <div class="form-section">
@@ -1744,64 +1681,6 @@
     <!-- ⭐ Cropper.js JS (Rasmni kesish uchun) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
 
-    <script>
-    const StaffChatType = (function () {
-        const types = {
-            channel: {
-                label: 'Kanal ID', example: '-1001234567890', pattern: /^-100\d{5,}$/,
-                help: '<code>-100</code> bilan boshlanadi',
-                error: "Kanal ID -100 bilan boshlanishi kerak"
-            },
-            group: {
-                label: 'Guruh ID', example: '-5044034933', pattern: /^-\d{5,}$/,
-                help: '<code>-</code> bilan boshlanadi, masalan <code>-5044034933</code>',
-                error: "Guruh ID minus (-) bilan boshlanib, faqat raqamlardan iborat bo'lishi kerak"
-            }
-        };
-        const el = id => document.getElementById(id);
-        const select = el('staffChatType');
-        const input = el('staffChannelId');
-        const error = el('staffChatIdError');
-
-        function render() {
-            const t = types[select.value];
-            el('staffChatIdLabel').textContent = t.label;
-            el('staffChatIdHelp').innerHTML = t.help;
-            input.placeholder = t.example;
-            error.style.display = 'none';
-        }
-
-        function validate() {
-            const value = input.value.trim();
-            const t = types[select.value];
-            const ok = value === '' || t.pattern.test(value);
-            error.textContent = ok ? '' : t.error;
-            error.style.display = ok ? 'none' : 'flex';
-            return ok;
-        }
-
-        function sync() {
-            const value = input.value.trim();
-            if (value) select.value = value.startsWith('-100') ? 'channel' : 'group';
-            render();
-        }
-
-        select.addEventListener('change', () => { render(); validate(); });
-        input.addEventListener('change', validate);
-        input.addEventListener('input', () => { error.style.display = 'none'; });
-
-        window.addEventListener('click', function (e) {
-            if (e.target.closest('#saveStaffBotBtn') && !validate()) {
-                e.preventDefault();
-                e.stopImmediatePropagation();
-                input.focus();
-            }
-        }, true);
-
-        render();
-        return { sync, validate };
-    })();
-    </script>
 
     <script src="js/api.js"></script>
     <script src="js/auth.js?v=20261215b10"></script>
@@ -1812,8 +1691,7 @@
     
     <script src="js/avatar-upload.js"></script>
     <script src="js/avatar-media.js"></script>
-    <script src="js/bot-settings.js"></script>
     
-    <script src="js/staff-add.js"></script>
+    <script src="js/staff-add.js?v=20261215b15"></script>
 </body>
 </html>

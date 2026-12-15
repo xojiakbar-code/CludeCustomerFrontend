@@ -493,18 +493,7 @@ async function saveStaff() {
     if (!startRaw) { showError('Boshlanish sana va vaqtini kiriting!'); document.getElementById('paymentStartDate')?.focus(); return; }
     if (workDays.length === 0) { showError('Kamida 1 ish kuni belgilang!'); return; }
 
-    const botPassword = document.getElementById('staffBotPassword')?.value || '';
-    if (botPassword && botPassword.length < 6) {
-        showError('Bot paroli kamida 6 ta belgi bo\'lishi kerak!');
-        document.getElementById('staffBotPassword').focus();
-        return;
-    }
 
-    if (document.getElementById('staffBotToken')?.value.trim() && !window._staffBotData) {
-        showError('Avval "Botni tasdiqlash" tugmasini bosing!');
-        document.getElementById('saveStaffBotBtn')?.scrollIntoView({ block: 'center' });
-        return;
-    }
 
     let paymentStartDateIso;
     if (editingId && hasOriginalStartDate && startRaw === initialPaymentStartRaw && initialPaymentStartIso) {
@@ -530,10 +519,6 @@ async function saveStaff() {
             status,
             workDays
         };
-
-        if (window._staffBotData) {
-            Object.assign(data, window._staffBotData);
-        }
 
         let url = `${getApiBaseUrl()}/api/staff`;
         let method = 'POST';
@@ -643,18 +628,6 @@ async function loadStaffData(id) {
             if (staff.avatar) currentAvatarUrl = staff.avatar;
             renderAvatarPreview();
 
-            if (staff.telegram) {
-                document.getElementById('staffChannelId').value = staff.telegram.channelId || '';
-                if (typeof StaffChatType !== 'undefined') StaffChatType.sync();
-                if (staff.telegram.botTokenMasked) {
-                    document.getElementById('staffBotToken').placeholder = "Mavjud token (o'zgartirish uchun yangisini kiriting)";
-                }
-                const badgeEl = document.getElementById('botSettingsBadge');
-                if (badgeEl && staff.telegram.verified) {
-                    badgeEl.className = 'tg-badge verified';
-                    badgeEl.innerHTML = '<i class="fas fa-check-circle"></i> Ulangan';
-                }
-            }
 
             const workDays = staff.workDays || staff.workdays;
             if (workDays && Array.isArray(workDays)) {

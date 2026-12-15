@@ -1,108 +1,11 @@
 // ============================================================
-// BOT SETTINGS - STAFF VA TEACHER UCHUN BOT SOZLAMALARI
+// BOT SETTINGS - TEACHER UCHUN BOT SOZLAMALARI (xodimlar asosiy botdan foydalanadi)
 // ⭐ Formada bot token + kanal ID + parol
 // ⭐ 3 tasini birga saqlaydi
 // ⭐ Bot token shifrlangan holda saqlanadi
 // ============================================================
 
 const BotSettings = {
-    // ═══════════════════════════════════════════════════════
-    // STAFF UCHUN
-    // ═══════════════════════════════════════════════════════
-    renderStaffBotFields(containerId, existingData = null) {
-        const container = document.getElementById(containerId);
-        if (!container) {
-            console.warn('⚠️ Bot settings container topilmadi:', containerId);
-            return;
-        }
-
-        container.innerHTML = `
-            <div class="bot-settings-section">
-                <div class="bot-settings-title">
-                    <i class="fas fa-robot"></i>
-                    <span>Telegram Bot sozlamalari</span>
-                    <span class="bot-settings-badge ${existingData?.verified ? 'verified' : 'not-verified'}">
-                        ${existingData?.verified ? '✅ Ulangan' : '⚠️ Sozlanmagan'}
-                    </span>
-                </div>
-
-                <div class="bot-settings-info">
-                    <i class="fas fa-info-circle"></i>
-                    <div>
-                        <strong>Bu xodim uchun alohida bot.</strong>
-                        <p>Xodim bu botga ro'yxatdan o'tadi va davomat xabarlarini oladi.</p>
-                    </div>
-                </div>
-
-                <div class="bot-settings-fields">
-                    <div class="bot-field">
-                        <label>
-                            <i class="fas fa-key"></i>
-                            Bot Token <span class="required">*</span>
-                        </label>
-                        <div class="bot-field-input">
-                            <input type="password" 
-                                   id="staffBotToken" 
-                                   placeholder="123456789:ABCdefGHI..." 
-                                   autocomplete="off"
-                                   value="${existingData?.botToken || ''}" />
-                            <button type="button" class="bot-toggle" onclick="BotSettings.togglePassword('staffBotToken')">
-                                <i class="fas fa-eye"></i>
-                            </button>
-                        </div>
-                        <small class="bot-help">
-                            <i class="fas fa-info-circle"></i>
-                            @BotFather dan yangi bot yarating
-                        </small>
-                    </div>
-
-                    <div class="bot-field">
-                        <label>
-                            <i class="fas fa-hashtag"></i>
-                            Kanal ID <span class="required">*</span>
-                        </label>
-                        <input type="text" 
-                               id="staffChannelId" 
-                               placeholder="-1001234567890" 
-                               autocomplete="off"
-                               value="${existingData?.channelId || ''}" />
-                        <small class="bot-help">
-                            <i class="fas fa-info-circle"></i>
-                            Kanal ID <code>-100</code> bilan boshlanadi
-                        </small>
-                    </div>
-
-                    <div class="bot-field">
-                        <label>
-                            <i class="fas fa-lock"></i>
-                            Botga kirish paroli <span class="required">*</span>
-                        </label>
-                        <div class="bot-field-input">
-                            <input type="password" 
-                                   id="staffBotPassword" 
-                                   placeholder="Kamida 6 ta belgi" 
-                                   autocomplete="new-password"
-                                   value="" />
-                            <button type="button" class="bot-toggle" onclick="BotSettings.togglePassword('staffBotPassword')">
-                                <i class="fas fa-eye"></i>
-                            </button>
-                        </div>
-                        <small class="bot-help">
-                            <i class="fas fa-info-circle"></i>
-                            ${existingData?.botPasswordSet ? 'Yangi parol kiriting (o\'zgartirmasangiz bo\'sh qoldiring)' : 'Xodim botga kirganda shu parolni kiritadi'}
-                        </small>
-                    </div>
-                </div>
-
-                <button type="button" class="bot-save-btn" id="saveStaffBotBtn">
-                    <i class="fas fa-save"></i> Botni saqlash
-                </button>
-
-                <div class="bot-verify-status" id="staffBotVerifyStatus" style="display:none;"></div>
-            </div>
-        `;
-    },
-
     // ═══════════════════════════════════════════════════════
     // TEACHER UCHUN
     // ═══════════════════════════════════════════════════════
@@ -203,8 +106,6 @@ const BotSettings = {
     // ═══════════════════════════════════════════════════════
     // BOTNI TEKSHIRISH VA SAQLASHGA TAYYORLASH
     // ═══════════════════════════════════════════════════════
-    saveStaffBot() { return this.verifyAndPrepare('staff'); },
-
     saveTeacherBot() { return this.verifyAndPrepare('teacher'); },
 
     async verifyAndPrepare(who) {
@@ -333,13 +234,12 @@ const BotSettings = {
 // TUGMALAR: sahifada tayyor turgan va keyin chizilgan tugmalar uchun
 // ═══════════════════════════════════════════════════════════
 document.addEventListener('click', e => {
-    if (e.target.closest('#saveStaffBotBtn')) BotSettings.saveStaffBot();
     if (e.target.closest('#saveTeacherBotBtn')) BotSettings.saveTeacherBot();
 });
 
 // Maydon o'zgarsa, qayta tasdiqlash kerak
 ['input', 'change'].forEach(name => document.addEventListener(name, e => {
-    const match = /^(staff|teacher)(BotToken|ChannelId|BotPassword|ChatType)$/.exec(e.target.id);
+    const match = /^(teacher)(BotToken|ChannelId|BotPassword|ChatType)$/.exec(e.target.id);
     if (!match) return;
     delete window[`_${match[1]}BotData`];
     const box = document.getElementById(match[1] + 'BotVerifyStatus');

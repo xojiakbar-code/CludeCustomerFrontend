@@ -111,14 +111,14 @@ const TeacherStaffAttendance = {
     async loadData() {
         const isTeachers = this._currentType === 'teachers';
         const lockType = isTeachers ? 'teachers' : 'staff';
-        const botEndpoint = isTeachers ? '/api/settings/teacher-bot' : '/api/settings/staff-bot';
+        const botEndpoint = isTeachers ? '/api/settings/teacher-bot' : null; // xodimlar: alohida bot yo'q, asosiy bot
         
         const [teachersRes, staffRes, attRes, lockRes, botRes] = await Promise.all([
             API.getTeachers(),
             API.getStaff(),
             API.getAttendances({ date: this._date }),
             API.getLockStatus(this._date, lockType),
-            API.get(botEndpoint)
+            botEndpoint ? API.get(botEndpoint) : Promise.resolve(null)
         ]);
 
         this._teachers = (teachersRes && teachersRes.success) ? teachersRes.data : [];
@@ -164,8 +164,8 @@ const TeacherStaffAttendance = {
                     </button>
                 </div>
 
-                <!-- BOT SOZLAMALARI -->
-                <div id="ts-bot-settings">${this.renderBotSettings()}</div>
+                ${this._currentType === 'teachers' ? `<!-- BOT SOZLAMALARI (faqat o'qituvchilar) -->
+                <div id="ts-bot-settings">${this.renderBotSettings()}</div>` : ''}
 
                 <!-- Table Area -->
                 <div id="ts-table-container">
@@ -226,7 +226,7 @@ const TeacherStaffAttendance = {
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
                     <h3 style="font-size: 1rem; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 8px;">
                         <i class="fab fa-telegram" style="color: #0088cc; font-size: 1.2rem;"></i>
-                        ${isTeacher ? "O'qituvchilar boti sozlamalari" : "Xodimlar boti sozlamalari"}
+                        O'qituvchilar boti sozlamalari
                     </h3>
                     <span style="background: ${verified ? 'rgba(52, 199, 89, 0.1)' : 'var(--bg-hover)'}; color: ${verified ? '#34c759' : 'var(--text-muted)'}; padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; border: 1px solid ${verified ? 'rgba(52, 199, 89, 0.3)' : 'var(--border-color)'};">
                         ${verified ? 'Ulangan' : 'Sozlanmagan'}
@@ -308,7 +308,7 @@ const TeacherStaffAttendance = {
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Tekshirilmoqda...';
         }
 
-        const endpoint = this._currentType === 'teachers' ? '/api/settings/teacher-bot' : '/api/settings/staff-bot';
+        const endpoint = '/api/settings/teacher-bot';
         const payload = { channelId };
         if (botToken) payload.botToken = botToken;
         if (botPassword) payload.botPassword = botPassword;
