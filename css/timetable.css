@@ -130,6 +130,10 @@
    ═══════════════════════════════════════════════════════════ */
 
 .weekly-timetable-wrapper {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
     overflow-x: auto;
     overflow-y: auto;
     max-height: 560px;
@@ -162,11 +166,26 @@
 /* ⭐ Grid: 7 kun */
 .weekly-timetable {
     display: grid;
-    grid-template-columns: repeat(7, minmax(170px, 1fr));
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 10px;
     padding: 4px;
-    min-width: 1240px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
     align-items: start;
+}
+
+/* Ish vaqtlari konteyneri grid bo'lsa ham jadval to'liq kenglikda turadi */
+.working-hours-grid:has(> .weekly-timetable-wrapper) {
+    display: block;
+}
+.working-hours-grid > .weekly-timetable-wrapper {
+    grid-column: 1 / -1;
+}
+
+/* Sticky header ostida sarlavha yashirinib qolmasligi uchun */
+.section-card {
+    scroll-margin-top: 85px;
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -184,7 +203,8 @@
     border: 1px solid var(--g-card-border);
     box-shadow: var(--g-card-shadow);
     height: 330px;        /* ⭐ QAT'IY BALANDLIK — o'zgarmaydi */
-    flex-shrink: 0;
+    min-width: 0;
+    box-sizing: border-box;
     transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
     position: relative;
     overflow: hidden;
@@ -784,10 +804,11 @@
    RESPONSIVE
    ═══════════════════════════════════════════════════════════ */
 
-@media (max-width: 1200px) {
+@media (max-width: 900px) {
     .weekly-timetable {
-        grid-template-columns: repeat(7, minmax(155px, 1fr));
-        min-width: 1120px;
+        grid-template-columns: repeat(7, 140px);
+        min-width: calc(7 * 140px + 6 * 8px);
+        gap: 8px;
     }
 }
 
@@ -795,8 +816,8 @@
     .weekly-timetable-wrapper { padding: 10px; }
 
     .weekly-timetable {
-        grid-template-columns: repeat(7, minmax(145px, 1fr));
-        min-width: 1040px;
+        grid-template-columns: repeat(7, 140px);
+        min-width: calc(7 * 140px + 6 * 8px);
         gap: 8px;
     }
 
