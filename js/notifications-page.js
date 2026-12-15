@@ -171,12 +171,7 @@ function renderNotifications(notifications) {
     const grouped = {};
     filtered.forEach(notif => {
         const date = new Date((notif.createdAt || notif.createdat));
-        const dateKey = date.toLocaleDateString('uz-UZ', {
-            timeZone: 'Asia/Tashkent',
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric'
-        });
+        const dateKey = formatUzDate(date);
         if (!grouped[dateKey]) grouped[dateKey] = [];
         grouped[dateKey].push(notif);
     });

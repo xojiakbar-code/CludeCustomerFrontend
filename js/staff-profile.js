@@ -107,7 +107,7 @@ function formatBirthDate(date) {
     if (!date) return '-';
     const d = new Date(date);
     if (isNaN(d.getTime())) return '-';
-    return d.toLocaleDateString('uz-UZ', { year: 'numeric', month: 'long', day: 'numeric' });
+    return formatUzDate(d);
 }
 
 function formatDateTimeTashkent(date) {

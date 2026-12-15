@@ -634,7 +634,7 @@ function exportToExcel() {
             'To\'lanmagan qarzlar soni': s.unpaidDebtCount || 0,
             'Qarz summasi (so\'m)': s.unpaidDebtAmount || 0,
             'Holati': s.status === 'active' ? 'Faol' : s.status === 'frozen' ? 'Muzlatilgan' : 'Faol emas',
-            'Qo\'shilgan sana': s.createdAt ? new Date(s.createdAt).toLocaleDateString('uz-UZ') : ''
+            'Qo\'shilgan sana': s.createdAt ? formatUzDateNumeric(s.createdAt) : ''
         }));
         const ws = XLSX.utils.json_to_sheet(rows);
         const wb = XLSX.utils.book_new();

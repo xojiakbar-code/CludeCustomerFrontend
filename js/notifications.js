@@ -237,12 +237,7 @@ function renderNotifications(notifications) {
     var grouped = {};
     filteredByDate.forEach(function(notif) {
         var date = new Date((notif.createdAt || notif.createdat) || notif.createdat);
-        var dateKey = date.toLocaleDateString('uz-UZ', {
-            timeZone: 'Asia/Tashkent',
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric'
-        });
+        var dateKey = formatUzDate(date);
         if (!grouped[dateKey]) grouped[dateKey] = [];
         grouped[dateKey].push(notif);
     });

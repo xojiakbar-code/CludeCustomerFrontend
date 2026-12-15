@@ -791,7 +791,7 @@ async function loadTelegramUsers() {
             html += `<div style="margin-bottom:16px;"><div style="font-size:0.75rem;font-weight:700;color:${meta.color};margin-bottom:8px;display:flex;align-items:center;gap:6px;"><i class="fas ${meta.icon}"></i> ${meta.label} (${users.length})</div><div style="display:flex;flex-direction:column;gap:6px;">`;
 
             users.forEach(u => {
-                const date = u.createdAt ? new Date(u.createdAt).toLocaleDateString('uz-UZ') : '';
+                const date = u.createdAt ? formatUzDateNumeric(u.createdAt) : '';
                 html += `
                     <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--bg-hover);border-radius:8px;border:1px solid var(--border-color);">
                         <div style="width:36px;height:36px;border-radius:50%;background:${meta.color};color:white;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.85rem;flex-shrink:0;">${(u.firstName || 'U').charAt(0).toUpperCase()}</div>

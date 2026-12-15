@@ -181,7 +181,7 @@ function formatDate(date) {
     var raw = String(date).trim();
     var d = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? new Date(raw + 'T12:00:00+05:00') : new Date(raw);
     if (isNaN(d.getTime())) return '-';
-    return d.toLocaleDateString('uz-UZ', { timeZone: 'Asia/Tashkent', year: 'numeric', month: 'long', day: 'numeric' });
+    return formatUzDate(d);
 }
 
 function formatDateTimeTashkent(date) {

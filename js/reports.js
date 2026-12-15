@@ -331,7 +331,7 @@ function showDetails(type) {
         const recent = currentData.students.filter(s=>s.status==='active').sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).slice(0,5);
         if(recent.length === 0) html += '<p style="text-align:center; color:var(--text-muted);">O\'quvchilar yo\'q</p>';
         recent.forEach(s => {
-            const dateStr = s.createdAt ? new Date(s.createdAt).toLocaleDateString('uz-UZ') : '-';
+            const dateStr = s.createdAt ? formatUzDateNumeric(s.createdAt) : '-';
             html += `<div class="modal-list-item"><span>${s.fullName}</span> <span style="color:var(--text-muted); font-size:0.8rem;">${dateStr}</span></div>`;
         });
         body.innerHTML = html;

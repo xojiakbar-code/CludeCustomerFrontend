@@ -14,6 +14,99 @@
 // aks holda ikkala chaqiruvchi ham davom etib, DELETE ikki marta
 // ketardi (ikkinchisi 404 "Topilmadi!" berardi).
 // ============================================================
+
+// ============================================================
+// O'zbekcha sana formati (qo'lda) + sidebar badge.
+// toLocaleDateString('uz-UZ', {month:'long'}) ayrim muhitlarda
+// "2026 M12 15" beradi (uzbek ICU yo'q) — shuning uchun oy
+// nomlari qo'lda, kun/oy/yil Toshkent vaqti bo'yicha olinadi.
+// ============================================================
+var UZ_MONTHS = ['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'];
+function _uzDateParts(date) {
+    var d = date instanceof Date ? date : new Date(date);
+    if (isNaN(d.getTime())) return null;
+    try {
+        var parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tashkent', day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(d);
+        var o = {};
+        parts.forEach(function (p) { o[p.type] = parseInt(p.value, 10); });
+        if (o.day && o.month && o.year) return o;
+    } catch (e) { /* fallback quyida */ }
+    return { day: d.getDate(), month: d.getMonth() + 1, year: d.getFullYear() };
+}
+function formatUzDate(date) {
+    var p = _uzDateParts(date);
+    if (!p) return '-';
+    return p.day + '-' + UZ_MONTHS[p.month - 1] + ', ' + p.year;
+}
+function formatUzDateNumeric(date) {
+    var p = _uzDateParts(date);
+    if (!p) return '-';
+    var pad = function (n) { return String(n).padStart(2, '0'); };
+    return pad(p.day) + '.' + pad(p.month) + '.' + p.year;
+}
+window.formatUzDate = formatUzDate;
+window.formatUzDateNumeric = formatUzDateNumeric;
+
+// ============================================================
+// Sidebar "Bildirishnomalar" badge — barcha sahifalarda.
+// Sahifalardagi sidebar qattiq yozilgan va badge elementi yo'q
+// edi (faqat dashboard qo'ng'irog'ida chiqardi). Bu yerda badge
+// havolaga qo'shiladi va o'qilmaganlar soni yangilanadi.
+// ============================================================
+function _ensureSidebarBadge() {
+    var badge = document.getElementById('sidebarBadge');
+    if (badge) return badge;
+    var link = document.querySelector('.sidebar a[href="notifications.html"], a.nav-link[href="notifications.html"]');
+    if (!link) return null;
+    badge = document.createElement('span');
+    badge.className = 'sidebar-badge';
+    badge.id = 'sidebarBadge';
+    badge.style.display = 'none';
+    badge.textContent = '0';
+    link.appendChild(badge);
+    return badge;
+}
+async function updateSidebarBadgeGlobal() {
+    try {
+        var badge = _ensureSidebarBadge();
+        if (!badge) return;
+        var token = (typeof Auth !== 'undefined' && Auth.getToken) ? Auth.getToken()
+            : (localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken'));
+        if (!token) return;
+        var baseURL = (typeof API !== 'undefined' && API.baseURL) || window.__API_BASE_URL__ || 'https://cloud-api-lb.xojiakbarxasanboyev28.workers.dev';
+        var response = await fetch(baseURL + '/api/notifications', {
+            headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+            cache: 'no-cache'
+        });
+        if (!response.ok) return;
+        var data = await response.json();
+        if (!data.success || !data.data) return;
+        var user = (typeof Auth !== 'undefined' && Auth.getUser) ? Auth.getUser() : null;
+        var userId = user ? (user.id || user._id) : null;
+        var unreadCount = data.data.filter(function (n) {
+            if (n.isRead) return false;
+            if (!n.recipientId) {
+                var rr = n.recipientRole || n.recipientrole;
+                return rr === 'all' || rr === 'admin_customer' || rr === 'admin_main';
+            }
+            if (!userId) return true;
+            return String(n.recipientId) === String(userId);
+        }).length;
+        if (unreadCount > 0) {
+            badge.style.display = 'inline';
+            badge.textContent = unreadCount > 99 ? '99+' : unreadCount;
+        } else {
+            badge.style.display = 'none';
+        }
+    } catch (e) { /* jim */ }
+}
+window.updateSidebarBadgeGlobal = updateSidebarBadgeGlobal;
+document.addEventListener('DOMContentLoaded', function () {
+    if (/index\.html$/.test(window.location.pathname) || window.location.pathname === '/') return;
+    setTimeout(updateSidebarBadgeGlobal, 600);
+    setInterval(updateSidebarBadgeGlobal, 60000);
+});
+
 let _appConfirmChain = Promise.resolve();
 function appConfirm(message) {
     const run = () => new Promise((resolve) => {

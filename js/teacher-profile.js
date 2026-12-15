@@ -160,11 +160,11 @@ function formatDate(date) {
     var ymdMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
     if (ymdMatch) {
         var utcMid = new Date(Date.UTC(parseInt(ymdMatch[1], 10), parseInt(ymdMatch[2], 10) - 1, parseInt(ymdMatch[3], 10), 12, 0, 0));
-        return utcMid.toLocaleDateString('uz-UZ', { timeZone: 'Asia/Tashkent', year: 'numeric', month: 'long', day: 'numeric' });
+        return formatUzDate(utcMid);
     }
     var d = new Date(raw);
     if (isNaN(d.getTime())) return '-';
-    return d.toLocaleDateString('uz-UZ', { timeZone: 'Asia/Tashkent', year: 'numeric', month: 'long', day: 'numeric' });
+    return formatUzDate(d);
 }
 
 function calculateAge(birthDate) {
