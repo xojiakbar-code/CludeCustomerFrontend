@@ -684,6 +684,15 @@ async function loadStaffData(id) {
 
                     updateDayCountLabel(group);
                 });
+            } else {
+                // Saqlangan jadval yo'q — hech qaysi kun belgilanmasin
+                document.querySelectorAll('.work-day-group').forEach(group => {
+                    const checkbox = group.querySelector('.day-check');
+                    if (checkbox) checkbox.checked = false;
+                    group.classList.remove('active');
+                    group.classList.remove('expanded');
+                    updateDayCountLabel(group);
+                });
             }
 
             calculateSalary();
