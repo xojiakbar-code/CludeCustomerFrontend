@@ -1653,12 +1653,43 @@ function showTelegramVerifyStatus(type, message) {
     if (textEl) textEl.textContent = message;
 }
 
+// Token maskalanganmi (saqlangan token o'rniga nuqtalar)
+function isMaskedBotToken(v) {
+    const t = String(v || '');
+    return !t || t.includes('•') || t.includes('...');
+}
+function readTelegramInputs() {
+    const rawBotToken = document.getElementById('groupBotToken')?.value?.trim() || '';
+    const rawChannelId = document.getElementById('groupChannelId')?.value?.trim() || '';
+    const chatType = document.getElementById('groupChatType')?.value || 'channel';
+    let channelId = '';
+    if (rawChannelId) {
+        let v = rawChannelId.replace(/^https?:\/\/(t\.me|telegram\.me)\//i, '').replace(/\/$/, '');
+        if (/^-?\d+$/.test(v)) channelId = v;
+        else { v = v.replace(/^@/, ''); channelId = /^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(v) ? '@' + v : ''; }
+    }
+    return { rawBotToken, rawChannelId, channelId, chatType };
+}
+// Guruh saqlangandan keyin botni ulash (token shifrlanadi, webhook o'rnatiladi)
+async function connectGroupTelegram(groupId) {
+    const { rawBotToken, channelId, chatType } = readTelegramInputs();
+    if (!channelId) return { skipped: true };
+    const tokenChanged = rawBotToken && !isMaskedBotToken(rawBotToken);
+    const channelChanged = String(currentTelegramData?.channelId || '') !== String(channelId);
+    if (!tokenChanged && !channelChanged) return { skipped: true };
+    if (!tokenChanged && !currentTelegramData?.botToken) {
+        return { success: false, message: 'Bot token kiritilishi shart!' };
+    }
+    const response = await fetch(`${API.baseURL}/api/groups/${groupId}/telegram/save`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${Auth.getToken()}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ botToken: rawBotToken, channelId, chatType })
+    });
+    return response.json();
+}
+
 async function verifyAndSaveTelegram() {
     if (telegramVerifyInProgress) return;
-    if (!editingGroupId) {
-        showToast('Avval guruhni saqlang!', 'error');
-        return;
-    }
 
     const botTokenInput = document.getElementById('groupBotToken');
     const channelIdInput = document.getElementById('groupChannelId');
@@ -1677,7 +1708,7 @@ async function verifyAndSaveTelegram() {
         return;
     }
 
-    if (!channelId) {
+    if (!rawChannelId) {
         showToast('Kanal yoki guruh ID kiritilishi shart!', 'error');
         if (channelIdInput) channelIdInput.focus();
         return;
@@ -1689,9 +1720,13 @@ async function verifyAndSaveTelegram() {
         return;
     }
 
-    let botToken = rawBotToken;
-    if (rawBotToken.includes('...') && currentTelegramData?.botToken) {
-        botToken = currentTelegramData.botToken;
+    // Maskalangan token bo'lsa backend saqlangan tokenni ishlatadi;
+    // guruh hali saqlanmagan bo'lsa haqiqiy token shart
+    const botToken = rawBotToken;
+    if (!editingGroupId && isMaskedBotToken(rawBotToken)) {
+        showToast('Bot Token kiritilishi shart!', 'error');
+        if (botTokenInput) botTokenInput.focus();
+        return;
     }
 
     telegramVerifyInProgress = true;
@@ -1701,11 +1736,16 @@ async function verifyAndSaveTelegram() {
         verifyBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Tekshirilmoqda...</span>';
     }
 
-    showTelegramVerifyStatus('loading', 'Bot va chat tekshirilmoqda...\nWebhook o\'rnatilmoqda...');
+    showTelegramVerifyStatus('loading', editingGroupId
+        ? 'Bot va chat tekshirilmoqda...\nWebhook o\'rnatilmoqda...'
+        : 'Bot va chat tekshirilmoqda...');
 
     try {
         const token = Auth.getToken();
-        const response = await fetch(`${API.baseURL}/api/groups/${editingGroupId}/telegram/save`, {
+        const endpoint = editingGroupId
+            ? `${API.baseURL}/api/groups/${editingGroupId}/telegram/save`
+            : `${API.baseURL}/api/groups/telegram/verify`;
+        const response = await fetch(endpoint, {
             method: 'POST',
             headers: {
                 'Authorization': `Bearer ${token}`,
@@ -1721,7 +1761,21 @@ async function verifyAndSaveTelegram() {
         const data = await response.json();
         console.log('📥 Telegram save javobi:', data);
 
-        if (data.success) {
+        if (data.success && !editingGroupId) {
+            // Hali saqlanmagan guruh: faqat tekshirildi, guruh saqlanganda ulanadi
+            const bot = data.data?.bot || {};
+            const channel = data.data?.channel || {};
+            showTelegramVerifyStatus('success',
+                `✅ Tekshirildi! Bot: @${bot.username || 'bot'}\n💬 Chat: ${channel.title || channelId} (bot admin)\nGuruhni saqlasangiz bot avtomatik ulanadi.`);
+            showTelegramSuccess({
+                botName: bot.name || 'Bot',
+                botUsername: bot.username || 'bot',
+                channelTitle: channel.title || channelId,
+                canPost: true,
+                canDelete: data.data?.permissions?.canDeleteMessages !== false
+            });
+            showToast('✅ Bot va chat tekshirildi! Endi guruhni saqlang.', 'success');
+        } else if (data.success) {
             showTelegramVerifyStatus('success', '✅ Muvaffaqiyatli ulandi!\n🔗 Webhook o\'rnatildi!');
 
             const savedTg = data.telegram || {};
@@ -1804,7 +1858,9 @@ async function checkWebhookStatus(groupId) {
 
 async function deleteTelegram() {
     if (!editingGroupId) {
-        showToast('Avval guruhni saqlang!', 'error');
+        // Guruh hali saqlanmagan — shunchaki maydonlarni tozalaymiz
+        resetTelegramSection();
+        showToast('Telegram maydonlari tozalandi!', 'success');
         return;
     }
 
@@ -2066,6 +2122,28 @@ async function handleGroupSubmit(e) {
                 }
             } else if (savedId && removeGroupAvatarFlag && wasEditing) {
                 await deleteGroupAvatarFile(savedId);
+            }
+
+            // Bot token + ID kiritilgan bo'lsa guruh bilan birga ulanadi
+            if (savedId) {
+                try {
+                    const tg = await connectGroupTelegram(savedId);
+                    if (tg && !tg.skipped && !tg.success) {
+                        editingGroupId = savedId;
+                        showToast('Guruh saqlandi, lekin bot ulanmadi: ' + (tg.message || 'xatolik'), 'error');
+                        showTelegramVerifyStatus('error', tg.message || 'Bot ulanmadi!');
+                        await loadAllData();
+                        return;
+                    }
+                    if (tg && tg.success) {
+                        showToast('✅ Guruh saqlandi va bot ulandi! Webhook o\'rnatildi.', 'success');
+                    }
+                } catch (tgErr) {
+                    editingGroupId = savedId;
+                    showToast('Guruh saqlandi, lekin bot ulanishda tarmoq xatosi!', 'error');
+                    await loadAllData();
+                    return;
+                }
             }
 
             showToast(wasEditing ? 'Guruh yangilandi!' : 'Guruh yaratildi!', 'success');
