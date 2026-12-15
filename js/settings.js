@@ -25,6 +25,8 @@ function injectSettingsSkeletonStyles() {
     const style = document.createElement('style');
     style.id = 'settingsSkeletonStyles';
     style.textContent = `
+        /* skeleton.css mobil paddingi container paddingiga qo'shilib ketmasin */
+        #settingsSkeleton { padding: 0 !important; }
         .skeleton-box {
             background: var(--bg-hover, #2c2c2e);
             border-radius: 8px;
@@ -44,6 +46,20 @@ function injectSettingsSkeletonStyles() {
         }
         @keyframes shimmerSettings { 100% { transform: translateX(100%); } }
         @keyframes fadeInSettingsSkeleton { from { opacity: 0; } to { opacity: 1; } }
+        @media (prefers-reduced-motion: reduce) {
+            .skeleton-box::after { animation: none; }
+        }
+        /* bg-hover fonli bloklar ichida chiziqlar ko'rinishi uchun */
+        #settingsSkeleton .profile-display .skeleton-box,
+        #settingsSkeleton .brand-preview-wrapper .skeleton-box {
+            background: var(--bg-card);
+        }
+        @media (max-width: 768px) {
+            /* Real theme-option mobilda qator: balandlik ~45 */
+            #settingsSkeleton .skeleton-theme-option { height: 45px !important; }
+            /* Real settings-actions mobilda ustun, tugmalar to'liq kenglik */
+            #settingsSkeleton .skeleton-action-btn { width: 100% !important; }
+        }
     `;
     document.head.appendChild(style);
 }
@@ -55,42 +71,122 @@ function showSettingsSkeleton() {
     Array.from(container.children).forEach(child => { child.style.display = 'none'; });
     if (document.getElementById('settingsSkeleton')) return;
 
+    // Real 7 karta: Profil, Brend, Tashqi ko'rinish, Til, Telegram,
+    // Qurilmalar, Xavfli hudud. Real klasslar ishlatilgani uchun
+    // padding/mobil tartib avtomatik mos keladi.
+    const title = (w) => `<div class="skeleton-box" style="width:${w}px; max-width:70%; height:18px; margin-bottom:16px;"></div>`;
+    const line = (w, h, extra = '') => `<div class="skeleton-box" style="width:${w}; height:${h}px; ${extra}"></div>`;
+    const formGroup = (labelW, hint = false, last = false) => `
+        <div style="margin-bottom:${last ? 18 : 14}px;">
+            ${line(labelW + 'px', 14, 'margin-bottom:6px;')}
+            ${line('100%', 44)}
+            ${hint ? line('55%', 11, 'margin-top:6px;') : ''}
+        </div>`;
+    const btn = (w, h = 39) => `<div class="skeleton-box skeleton-action-btn" style="width:${w}px; max-width:100%; height:${h}px; flex-shrink:0;"></div>`;
+    const deviceCard = (current) => `
+        <div class="device-card${current ? ' current' : ''}">
+            <div class="device-header">
+                <div class="skeleton-box" style="width:40px; height:34px; flex-shrink:0;"></div>
+                <div class="device-info">
+                    ${line('150px', 14, 'max-width:80%; margin-bottom:4px;')}
+                    ${line('220px', 11, 'max-width:95%;')}
+                </div>
+                <div class="skeleton-box" style="width:32px; height:28px; flex-shrink:0;"></div>
+            </div>
+            <div class="device-footer">
+                ${line('110px', 11)}
+                ${line('130px', 11)}
+            </div>
+        </div>`;
+
     const skeleton = document.createElement('div');
     skeleton.id = 'settingsSkeleton';
     skeleton.style.cssText = 'display: flex; flex-direction: column; gap: 16px; width: 100%; animation: fadeInSettingsSkeleton 0.3s ease;';
     skeleton.innerHTML = `
-        <div style="background: var(--bg-card); border-radius: 16px; padding: 24px; border: 1px solid var(--border-color);">
-            <div class="skeleton-box" style="width: 30%; height: 20px; margin-bottom: 20px;"></div>
-            <div class="skeleton-box" style="width: 100%; height: 80px; margin-bottom: 20px; border-radius: 8px;"></div>
-            <div class="skeleton-box" style="width: 100%; height: 44px; margin-bottom: 16px;"></div>
-            <div class="skeleton-box" style="width: 100%; height: 44px; margin-bottom: 16px;"></div>
-            <div class="skeleton-box" style="width: 140px; height: 44px;"></div>
+        <div class="settings-card" aria-hidden="true">
+            ${title(110)}
+            <div class="profile-display">
+                ${[150, 190, 140].map(w => `
+                    <div class="field">
+                        <span class="label"><span class="skeleton-box" style="display:block; width:70px; height:13px;"></span></span>
+                        <span class="value"><span class="skeleton-box" style="display:block; width:${w}px; max-width:60vw; height:13px;"></span></span>
+                    </div>`).join('')}
+            </div>
+            ${formGroup(110)}${formGroup(90)}${formGroup(170, false, true)}
+            ${btn(112)}
         </div>
-        <div style="background: var(--bg-card); border-radius: 16px; padding: 24px; border: 1px solid var(--border-color);">
-            <div class="skeleton-box" style="width: 40%; height: 20px; margin-bottom: 20px;"></div>
-            <div style="display: flex; gap: 20px; margin-bottom: 20px;">
-                <div class="skeleton-box" style="width: 80px; height: 80px; border-radius: 14px; flex-shrink: 0;"></div>
-                <div style="flex: 1; display: flex; flex-direction: column; gap: 10px;">
-                    <div class="skeleton-box" style="width: 60%; height: 36px;"></div>
-                    <div class="skeleton-box" style="width: 80%; height: 20px;"></div>
+
+        <div class="settings-card" aria-hidden="true">
+            ${title(190)}
+            <div class="brand-preview-wrapper">
+                <div class="skeleton-box" style="width:80px; height:80px; border-radius:14px; flex-shrink:0;"></div>
+                <div class="brand-preview-actions">
+                    <div class="brand-preview-buttons">${btn(150, 31)}</div>
+                    ${line('260px', 12, 'max-width:100%;')}
                 </div>
             </div>
-            <div class="skeleton-box" style="width: 100%; height: 44px; margin-bottom: 16px;"></div>
-            <div class="skeleton-box" style="width: 140px; height: 44px;"></div>
+            ${formGroup(110, true, true)}
+            ${btn(112)}
         </div>
-        <div style="background: var(--bg-card); border-radius: 16px; padding: 24px; border: 1px solid var(--border-color);">
-            <div class="skeleton-box" style="width: 30%; height: 20px; margin-bottom: 20px;"></div>
-            <div style="display: flex; gap: 12px;">
-                <div class="skeleton-box" style="flex: 1; height: 70px; border-radius: 12px;"></div>
-                <div class="skeleton-box" style="flex: 1; height: 70px; border-radius: 12px;"></div>
-                <div class="skeleton-box" style="flex: 1; height: 70px; border-radius: 12px;"></div>
+
+        <div class="settings-card" aria-hidden="true">
+            ${title(180)}
+            <div class="theme-options">
+                <div class="skeleton-box skeleton-theme-option" style="flex:1; min-width:80px; height:74px;"></div>
+                <div class="skeleton-box skeleton-theme-option" style="flex:1; min-width:80px; height:74px;"></div>
+            </div>
+            ${line('220px', 12, 'max-width:80%; margin-top:12px;')}
+        </div>
+
+        <div class="settings-card" aria-hidden="true">
+            ${title(80)}
+            <div style="display:flex; gap:8px; flex-wrap:wrap; padding:4px 0;">
+                ${[1,2,3].map(() => '<div class="skeleton-box" style="width:112px; height:40px; border-radius:10px;"></div>').join('')}
             </div>
         </div>
-        <div style="background: var(--bg-card); border-radius: 16px; padding: 24px; border: 1px solid var(--border-color);">
-            <div class="skeleton-box" style="width: 40%; height: 20px; margin-bottom: 20px;"></div>
-            <div class="skeleton-box" style="width: 100%; height: 60px; margin-bottom: 16px;"></div>
-            <div class="skeleton-box" style="width: 100%; height: 44px; margin-bottom: 16px;"></div>
-            <div class="skeleton-box" style="width: 100%; height: 44px; margin-bottom: 16px;"></div>
+
+        <div class="settings-card telegram" aria-hidden="true">
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:16px;">
+                ${line('150px', 18)}
+                <div class="skeleton-box" style="width:112px; height:24px; border-radius:20px; margin-left:auto; flex-shrink:0;"></div>
+            </div>
+            <div class="telegram-info">
+                ${line('130px', 13, 'margin-bottom:10px;')}
+                ${[92, 88, 95, 90, 45, 60].map(w => line(w + '%', 12, 'margin:0 0 8px 20px; max-width:calc(100% - 20px);')).join('')}
+            </div>
+            ${formGroup(110, true)}${formGroup(150, true, true)}
+            <div class="settings-actions" style="gap:8px;">${btn(112)}${btn(136, 34)}${btn(112, 34)}</div>
+            <div style="margin-top:16px; padding-top:16px; border-top:1px solid var(--border-color);">
+                ${line('200px', 15, 'max-width:80%; margin-bottom:10px;')}
+                <div class="settings-actions" style="gap:8px; margin-bottom:12px;">${btn(168, 34)}${btn(196, 34)}</div>
+                ${line('92%', 12, 'margin-bottom:6px;')}
+                ${line('64%', 12, 'margin-bottom:12px;')}
+                <div style="height:108px; box-sizing:border-box; border:1px dashed var(--border-color); border-radius:10px; background:var(--bg-hover); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px;">
+                    <div class="skeleton-box" style="width:28px; height:28px; border-radius:50%;"></div>
+                    ${line('240px', 13, 'max-width:80%;')}
+                </div>
+            </div>
+        </div>
+
+        <div class="settings-card" aria-hidden="true">
+            ${title(140)}
+            ${line('320px', 13, 'max-width:90%; margin-bottom:16px;')}
+            ${deviceCard(true)}
+            <div class="device-divider">
+                ${line('140px', 13)}
+                ${btn(156, 24)}
+            </div>
+            ${deviceCard(false)}
+            <div class="device-footer-note">
+                ${line('85%', 12)}
+            </div>
+        </div>
+
+        <div class="settings-card danger" aria-hidden="true">
+            ${title(160)}
+            ${line('88%', 13, 'margin-bottom:6px;')}
+            ${line('52%', 13, 'margin-bottom:14px;')}
+            <div class="settings-actions">${btn(112, 34)}${btn(176, 34)}</div>
         </div>
     `;
     container.appendChild(skeleton);

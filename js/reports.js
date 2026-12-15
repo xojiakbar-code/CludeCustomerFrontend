@@ -35,27 +35,69 @@ document.addEventListener('DOMContentLoaded', async () => {
 function showSkeleton() {
     const container = document.getElementById('reportsContainer');
     if (!container) return;
-    
+
+    // Real tuzilma: 4 KPI + grafiklar (header+250 body) + qarzdorlar jadvali.
+    // Karta balandligi: padding 40 + header 31 + margin 20 + body 250 = 341.
+    const occupancyItems = [1,2,3,4,5].map(() => `
+        <div style="display:flex; flex-direction:column; gap:6px;">
+            <div style="display:flex; justify-content:space-between; gap:12px;">
+                <div class="skeleton-box" style="width:55%; height:14px;"></div>
+                <div class="skeleton-box" style="width:44px; height:14px;"></div>
+            </div>
+            <div class="skeleton-box" style="width:100%; height:8px; border-radius:4px;"></div>
+        </div>
+    `).join('');
+    const tableRows = [1,2,3,4,5].map(() => `
+        <tr>
+            <td><div class="skeleton-box" style="width:65%; height:14px;"></div></td>
+            <td><div class="skeleton-box" style="width:55%; height:14px;"></div></td>
+            <td><div class="skeleton-box" style="width:45%; height:14px;"></div></td>
+        </tr>
+    `).join('');
+
     container.innerHTML = `
         <div class="kpi-grid">
             ${[1,2,3,4].map(() => `
                 <div class="kpi-card" style="pointer-events:none;">
-                    <div class="skeleton-box" style="width:48px; height:48px; border-radius:12px;"></div>
-                    <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
+                    <div class="skeleton-box" style="width:48px; height:48px; border-radius:12px; flex-shrink:0;"></div>
+                    <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:4px;">
                         <div class="skeleton-box" style="width:60%; height:14px;"></div>
-                        <div class="skeleton-box" style="width:40%; height:24px;"></div>
+                        <div class="skeleton-box" style="width:40%; height:22px;"></div>
                     </div>
                 </div>
             `).join('')}
         </div>
         <div class="charts-grid">
-            <div class="chart-card" style="height:350px; display:flex; flex-direction:column;">
-                <div class="skeleton-box" style="width:30%; height:20px; margin-bottom:20px;"></div>
-                <div class="skeleton-box" style="flex:1; border-radius:12px;"></div>
+            <div class="chart-card" style="height:341px;">
+                <div class="chart-header">
+                    <div class="skeleton-box" style="flex:1; min-width:0; max-width:280px; height:20px;"></div>
+                    <div class="skeleton-box" style="width:150px; max-width:42%; height:31px; border-radius:8px; flex-shrink:0; margin-left:12px;"></div>
+                </div>
+                <div class="skeleton-box" style="flex:1; min-height:250px; border-radius:12px;"></div>
             </div>
-            <div class="chart-card" style="height:350px; display:flex; flex-direction:column;">
-                <div class="skeleton-box" style="width:40%; height:20px; margin-bottom:20px;"></div>
-                <div class="skeleton-box" style="flex:1; border-radius:12px;"></div>
+            <div class="chart-card" style="height:341px;">
+                <div class="chart-header">
+                    <div class="skeleton-box" style="width:60%; height:20px;"></div>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:16px; max-height:250px; overflow:hidden;">
+                    ${occupancyItems}
+                </div>
+            </div>
+        </div>
+        <div class="table-card">
+            <div class="table-header">
+                <div class="skeleton-box" style="flex:1; min-width:0; max-width:260px; height:20px;"></div>
+                <div class="skeleton-box" style="width:150px; max-width:42%; height:33px; border-radius:8px; flex-shrink:0; margin-left:12px;"></div>
+            </div>
+            <div class="table-responsive">
+                <table>
+                    <thead><tr>
+                        <th><div class="skeleton-box" style="width:60%; height:12px;"></div></th>
+                        <th><div class="skeleton-box" style="width:50%; height:12px;"></div></th>
+                        <th><div class="skeleton-box" style="width:55%; height:12px;"></div></th>
+                    </tr></thead>
+                    <tbody>${tableRows}</tbody>
+                </table>
             </div>
         </div>
     `;

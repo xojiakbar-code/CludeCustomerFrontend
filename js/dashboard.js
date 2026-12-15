@@ -98,21 +98,33 @@ function injectSkeletonStyles() {
     if (document.getElementById('skeletonStyles')) return;
     const style = document.createElement('style');
     style.id = 'skeletonStyles';
+    // O'lchamlar dashboard.html dagi real bloklardan olingan:
+    // stats margin-top:16/padding:0 32, karta padding:18 20 (balandlik ~100),
+    // chart karta padding:20 24 + header + 280 konteyner, obuna karta
+    // padding:12 16 + 4 ta sub-item. skeleton.css dagi umumiy !important
+    // qoidalar bu sahifaga mos kelmagani uchun #dashboardSkeleton bilan
+    // aniqroq yozildi (shared CSS tuzatilsa, !important lar olib tashlanadi).
     style.textContent = `
-        .dashboard-skeleton-wrap {
-            padding: 16px 32px;
-            margin-top: 0;
+        #dashboardSkeleton.dashboard-skeleton-wrap {
+            padding: 16px 32px 16px !important;
+            margin-top: 0 !important;
+            box-sizing: border-box;
         }
-        .skeleton-stats-grid {
+        #dashboardSkeleton .skeleton-stats-grid {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 16px;
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            gap: 16px !important;
             margin-bottom: 16px;
         }
-        .skeleton-sub-grid {
+        #dashboardSkeleton .skeleton-sub-card {
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 10px;
+            grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+            gap: 10px !important;
+            padding: 12px 16px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            background: var(--g-card-bg, var(--bg-card));
+            box-sizing: border-box;
         }
         .skeleton-box {
             background: var(--bg-hover, #2c2c2e);
@@ -134,17 +146,18 @@ function injectSkeletonStyles() {
         @keyframes shimmer {
             100% { transform: translateX(100%); }
         }
-        .skeleton-card {
-            height: 84px;
+        #dashboardSkeleton .skeleton-card {
+            height: 100px;
             border-radius: 12px;
             display: flex;
-            padding: 16px;
+            padding: 18px 20px !important;
             align-items: center;
-            gap: 16px;
+            gap: 14px;
             border: 1px solid var(--border-color);
             background: var(--g-card-bg, var(--bg-card));
+            box-sizing: border-box;
         }
-        .skeleton-circle {
+        #dashboardSkeleton .skeleton-circle {
             width: 44px;
             height: 44px;
             border-radius: 10px;
@@ -155,37 +168,72 @@ function injectSkeletonStyles() {
             border-radius: 6px;
             margin-bottom: 8px;
         }
-        .skeleton-chart {
-            height: 280px;
+        #dashboardSkeleton .skeleton-chart {
+            height: 354px !important;
             border-radius: 12px;
             border: 1px solid var(--border-color);
             background: var(--g-card-bg, var(--bg-card));
             display: flex;
+            flex-direction: column;
+            padding: 20px 24px;
+            margin-bottom: 16px;
+            box-sizing: border-box;
+        }
+        #dashboardSkeleton .skeleton-chart-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 16px;
+            min-height: 18px;
+        }
+        #dashboardSkeleton .skeleton-chart-body {
+            flex: 1;
+            display: flex;
             align-items: center;
             justify-content: center;
-            margin-bottom: 16px;
         }
-        .skeleton-donut {
-            width: 150px;
-            height: 150px;
+        #dashboardSkeleton .skeleton-donut {
+            width: 150px !important;
+            height: 150px !important;
             border-radius: 50%;
             border: 20px solid var(--bg-hover);
+            box-sizing: border-box;
+        }
+        #dashboardSkeleton .skeleton-sub-item {
+            height: 47px;
+            border-radius: 8px;
+            padding: 8px 12px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            justify-content: center;
         }
         @media (max-width: 1024px) {
-            .skeleton-stats-grid { grid-template-columns: repeat(2, 1fr); }
-            .skeleton-sub-grid { grid-template-columns: repeat(2, 1fr); }
+            #dashboardSkeleton .skeleton-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+            #dashboardSkeleton .skeleton-sub-card { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
         }
         @media (max-width: 768px) {
-            .dashboard-skeleton-wrap { padding: 16px 12px; margin-top: 24px; }
-            .skeleton-stats-grid { grid-template-columns: 1fr; gap: 12px; }
-            .skeleton-chart { height: 220px; }
-            .skeleton-sub-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+            /* Real: stats margin-top:40, padding:0 12, 1 ustun */
+            #dashboardSkeleton.dashboard-skeleton-wrap { padding: 40px 12px 16px !important; }
+            #dashboardSkeleton .skeleton-stats-grid { grid-template-columns: minmax(0, 1fr) !important; gap: 16px !important; }
+            #dashboardSkeleton .skeleton-card { height: 85px; padding: 14px 16px !important; }
+            #dashboardSkeleton .skeleton-circle { width: 38px; height: 38px; }
+            #dashboardSkeleton .skeleton-chart { height: 312px !important; padding: 16px; }
+            #dashboardSkeleton .skeleton-sub-card { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; padding: 10px 12px; gap: 8px !important; }
+            #dashboardSkeleton .skeleton-sub-item { height: 43px; padding: 6px 10px; }
         }
         @media (max-width: 480px) {
-            .dashboard-skeleton-wrap { padding: 12px; margin-top: 8px; }
-            .skeleton-card { height: 74px; padding: 12px 14px; }
-            .skeleton-chart { height: 180px; }
-            .skeleton-donut { width: 110px; height: 110px; border-width: 14px; }
+            /* Real: stats margin-top:20; chart padding:0 10 (boshqalar 12) */
+            #dashboardSkeleton.dashboard-skeleton-wrap { padding: 20px 12px 16px !important; }
+            #dashboardSkeleton .skeleton-card { height: 77px; padding: 12px 14px !important; }
+            #dashboardSkeleton .skeleton-circle { width: 34px; height: 34px; }
+            #dashboardSkeleton .skeleton-chart { height: 258px !important; padding: 12px; margin-left: -2px; margin-right: -2px; }
+            #dashboardSkeleton .skeleton-donut { width: 110px !important; height: 110px !important; border-width: 14px; }
+            #dashboardSkeleton .skeleton-sub-card { padding: 8px 10px; gap: 6px !important; }
+            #dashboardSkeleton .skeleton-sub-item { height: 41px; padding: 5px 8px; }
         }
     `;
     document.head.appendChild(style);
@@ -211,15 +259,27 @@ function showDashboardSkeleton() {
     skeleton.id = 'dashboardSkeleton';
     skeleton.className = 'dashboard-skeleton-wrap';
 
+    // 6 karta: birinchi 3 tasida stat-change yo'q, oxirgi 3 tasida bor
     let cardsHtml = '';
     for (let i = 0; i < 6; i++) {
         cardsHtml += `
             <div class="skeleton-card">
                 <div class="skeleton-box skeleton-circle"></div>
-                <div style="flex:1;">
-                    <div class="skeleton-box skeleton-line" style="width: 45%; margin-bottom: 10px;"></div>
-                    <div class="skeleton-box skeleton-line" style="width: 65%; height: 18px; margin-bottom: 0;"></div>
+                <div style="flex:1; min-width:0;">
+                    <div class="skeleton-box skeleton-line" style="width: 45%; height: 11px; margin-bottom: 6px;"></div>
+                    <div class="skeleton-box skeleton-line" style="width: 65%; height: 26px; margin-bottom: 0;"></div>
+                    ${i >= 3 ? '<div class="skeleton-box skeleton-line" style="width: 38%; height: 11px; margin: 6px 0 0;"></div>' : ''}
                 </div>
+            </div>
+        `;
+    }
+
+    let subHtml = '';
+    for (let i = 0; i < 4; i++) {
+        subHtml += `
+            <div class="skeleton-sub-item" style="background: var(--g-soft-bg, var(--bg-hover)); border: 1px solid var(--border-color);">
+                <div class="skeleton-box skeleton-line" style="width: 55%; height: 9px; margin-bottom: 0;"></div>
+                <div class="skeleton-box skeleton-line" style="width: 75%; height: 14px; margin-bottom: 0;"></div>
             </div>
         `;
     }
@@ -229,13 +289,20 @@ function showDashboardSkeleton() {
             ${cardsHtml}
         </div>
         <div class="skeleton-chart">
-            <div class="skeleton-box skeleton-donut"></div>
+            <div class="skeleton-chart-head">
+                <div class="skeleton-box skeleton-line" style="width: 190px; max-width: 60%; height: 16px; margin-bottom: 0;"></div>
+                <div style="display:flex; gap:12px;">
+                    <div class="skeleton-box skeleton-line" style="width: 72px; height: 12px; margin-bottom: 0;"></div>
+                    <div class="skeleton-box skeleton-line" style="width: 92px; height: 12px; margin-bottom: 0;"></div>
+                    <div class="skeleton-box skeleton-line" style="width: 82px; height: 12px; margin-bottom: 0;"></div>
+                </div>
+            </div>
+            <div class="skeleton-chart-body">
+                <div class="skeleton-box skeleton-donut"></div>
+            </div>
         </div>
-        <div class="skeleton-sub-grid">
-            <div class="skeleton-box" style="height: 60px;"></div>
-            <div class="skeleton-box" style="height: 60px;"></div>
-            <div class="skeleton-box" style="height: 60px;"></div>
-            <div class="skeleton-box" style="height: 60px;"></div>
+        <div class="skeleton-sub-card">
+            ${subHtml}
         </div>
     `;
 

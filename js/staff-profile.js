@@ -255,14 +255,97 @@ function injectProfileSkeletonStyles() {
     const style = document.createElement('style');
     style.id = 'profileSkeletonStyles';
     style.textContent = `
-        .skeleton-box { background: var(--bg-hover, #2c2c2e); border-radius: 8px; position: relative; overflow: hidden; }
+        #staffProfileSkeleton { padding: 0 !important; box-sizing: border-box; }
+        .skeleton-box { background: var(--bg-hover, #2c2c2e); border-radius: 8px; position: relative; overflow: hidden; box-sizing: border-box; }
+        [data-theme="light"] .skeleton-box { background: #e4e4e7; }
         .skeleton-box::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent); transform: translateX(-100%); animation: shimmerProfile 1.5s infinite; }
+        [data-theme="light"] .skeleton-box::after { background: linear-gradient(90deg, transparent, rgba(0,0,0,0.05), transparent); }
         @keyframes shimmerProfile { 100% { transform: translateX(100%); } }
-        .skeleton-profile-header { display: flex; gap: 24px; align-items: center; padding: 28px 32px; background: var(--bg-card); border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 20px; }
-        .skeleton-circle { width: 90px; height: 90px; border-radius: 50%; }
-        .skeleton-section { background: var(--bg-card); border-radius: 12px; padding: 20px 24px; border: 1px solid var(--border-color); margin-bottom: 20px; }
-        .skeleton-line { height: 14px; border-radius: 6px; margin-bottom: 10px; }
-        .skeleton-input { height: 50px; border-radius: 10px; }
+        .skeleton-line { height: 14px; border-radius: 6px; }
+        .skeleton-circle { border-radius: 50%; flex-shrink: 0; }
+        .sk-card { background: var(--g-card-bg, var(--bg-card)); border: 1px solid var(--g-card-border, var(--border-color)); border-radius: 14px; padding: 20px 24px; margin-bottom: 16px; box-sizing: border-box; }
+        .sk-header { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; padding: 28px 32px; margin-bottom: 20px; }
+        .sk-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+        .sk-title { width: 230px; max-width: 65%; height: 20px; margin-bottom: 26px; }
+        .sk-head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 26px; }
+        .sk-head-row .sk-title { margin-bottom: 0; }
+        .sk-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+        .sk-stat { height: 90px; border-radius: 14px; border: 1px solid var(--g-card-border, var(--border-color)); }
+        .sk-schedule { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 10px; }
+        .sk-salary { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .sk-item { height: 72px; border-radius: 10px; }
+        .sk-full { grid-column: 1 / -1; }
+        .sk-tt-wrap { padding: 12px; border: 1px solid var(--g-card-border, var(--border-color)); border-radius: 12px; overflow-x: auto; }
+        .sk-tt { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; padding: 4px; }
+        .sk-tt-col { height: 330px; border-radius: 12px; }
+        .sk-filter { height: 62px; border-radius: 10px; margin-bottom: 12px; }
+        .sk-rows { display: flex; flex-direction: column; gap: 10px; }
+        .sk-row { border-radius: 10px; }
+        .sk-map { height: 480px; border-radius: 12px; margin-bottom: 16px; }
+        .sk-mapinputs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+        .sk-mapbtn-row { display: flex; justify-content: flex-end; margin-top: 4px; }
+        .sk-mapbtn { width: 150px; height: 44px; border-radius: 8px; }
+        .sk-paystats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+        .sk-paystat { height: 64px; border-radius: 10px; }
+        .sk-debtsum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+        .sk-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+        .sk-tb-label { width: 110px; height: 14px; }
+        .sk-tb-select { width: 92px; height: 38px; border-radius: 9px; }
+        .sk-tb-search { flex: 1; min-width: 200px; height: 38px; border-radius: 9px; }
+        @media (max-width: 900px) {
+            .sk-tt { grid-template-columns: repeat(7, 140px); gap: 8px; }
+        }
+        @media (max-width: 768px) {
+            .sk-card { padding: 16px; }
+            .sk-header { flex-direction: column; text-align: center; padding: 20px; gap: 16px; }
+            .sk-header .skeleton-line { margin-left: auto; margin-right: auto; }
+            .sk-badges { justify-content: center; }
+            .sk-stats { grid-template-columns: 1fr; }
+            .sk-salary { grid-template-columns: 1fr; }
+            .sk-salary .sk-full { grid-column: 1; }
+            .sk-paystats { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+            .sk-debtsum { grid-template-columns: 1fr; gap: 8px; }
+            .sk-map { height: 420px; }
+            .sk-mapinputs { grid-template-columns: 1fr; gap: 10px; }
+            .sk-mapbtn { width: 100%; }
+            .sk-tt-wrap { padding: 10px; }
+            .sk-tt-col { height: 290px; }
+            .sk-filter { height: 186px; }
+            .sk-tb-label { width: 100%; }
+        }
+        @media (max-width: 480px) {
+            .sk-map { height: 360px; }
+            .sk-tt-wrap { padding: 8px; }
+            .sk-tt-col { height: 265px; }
+        }
+
+        .sk-profile-card { padding: 28px 32px; }
+        .sk-staff-head { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; padding-bottom: 20px; margin-bottom: 16px; border-bottom: 1px solid var(--g-card-border, var(--border-color)); }
+        .sk-actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; max-width: 340px; }
+        .sk-action { width: 130px; height: 36px; border-radius: 8px; }
+        .sk-schedule-staff { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+        .sk-details { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+        .sk-detail { height: 68px; border-radius: 10px; }
+        .sk-inner { padding: 16px 20px; border: 1px solid var(--g-card-border, var(--border-color)); border-radius: 10px; margin-bottom: 20px; }
+        .sk-inner-title { width: 180px; max-width: 60%; height: 14px; margin-bottom: 8px; }
+        .sk-salary-row { display: flex; justify-content: space-between; align-items: center; height: 28px; }
+        .sk-attstats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 14px 16px; border: 1px solid var(--g-card-border, var(--border-color)); border-radius: 12px; margin-bottom: 16px; }
+        .sk-attstat { height: 36px; border-radius: 8px; }
+        @media (max-width: 768px) {
+            .sk-profile-card { padding: 16px 18px; }
+            .sk-staff-head { flex-direction: column; text-align: center; }
+            .sk-actions { margin-left: 0; width: 100%; max-width: none; justify-content: center; }
+            .sk-details { grid-template-columns: 1fr; }
+            .sk-details .sk-full { grid-column: 1; }
+            .sk-attstats { grid-template-columns: repeat(2, 1fr); padding: 10px; gap: 8px; }
+            .sk-inner { padding: 16px; }
+        }
+        @media (max-width: 480px) {
+            .sk-profile-card { padding: 12px 14px; }
+            .sk-staff-head .skeleton-circle { width: 72px !important; height: 72px !important; }
+        }
+
+        @keyframes fadeInStaffProfileSkeleton { from { opacity: 0; } to { opacity: 1; } }
     `;
     document.head.appendChild(style);
 }
@@ -280,13 +363,62 @@ function showProfileSkeleton() {
 
     const skeleton = document.createElement('div');
     skeleton.id = 'staffProfileSkeleton';
+    skeleton.style.cssText = 'width: 100%; animation: fadeInStaffProfileSkeleton 0.3s ease;';
+
+    // Tartib haqiqiy sahifa bilan bir xil: profil karta (header+amallar,
+    // to'lov rejasi, tafsilotlar, maosh tafsilotlari, ish kunlari,
+    // tavsif), davomat, xarita, to'lovlar, qarzlar.
     skeleton.innerHTML = `
-        <div class="skeleton-profile-header">
-            <div class="skeleton-box skeleton-circle"></div>
-            <div style="flex:1;"><div class="skeleton-box skeleton-line" style="width:40%;height:24px;"></div><div class="skeleton-box skeleton-line" style="width:30%;"></div></div>
+        <div class="sk-card sk-profile-card">
+            <div class="sk-staff-head">
+                <div class="skeleton-box skeleton-circle" style="width:90px;height:90px;"></div>
+                <div style="flex:1;min-width:0;">
+                    <div class="skeleton-box skeleton-line" style="width:55%;min-width:150px;height:28px;margin-bottom:8px;"></div>
+                    <div class="skeleton-box skeleton-line" style="width:40%;min-width:110px;height:16px;"></div>
+                    <div class="sk-badges" style="margin-top:6px;"><div class="skeleton-box skeleton-line" style="width:70px;height:26px;border-radius:8px;"></div><div class="skeleton-box skeleton-line" style="width:80px;height:26px;border-radius:8px;"></div><div class="skeleton-box skeleton-line" style="width:120px;height:26px;border-radius:8px;"></div><div class="skeleton-box skeleton-line" style="width:100px;height:26px;border-radius:8px;"></div></div>
+                </div>
+                <div class="sk-actions"><div class="skeleton-box sk-action"></div><div class="skeleton-box sk-action"></div><div class="skeleton-box sk-action"></div><div class="skeleton-box sk-action"></div></div>
+            </div>
+            <div class="sk-schedule sk-schedule-staff"><div class="skeleton-box sk-item"></div><div class="skeleton-box sk-item"></div><div class="skeleton-box sk-item"></div><div class="skeleton-box sk-item sk-full"></div></div>
+            <div class="sk-details"><div class="skeleton-box sk-detail"></div><div class="skeleton-box sk-detail"></div><div class="skeleton-box sk-detail"></div><div class="skeleton-box sk-detail"></div><div class="skeleton-box sk-detail sk-full"></div></div>
+            <div class="sk-inner">
+                <div class="skeleton-box skeleton-line sk-inner-title"></div>
+                <div class="sk-salary-row"><div class="skeleton-box skeleton-line" style="width:110px;"></div><div class="skeleton-box skeleton-line" style="width:130px;"></div></div><div class="sk-salary-row"><div class="skeleton-box skeleton-line" style="width:110px;"></div><div class="skeleton-box skeleton-line" style="width:130px;"></div></div><div class="sk-salary-row"><div class="skeleton-box skeleton-line" style="width:110px;"></div><div class="skeleton-box skeleton-line" style="width:130px;"></div></div><div class="sk-salary-row"><div class="skeleton-box skeleton-line" style="width:110px;"></div><div class="skeleton-box skeleton-line" style="width:130px;"></div></div><div class="sk-salary-row"><div class="skeleton-box skeleton-line" style="width:110px;"></div><div class="skeleton-box skeleton-line" style="width:130px;"></div></div>
+            </div>
+            <div class="sk-inner">
+                <div class="skeleton-box skeleton-line sk-inner-title"></div>
+                <div class="sk-tt-wrap"><div class="sk-tt"><div class="skeleton-box sk-tt-col"></div><div class="skeleton-box sk-tt-col"></div><div class="skeleton-box sk-tt-col"></div><div class="skeleton-box sk-tt-col"></div><div class="skeleton-box sk-tt-col"></div><div class="skeleton-box sk-tt-col"></div><div class="skeleton-box sk-tt-col"></div></div></div>
+            </div>
+            <div class="sk-inner" style="margin:12px 0 0;">
+                <div class="skeleton-box skeleton-line sk-inner-title"></div>
+                <div class="skeleton-box skeleton-line" style="width:70%;height:18px;"></div>
+            </div>
         </div>
-        <div class="skeleton-section"><div class="skeleton-box skeleton-input" style="height:120px;"></div></div>
-        <div class="skeleton-section"><div class="skeleton-box skeleton-input" style="height:120px;"></div></div>
+        <div class="sk-card">
+            <div class="skeleton-box skeleton-line sk-title"></div>
+            <div class="skeleton-box sk-filter" style="margin-bottom:14px;"></div>
+            <div class="sk-attstats"><div class="skeleton-box sk-attstat"></div><div class="skeleton-box sk-attstat"></div><div class="skeleton-box sk-attstat"></div><div class="skeleton-box sk-attstat"></div></div>
+            <div class="sk-rows"><div class="skeleton-box sk-row" style="height:60px;"></div><div class="skeleton-box sk-row" style="height:60px;"></div></div>
+        </div>
+        <div class="sk-card">
+            <div class="skeleton-box skeleton-line sk-title"></div>
+            <div class="skeleton-box sk-map"></div>
+            <div class="sk-mapinputs"><div><div class="skeleton-box skeleton-line" style="width:55%;height:12px;margin-bottom:6px;"></div><div class="skeleton-box" style="height:42px;border-radius:8px;"></div></div><div><div class="skeleton-box skeleton-line" style="width:55%;height:12px;margin-bottom:6px;"></div><div class="skeleton-box" style="height:42px;border-radius:8px;"></div></div><div><div class="skeleton-box skeleton-line" style="width:55%;height:12px;margin-bottom:6px;"></div><div class="skeleton-box" style="height:42px;border-radius:8px;"></div></div>
+            </div>
+            <div class="sk-mapbtn-row"><div class="skeleton-box sk-mapbtn"></div></div>
+        </div>
+        <div class="sk-card">
+            <div class="sk-head-row"><div class="skeleton-box skeleton-line sk-title" style="width:150px;"></div><div class="skeleton-box" style="width:150px;height:36px;border-radius:8px;"></div></div>
+            <div class="sk-paystats"><div class="skeleton-box sk-paystat"></div><div class="skeleton-box sk-paystat"></div><div class="skeleton-box sk-paystat"></div><div class="skeleton-box sk-paystat"></div></div>
+            <div class="sk-toolbar"><div class="skeleton-box skeleton-line sk-tb-label"></div><div class="skeleton-box sk-tb-select"></div><div class="skeleton-box sk-tb-search"></div></div>
+            <div class="sk-rows"><div class="skeleton-box sk-row" style="height:68px;"></div><div class="skeleton-box sk-row" style="height:68px;"></div></div>
+        </div>
+        <div class="sk-card">
+            <div class="sk-head-row"><div class="skeleton-box skeleton-line sk-title" style="width:170px;"></div></div>
+            <div class="sk-debtsum"><div class="skeleton-box sk-item"></div><div class="skeleton-box sk-item"></div><div class="skeleton-box sk-item"></div></div>
+            <div class="sk-toolbar"><div class="skeleton-box skeleton-line sk-tb-label"></div><div class="skeleton-box sk-tb-select"></div><div class="skeleton-box sk-tb-search"></div></div>
+            <div class="sk-rows"><div class="skeleton-box sk-row" style="height:72px;"></div><div class="skeleton-box sk-row" style="height:72px;"></div></div>
+        </div>
     `;
     container.appendChild(skeleton);
 }

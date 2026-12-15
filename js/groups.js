@@ -569,149 +569,57 @@ function injectGroupsSkeletonStyles() {
     if (document.getElementById('groupsSkeletonStyles')) return;
     const style = document.createElement('style');
     style.id = 'groupsSkeletonStyles';
+    // groups.html dagi boshlang'ich skeleton bilan bir xil: real stats
+    // kartalari va toolbar joyida qoladi, skeleton kartalar real
+    // .groups-grid ichida va real .group-card sinfi bilan chiziladi —
+    // ustunlar soni, padding va mobil o'lchamlar avtomatik mos keladi.
     style.textContent = `
-        .skeleton-box {
-            background: var(--bg-hover, #2c2c2e);
-            border-radius: 8px;
-            position: relative;
-            overflow: hidden;
-        }
-        .skeleton-box::after {
-            content: "";
-            position: absolute;
-            top: 0; right: 0; bottom: 0; left: 0;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent);
-            transform: translateX(-100%);
-            animation: shimmerGroups 1.5s infinite;
-        }
-        [data-theme="light"] .skeleton-box::after {
-            background: linear-gradient(90deg, transparent, rgba(0,0,0,0.05), transparent);
-        }
-        @keyframes shimmerGroups {
-            100% { transform: translateX(100%); }
-        }
-        .skeleton-line {
-            height: 12px;
-            border-radius: 6px;
-        }
-        .skeleton-stat-card {
-            height: 80px;
-            border-radius: 12px;
-            display: flex;
-            padding: 16px;
-            align-items: center;
-            gap: 16px;
-            border: 1px solid var(--border-color);
-            background: var(--bg-card);
-        }
-        .skeleton-circle {
-            border-radius: 50%;
-        }
-        .skeleton-group-card {
-            border: 1px solid var(--border-color);
-            border-radius: 14px;
-            padding: 18px 20px;
-            background: var(--bg-card);
-            display: flex;
-            flex-direction: column;
-            gap: 14px;
-            min-height: 260px;
-        }
-        @keyframes fadeInGroupsSkeleton {
-            from { opacity: 0; }
-            to { opacity: 1; }
-        }
+        .skeleton-box { background: var(--bg-hover, #2c2c2e); border-radius: 8px; position: relative; overflow: hidden; flex-shrink: 0; }
+        .skeleton-box::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent); transform: translateX(-100%); animation: shimmerGroups 1.5s infinite; }
+        [data-theme="light"] .skeleton-box::after { background: linear-gradient(90deg, transparent, rgba(0,0,0,0.05), transparent); }
+        @keyframes shimmerGroups { 100% { transform: translateX(100%); } }
+        .skeleton-line { height: 12px; border-radius: 6px; }
+        .skeleton-group-card { pointer-events: none; }
+        .skeleton-subtitle { display: flex; align-items: center; gap: 8px; }
+        .skeleton-stat-lines { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+        .skeleton-stats-loading .stat-value { color: transparent !important; background: var(--bg-hover, #2c2c2e); border-radius: 6px; width: 52px; max-width: 100%; position: relative; overflow: hidden; }
+        .skeleton-stats-loading .stat-value::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent); transform: translateX(-100%); animation: shimmerGroups 1.5s infinite; }
+        [data-theme="light"] .skeleton-stats-loading .stat-value::after { background: linear-gradient(90deg, transparent, rgba(0,0,0,0.05), transparent); }
     `;
     document.head.appendChild(style);
 }
 
 function showGroupsSkeleton() {
     injectGroupsSkeletonStyles();
-
-    const stats = document.querySelector('.groups-stats');
-    const toolbar = document.querySelector('.groups-toolbar');
-    const grid = document.querySelector('.groups-grid');
-
-    if (stats) stats.style.display = 'none';
-    if (toolbar) toolbar.style.display = 'none';
-    if (grid) grid.style.display = 'none';
-
-    if (document.getElementById('groupsSkeleton')) return;
-
-    const container = document.querySelector('.groups-container');
-    if (!container) return;
-
-    const skeleton = document.createElement('div');
-    skeleton.id = 'groupsSkeleton';
-    skeleton.style.cssText = 'width: 100%; animation: fadeInGroupsSkeleton 0.3s ease;';
-
-    let statsHtml = '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 20px;">';
-    for (let i = 0; i < 4; i++) {
-        statsHtml += `
-            <div class="skeleton-stat-card">
-                <div class="skeleton-box skeleton-circle" style="width: 44px; height: 44px; flex-shrink: 0;"></div>
-                <div style="flex: 1;">
-                    <div class="skeleton-box skeleton-line" style="width: 50%; margin-bottom: 8px;"></div>
-                    <div class="skeleton-box skeleton-line" style="width: 60%; height: 20px;"></div>
+    document.querySelector('.groups-stats')?.classList.add('skeleton-stats-loading');
+    const grid = document.getElementById('groupsGrid');
+    if (!grid) return;
+    // Bo'limlar renderGroupCard bilan bir xil tartibda: header, telegram
+    // badge, 3 ta stat, bugungi darslar, footer tugmasi (description
+    // ixtiyoriy bo'lgani uchun yo'q).
+    const card = `
+        <div class="group-card skeleton-group-card" aria-hidden="true">
+            <div class="group-card-header">
+                <div class="group-avatar skeleton-box"></div>
+                <div class="group-header-info">
+                    <div class="skeleton-box skeleton-line" style="width:62%;height:18px;margin-bottom:8px;"></div>
+                    <div class="skeleton-subtitle"><div class="skeleton-box" style="width:52px;height:20px;border-radius:20px;"></div><div class="skeleton-box skeleton-line" style="width:88px;"></div></div>
                 </div>
+                <div class="group-actions"><div class="skeleton-box" style="width:30px;height:30px;"></div><div class="skeleton-box" style="width:30px;height:30px;"></div><div class="skeleton-box" style="width:30px;height:30px;"></div></div>
             </div>
-        `;
-    }
-    statsHtml += '</div>';
-
-    const toolbarHtml = `
-        <div style="display: flex; gap: 12px; margin-bottom: 20px; padding: 16px 20px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; align-items: center; flex-wrap: wrap;">
-            <div class="skeleton-box skeleton-line" style="flex: 1; min-width: 240px; height: 40px;"></div>
-            <div class="skeleton-box skeleton-line" style="width: 150px; height: 40px;"></div>
-            <div class="skeleton-box skeleton-line" style="width: 170px; height: 40px;"></div>
-            <div class="skeleton-box skeleton-line" style="width: 150px; height: 40px;"></div>
+            <div class="skeleton-box" style="width:132px;height:30px;border-radius:20px;"></div>
+            <div class="group-stats"><div class="group-stat-item"><div class="skeleton-box" style="width:28px;height:28px;"></div><div class="skeleton-stat-lines"><div class="skeleton-box skeleton-line" style="width:36px;height:16px;"></div><div class="skeleton-box skeleton-line" style="width:48px;"></div></div></div><div class="group-stat-item"><div class="skeleton-box" style="width:28px;height:28px;"></div><div class="skeleton-stat-lines"><div class="skeleton-box skeleton-line" style="width:36px;height:16px;"></div><div class="skeleton-box skeleton-line" style="width:48px;"></div></div></div><div class="group-stat-item"><div class="skeleton-box" style="width:28px;height:28px;"></div><div class="skeleton-stat-lines"><div class="skeleton-box skeleton-line" style="width:36px;height:16px;"></div><div class="skeleton-box skeleton-line" style="width:48px;"></div></div></div></div>
+            <div class="group-lessons-section"><div class="skeleton-box skeleton-line" style="width:64px;height:16px;"></div><div class="skeleton-box" style="width:118px;height:24px;border-radius:12px;"></div></div>
+            <div class="group-footer"><div class="skeleton-box" style="flex:1;height:37px;"></div></div>
         </div>
     `;
-
-    let cardsHtml = '<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px;">';
-    for (let i = 0; i < 6; i++) {
-        cardsHtml += `
-            <div class="skeleton-group-card">
-                <div style="display: flex; gap: 12px; align-items: flex-start;">
-                    <div class="skeleton-box" style="width: 48px; height: 48px; border-radius: 12px; flex-shrink: 0;"></div>
-                    <div style="flex: 1; min-width: 0;">
-                        <div class="skeleton-box skeleton-line" style="width: 65%; margin-bottom: 10px;"></div>
-                        <div class="skeleton-box skeleton-line" style="width: 45%; height: 10px;"></div>
-                    </div>
-                    <div style="display: flex; gap: 4px;">
-                        <div class="skeleton-box" style="width: 30px; height: 30px; border-radius: 8px;"></div>
-                        <div class="skeleton-box" style="width: 30px; height: 30px; border-radius: 8px;"></div>
-                        <div class="skeleton-box" style="width: 30px; height: 30px; border-radius: 8px;"></div>
-                    </div>
-                </div>
-                <div class="skeleton-box skeleton-line" style="width: 55%; height: 24px; border-radius: 20px;"></div>
-                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
-                    <div class="skeleton-box" style="height: 50px; border-radius: 10px;"></div>
-                    <div class="skeleton-box" style="height: 50px; border-radius: 10px;"></div>
-                    <div class="skeleton-box" style="height: 50px; border-radius: 10px;"></div>
-                </div>
-                <div class="skeleton-box" style="height: 60px; border-radius: 10px;"></div>
-                <div class="skeleton-box" style="height: 38px; border-radius: 8px; margin-top: auto;"></div>
-            </div>
-        `;
-    }
-    cardsHtml += '</div>';
-
-    skeleton.innerHTML = statsHtml + toolbarHtml + cardsHtml;
-    container.appendChild(skeleton);
+    grid.innerHTML = card.repeat(4);
 }
 
 function hideGroupsSkeleton() {
-    const skeleton = document.getElementById('groupsSkeleton');
-    if (skeleton) skeleton.remove();
-
-    const stats = document.querySelector('.groups-stats');
-    const toolbar = document.querySelector('.groups-toolbar');
-    const grid = document.querySelector('.groups-grid');
-
-    if (stats) stats.style.display = 'grid';
-    if (toolbar) toolbar.style.display = 'flex';
-    if (grid) grid.style.display = 'grid';
+    // Kartalarni renderGroups almashtiradi; bu yerda faqat stat
+    // qiymatlari ochiladi.
+    document.querySelector('.groups-stats')?.classList.remove('skeleton-stats-loading');
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -1007,6 +915,8 @@ async function loadAllData() {
     } catch (error) {
         console.error('❌ Yuklash xatosi:', error);
         showToast('❌ Tarmoq xatosi: ' + (error.message || error), 'error');
+        updateStats();
+        renderGroups();
     }
 }
 

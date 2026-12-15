@@ -8,6 +8,72 @@ let allStudents = [];
 let allPayments = [];
 let todayDate = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; })();
 
+
+// ═══════════════════════════════════════════════════════════
+// ⭐ SKELETON (spinner o'rniga; all.html dagi boshlang'ich markup bilan bir xil)
+// ═══════════════════════════════════════════════════════════
+function allSkeletonCards(type, count = 6) {
+    let html = '';
+    for (let i = 0; i < count; i++) {
+        const right = type === 'teacher'
+            ? `<div class="skeleton-box" style="width:92px; height:22px; border-radius:20px;"></div>
+               <div style="display:flex; gap:4px;">
+                   <div class="skeleton-box" style="width:40px; height:28px;"></div>
+                   <div class="skeleton-box" style="width:40px; height:28px;"></div>
+                   <div class="skeleton-box" style="width:40px; height:28px;"></div>
+               </div>`
+            : `<div class="skeleton-box" style="width:92px; height:22px; border-radius:20px;"></div>
+               <div class="skeleton-box" style="width:120px; height:11px;"></div>`;
+        html += `
+            <div class="all-attendance-card all-skeleton-card" aria-hidden="true">
+                <div class="info">
+                    <div class="skeleton-box" style="width:140px; max-width:100%; height:14px; margin-bottom:5px;"></div>
+                    <div class="skeleton-box" style="width:90px; height:11px;"></div>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">${right}</div>
+            </div>`;
+    }
+    return html;
+}
+
+function showAllSkeleton() {
+    ['allTeachers', 'allStudents', 'allGroups', 'allPayments'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && !el.querySelector('.skeleton-box')) {
+            el.innerHTML = '<div class="skeleton-box" style="width:64px; height:38px;"></div>';
+        }
+    });
+    const teachers = document.getElementById('teachersAttendanceList');
+    const students = document.getElementById('studentsAttendanceList');
+    if (teachers && !teachers.querySelector('.all-skeleton-card')) {
+        teachers.classList.add('all-skeleton-grid');
+        teachers.innerHTML = allSkeletonCards('teacher');
+    }
+    if (students && !students.querySelector('.all-skeleton-card')) {
+        students.classList.add('all-skeleton-grid');
+        students.innerHTML = allSkeletonCards('student');
+    }
+}
+
+function hideAllSkeleton() {
+    ['allTeachers', 'allStudents', 'allGroups', 'allPayments'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && el.querySelector('.skeleton-box')) el.textContent = '0';
+    });
+    ['teachersAttendanceList', 'studentsAttendanceList'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove('all-skeleton-grid');
+        if (el.querySelector('.all-skeleton-card')) {
+            el.innerHTML = `
+                <div class="text-muted" style="grid-column:1/-1;text-align:center;padding:30px 0;">
+                    <i class="fas fa-info-circle" style="font-size:2rem;display:block;margin-bottom:10px;opacity:0.3;"></i>
+                    Ma'lumot yo'q
+                </div>`;
+        }
+    });
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
     console.log('🚀 All sahifasi yuklanmoqda...');
     
@@ -30,7 +96,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         dateEl.textContent = ` - ${today.getDate()}-${months[today.getMonth()]}, ${today.getFullYear()}`;
     }
 
+    showAllSkeleton();
     await loadAllData();
+    hideAllSkeleton();
     setupListeners();
 });
 

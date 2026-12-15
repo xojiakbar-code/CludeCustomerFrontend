@@ -94,16 +94,40 @@ async function loadStudents() {
     }
 }
 
-async function loadAttendance() {
+
+// ⭐ SKELETON (spinner o'rniga): 7 ustunli jadval qatorlari (44px) +
+// birinchi yuklashda statistika qiymatlari. Filtrda eski qiymatlar qoladi.
+let attendanceReportLoadedOnce = false;
+function showAttendanceReportSkeleton() {
     const tbody = document.getElementById('attendanceTableBody');
-    tbody.innerHTML = `
-        <tr>
-            <td colspan="7" class="text-center">
-                <div class="loading-spinner"></div>
-                <p>Yuklanmoqda...</p>
-            </td>
-        </tr>
-    `;
+    if (tbody) {
+        let rows = '';
+        for (let i = 0; i < 8; i++) {
+            rows += `
+                <tr aria-hidden="true">
+                    <td><div class="skeleton-box" style="width:14px; height:13px;"></div></td>
+                    <td><div class="skeleton-box" style="width:76px; height:13px;"></div></td>
+                    <td><div class="skeleton-box" style="width:130px; max-width:100%; height:13px;"></div></td>
+                    <td><div class="skeleton-box" style="width:110px; max-width:100%; height:13px;"></div></td>
+                    <td><div class="skeleton-box" style="width:86px; height:24px; border-radius:20px;"></div></td>
+                    <td><div class="skeleton-box" style="width:70px; height:13px;"></div></td>
+                    <td><div class="skeleton-box" style="width:56px; height:20px; border-radius:12px;"></div></td>
+                </tr>`;
+        }
+        tbody.innerHTML = rows;
+    }
+    if (!attendanceReportLoadedOnce) {
+        ['presentCount', 'absentCount', 'absentWithReasonCount', 'attendancePercent'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el && !el.querySelector('.skeleton-box')) {
+                el.innerHTML = '<span class="skeleton-box" style="display:block; width:44px; height:21px;"></span>';
+            }
+        });
+    }
+}
+
+async function loadAttendance() {
+    showAttendanceReportSkeleton();
     
     try {
         const params = {};
@@ -168,6 +192,7 @@ function renderAttendance(attendances) {
 }
 
 function updateSummary(attendances) {
+    attendanceReportLoadedOnce = true;
     const present = attendances.filter(a => a.attendance === 'present').length;
     const absent = attendances.filter(a => a.attendance === 'absent').length;
     const absentWithReason = attendances.filter(a => a.attendance === 'absent_reason').length;
@@ -182,6 +207,7 @@ function updateSummary(attendances) {
 }
 
 function showEmpty(message) {
+    attendanceReportLoadedOnce = true;
     const tbody = document.getElementById('attendanceTableBody');
     tbody.innerHTML = `
         <tr>

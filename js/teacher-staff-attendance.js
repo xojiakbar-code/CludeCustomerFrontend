@@ -98,10 +98,81 @@ const TeacherStaffAttendance = {
 
     renderSkeleton() {
         if (!this._container) return;
+        // Spinner o'rniga render() bilan bir xil tuzilma: ichki tablar (41),
+        // 5 statistika kartasi (76), jadval (sarlavha 45, qator 70,
+        // min-width:500 scroll) va Telegram tugmasi (42). Tab almashganda
+        // yoki sana o'zgarganda sahifa balandligi sakramaydi.
+        if (!document.getElementById('tsSkeletonStyles')) {
+            const style = document.createElement('style');
+            style.id = 'tsSkeletonStyles';
+            style.textContent = `
+                .ts-skeleton-box {
+                    background: var(--bg-hover, #2c2c2e);
+                    border-radius: 8px;
+                    position: relative;
+                    overflow: hidden;
+                }
+                .ts-skeleton-box::after {
+                    content: "";
+                    position: absolute;
+                    inset: 0;
+                    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent);
+                    transform: translateX(-100%);
+                    animation: tsSkeletonShimmer 1.5s infinite;
+                }
+                [data-theme="light"] .ts-skeleton-box::after {
+                    background: linear-gradient(90deg, transparent, rgba(0,0,0,0.05), transparent);
+                }
+                @keyframes tsSkeletonShimmer { 100% { transform: translateX(100%); } }
+                @media (prefers-reduced-motion: reduce) {
+                    .ts-skeleton-box::after { animation: none; }
+                }
+            `;
+            document.head.appendChild(style);
+        }
+        const line = (w, h) => `<div class="ts-skeleton-box" style="width:${w};height:${h}px;border-radius:6px;"></div>`;
+        let stats = '';
+        for (let i = 0; i < 5; i++) {
+            stats += `<div style="height:76px;box-sizing:border-box;background:var(--bg-card);border:1px solid var(--border-color);border-radius:12px;padding:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;">${line('40%', 24)}${line('60%', 10)}</div>`;
+        }
+        let rows = '';
+        for (let i = 0; i < 6; i++) {
+            rows += `
+                <div style="display:flex;gap:16px;align-items:center;height:70px;padding:0 15px;box-sizing:border-box;border-bottom:1px solid var(--border-color);">
+                    ${line('14px', 12)}
+                    <div class="ts-skeleton-box" style="width:40px;height:40px;border-radius:50%;flex-shrink:0;"></div>
+                    <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;">${line('50%', 12)}${line('30%', 10)}</div>
+                    <div class="ts-skeleton-box" style="width:38px;height:38px;border-radius:50%;flex-shrink:0;"></div>
+                    <div class="ts-skeleton-box" style="width:38px;height:38px;border-radius:50%;flex-shrink:0;"></div>
+                    <div class="ts-skeleton-box" style="width:38px;height:38px;border-radius:50%;flex-shrink:0;"></div>
+                </div>`;
+        }
         this._container.innerHTML = `
-            <div class="ts-loading" style="padding: 50px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 15px;">
-                <div class="loading-spinner" style="width: 35px; height: 35px; border: 3px solid var(--border-color); border-top-color: var(--text-primary); border-radius: 50%; animation: tsSpin 0.8s linear infinite;"></div>
-                <p style="color: var(--text-muted); font-weight: 500;">Yuklanmoqda...</p>
+            <div class="ts-container" aria-hidden="true">
+                <div style="display:flex;gap:8px;margin-bottom:20px;background:var(--bg-hover);padding:6px;border-radius:12px;border:1px solid var(--border-color);box-sizing:border-box;">
+                    <div class="ts-skeleton-box" style="flex:1;height:41px;background:var(--bg-card);"></div>
+                    <div class="ts-skeleton-box" style="flex:1;height:41px;background:var(--bg-card);"></div>
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:10px;margin-bottom:20px;">
+                    ${stats}
+                </div>
+                <div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:12px;overflow:hidden;margin-bottom:20px;">
+                    <div style="overflow-x:auto;">
+                        <div style="min-width:500px;">
+                            <div style="display:flex;gap:16px;align-items:center;height:45px;padding:0 15px;box-sizing:border-box;background:var(--bg-hover);border-bottom:1px solid var(--border-color);">
+                                ${line('14px', 11)}
+                                <div class="ts-skeleton-box" style="flex:1;max-width:180px;height:11px;border-radius:6px;"></div>
+                                <div class="ts-skeleton-box" style="width:44px;height:11px;border-radius:6px;margin-left:auto;"></div>
+                                ${line('52px', 11)}
+                                ${line('52px', 11)}
+                            </div>
+                            ${rows}
+                        </div>
+                    </div>
+                </div>
+                <div style="display:flex;justify-content:flex-end;">
+                    <div class="ts-skeleton-box" style="width:212px;max-width:100%;height:42px;"></div>
+                </div>
             </div>
         `;
     },

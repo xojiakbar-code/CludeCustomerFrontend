@@ -23,12 +23,12 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
 
-    <link rel="stylesheet" href="css/style.css?v=20261215b27" />
+    <link rel="stylesheet" href="css/style.css?v=20261215b28" />
     <link rel="stylesheet" href="css/input.css" />
     <link rel="stylesheet" href="css/modal.css" />
     <link rel="stylesheet" href="css/responsive.css" />
     <link rel="stylesheet" href="css/theme.css" />
-    <link rel="stylesheet" href="css/sidebar.css?v=20261215b27" />
+    <link rel="stylesheet" href="css/sidebar.css?v=20261215b28" />
     <style>
         /* ============================================================
            NOTIFICATIONS PAGE STYLES - ADMIN CUSTOMER
@@ -182,6 +182,14 @@
             margin-bottom: 16px;
             opacity: 0.3;
         }
+
+        /* Skeleton: real notification-item bilan bir xil (padding:14 18,
+           sarlavha 18, xabar qatori 20, meta 13; sana sarlavhasi 37) */
+        .skeleton-box { background: var(--bg-hover); border-radius: 8px; position: relative; overflow: hidden; }
+        .skeleton-box::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.07), transparent); transform: translateX(-100%); animation: notifSkeletonShimmer 1.5s infinite; }
+        [data-theme="light"] .skeleton-box::after { background: linear-gradient(90deg, transparent, rgba(0,0,0,0.06), transparent); }
+        @keyframes notifSkeletonShimmer { 100% { transform: translateX(100%); } }
+        @media (prefers-reduced-motion: reduce) { .skeleton-box::after { animation: none; } }
 
         /* ============================================================
            FILTER BAR
@@ -433,7 +441,7 @@
             }
         }
     </style>
-    <link rel="stylesheet" href="css/skeleton.css?v=20261215b27" />
+    <link rel="stylesheet" href="css/skeleton.css?v=20261215b28" />
 </head>
 <body>
     <div class="app-container">
@@ -548,9 +556,68 @@
             <!-- NOTIFICATIONS LIST -->
             <section class="notifications-container">
                 <div id="notificationsList" class="notifications-list">
-                    <div class="notification-empty">
-                        <i class="fas fa-spinner fa-spin"></i>
-                        <p>Yuklanmoqda...</p>
+                    <!-- Boshlang'ich skeleton: sana guruhi + xabar kartalari -->
+                    <div style="margin-bottom:16px;">
+                        <div style="padding:6px 0; border-bottom:2px solid var(--border-color); margin-bottom:8px; display:flex; align-items:center; gap:8px;">
+                            <div class="skeleton-box" style="width:160px; height:13px;"></div>
+                            <div class="skeleton-box" style="width:60px; height:11px;"></div>
+                        </div>
+                        <div class="notification-item" aria-hidden="true">
+                            <div class="notification-body">
+                                <div class="skeleton-box" style="width:42%; height:18px; margin-bottom:4px;"></div>
+                                <div style="margin:4px 0;"><div class="skeleton-box" style="width:92%; height:14px; margin-bottom:6px;"></div><div class="skeleton-box" style="width:68%; height:14px; margin-bottom:6px;"></div></div>
+                                <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:6px;">
+                                    <div class="skeleton-box" style="width:130px; height:13px;"></div>
+                                    <div class="skeleton-box" style="width:170px; max-width:100%; height:13px;"></div>
+                                    <div class="skeleton-box" style="width:82px; height:13px;"></div>
+                                </div>
+                            </div>
+                            <div class="notification-actions">
+                                <div class="skeleton-box" style="width:78px; height:24px; border-radius:6px;"></div>
+                            </div>
+                        </div>
+                        <div class="notification-item" aria-hidden="true">
+                            <div class="notification-body">
+                                <div class="skeleton-box" style="width:42%; height:18px; margin-bottom:4px;"></div>
+                                <div style="margin:4px 0;"><div class="skeleton-box" style="width:78%; height:14px; margin-bottom:6px;"></div></div>
+                                <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:6px;">
+                                    <div class="skeleton-box" style="width:130px; height:13px;"></div>
+                                    <div class="skeleton-box" style="width:170px; max-width:100%; height:13px;"></div>
+                                    <div class="skeleton-box" style="width:82px; height:13px;"></div>
+                                </div>
+                            </div>
+                            <div class="notification-actions">
+                                <div class="skeleton-box" style="width:78px; height:24px; border-radius:6px;"></div>
+                            </div>
+                        </div>
+                        <div class="notification-item" aria-hidden="true">
+                            <div class="notification-body">
+                                <div class="skeleton-box" style="width:42%; height:18px; margin-bottom:4px;"></div>
+                                <div style="margin:4px 0;"><div class="skeleton-box" style="width:95%; height:14px; margin-bottom:6px;"></div><div class="skeleton-box" style="width:54%; height:14px; margin-bottom:6px;"></div></div>
+                                <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:6px;">
+                                    <div class="skeleton-box" style="width:130px; height:13px;"></div>
+                                    <div class="skeleton-box" style="width:170px; max-width:100%; height:13px;"></div>
+                                    <div class="skeleton-box" style="width:82px; height:13px;"></div>
+                                </div>
+                            </div>
+                            <div class="notification-actions">
+                                <div class="skeleton-box" style="width:78px; height:24px; border-radius:6px;"></div>
+                            </div>
+                        </div>
+                        <div class="notification-item" aria-hidden="true">
+                            <div class="notification-body">
+                                <div class="skeleton-box" style="width:42%; height:18px; margin-bottom:4px;"></div>
+                                <div style="margin:4px 0;"><div class="skeleton-box" style="width:84%; height:14px; margin-bottom:6px;"></div></div>
+                                <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:6px;">
+                                    <div class="skeleton-box" style="width:130px; height:13px;"></div>
+                                    <div class="skeleton-box" style="width:170px; max-width:100%; height:13px;"></div>
+                                    <div class="skeleton-box" style="width:82px; height:13px;"></div>
+                                </div>
+                            </div>
+                            <div class="notification-actions">
+                                <div class="skeleton-box" style="width:78px; height:24px; border-radius:6px;"></div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -567,12 +634,12 @@
     <script>
         window.__API_BASE_URL__ = 'https://cloud-api-lb.xojiakbarxasanboyev28.workers.dev';
     </script>
-    <script src="js/api.js?v=20261215b27"></script>
-    <script src="js/auth.js?v=20261215b27"></script>
+    <script src="js/api.js?v=20261215b28"></script>
+    <script src="js/auth.js?v=20261215b28"></script>
     <script src="js/theme.js"></script>
     <script src="js/i18n.js"></script>
     <script src="js/utils.js"></script>
-    <script src="js/notifications.js?v=20261215b27"></script>
+    <script src="js/notifications.js?v=20261215b28"></script>
     <script src="js/push.js"></script>
 </body>
 </html>

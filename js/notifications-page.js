@@ -5,6 +5,7 @@
 let allNotifications = [];
 let currentFilter = 'all';
 let refreshInterval = null;
+let notificationsSkeletonShown = false;
 
 document.addEventListener('DOMContentLoaded', async () => {
     console.log('🚀 Notifications sahifasi yuklanmoqda...');
@@ -118,7 +119,65 @@ function filterByDate(notifications, filter) {
 // ============================================================
 // ⭐ XABARLARNI YUKLASH
 // ============================================================
+
+// ═══════════════════════════════════════════════════════════
+// ⭐ SKELETON (faqat birinchi yuklashda; 30s refreshda eski ro'yxat qoladi)
+// Real tuzilma: sana sarlavhasi (37) + notification-item kartalari
+// ═══════════════════════════════════════════════════════════
+function showNotificationsSkeleton() {
+    const container = document.getElementById('notificationsList');
+    if (!container || notificationsSkeletonShown) return;
+    notificationsSkeletonShown = true;
+    if (!document.getElementById('notificationsSkeletonStyles')) {
+        const style = document.createElement('style');
+        style.id = 'notificationsSkeletonStyles';
+        style.textContent = `
+            .skeleton-box { background: var(--bg-hover); border-radius: 8px; position: relative; overflow: hidden; }
+            .skeleton-box::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.07), transparent); transform: translateX(-100%); animation: notifSkeletonShimmer 1.5s infinite; }
+            [data-theme="light"] .skeleton-box::after { background: linear-gradient(90deg, transparent, rgba(0,0,0,0.06), transparent); }
+            @keyframes notifSkeletonShimmer { 100% { transform: translateX(100%); } }
+            @media (prefers-reduced-motion: reduce) { .skeleton-box::after { animation: none; } }
+        `;
+        document.head.appendChild(style);
+    }
+    const item = (lines) => `
+        <div class="notification-item" aria-hidden="true">
+            <div class="notification-body">
+                <div class="skeleton-box" style="width:42%; height:18px; margin-bottom:4px;"></div>
+                <div style="margin:4px 0;">${lines.map(w => `<div class="skeleton-box" style="width:${w}%; height:14px; margin-bottom:6px;"></div>`).join('')}</div>
+                <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:6px;">
+                    <div class="skeleton-box" style="width:130px; height:13px;"></div>
+                    <div class="skeleton-box" style="width:170px; max-width:100%; height:13px;"></div>
+                    <div class="skeleton-box" style="width:82px; height:13px;"></div>
+                </div>
+            </div>
+            <div class="notification-actions">
+                <div class="skeleton-box" style="width:78px; height:24px; border-radius:6px;"></div>
+            </div>
+        </div>`;
+    container.innerHTML = `
+        <div style="margin-bottom:16px;">
+            <div style="padding:6px 0; border-bottom:2px solid var(--border-color); margin-bottom:8px; display:flex; align-items:center; gap:8px;">
+                <div class="skeleton-box" style="width:160px; height:13px;"></div>
+                <div class="skeleton-box" style="width:60px; height:11px;"></div>
+            </div>
+            ${item([92, 68])}${item([78])}${item([95, 54])}${item([84])}
+        </div>`;
+}
+
+function hideNotificationsSkeletonOnError() {
+    const container = document.getElementById('notificationsList');
+    if (container && container.querySelector('.skeleton-box')) {
+        container.innerHTML = `
+            <div class="notification-empty">
+                <i class="fas fa-bell-slash"></i>
+                <p>Xabarlar yuklanmadi</p>
+            </div>`;
+    }
+}
+
 async function loadNotifications() {
+    showNotificationsSkeleton();
     try {
         const token = Auth.getToken();
         if (!token) return;
@@ -130,10 +189,12 @@ async function loadNotifications() {
             allNotifications = response.data || [];
             renderNotifications(allNotifications);
         } else {
+            hideNotificationsSkeletonOnError();
             showError('Xabarlar yuklanmadi: ' + (response.message || 'Noma\'lum xatolik'));
         }
     } catch (error) {
         console.error('❌ Xabarlarni yuklash xatosi:', error);
+        hideNotificationsSkeletonOnError();
         showError('Xatolik yuz berdi: ' + error.message);
     }
 }

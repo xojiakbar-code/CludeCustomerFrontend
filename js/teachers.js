@@ -279,153 +279,52 @@ function injectTeacherSkeletonStyles() {
     if (document.getElementById('teacherSkeletonStyles')) return;
     const style = document.createElement('style');
     style.id = 'teacherSkeletonStyles';
+    // teachers.html dagi boshlang'ich skeleton uslublari bilan bir xil:
+    // real toolbar (ustma-ust, to'liq kenglik) va thead joyida qoladi,
+    // skeleton faqat tbody ichida — shuning uchun layout shift bo'lmaydi.
     style.textContent = `
-        #teacherSkeleton {
-            padding: 0 32px 24px;
-            margin-top: 20px;
-            animation: fadeInTeacherSkeleton 0.3s ease;
-        }
-        .teacher-skeleton-toolbar {
-            display: grid;
-            grid-template-columns: 1fr 160px 150px;
-            gap: 12px;
-            margin-bottom: 18px;
-            align-items: center;
-        }
-        .skeleton-box {
-            background: var(--bg-hover, #2c2c2e);
-            border-radius: 8px;
-            position: relative;
-            overflow: hidden;
-        }
-        .skeleton-box::after {
-            content: "";
-            position: absolute;
-            top: 0; right: 0; bottom: 0; left: 0;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent);
-            transform: translateX(-100%);
-            animation: shimmerTeacher 1.5s infinite;
-        }
-        [data-theme="light"] .skeleton-box::after {
-            background: linear-gradient(90deg, transparent, rgba(0,0,0,0.05), transparent);
-        }
-        @keyframes shimmerTeacher {
-            100% { transform: translateX(100%); }
-        }
-        @keyframes fadeInTeacherSkeleton {
-            from { opacity: 0; }
-            to { opacity: 1; }
-        }
-        .skeleton-line {
-            height: 12px;
-            border-radius: 6px;
-        }
-        .skeleton-circle {
-            border-radius: 50%;
-        }
-        .skeleton-table-row {
-            display: grid;
-            grid-template-columns: 28px 36px 1.4fr 1.2fr 1fr 0.8fr 110px;
-            gap: 14px;
-            align-items: center;
-            padding: 14px 20px;
-            border-bottom: 1px solid var(--border-color);
-        }
-        .skeleton-table-row:last-child {
-            border-bottom: none;
-        }
-        @media (max-width: 900px) {
-            .skeleton-table-row {
-                grid-template-columns: 24px 36px 1.2fr 1fr 90px;
-            }
-            .skeleton-table-row .sk-hide-md {
-                display: none;
-            }
-        }
-        @media (max-width: 768px) {
-            #teacherSkeleton {
-                padding: 0 16px 20px;
-                margin-top: 14px;
-            }
-            .teacher-skeleton-toolbar {
-                grid-template-columns: 1fr;
-                gap: 10px;
-            }
-            .skeleton-table-row {
-                grid-template-columns: 36px 1fr 76px;
-                gap: 10px;
-                padding: 12px 14px;
-            }
-            .skeleton-table-row .sk-hide-sm {
-                display: none;
-            }
-        }
+        .skeleton-box { background: var(--bg-hover, #2c2c2e); border-radius: 8px; position: relative; overflow: hidden; flex-shrink: 0; }
+        .skeleton-box::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent); transform: translateX(-100%); animation: shimmerTeacher 1.5s infinite; }
+        [data-theme="light"] .skeleton-box::after { background: linear-gradient(90deg, transparent, rgba(0,0,0,0.05), transparent); }
+        @keyframes shimmerTeacher { 100% { transform: translateX(100%); } }
+        .skeleton-line { height: 12px; border-radius: 6px; }
+        .skeleton-circle { border-radius: 50%; }
+        .skeleton-row { pointer-events: none; }
+        .skeleton-name { display: flex; align-items: center; gap: 10px; }
+        .skeleton-amount { display: flex; flex-direction: column; gap: 8px; }
+        .skeleton-actions { display: flex; gap: 6px; align-items: center; }
     `;
     document.head.appendChild(style);
 }
 
 function showTeacherSkeleton() {
     injectTeacherSkeletonStyles();
-
-    const toolbar = document.querySelector('.toolbar');
-    const tableContainer = document.querySelector('.table-container');
-
-    if (toolbar) toolbar.style.display = 'none';
-    if (tableContainer) tableContainer.style.display = 'none';
-
-    if (document.getElementById('teacherSkeleton')) return;
-
-    const mainContent = document.querySelector('.main-content');
-    if (!mainContent) return;
-
-    const skeleton = document.createElement('div');
-    skeleton.id = 'teacherSkeleton';
-
-    const toolbarSkeleton = `
-        <div class="teacher-skeleton-toolbar">
-            <div class="skeleton-box" style="height:40px;"></div>
-            <div class="skeleton-box" style="height:40px;"></div>
-            <div class="skeleton-box" style="height:40px;"></div>
-        </div>
-    `;
-
-    let tableRows = '';
-    for (let i = 0; i < 6; i++) {
-        tableRows += `
-            <div class="skeleton-table-row">
-                <div class="skeleton-box skeleton-line sk-hide-sm"></div>
-                <div class="skeleton-box skeleton-circle" style="width:36px; height:36px;"></div>
-                <div class="skeleton-box skeleton-line"></div>
-                <div class="skeleton-box skeleton-line sk-hide-sm"></div>
-                <div class="skeleton-box skeleton-line sk-hide-md"></div>
-                <div class="skeleton-box skeleton-line sk-hide-md"></div>
-                <div class="skeleton-box skeleton-line" style="height:28px;"></div>
-            </div>
-        `;
-    }
-
-    const tableSkeleton = `
-        <div style="border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden; background: var(--bg-card);">
-            <div style="padding: 14px 20px; background: var(--bg-hover); border-bottom: 1px solid var(--border-color);">
-                <div class="skeleton-box skeleton-line" style="width: 100%; height: 14px;"></div>
-            </div>
-            <div>${tableRows}</div>
-        </div>
-    `;
-
-    skeleton.innerHTML = toolbarSkeleton + tableSkeleton;
-    mainContent.appendChild(skeleton);
+    const tbody = document.getElementById('teachersBody');
+    if (!tbody) return;
+    // 12 ustun = thead dagi 12 ustun; katak o'lchamlari real qatorniki
+    // (avatar 36px, amount 2 qator, amallar 3x32x28).
+    const row = `
+        <tr class="skeleton-row" aria-hidden="true">
+            <td><div class="skeleton-box skeleton-line" style="width:14px;"></div></td>
+            <td><div class="skeleton-name"><div class="skeleton-box skeleton-circle" style="width:36px;height:36px;"></div><div class="skeleton-box skeleton-line" style="width:128px;height:14px;"></div></div></td>
+            <td><div class="skeleton-box skeleton-line" style="width:140px;"></div></td>
+            <td><div class="skeleton-box skeleton-line" style="width:104px;"></div></td>
+            <td><div class="skeleton-box skeleton-line" style="width:80px;"></div></td>
+            <td><div class="skeleton-box" style="width:54px;height:24px;border-radius:12px;"></div></td>
+            <td><div class="skeleton-box" style="width:72px;height:24px;border-radius:12px;"></div></td>
+            <td><div class="skeleton-amount"><div class="skeleton-box skeleton-line" style="width:104px;height:16px;"></div><div class="skeleton-box skeleton-line" style="width:76px;height:14px;"></div></div></td>
+            <td><div class="skeleton-box" style="width:104px;height:26px;border-radius:8px;"></div></td>
+            <td><div class="skeleton-box" style="width:84px;height:24px;border-radius:12px;"></div></td>
+            <td><div class="skeleton-box" style="width:72px;height:26px;border-radius:20px;"></div></td>
+            <td><div class="skeleton-actions"><div class="skeleton-box" style="width:32px;height:28px;"></div><div class="skeleton-box" style="width:32px;height:28px;"></div><div class="skeleton-box" style="width:32px;height:28px;"></div></div></td>
+        </tr>`;
+    tbody.innerHTML = row.repeat(4);
 }
 
 function hideTeacherSkeleton() {
-    const skeleton = document.getElementById('teacherSkeleton');
-    if (skeleton) skeleton.remove();
-
-    const toolbar = document.querySelector('.toolbar');
-    const tableContainer = document.querySelector('.table-container');
-
-    if (toolbar) toolbar.style.display = '';
-    if (tableContainer) tableContainer.style.display = '';
+    // Skeleton qatorlarini renderTeachers/filterTeachers darhol almashtiradi
+    // (barcha chaqiruv joylarida sinxron), shuning uchun alohida tozalash
+    // kerak emas — tozalasak jadval bir lahza bo'shab qolardi.
 }
 
 // ═══════════════════════════════════════════════════════════

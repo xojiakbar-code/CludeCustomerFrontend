@@ -22,9 +22,20 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
-    <link rel="stylesheet" href="css/sidebar.css?v=20261215b27" />
-    <link rel="stylesheet" href="css/style.css?v=20261215b27" />
-    <link rel="stylesheet" href="css/skeleton.css?v=20261215b27" />
+    <link rel="stylesheet" href="css/sidebar.css?v=20261215b28" />
+    <link rel="stylesheet" href="css/style.css?v=20261215b28" />
+    <link rel="stylesheet" href="css/skeleton.css?v=20261215b28" />
+    <style>
+        /* Skeleton: real kartalar bilan bir xil o'lcham (stat 95, davomat 61) */
+        .skeleton-box { background: var(--bg-hover); border-radius: 8px; position: relative; overflow: hidden; }
+        .skeleton-box::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.07), transparent); transform: translateX(-100%); animation: allSkeletonShimmer 1.5s infinite; }
+        [data-theme="light"] .skeleton-box::after { background: linear-gradient(90deg, transparent, rgba(0,0,0,0.06), transparent); }
+        @keyframes allSkeletonShimmer { 100% { transform: translateX(100%); } }
+        @media (prefers-reduced-motion: reduce) { .skeleton-box::after { animation: none; } }
+        /* Real grid minmax(300px,1fr) tor ekranda chiqib ketadi; skeletonda cheklaymiz */
+        .all-skeleton-grid { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)) !important; }
+        .all-skeleton-card { min-height: 61px; box-sizing: border-box; pointer-events: none; }
+    </style>
 </head>
 <body>
     <div class="app-container">
@@ -113,7 +124,7 @@
                 <div class="all-stat-card" onclick="window.location.href='teachers.html'">
                     <div style="display:flex;justify-content:space-between;align-items:center;">
                         <div>
-                            <div class="stat-number" id="allTeachers">0</div>
+                            <div class="stat-number" id="allTeachers"><div class="skeleton-box" style="width:64px; height:38px;"></div></div>
                             <div class="stat-label" data-i18n="teachers">O'qituvchilar</div>
                         </div>
                         <div class="stat-icon-big"><i class="fas fa-chalkboard-teacher"></i></div>
@@ -122,7 +133,7 @@
                 <div class="all-stat-card" onclick="window.location.href='students.html'">
                     <div style="display:flex;justify-content:space-between;align-items:center;">
                         <div>
-                            <div class="stat-number" id="allStudents">0</div>
+                            <div class="stat-number" id="allStudents"><div class="skeleton-box" style="width:64px; height:38px;"></div></div>
                             <div class="stat-label" data-i18n="students">O'quvchilar</div>
                         </div>
                         <div class="stat-icon-big"><i class="fas fa-graduation-cap"></i></div>
@@ -131,7 +142,7 @@
                 <div class="all-stat-card" onclick="window.location.href='groups.html'">
                     <div style="display:flex;justify-content:space-between;align-items:center;">
                         <div>
-                            <div class="stat-number" id="allGroups">0</div>
+                            <div class="stat-number" id="allGroups"><div class="skeleton-box" style="width:64px; height:38px;"></div></div>
                             <div class="stat-label">Guruhlar</div>
                         </div>
                         <div class="stat-icon-big"><i class="fas fa-users-cog"></i></div>
@@ -140,7 +151,7 @@
                 <div class="all-stat-card" onclick="window.location.href='payments.html'">
                     <div style="display:flex;justify-content:space-between;align-items:center;">
                         <div>
-                            <div class="stat-number" id="allPayments">0</div>
+                            <div class="stat-number" id="allPayments"><div class="skeleton-box" style="width:64px; height:38px;"></div></div>
                             <div class="stat-label" data-i18n="payments">To'lovlar</div>
                         </div>
                         <div class="stat-icon-big"><i class="fas fa-money-bill"></i></div>
@@ -156,10 +167,91 @@
                     <span data-i18n="attendance">davomati</span>
                     <span style="font-size:0.7rem;color:var(--text-muted);font-weight:400;" id="todayDate"></span>
                 </h3>
-                <div id="teachersAttendanceList" class="all-attendance-grid">
-                    <div class="text-muted" style="grid-column:1/-1;text-align:center;padding:30px 0;" data-i18n="loading">
-                        <i class="fas fa-spinner fa-spin" style="font-size:1.5rem;display:block;margin-bottom:10px;"></i>
-                        Yuklanmoqda...
+                <div id="teachersAttendanceList" class="all-attendance-grid all-skeleton-grid">
+
+                    <div class="all-attendance-card all-skeleton-card" aria-hidden="true">
+                        <div class="info">
+                            <div class="skeleton-box" style="width:140px; max-width:100%; height:14px; margin-bottom:5px;"></div>
+                            <div class="skeleton-box" style="width:90px; height:11px;"></div>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <div class="skeleton-box" style="width:92px; height:22px; border-radius:20px;"></div>
+                            <div style="display:flex; gap:4px;">
+                                <div class="skeleton-box" style="width:40px; height:28px;"></div>
+                                <div class="skeleton-box" style="width:40px; height:28px;"></div>
+                                <div class="skeleton-box" style="width:40px; height:28px;"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="all-attendance-card all-skeleton-card" aria-hidden="true">
+                        <div class="info">
+                            <div class="skeleton-box" style="width:140px; max-width:100%; height:14px; margin-bottom:5px;"></div>
+                            <div class="skeleton-box" style="width:90px; height:11px;"></div>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <div class="skeleton-box" style="width:92px; height:22px; border-radius:20px;"></div>
+                            <div style="display:flex; gap:4px;">
+                                <div class="skeleton-box" style="width:40px; height:28px;"></div>
+                                <div class="skeleton-box" style="width:40px; height:28px;"></div>
+                                <div class="skeleton-box" style="width:40px; height:28px;"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="all-attendance-card all-skeleton-card" aria-hidden="true">
+                        <div class="info">
+                            <div class="skeleton-box" style="width:140px; max-width:100%; height:14px; margin-bottom:5px;"></div>
+                            <div class="skeleton-box" style="width:90px; height:11px;"></div>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <div class="skeleton-box" style="width:92px; height:22px; border-radius:20px;"></div>
+                            <div style="display:flex; gap:4px;">
+                                <div class="skeleton-box" style="width:40px; height:28px;"></div>
+                                <div class="skeleton-box" style="width:40px; height:28px;"></div>
+                                <div class="skeleton-box" style="width:40px; height:28px;"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="all-attendance-card all-skeleton-card" aria-hidden="true">
+                        <div class="info">
+                            <div class="skeleton-box" style="width:140px; max-width:100%; height:14px; margin-bottom:5px;"></div>
+                            <div class="skeleton-box" style="width:90px; height:11px;"></div>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <div class="skeleton-box" style="width:92px; height:22px; border-radius:20px;"></div>
+                            <div style="display:flex; gap:4px;">
+                                <div class="skeleton-box" style="width:40px; height:28px;"></div>
+                                <div class="skeleton-box" style="width:40px; height:28px;"></div>
+                                <div class="skeleton-box" style="width:40px; height:28px;"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="all-attendance-card all-skeleton-card" aria-hidden="true">
+                        <div class="info">
+                            <div class="skeleton-box" style="width:140px; max-width:100%; height:14px; margin-bottom:5px;"></div>
+                            <div class="skeleton-box" style="width:90px; height:11px;"></div>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <div class="skeleton-box" style="width:92px; height:22px; border-radius:20px;"></div>
+                            <div style="display:flex; gap:4px;">
+                                <div class="skeleton-box" style="width:40px; height:28px;"></div>
+                                <div class="skeleton-box" style="width:40px; height:28px;"></div>
+                                <div class="skeleton-box" style="width:40px; height:28px;"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="all-attendance-card all-skeleton-card" aria-hidden="true">
+                        <div class="info">
+                            <div class="skeleton-box" style="width:140px; max-width:100%; height:14px; margin-bottom:5px;"></div>
+                            <div class="skeleton-box" style="width:90px; height:11px;"></div>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <div class="skeleton-box" style="width:92px; height:22px; border-radius:20px;"></div>
+                            <div style="display:flex; gap:4px;">
+                                <div class="skeleton-box" style="width:40px; height:28px;"></div>
+                                <div class="skeleton-box" style="width:40px; height:28px;"></div>
+                                <div class="skeleton-box" style="width:40px; height:28px;"></div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -171,10 +263,67 @@
                     <span data-i18n="students">O'quvchilar</span> 
                     <span data-i18n="attendance">davomati</span>
                 </h3>
-                <div id="studentsAttendanceList" class="all-attendance-grid">
-                    <div class="text-muted" style="grid-column:1/-1;text-align:center;padding:30px 0;" data-i18n="loading">
-                        <i class="fas fa-spinner fa-spin" style="font-size:1.5rem;display:block;margin-bottom:10px;"></i>
-                        Yuklanmoqda...
+                <div id="studentsAttendanceList" class="all-attendance-grid all-skeleton-grid">
+
+                    <div class="all-attendance-card all-skeleton-card" aria-hidden="true">
+                        <div class="info">
+                            <div class="skeleton-box" style="width:140px; max-width:100%; height:14px; margin-bottom:5px;"></div>
+                            <div class="skeleton-box" style="width:90px; height:11px;"></div>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <div class="skeleton-box" style="width:92px; height:22px; border-radius:20px;"></div>
+                            <div class="skeleton-box" style="width:120px; height:11px;"></div>
+                        </div>
+                    </div>
+                    <div class="all-attendance-card all-skeleton-card" aria-hidden="true">
+                        <div class="info">
+                            <div class="skeleton-box" style="width:140px; max-width:100%; height:14px; margin-bottom:5px;"></div>
+                            <div class="skeleton-box" style="width:90px; height:11px;"></div>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <div class="skeleton-box" style="width:92px; height:22px; border-radius:20px;"></div>
+                            <div class="skeleton-box" style="width:120px; height:11px;"></div>
+                        </div>
+                    </div>
+                    <div class="all-attendance-card all-skeleton-card" aria-hidden="true">
+                        <div class="info">
+                            <div class="skeleton-box" style="width:140px; max-width:100%; height:14px; margin-bottom:5px;"></div>
+                            <div class="skeleton-box" style="width:90px; height:11px;"></div>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <div class="skeleton-box" style="width:92px; height:22px; border-radius:20px;"></div>
+                            <div class="skeleton-box" style="width:120px; height:11px;"></div>
+                        </div>
+                    </div>
+                    <div class="all-attendance-card all-skeleton-card" aria-hidden="true">
+                        <div class="info">
+                            <div class="skeleton-box" style="width:140px; max-width:100%; height:14px; margin-bottom:5px;"></div>
+                            <div class="skeleton-box" style="width:90px; height:11px;"></div>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <div class="skeleton-box" style="width:92px; height:22px; border-radius:20px;"></div>
+                            <div class="skeleton-box" style="width:120px; height:11px;"></div>
+                        </div>
+                    </div>
+                    <div class="all-attendance-card all-skeleton-card" aria-hidden="true">
+                        <div class="info">
+                            <div class="skeleton-box" style="width:140px; max-width:100%; height:14px; margin-bottom:5px;"></div>
+                            <div class="skeleton-box" style="width:90px; height:11px;"></div>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <div class="skeleton-box" style="width:92px; height:22px; border-radius:20px;"></div>
+                            <div class="skeleton-box" style="width:120px; height:11px;"></div>
+                        </div>
+                    </div>
+                    <div class="all-attendance-card all-skeleton-card" aria-hidden="true">
+                        <div class="info">
+                            <div class="skeleton-box" style="width:140px; max-width:100%; height:14px; margin-bottom:5px;"></div>
+                            <div class="skeleton-box" style="width:90px; height:11px;"></div>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <div class="skeleton-box" style="width:92px; height:22px; border-radius:20px;"></div>
+                            <div class="skeleton-box" style="width:120px; height:11px;"></div>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -190,7 +339,7 @@
         window.__API_BASE_URL__ = 'https://cloud-api-lb.xojiakbarxasanboyev28.workers.dev';
     </script>
     <script src="js/api.js"></script>
-    <script src="js/auth.js?v=20261215b27"></script>
+    <script src="js/auth.js?v=20261215b28"></script>
     <script src="js/theme.js"></script>
     <script src="js/i18n.js"></script>
     <script src="js/utils.js"></script>

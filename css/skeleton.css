@@ -1,4 +1,4 @@
-/* CludeCRM — umumiy skeleton loading tuzatishlari (b26)
+/* CludeCRM — umumiy skeleton loading tuzatishlari (b28)
    Barcha panellar: qiyshaymaslik, layout shift yo'q, mobil moslik.
    Sahifa JS'lari o'z skeleton uslubini inject qiladi; bu fayl oxirida
    yuklanib, umumiy qoidalarni bir xil qiladi. */
@@ -68,49 +68,4 @@
 @keyframes cludeSkeletonShimmer { 100% { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) {
     .skeleton-box::after { animation: none !important; }
-}
-/* Planshet */
-@media (max-width: 1024px) {
-    .skeleton-stats-grid { grid-template-columns: repeat(2, minmax(0,1fr)) !important; }
-    .skeleton-profile-header { padding: 22px !important; gap: 18px !important; }
-    .skeleton-section { padding: 18px !important; }
-}
-/* Telefon */
-@media (max-width: 768px) {
-    [id$="Skeleton"], [id$="skeleton"] {
-        padding-left: 14px !important;
-        padding-right: 14px !important;
-    }
-    .dashboard-skeleton-wrap, .skeleton-payments-wrap {
-        padding: 14px !important;
-        margin-top: 0 !important;
-    }
-    .skeleton-profile-header {
-        flex-direction: column !important;
-        text-align: center !important;
-        padding: 20px 16px !important;
-        gap: 14px !important;
-    }
-    .skeleton-profile-header .skeleton-line { margin-left: auto !important; margin-right: auto !important; }
-    .skeleton-profile-badges { justify-content: center !important; }
-    .skeleton-section {
-        padding: 16px !important;
-        grid-template-columns: 1fr !important;
-    }
-    .skeleton-stats-3 { grid-template-columns: 1fr !important; padding: 16px !important; }
-    .skeleton-payment-grid { grid-template-columns: 1fr !important; }
-    .skeleton-stats-grid { grid-template-columns: repeat(2, minmax(0,1fr)) !important; gap: 10px !important; }
-    .skeleton-sub-grid { grid-template-columns: repeat(2, minmax(0,1fr)) !important; gap: 8px !important; }
-    .skeleton-table-row { gap: 10px !important; padding: 12px 14px !important; }
-    .skeleton-table-row > .skeleton-box { flex-shrink: 1 !important; }
-    .skeleton-toolbar { flex-wrap: wrap !important; }
-    .skeleton-total-card { flex-wrap: wrap !important; padding: 16px !important; }
-    .skeleton-form-section { padding: 16px !important; }
-    .skeleton-chart { height: 210px !important; }
-    .skeleton-donut { width: 120px !important; height: 120px !important; }
-}
-@media (max-width: 420px) {
-    .skeleton-stats-grid { grid-template-columns: 1fr !important; }
-    .skeleton-card, .skeleton-stat-card { padding: 14px !important; }
-    .skeleton-profile-header .skeleton-circle { width: 76px !important; height: 76px !important; }
 }

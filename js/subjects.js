@@ -21,43 +21,16 @@ function injectSubjectsSkeletonStyles() {
     if (document.getElementById('subjectsSkeletonStyles')) return;
     const style = document.createElement('style');
     style.id = 'subjectsSkeletonStyles';
+    // subjects.html dagi boshlang'ich skeleton bilan bir xil: toolbar
+    // real qoladi, kartalar real .subjects-grid ichida va real
+    // .subject-card sinfi bilan (min-height 260px, padding 24x20).
     style.textContent = `
-        .skeleton-box {
-            background: var(--bg-hover, #2c2c2e);
-            border-radius: 8px;
-            position: relative;
-            overflow: hidden;
-        }
-        .skeleton-box::after {
-            content: "";
-            position: absolute;
-            top: 0; right: 0; bottom: 0; left: 0;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent);
-            transform: translateX(-100%);
-            animation: shimmerSubjects 1.5s infinite;
-        }
-        [data-theme="light"] .skeleton-box::after {
-            background: linear-gradient(90deg, transparent, rgba(0,0,0,0.05), transparent);
-        }
+        .skeleton-box { background: var(--bg-hover, #2c2c2e); border-radius: 8px; position: relative; overflow: hidden; flex-shrink: 0; }
+        .skeleton-box::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent); transform: translateX(-100%); animation: shimmerSubjects 1.5s infinite; }
+        [data-theme="light"] .skeleton-box::after { background: linear-gradient(90deg, transparent, rgba(0,0,0,0.05), transparent); }
         @keyframes shimmerSubjects { 100% { transform: translateX(100%); } }
-        @keyframes fadeInSubjectsSkeleton { from { opacity: 0; } to { opacity: 1; } }
-
-        .skeleton-subject-card {
-            background: var(--g-card-bg, var(--bg-card));
-            border: 1px solid var(--g-card-border, var(--border-color));
-            border-radius: 16px;
-            padding: 24px 20px;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            width: 100%;
-            max-width: none;
-            min-width: 0;
-            min-height: 260px;
-            box-sizing: border-box;
-            box-shadow: var(--g-card-shadow, 0 2px 8px rgba(0,0,0,0.04));
-            animation: fadeInSubjectsSkeleton 0.3s ease;
-        }
+        .skeleton-line { height: 12px; border-radius: 6px; }
+        .skeleton-subject-card { pointer-events: none; }
     `;
     document.head.appendChild(style);
 }
@@ -66,32 +39,28 @@ function showSubjectsSkeleton() {
     injectSubjectsSkeletonStyles();
     const container = document.getElementById('subjectsGrid') || document.getElementById('subjectsContainer');
     if (!container) return;
-
-    // Ekran kengligiga mos to'liq qator chiqishi uchun ustun soniga tenglashtiramiz
-    const count = window.innerWidth <= 1100 && window.innerWidth > 768 ? 4 : 3;
-
-    let skeletonHTML = '';
-    for (let i = 0; i < count; i++) {
-        skeletonHTML += `
-            <div class="skeleton-subject-card">
-                <div>
-                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
-                        <div class="skeleton-box skeleton-line" style="width: 60%; height: 20px;"></div>
-                        <div class="skeleton-box" style="width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;"></div>
-                    </div>
-                    <div style="border-top: 1px dashed var(--border-color); padding-top: 16px;">
-                        <div class="skeleton-box skeleton-line" style="width: 45%; height: 14px; margin-bottom: 12px;"></div>
-                        <div class="skeleton-box skeleton-line" style="width: 55%; height: 14px;"></div>
-                    </div>
+    // 3 karta: desktopda 1 qator (3 ustun), planshetda 2+1, telefonda 3 ta.
+    // Bo'limlar renderSubjects bilan bir xil: sarlavha+holat, narx/o'quvchi
+    // qatorlari, 2 tugma.
+    const card = `
+        <div class="subject-card skeleton-subject-card" aria-hidden="true">
+            <div style="min-width:0;">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+                    <div class="skeleton-box skeleton-line" style="width:60%;height:24px;"></div>
+                    <div class="skeleton-box" style="width:22px;height:22px;border-radius:50%;"></div>
                 </div>
-                <div style="display:flex;gap:8px;margin-top:20px;">
-                    <div class="skeleton-box" style="flex:1; height: 36px; border-radius: 8px;"></div>
-                    <div class="skeleton-box" style="flex:1; height: 36px; border-radius: 8px;"></div>
+                <div style="display:flex;flex-direction:column;gap:10px;margin-top:24px;border-top:1px dashed var(--border-color);padding-top:16px;">
+                    <div style="display:flex;align-items:center;gap:8px;height:20px;min-width:0;"><div class="skeleton-box" style="width:16px;height:16px;border-radius:4px;"></div><div class="skeleton-box skeleton-line" style="width:45%;height:14px;"></div></div>
+                    <div style="display:flex;align-items:center;gap:8px;height:20px;min-width:0;"><div class="skeleton-box" style="width:16px;height:16px;border-radius:4px;"></div><div class="skeleton-box skeleton-line" style="width:55%;height:14px;"></div></div>
                 </div>
             </div>
-        `;
-    }
-    container.innerHTML = skeletonHTML;
+            <div style="display:flex;gap:8px;margin-top:20px;">
+                <div class="skeleton-box" style="flex:1;height:37px;"></div>
+                <div class="skeleton-box" style="flex:1;height:37px;"></div>
+            </div>
+        </div>
+    `;
+    container.innerHTML = card.repeat(3);
 }
 
 // ═══════════════════════════════════════════════════════════

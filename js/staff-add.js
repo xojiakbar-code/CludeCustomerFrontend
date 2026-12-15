@@ -224,38 +224,40 @@ function injectStaffAddSkeletonStyles() {
     const style = document.createElement('style');
     style.id = 'staffAddSkeletonStyles';
     style.textContent = `
-        .skeleton-box {
-            background: var(--bg-hover, #2c2c2e);
-            border-radius: 8px;
-            position: relative;
-            overflow: hidden;
-        }
-        .skeleton-box::after {
-            content: "";
-            position: absolute;
-            top: 0; right: 0; bottom: 0; left: 0;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent);
-            transform: translateX(-100%);
-            animation: shimmerStaffAdd 1.5s infinite;
-        }
-        [data-theme="light"] .skeleton-box::after {
-            background: linear-gradient(90deg, transparent, rgba(0,0,0,0.05), transparent);
-        }
-        @keyframes shimmerStaffAdd {
-            100% { transform: translateX(100%); }
-        }
-        .skeleton-form-section {
-            border: 1px solid var(--border-color);
-            border-radius: 12px;
-            padding: 20px;
-            margin-bottom: 16px;
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-        }
+        #staffAddSkeleton { padding: 0 !important; box-sizing: border-box; }
+        .skeleton-box { background: var(--bg-hover, #2c2c2e); border-radius: 8px; position: relative; overflow: hidden; box-sizing: border-box; }
+        [data-theme="light"] .skeleton-box { background: #e4e4e7; }
+        .skeleton-box::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent); transform: translateX(-100%); animation: shimmerStaffAdd 1.5s infinite; }
+        [data-theme="light"] .skeleton-box::after { background: linear-gradient(90deg, transparent, rgba(0,0,0,0.05), transparent); }
+        @keyframes shimmerStaffAdd { 100% { transform: translateX(100%); } }
+        @keyframes fadeInSkeleton { from { opacity: 0; } to { opacity: 1; } }
         .skeleton-line { height: 12px; border-radius: 6px; }
-        .skeleton-input { height: 42px; border-radius: 8px; width: 100%; }
-        .skeleton-circle { width: 100px; height: 100px; border-radius: 50%; }
+        .skeleton-circle { border-radius: 50%; flex-shrink: 0; }
+        .sk-form-card { background: var(--surface-grad, var(--bg-card)); border: 1px solid var(--surface-border, var(--border-color)); border-radius: 14px; box-sizing: border-box; }
+        .sk-form-head { display: flex; align-items: center; gap: 12px; padding: 18px 24px; border-bottom: 1px solid var(--surface-border, var(--border-color)); }
+        .sk-form-body { padding: 22px 24px; display: flex; flex-direction: column; gap: 18px; }
+        .sk-form-section { border: 1px solid var(--surface-border, var(--border-color)); border-radius: 12px; padding: 18px 20px; box-sizing: border-box; }
+        .sk-section-title { width: 210px; max-width: 65%; height: 14px; margin-bottom: 14px; }
+        .sk-field { margin-bottom: 14px; }
+        .sk-field:last-child { margin-bottom: 0; }
+        .sk-label { width: 130px; max-width: 60%; height: 12px; margin-bottom: 6px; }
+        .sk-input { height: 42px; border-radius: 8px; width: 100%; }
+        .sk-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        .sk-row2 .sk-field { margin-bottom: 14px; }
+        .sk-avatar-box { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 22px; border: 1px dashed var(--surface-border, var(--border-color)); border-radius: 12px; }
+        .sk-calc { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 4px; }
+        .sk-calc-item { height: 66px; border-radius: 12px; }
+        .sk-days { display: flex; flex-direction: column; gap: 8px; }
+        .sk-day { height: 46px; border-radius: 10px; }
+        .sk-actions { display: flex; gap: 12px; padding-top: 6px; }
+        .sk-action-btn { flex: 1; height: 46px; border-radius: 8px; }
+        @media (max-width: 768px) {
+            .sk-row2 { grid-template-columns: 1fr; gap: 0; }
+        }
+        @media (max-width: 640px) {
+            .sk-calc { grid-template-columns: 1fr; }
+            .sk-actions { flex-direction: column-reverse; }
+        }
     `;
     document.head.appendChild(style);
 }
@@ -273,42 +275,41 @@ function showFormSkeleton() {
     skeleton.id = 'staffAddSkeleton';
     skeleton.style.cssText = 'width: 100%; animation: fadeInSkeleton 0.3s ease;';
 
-    let sectionsHtml = '';
-    for (let i = 0; i < 3; i++) {
-        sectionsHtml += `
-            <div class="skeleton-form-section">
-                <div class="skeleton-box skeleton-line" style="width: 20%; margin-bottom: 4px;"></div>
-                <div class="skeleton-box skeleton-input"></div>
-                <div style="display: flex; gap: 12px;">
-                    <div class="skeleton-box skeleton-input" style="flex: 1;"></div>
-                    <div class="skeleton-box skeleton-input" style="flex: 1;"></div>
+    // Tartib haqiqiy forma bilan bir xil: karta sarlavhasi + 6 bo'lim
+    // (asosiy, aloqa, profil rasmi, maosh, ish kunlari, qo'shimcha)
+    // + harakat tugmalari.
+    skeleton.innerHTML = `
+        <div class="sk-form-card">
+            <div class="sk-form-head">
+                <div class="skeleton-box" style="width:40px;height:40px;border-radius:10px;flex-shrink:0;"></div>
+                <div style="flex:1;min-width:0;">
+                    <div class="skeleton-box skeleton-line" style="width:220px;max-width:70%;height:16px;margin-bottom:6px;"></div>
+                    <div class="skeleton-box skeleton-line" style="width:170px;max-width:55%;height:12px;"></div>
                 </div>
             </div>
-        `;
-    }
-
-    skeleton.innerHTML = `
-        <div style="display: flex; align-items: center; gap: 20px; padding: 20px; background: var(--bg-hover); border-radius: 12px; margin-bottom: 20px;">
-            <div class="skeleton-box skeleton-circle"></div>
-            <div style="flex: 1; display: flex; flex-direction: column; gap: 10px;">
-                <div class="skeleton-box skeleton-line" style="width: 30%;"></div>
-                <div class="skeleton-box skeleton-input" style="width: 60%;"></div>
+            <div class="sk-form-body">
+                <div class="sk-form-section"><div class="skeleton-box skeleton-line sk-section-title"></div><div class="sk-field"><div class="skeleton-box skeleton-line sk-label"></div><div class="skeleton-box sk-input"></div></div><div class="sk-row2"><div class="sk-field"><div class="skeleton-box skeleton-line sk-label"></div><div class="skeleton-box sk-input"></div></div><div class="sk-field"><div class="skeleton-box skeleton-line sk-label"></div><div class="skeleton-box sk-input"></div></div></div></div>
+                <div class="sk-form-section"><div class="skeleton-box skeleton-line sk-section-title"></div><div class="sk-row2"><div class="sk-field"><div class="skeleton-box skeleton-line sk-label"></div><div class="skeleton-box sk-input"></div></div><div class="sk-field"><div class="skeleton-box skeleton-line sk-label"></div><div class="skeleton-box sk-input"></div></div></div></div>
+                <div class="sk-form-section"><div class="skeleton-box skeleton-line sk-section-title"></div>
+                    <div class="sk-avatar-box">
+                        <div class="skeleton-box skeleton-circle" style="width:100px;height:100px;"></div>
+                        <div class="skeleton-box skeleton-line" style="width:190px;max-width:80%;height:14px;"></div>
+                        <div class="skeleton-box skeleton-line" style="width:280px;max-width:90%;height:12px;"></div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+                            <div class="skeleton-box" style="width:150px;height:38px;border-radius:8px;"></div>
+                            <div class="skeleton-box" style="width:150px;height:38px;border-radius:8px;"></div>
+                        </div>
+                    </div></div>
+                <div class="sk-form-section"><div class="skeleton-box skeleton-line sk-section-title"></div><div class="sk-row2"><div class="sk-field"><div class="skeleton-box skeleton-line sk-label"></div><div class="skeleton-box sk-input"></div><div class="skeleton-box skeleton-line" style="width:85%;height:12px;margin-top:6px;"></div></div><div class="sk-field"><div class="skeleton-box skeleton-line sk-label"></div><div class="skeleton-box sk-input"></div><div class="skeleton-box skeleton-line" style="width:85%;height:12px;margin-top:6px;"></div></div></div><div class="sk-field"><div class="skeleton-box skeleton-line sk-label"></div><div class="skeleton-box sk-input"></div><div class="skeleton-box skeleton-line" style="width:85%;height:12px;margin-top:6px;"></div></div><div class="sk-calc"><div class="skeleton-box sk-calc-item"></div><div class="skeleton-box sk-calc-item"></div><div class="skeleton-box sk-calc-item"></div></div></div>
+                <div class="sk-form-section"><div class="skeleton-box skeleton-line sk-section-title"></div><div class="sk-days"><div class="skeleton-box sk-day"></div><div class="skeleton-box sk-day"></div><div class="skeleton-box sk-day"></div><div class="skeleton-box sk-day"></div><div class="skeleton-box sk-day"></div><div class="skeleton-box sk-day"></div><div class="skeleton-box sk-day"></div></div></div>
+                <div class="sk-form-section"><div class="skeleton-box skeleton-line sk-section-title"></div><div class="sk-field"><div class="skeleton-box skeleton-line sk-label"></div><div class="skeleton-box" style="height:86px;border-radius:8px;"></div></div><div class="sk-field"><div class="skeleton-box skeleton-line sk-label"></div><div class="skeleton-box sk-input"></div></div></div>
+                <div class="sk-actions">
+                    <div class="skeleton-box sk-action-btn"></div>
+                    <div class="skeleton-box sk-action-btn"></div>
+                </div>
             </div>
         </div>
-        ${sectionsHtml}
-        <div style="display: flex; gap: 12px; margin-top: 20px;">
-            <div class="skeleton-box skeleton-input" style="flex: 1;"></div>
-            <div class="skeleton-box skeleton-input" style="flex: 1;"></div>
-        </div>
     `;
-
-    if (!document.getElementById('fadeInSkeletonStyle')) {
-        const style = document.createElement('style');
-        style.id = 'fadeInSkeletonStyle';
-        style.textContent = `@keyframes fadeInSkeleton { from { opacity: 0; } to { opacity: 1; } }`;
-        document.head.appendChild(style);
-    }
-
     formContainer.appendChild(skeleton);
 }
 

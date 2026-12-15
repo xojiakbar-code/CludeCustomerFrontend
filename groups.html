@@ -24,11 +24,11 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css" />
 
-    <link rel="stylesheet" href="css/style.css?v=20261215b27" />
-    <link rel="stylesheet" href="css/avatar.css?v=20261215b27" />
+    <link rel="stylesheet" href="css/style.css?v=20261215b28" />
+    <link rel="stylesheet" href="css/avatar.css?v=20261215b28" />
     <link rel="stylesheet" href="css/groups.css" />
     <link rel="stylesheet" href="css/attendance.css" />
-    <link rel="stylesheet" href="css/sidebar.css?v=20261215b27" />
+    <link rel="stylesheet" href="css/sidebar.css?v=20261215b28" />
 
     <style>
         /* ═══════════════════════════════════════════════════════
@@ -1178,8 +1178,22 @@
         @media (prefers-reduced-motion: reduce) {
             * { transition: none !important; animation: none !important; }
         }
+
+        /* Skeleton: real stats/toolbar joyida, kartalar real .group-card
+           sinfi bilan (padding/gap/mobil o'lchamlar avtomatik bir xil) */
+        .skeleton-box { background: var(--bg-hover, #2c2c2e); border-radius: 8px; position: relative; overflow: hidden; flex-shrink: 0; }
+        .skeleton-box::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent); transform: translateX(-100%); animation: shimmerGroups 1.5s infinite; }
+        [data-theme="light"] .skeleton-box::after { background: linear-gradient(90deg, transparent, rgba(0,0,0,0.05), transparent); }
+        @keyframes shimmerGroups { 100% { transform: translateX(100%); } }
+        .skeleton-line { height: 12px; border-radius: 6px; }
+        .skeleton-group-card { pointer-events: none; }
+        .skeleton-subtitle { display: flex; align-items: center; gap: 8px; }
+        .skeleton-stat-lines { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+        .skeleton-stats-loading .stat-value { color: transparent !important; background: var(--bg-hover, #2c2c2e); border-radius: 6px; width: 52px; max-width: 100%; position: relative; overflow: hidden; }
+        .skeleton-stats-loading .stat-value::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent); transform: translateX(-100%); animation: shimmerGroups 1.5s infinite; }
+        [data-theme="light"] .skeleton-stats-loading .stat-value::after { background: linear-gradient(90deg, transparent, rgba(0,0,0,0.05), transparent); }
     </style>
-    <link rel="stylesheet" href="css/skeleton.css?v=20261215b27" />
+    <link rel="stylesheet" href="css/skeleton.css?v=20261215b28" />
 </head>
 <body>
     <div class="app-container">
@@ -1270,7 +1284,7 @@
 
             <section class="groups-container">
                 <!-- STATS CARDS -->
-                <div class="groups-stats">
+                <div class="groups-stats skeleton-stats-loading">
                     <div class="groups-stat-card">
                         <div class="stat-icon blue">
                             <i class="fas fa-users-cog"></i>
@@ -1338,9 +1352,61 @@
 
                 <!-- GURUHLAR GRID -->
                 <div class="groups-grid" id="groupsGrid">
-                    <div class="groups-loading">
-                        <div class="loading-spinner"></div>
-                        <p>Yuklanmoqda...</p>
+                    <div class="group-card skeleton-group-card" aria-hidden="true">
+                        <div class="group-card-header">
+                            <div class="group-avatar skeleton-box"></div>
+                            <div class="group-header-info">
+                                <div class="skeleton-box skeleton-line" style="width:62%;height:18px;margin-bottom:8px;"></div>
+                                <div class="skeleton-subtitle"><div class="skeleton-box" style="width:52px;height:20px;border-radius:20px;"></div><div class="skeleton-box skeleton-line" style="width:88px;"></div></div>
+                            </div>
+                            <div class="group-actions"><div class="skeleton-box" style="width:30px;height:30px;"></div><div class="skeleton-box" style="width:30px;height:30px;"></div><div class="skeleton-box" style="width:30px;height:30px;"></div></div>
+                        </div>
+                        <div class="skeleton-box" style="width:132px;height:30px;border-radius:20px;"></div>
+                        <div class="group-stats"><div class="group-stat-item"><div class="skeleton-box" style="width:28px;height:28px;"></div><div class="skeleton-stat-lines"><div class="skeleton-box skeleton-line" style="width:36px;height:16px;"></div><div class="skeleton-box skeleton-line" style="width:48px;"></div></div></div><div class="group-stat-item"><div class="skeleton-box" style="width:28px;height:28px;"></div><div class="skeleton-stat-lines"><div class="skeleton-box skeleton-line" style="width:36px;height:16px;"></div><div class="skeleton-box skeleton-line" style="width:48px;"></div></div></div><div class="group-stat-item"><div class="skeleton-box" style="width:28px;height:28px;"></div><div class="skeleton-stat-lines"><div class="skeleton-box skeleton-line" style="width:36px;height:16px;"></div><div class="skeleton-box skeleton-line" style="width:48px;"></div></div></div></div>
+                        <div class="group-lessons-section"><div class="skeleton-box skeleton-line" style="width:64px;height:16px;"></div><div class="skeleton-box" style="width:118px;height:24px;border-radius:12px;"></div></div>
+                        <div class="group-footer"><div class="skeleton-box" style="flex:1;height:37px;"></div></div>
+                    </div>
+                    <div class="group-card skeleton-group-card" aria-hidden="true">
+                        <div class="group-card-header">
+                            <div class="group-avatar skeleton-box"></div>
+                            <div class="group-header-info">
+                                <div class="skeleton-box skeleton-line" style="width:62%;height:18px;margin-bottom:8px;"></div>
+                                <div class="skeleton-subtitle"><div class="skeleton-box" style="width:52px;height:20px;border-radius:20px;"></div><div class="skeleton-box skeleton-line" style="width:88px;"></div></div>
+                            </div>
+                            <div class="group-actions"><div class="skeleton-box" style="width:30px;height:30px;"></div><div class="skeleton-box" style="width:30px;height:30px;"></div><div class="skeleton-box" style="width:30px;height:30px;"></div></div>
+                        </div>
+                        <div class="skeleton-box" style="width:132px;height:30px;border-radius:20px;"></div>
+                        <div class="group-stats"><div class="group-stat-item"><div class="skeleton-box" style="width:28px;height:28px;"></div><div class="skeleton-stat-lines"><div class="skeleton-box skeleton-line" style="width:36px;height:16px;"></div><div class="skeleton-box skeleton-line" style="width:48px;"></div></div></div><div class="group-stat-item"><div class="skeleton-box" style="width:28px;height:28px;"></div><div class="skeleton-stat-lines"><div class="skeleton-box skeleton-line" style="width:36px;height:16px;"></div><div class="skeleton-box skeleton-line" style="width:48px;"></div></div></div><div class="group-stat-item"><div class="skeleton-box" style="width:28px;height:28px;"></div><div class="skeleton-stat-lines"><div class="skeleton-box skeleton-line" style="width:36px;height:16px;"></div><div class="skeleton-box skeleton-line" style="width:48px;"></div></div></div></div>
+                        <div class="group-lessons-section"><div class="skeleton-box skeleton-line" style="width:64px;height:16px;"></div><div class="skeleton-box" style="width:118px;height:24px;border-radius:12px;"></div></div>
+                        <div class="group-footer"><div class="skeleton-box" style="flex:1;height:37px;"></div></div>
+                    </div>
+                    <div class="group-card skeleton-group-card" aria-hidden="true">
+                        <div class="group-card-header">
+                            <div class="group-avatar skeleton-box"></div>
+                            <div class="group-header-info">
+                                <div class="skeleton-box skeleton-line" style="width:62%;height:18px;margin-bottom:8px;"></div>
+                                <div class="skeleton-subtitle"><div class="skeleton-box" style="width:52px;height:20px;border-radius:20px;"></div><div class="skeleton-box skeleton-line" style="width:88px;"></div></div>
+                            </div>
+                            <div class="group-actions"><div class="skeleton-box" style="width:30px;height:30px;"></div><div class="skeleton-box" style="width:30px;height:30px;"></div><div class="skeleton-box" style="width:30px;height:30px;"></div></div>
+                        </div>
+                        <div class="skeleton-box" style="width:132px;height:30px;border-radius:20px;"></div>
+                        <div class="group-stats"><div class="group-stat-item"><div class="skeleton-box" style="width:28px;height:28px;"></div><div class="skeleton-stat-lines"><div class="skeleton-box skeleton-line" style="width:36px;height:16px;"></div><div class="skeleton-box skeleton-line" style="width:48px;"></div></div></div><div class="group-stat-item"><div class="skeleton-box" style="width:28px;height:28px;"></div><div class="skeleton-stat-lines"><div class="skeleton-box skeleton-line" style="width:36px;height:16px;"></div><div class="skeleton-box skeleton-line" style="width:48px;"></div></div></div><div class="group-stat-item"><div class="skeleton-box" style="width:28px;height:28px;"></div><div class="skeleton-stat-lines"><div class="skeleton-box skeleton-line" style="width:36px;height:16px;"></div><div class="skeleton-box skeleton-line" style="width:48px;"></div></div></div></div>
+                        <div class="group-lessons-section"><div class="skeleton-box skeleton-line" style="width:64px;height:16px;"></div><div class="skeleton-box" style="width:118px;height:24px;border-radius:12px;"></div></div>
+                        <div class="group-footer"><div class="skeleton-box" style="flex:1;height:37px;"></div></div>
+                    </div>
+                    <div class="group-card skeleton-group-card" aria-hidden="true">
+                        <div class="group-card-header">
+                            <div class="group-avatar skeleton-box"></div>
+                            <div class="group-header-info">
+                                <div class="skeleton-box skeleton-line" style="width:62%;height:18px;margin-bottom:8px;"></div>
+                                <div class="skeleton-subtitle"><div class="skeleton-box" style="width:52px;height:20px;border-radius:20px;"></div><div class="skeleton-box skeleton-line" style="width:88px;"></div></div>
+                            </div>
+                            <div class="group-actions"><div class="skeleton-box" style="width:30px;height:30px;"></div><div class="skeleton-box" style="width:30px;height:30px;"></div><div class="skeleton-box" style="width:30px;height:30px;"></div></div>
+                        </div>
+                        <div class="skeleton-box" style="width:132px;height:30px;border-radius:20px;"></div>
+                        <div class="group-stats"><div class="group-stat-item"><div class="skeleton-box" style="width:28px;height:28px;"></div><div class="skeleton-stat-lines"><div class="skeleton-box skeleton-line" style="width:36px;height:16px;"></div><div class="skeleton-box skeleton-line" style="width:48px;"></div></div></div><div class="group-stat-item"><div class="skeleton-box" style="width:28px;height:28px;"></div><div class="skeleton-stat-lines"><div class="skeleton-box skeleton-line" style="width:36px;height:16px;"></div><div class="skeleton-box skeleton-line" style="width:48px;"></div></div></div><div class="group-stat-item"><div class="skeleton-box" style="width:28px;height:28px;"></div><div class="skeleton-stat-lines"><div class="skeleton-box skeleton-line" style="width:36px;height:16px;"></div><div class="skeleton-box skeleton-line" style="width:48px;"></div></div></div></div>
+                        <div class="group-lessons-section"><div class="skeleton-box skeleton-line" style="width:64px;height:16px;"></div><div class="skeleton-box" style="width:118px;height:24px;border-radius:12px;"></div></div>
+                        <div class="group-footer"><div class="skeleton-box" style="flex:1;height:37px;"></div></div>
                     </div>
                 </div>
             </section>
@@ -1762,17 +1828,17 @@
 
     <!-- ⭐ Asosiy kutubxonalar -->
     <script src="js/api.js"></script>
-    <script src="js/auth.js?v=20261215b27"></script>
+    <script src="js/auth.js?v=20261215b28"></script>
     <script src="js/i18n.js"></script>
     <script src="js/utils.js"></script>
     <script src="js/theme.js"></script>
-    <script src="js/avatar-upload.js?v=20261215b27"></script>
+    <script src="js/avatar-upload.js?v=20261215b28"></script>
 
     <!-- ⭐ Davomat modali -->
-    <script src="js/davomat-modal.js?v=20261215b27"></script>
+    <script src="js/davomat-modal.js?v=20261215b28"></script>
 
     <!-- ⭐ groups.js va media loop -->
-    <script src="js/groups.js?v=20261215b27"></script>
+    <script src="js/groups.js?v=20261215b28"></script>
     <script src="js/avatar-media.js"></script>
 
     <!-- ⭐ Bot sozlamalari -->

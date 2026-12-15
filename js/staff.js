@@ -184,57 +184,61 @@ function injectStaffSkeletonStyles() {
     if (document.getElementById('staffSkeletonStyles')) return;
     const style = document.createElement('style');
     style.id = 'staffSkeletonStyles';
+    // staff.html dagi boshlang'ich skeleton bilan bir xil: real stats
+    // kartalari, toolbar va thead joyida qoladi (avval toolbar umuman
+    // yo'q edi, stats esa har doim 4 ustun edi), skeleton faqat stat
+    // qiymatlarida va tbody qatorlarida.
     style.textContent = `
-        .skeleton-box { background: var(--bg-hover, #2c2c2e); border-radius: 8px; position: relative; overflow: hidden; }
+        .skeleton-box { background: var(--bg-hover, #2c2c2e); border-radius: 8px; position: relative; overflow: hidden; flex-shrink: 0; }
         .skeleton-box::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent); transform: translateX(-100%); animation: shimmerStaff 1.5s infinite; }
         [data-theme="light"] .skeleton-box::after { background: linear-gradient(90deg, transparent, rgba(0,0,0,0.05), transparent); }
         @keyframes shimmerStaff { 100% { transform: translateX(100%); } }
-        .skeleton-stat-card { height: 80px; border-radius: 12px; display: flex; padding: 16px; align-items: center; gap: 16px; border: 1px solid var(--border-color); }
-        .skeleton-circle { width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0; }
-        .skeleton-line { height: 12px; border-radius: 6px; margin-bottom: 8px; }
-        .skeleton-table-row { display: flex; gap: 16px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--g-cell-border); }
+        .skeleton-line { height: 12px; border-radius: 6px; }
+        .skeleton-circle { border-radius: 50%; }
+        .skeleton-row { pointer-events: none; }
+        .skeleton-name { display: flex; align-items: center; gap: 12px; }
+        .skeleton-amount { display: flex; flex-direction: column; gap: 7px; }
+        .skeleton-payroll { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+        .skeleton-actions { display: flex; gap: 4px; flex-wrap: nowrap; }
+        .skeleton-actions .sk-act { width: 30px; height: 27px; }
+        @media (min-width: 1501px) { .skeleton-actions .sk-act { width: 88px; } }
+        @media (max-width: 768px) {
+            .skeleton-name { gap: 8px; }
+            .skeleton-actions .sk-act { width: 26px; height: 22px; }
+        }
+        .skeleton-stats-loading .stat-value { color: transparent !important; background: var(--bg-hover, #2c2c2e); border-radius: 6px; width: 52px; max-width: 100%; position: relative; overflow: hidden; }
+        .skeleton-stats-loading .stat-value::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent); transform: translateX(-100%); animation: shimmerStaff 1.5s infinite; }
+        [data-theme="light"] .skeleton-stats-loading .stat-value::after { background: linear-gradient(90deg, transparent, rgba(0,0,0,0.05), transparent); }
     `;
     document.head.appendChild(style);
 }
 
 function showStaffSkeleton() {
     injectStaffSkeletonStyles();
-    const container = document.querySelector('.staff-container');
-    if (!container) return;
-
-    ['.staff-stats', '.staff-toolbar', '.staff-table-wrapper', '#salaryWarning'].forEach(sel => {
-        const el = document.querySelector(sel);
-        if (el) el.style.display = 'none';
-    });
-    if (document.getElementById('staffSkeleton')) return;
-
-    const skeleton = document.createElement('div');
-    skeleton.id = 'staffSkeleton';
-    skeleton.style.cssText = 'width: 100%;';
-
-    let statCards = '';
-    for (let i = 0; i < 4; i++) {
-        statCards += `<div class="skeleton-stat-card"><div class="skeleton-box skeleton-circle"></div><div style="flex:1;"><div class="skeleton-box skeleton-line" style="width:40%;"></div><div class="skeleton-box skeleton-line" style="width:60%;height:18px;"></div></div></div>`;
-    }
-    let tableRows = '';
-    for (let i = 0; i < 5; i++) {
-        tableRows += `<div class="skeleton-table-row"><div class="skeleton-box skeleton-circle" style="width:30px;height:30px;"></div><div class="skeleton-box skeleton-line" style="width:20%;"></div><div class="skeleton-box skeleton-line" style="width:15%;"></div><div class="skeleton-box skeleton-line" style="width:15%;"></div><div class="skeleton-box skeleton-line" style="width:10%;margin-left:auto;"></div></div>`;
-    }
-    skeleton.innerHTML = `
-        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px;">${statCards}</div>
-        <div style="border:1px solid var(--g-card-border);border-radius:12px;overflow:hidden;background:var(--g-card-bg);">${tableRows}</div>
-    `;
-    container.appendChild(skeleton);
+    document.querySelector('.staff-stats')?.classList.add('skeleton-stats-loading');
+    const tbody = document.getElementById('staffTableBody');
+    if (!tbody) return;
+    // 8 ustun = thead dagi 8 ustun; avatar .avatar-wrapper orqali real
+    // o'lchamda (40/34/30px), oylik 2 qator, amallar 4 tugma.
+    const row = `
+        <tr class="skeleton-row" aria-hidden="true">
+            <td><div class="skeleton-box skeleton-line" style="width:14px;margin:0 auto;"></div></td>
+            <td><div class="skeleton-name"><span class="avatar-wrapper skeleton-box skeleton-circle"></span><div class="skeleton-box skeleton-line" style="width:124px;height:14px;"></div></div></td>
+            <td><div class="skeleton-box skeleton-line" style="width:88px;"></div></td>
+            <td><div class="skeleton-box skeleton-line" style="width:104px;"></div></td>
+            <td><div class="skeleton-amount"><div class="skeleton-box skeleton-line" style="width:96px;height:16px;"></div><div class="skeleton-box skeleton-line" style="width:76px;"></div></div></td>
+            <td><div class="skeleton-payroll"><div class="skeleton-box" style="width:84px;height:24px;border-radius:12px;"></div><div class="skeleton-box" style="width:96px;height:26px;border-radius:8px;"></div></div></td>
+            <td><div class="skeleton-box" style="width:72px;height:24px;border-radius:12px;"></div></td>
+            <td><div class="skeleton-actions"><div class="skeleton-box sk-act"></div><div class="skeleton-box sk-act"></div><div class="skeleton-box sk-act"></div><div class="skeleton-box sk-act"></div></div></td>
+        </tr>`;
+    tbody.innerHTML = row.repeat(4);
 }
 
 function hideStaffSkeleton() {
-    document.getElementById('staffSkeleton')?.remove();
-    const stats = document.querySelector('.staff-stats');
-    const toolbar = document.querySelector('.staff-toolbar');
-    const tableWrapper = document.querySelector('.staff-table-wrapper');
-    if (stats) stats.style.display = 'grid';
-    if (toolbar) toolbar.style.display = 'flex';
-    if (tableWrapper) tableWrapper.style.display = 'block';
+    // Faqat stat qiymatlari ochiladi; qatorlarni renderStaff darhol
+    // (sinxron) almashtiradi. Toolbar/stats/jadval yashirilmagani uchun
+    // display tiklash ham, salaryWarning ni yo'qotish ham yo'q.
+    document.querySelector('.staff-stats')?.classList.remove('skeleton-stats-loading');
 }
 
 function showGlassToast(message) {

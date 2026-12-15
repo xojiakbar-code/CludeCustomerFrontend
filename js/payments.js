@@ -381,10 +381,13 @@ function injectPaymentsSkeletonStyles() {
     const style = document.createElement('style');
     style.id = 'paymentsSkeletonStyles';
     style.textContent = `
-        .skeleton-payments-wrap {
+        /* Real oraliqlar: toolbar margin:20 32 0, stats padding:20 32 0,
+           total padding:14 32 0, bo'limlar padding:20 32 (max-width:1150).
+           skeleton.css mobil !important paddingi shu sahifaga mos emas. */
+        #paymentsSkeleton.skeleton-payments-wrap {
             width: 100%;
             box-sizing: border-box;
-            padding: 20px 32px 32px;
+            padding: 20px 32px 0 !important;
             animation: fadeInPaymentsSkeleton 0.25s ease;
         }
         .skeleton-box {
@@ -434,7 +437,7 @@ function injectPaymentsSkeletonStyles() {
             box-sizing: border-box;
         }
         .skeleton-toolbar-summary {
-            width: 250px; height: 52px; border-radius: 9px; flex: 0 1 250px;
+            width: 250px; height: 48px; border-radius: 9px; flex: 0 1 250px;
         }
         .skeleton-toolbar-filters {
             display: flex;
@@ -443,12 +446,12 @@ function injectPaymentsSkeletonStyles() {
         }
         .skeleton-toolbar-select {
             width: 150px;
-            height: 40px;
+            height: 39px;
             border-radius: 8px;
         }
         .skeleton-toolbar-btn {
             width: 162px;
-            height: 40px;
+            height: 39px;
             border-radius: 8px;
             flex-shrink: 0;
         }
@@ -518,8 +521,26 @@ function injectPaymentsSkeletonStyles() {
         }
 
         /* 4. Jadval bo'limlari skeleton */
-        .skeleton-section {
+        #paymentsSkeleton .skeleton-section {
+            /* Real bo'lim wrap ichidagi 32px dan tashqarida: max-width:1150,
+               padding:20 32. Shu kenglik/qo'shimcha bilan jadval chetlari mos. */
+            width: calc(100% + 64px);
+            max-width: 1150px;
+            margin-left: 50%;
+            transform: translateX(-50%);
+            padding: 0 32px;
+            box-sizing: border-box;
+            margin-bottom: 40px;
+        }
+        #paymentsSkeleton .skeleton-section:last-child {
             margin-bottom: 20px;
+        }
+        .skeleton-section-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
         }
         .skeleton-section-head {
             display: flex;
@@ -532,16 +553,19 @@ function injectPaymentsSkeletonStyles() {
         .skeleton-table-wrap {
             border: 1px solid var(--surface-border, var(--border-color));
             border-radius: 12px;
-            overflow: hidden;
+            /* Real jadval min-width:1200 va gorizontal scroll qiladi */
+            overflow-x: auto;
+            overflow-y: hidden;
             background: var(--surface-grad, var(--bg-card));
         }
         .skeleton-table-head,
         .skeleton-table-row {
             display: grid;
-            grid-template-columns: 1.4fr 1fr 0.8fr 0.9fr 1.1fr 1.1fr 64px;
+            grid-template-columns: 1.4fr 1fr 0.8fr 0.9fr 1.1fr 1.1fr 70px;
+            min-width: 1200px;
             gap: 14px;
             align-items: center;
-            padding: 14px 18px;
+            padding: 14px 18px !important;
             border-bottom: 1px solid var(--surface-edge, var(--border-color));
             box-sizing: border-box;
         }
@@ -551,6 +575,11 @@ function injectPaymentsSkeletonStyles() {
         .skeleton-table-row:last-child {
             border-bottom: none;
         }
+        /* O'quvchi bo'limida 8 ustun (o'qituvchi ustuni qo'shimcha) */
+        #paymentsSkeleton .skeleton-table-8 .skeleton-table-head,
+        #paymentsSkeleton .skeleton-table-8 .skeleton-table-row {
+            grid-template-columns: 1.3fr 1.1fr 1fr 0.7fr 0.9fr 1fr 1.1fr 70px;
+        }
 
         @media (max-width: 1024px) {
             .skeleton-stats-grid {
@@ -558,27 +587,15 @@ function injectPaymentsSkeletonStyles() {
             }
         }
 
-        @media (max-width: 900px) {
-            .skeleton-table-head,
-            .skeleton-table-row {
-                grid-template-columns: 1.4fr 1fr 0.8fr 56px;
-                gap: 10px;
-                padding: 12px 14px;
-            }
-            .skeleton-col-hide-sm {
-                display: none !important;
-            }
-        }
-
         @media (max-width: 768px) {
-            .skeleton-payments-wrap {
-                padding: 12px 16px 24px;
+            #paymentsSkeleton.skeleton-payments-wrap {
+                padding: 12px 16px 0 !important;
             }
             .skeleton-toolbar {
                 flex-direction: column;
                 align-items: stretch;
                 padding: 10px;
-                gap: 10px;
+                gap: 12px;
                 margin-bottom: 16px;
             }
 .skeleton-toolbar-summary {
@@ -596,20 +613,22 @@ function injectPaymentsSkeletonStyles() {
             .skeleton-toolbar-btn {
                 width: 100%;
             }
-            .skeleton-stats-grid {
-                grid-template-columns: 1fr;
-                gap: 10px;
+            #paymentsSkeleton .skeleton-stats-grid {
+                grid-template-columns: minmax(0, 1fr) !important;
+                gap: 10px !important;
                 margin-bottom: 12px;
             }
-            .skeleton-stat-card {
-                padding: 16px 18px;
-                min-height: 76px;
+            /* Real stat karta mobilda ham padding:18 22, balandlik 82 */
+            #paymentsSkeleton .skeleton-stat-card {
+                padding: 18px 22px !important;
+                min-height: 82px;
             }
             .skeleton-total-card {
                 flex-direction: column;
                 align-items: flex-start;
-                gap: 14px;
-                padding: 18px;
+                gap: 16px;
+                padding: 20px !important;
+                min-height: 0;
                 border-radius: 12px;
                 margin-bottom: 16px;
             }
@@ -628,6 +647,18 @@ function injectPaymentsSkeletonStyles() {
             .skeleton-total-right {
                 width: 100%;
                 justify-content: space-between;
+                margin-top: 8px;
+            }
+            #paymentsSkeleton .skeleton-section {
+                width: calc(100% + 32px);
+                padding: 0 16px !important;
+                margin-bottom: 32px;
+            }
+            #paymentsSkeleton .skeleton-section:last-child {
+                margin-bottom: 16px;
+            }
+            .skeleton-section-search {
+                flex-basis: 100% !important;
             }
             .skeleton-total-amount {
                 width: 140px;
@@ -656,14 +687,8 @@ function injectPaymentsSkeletonStyles() {
                 width: 30px;
                 height: 30px;
             }
-            .skeleton-table-head,
-            .skeleton-table-row {
-                grid-template-columns: 1.5fr 1fr 48px;
-                gap: 8px;
-                padding: 12px;
-            }
-            .skeleton-col-hide-xs {
-                display: none !important;
+            .skeleton-section-controls-label {
+                flex-basis: 100%;
             }
         }
 
@@ -741,19 +766,27 @@ function showPaymentsSkeleton() {
 
     let sectionsHtml = '';
     for (let s = 0; s < 3; s++) {
+        const isStudent = s === 2;
+        const cols = isStudent ? 8 : 7;
         let tableRows = '';
-        for (let i = 0; i < 3; i++) {
+        for (let i = 0; i < 4; i++) {
+            let cells = '';
+            for (let c = 0; c < cols - 1; c++) {
+                cells += `<div class="skeleton-box skeleton-line" style="width: ${78 + (c % 3) * 5}%;"></div>`;
+            }
             tableRows += `
                 <div class="skeleton-table-row">
-                    <div class="skeleton-box skeleton-line" style="width: 85%;"></div>
-                    <div class="skeleton-box skeleton-line" style="width: 78%;"></div>
-                    <div class="skeleton-box skeleton-line skeleton-col-hide-xs" style="width: 75%;"></div>
-                    <div class="skeleton-box skeleton-line skeleton-col-hide-sm" style="width: 80%;"></div>
-                    <div class="skeleton-box skeleton-line skeleton-col-hide-sm" style="width: 82%;"></div>
-                    <div class="skeleton-box skeleton-line skeleton-col-hide-sm" style="width: 86%;"></div>
-                    <div class="skeleton-box skeleton-line" style="width: 100%; height: 24px; border-radius: 6px;"></div>
+                    ${cells}
+                    <div style="display:flex; gap:6px;">
+                        <div class="skeleton-box" style="width:32px; height:32px; border-radius:8px;"></div>
+                        <div class="skeleton-box" style="width:32px; height:32px; border-radius:8px;"></div>
+                    </div>
                 </div>
             `;
+        }
+        let headCells = '';
+        for (let c = 0; c < cols; c++) {
+            headCells += `<div class="skeleton-box skeleton-line" style="width: ${c === cols - 1 ? 100 : 62}%; height: 13px;"></div>`;
         }
 
         sectionsHtml += `
@@ -762,15 +795,14 @@ function showPaymentsSkeleton() {
                     <div class="skeleton-box skeleton-line" style="width: 185px; max-width: 60%; height: 18px;"></div>
                     <div class="skeleton-box skeleton-line" style="width: 56px; height: 20px; border-radius: 8px; margin-left: auto;"></div>
                 </div>
-                <div class="skeleton-table-wrap">
+                <div class="skeleton-section-controls">
+                    <div class="skeleton-box skeleton-line skeleton-section-controls-label" style="width: 118px; height: 12px;"></div>
+                    <div class="skeleton-box" style="width: 92px; height: 36px; border-radius: 8px; flex-shrink: 0;"></div>
+                    <div class="skeleton-box skeleton-section-search" style="flex: 1 1 230px; min-width: 180px; height: 36px; border-radius: 8px;"></div>
+                </div>
+                <div class="skeleton-table-wrap${isStudent ? ' skeleton-table-8' : ''}">
                     <div class="skeleton-table-head">
-                        <div class="skeleton-box skeleton-line" style="width: 65%; height: 11px;"></div>
-                        <div class="skeleton-box skeleton-line" style="width: 60%; height: 11px;"></div>
-                        <div class="skeleton-box skeleton-line skeleton-col-hide-xs" style="width: 50%; height: 11px;"></div>
-                        <div class="skeleton-box skeleton-line skeleton-col-hide-sm" style="width: 60%; height: 11px;"></div>
-                        <div class="skeleton-box skeleton-line skeleton-col-hide-sm" style="width: 70%; height: 11px;"></div>
-                        <div class="skeleton-box skeleton-line skeleton-col-hide-sm" style="width: 75%; height: 11px;"></div>
-                        <div class="skeleton-box skeleton-line" style="width: 100%; height: 11px;"></div>
+                        ${headCells}
                     </div>
                     <div>${tableRows}</div>
                 </div>

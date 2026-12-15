@@ -120,26 +120,6 @@ function timeToMinutes(timeStr) {
     return 0;
 }
 
-function minutesToTime(totalMinutes) {
-    if (totalMinutes < 0) return '00:00';
-    var hours = Math.floor(totalMinutes / 60);
-    var minutes = totalMinutes % 60;
-    return String(hours).padStart(2, '0') + ':' + String(minutes).padStart(2, '0');
-}
-
-function calculateTotalHoursProfile(lessons) {
-    if (!lessons || lessons.length === 0) return '0:00';
-    var totalMinutes = 0;
-    lessons.forEach(function(lesson) {
-        if (lesson.startTime && lesson.endTime) {
-            var s = timeToMinutes(lesson.startTime);
-            var e = timeToMinutes(lesson.endTime);
-            if (e > s) totalMinutes += (e - s);
-        }
-    });
-    return minutesToTime(totalMinutes);
-}
-
 function formatDateTimeFull(date) {
     if (!date) return 'Noma\'lum vaqt';
     if (typeof Utils !== 'undefined' && typeof Utils.formatDateTimeTashkent === 'function') {
@@ -276,52 +256,71 @@ function injectProfileSkeletonStyles() {
     var style = document.createElement('style');
     style.id = 'teacherProfileSkeletonStyles';
     style.textContent = `
-        .skeleton-box {
-            background: var(--bg-hover, #2c2c2e);
-            border-radius: 8px;
-            position: relative;
-            overflow: hidden;
+        #teacherProfileSkeleton { padding: 0 !important; box-sizing: border-box; }
+        .skeleton-box { background: var(--bg-hover, #2c2c2e); border-radius: 8px; position: relative; overflow: hidden; box-sizing: border-box; }
+        [data-theme="light"] .skeleton-box { background: #e4e4e7; }
+        .skeleton-box::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent); transform: translateX(-100%); animation: shimmerTeacherProfile 1.5s infinite; }
+        [data-theme="light"] .skeleton-box::after { background: linear-gradient(90deg, transparent, rgba(0,0,0,0.05), transparent); }
+        @keyframes shimmerTeacherProfile { 100% { transform: translateX(100%); } }
+        .skeleton-line { height: 14px; border-radius: 6px; }
+        .skeleton-circle { border-radius: 50%; flex-shrink: 0; }
+        .sk-card { background: var(--g-card-bg, var(--bg-card)); border: 1px solid var(--g-card-border, var(--border-color)); border-radius: 14px; padding: 20px 24px; margin-bottom: 16px; box-sizing: border-box; }
+        .sk-header { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; padding: 28px 32px; margin-bottom: 20px; }
+        .sk-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+        .sk-title { width: 230px; max-width: 65%; height: 20px; margin-bottom: 26px; }
+        .sk-head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 26px; }
+        .sk-head-row .sk-title { margin-bottom: 0; }
+        .sk-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+        .sk-stat { height: 90px; border-radius: 14px; border: 1px solid var(--g-card-border, var(--border-color)); }
+        .sk-schedule { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 10px; }
+        .sk-salary { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .sk-item { height: 72px; border-radius: 10px; }
+        .sk-full { grid-column: 1 / -1; }
+        .sk-tt-wrap { padding: 12px; border: 1px solid var(--g-card-border, var(--border-color)); border-radius: 12px; overflow-x: auto; }
+        .sk-tt { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; padding: 4px; }
+        .sk-tt-col { height: 330px; border-radius: 12px; }
+        .sk-filter { height: 62px; border-radius: 10px; margin-bottom: 12px; }
+        .sk-rows { display: flex; flex-direction: column; gap: 10px; }
+        .sk-row { border-radius: 10px; }
+        .sk-map { height: 480px; border-radius: 12px; margin-bottom: 16px; }
+        .sk-mapinputs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+        .sk-mapbtn-row { display: flex; justify-content: flex-end; margin-top: 4px; }
+        .sk-mapbtn { width: 150px; height: 44px; border-radius: 8px; }
+        .sk-paystats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+        .sk-paystat { height: 64px; border-radius: 10px; }
+        .sk-debtsum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+        .sk-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+        .sk-tb-label { width: 110px; height: 14px; }
+        .sk-tb-select { width: 92px; height: 38px; border-radius: 9px; }
+        .sk-tb-search { flex: 1; min-width: 200px; height: 38px; border-radius: 9px; }
+        @media (max-width: 900px) {
+            .sk-tt { grid-template-columns: repeat(7, 140px); gap: 8px; }
         }
-        .skeleton-box::after {
-            content: "";
-            position: absolute;
-            top: 0; right: 0; bottom: 0; left: 0;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent);
-            transform: translateX(-100%);
-            animation: shimmerTeacherProfile 1.5s infinite;
+        @media (max-width: 768px) {
+            .sk-card { padding: 16px; }
+            .sk-header { flex-direction: column; text-align: center; padding: 20px; gap: 16px; }
+            .sk-header .skeleton-line { margin-left: auto; margin-right: auto; }
+            .sk-badges { justify-content: center; }
+            .sk-stats { grid-template-columns: 1fr; }
+            .sk-salary { grid-template-columns: 1fr; }
+            .sk-salary .sk-full { grid-column: 1; }
+            .sk-paystats { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+            .sk-debtsum { grid-template-columns: 1fr; gap: 8px; }
+            .sk-map { height: 420px; }
+            .sk-mapinputs { grid-template-columns: 1fr; gap: 10px; }
+            .sk-mapbtn { width: 100%; }
+            .sk-tt-wrap { padding: 10px; }
+            .sk-tt-col { height: 290px; }
+            .sk-filter { height: 186px; }
+            .sk-tb-label { width: 100%; }
         }
-        [data-theme="light"] .skeleton-box::after {
-            background: linear-gradient(90deg, transparent, rgba(0,0,0,0.05), transparent);
+        @media (max-width: 480px) {
+            .sk-map { height: 360px; }
+            .sk-tt-wrap { padding: 8px; }
+            .sk-tt-col { height: 265px; }
         }
-        @keyframes shimmerTeacherProfile {
-            100% { transform: translateX(100%); }
-        }
-        .skeleton-line {
-            height: 14px;
-            border-radius: 6px;
-            margin-bottom: 10px;
-        }
-        .skeleton-circle {
-            border-radius: 50%;
-        }
-        .skeleton-profile-header {
-            display: flex; gap: 24px; align-items: center;
-            padding: 28px 32px; background: var(--bg-card);
-            border-radius: 12px; border: 1px solid var(--border-color);
-            margin-bottom: 20px;
-        }
-        .skeleton-section {
-            background: var(--bg-card); border-radius: 12px; padding: 20px 24px;
-            border: 1px solid var(--border-color); margin-bottom: 20px;
-        }
-        .skeleton-input {
-            height: 50px;
-            border-radius: 10px;
-        }
-        @keyframes fadeInTeacherProfileSkeleton {
-            from { opacity: 0; }
-            to { opacity: 1; }
-        }
+
+        @keyframes fadeInTeacherProfileSkeleton { from { opacity: 0; } to { opacity: 1; } }
     `;
     document.head.appendChild(style);
 }
@@ -343,58 +342,62 @@ function showTeacherProfileSkeleton() {
     skeleton.id = 'teacherProfileSkeleton';
     skeleton.style.cssText = 'width: 100%; animation: fadeInTeacherProfileSkeleton 0.3s ease;';
 
-    var headerHtml = `
-        <div class="skeleton-profile-header">
-            <div class="skeleton-box skeleton-circle" style="width: 90px; height: 90px; flex-shrink: 0;"></div>
-            <div style="flex: 1;">
-                <div class="skeleton-box skeleton-line" style="width: 45%; height: 24px; margin-bottom: 12px;"></div>
-                <div class="skeleton-box skeleton-line" style="width: 30%;"></div>
-                <div style="display: flex; gap: 10px; margin-top: 16px;">
-                    <div class="skeleton-box skeleton-line" style="width: 70px; height: 20px; border-radius: 10px;"></div>
-                    <div class="skeleton-box skeleton-line" style="width: 90px; height: 20px; border-radius: 10px;"></div>
-                    <div class="skeleton-box skeleton-line" style="width: 100px; height: 20px; border-radius: 10px;"></div>
-                </div>
+    // Tartib haqiqiy sahifa bilan bir xil: header, statistika, maosh,
+    // qisqacha ma'lumot, haftalik dars jadvali, o'quvchilar, davomat,
+    // xarita, to'lovlar, qarzlar. (Qarz banneri shartli — skeletonda yo'q.)
+    skeleton.innerHTML = `
+        <div class="sk-card sk-header">
+            <div class="skeleton-box skeleton-circle" style="width:96px;height:96px;"></div>
+            <div style="flex:1;min-width:0;width:100%;">
+                <div class="skeleton-box skeleton-line" style="width:45%;min-width:160px;height:28px;margin-bottom:10px;"></div>
+                <div class="skeleton-box skeleton-line" style="width:35%;min-width:130px;height:16px;margin-bottom:8px;"></div>
+                <div class="skeleton-box skeleton-line" style="width:28%;min-width:110px;height:14px;"></div>
+                <div class="sk-badges"><div class="skeleton-box skeleton-line" style="width:70px;height:28px;border-radius:8px;"></div><div class="skeleton-box skeleton-line" style="width:90px;height:28px;border-radius:8px;"></div><div class="skeleton-box skeleton-line" style="width:80px;height:28px;border-radius:8px;"></div><div class="skeleton-box skeleton-line" style="width:110px;height:28px;border-radius:8px;"></div><div class="skeleton-box skeleton-line" style="width:140px;height:28px;border-radius:8px;"></div></div>
             </div>
         </div>
-    `;
-
-    var detailsHtml = `
-        <div class="skeleton-section" style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
-            <div class="skeleton-box skeleton-input"></div>
-            <div class="skeleton-box skeleton-input"></div>
-            <div class="skeleton-box skeleton-input"></div>
-            <div class="skeleton-box skeleton-input"></div>
-            <div class="skeleton-box skeleton-input" style="grid-column: 1/-1;"></div>
+        <div class="sk-stats"><div class="skeleton-box sk-stat"></div><div class="skeleton-box sk-stat"></div><div class="skeleton-box sk-stat"></div></div>
+        <div class="sk-card">
+            <div class="skeleton-box skeleton-line sk-title"></div>
+            <div class="sk-schedule"><div class="skeleton-box sk-item"></div><div class="skeleton-box sk-item"></div><div class="skeleton-box sk-item"></div><div class="skeleton-box sk-item"></div></div>
+            <div class="sk-salary"><div class="skeleton-box sk-item"></div><div class="skeleton-box sk-item"></div><div class="skeleton-box sk-item"></div><div class="skeleton-box sk-item"></div><div class="skeleton-box sk-item sk-full"></div></div>
         </div>
-    `;
-
-    var sectionsHtml = '';
-    for (var i = 0; i < 4; i++) {
-        sectionsHtml += `
-            <div class="skeleton-section">
-                <div class="skeleton-box skeleton-line" style="width: 30%; margin-bottom: 16px;"></div>
-                <div class="skeleton-box skeleton-input" style="height: 120px;"></div>
+        <div class="sk-card">
+            <div class="skeleton-box skeleton-line sk-title"></div>
+            <div class="skeleton-box" style="height:48px;border-radius:8px;"></div>
+        </div>
+        <div class="sk-card">
+            <div class="skeleton-box skeleton-line sk-title"></div>
+            <div class="sk-tt-wrap"><div class="sk-tt"><div class="skeleton-box sk-tt-col"></div><div class="skeleton-box sk-tt-col"></div><div class="skeleton-box sk-tt-col"></div><div class="skeleton-box sk-tt-col"></div><div class="skeleton-box sk-tt-col"></div><div class="skeleton-box sk-tt-col"></div><div class="skeleton-box sk-tt-col"></div></div></div>
+        </div>
+        <div class="sk-card">
+            <div class="skeleton-box skeleton-line sk-title"></div>
+            <div class="sk-rows" style="gap:8px;"><div class="skeleton-box sk-row" style="height:56px;"></div><div class="skeleton-box sk-row" style="height:56px;"></div></div>
+        </div>
+        <div class="sk-card">
+            <div class="skeleton-box skeleton-line sk-title"></div>
+            <div class="skeleton-box sk-filter"></div>
+            <div class="sk-rows"><div class="skeleton-box sk-row" style="height:64px;"></div><div class="skeleton-box sk-row" style="height:64px;"></div></div>
+        </div>
+        <div class="sk-card">
+            <div class="skeleton-box skeleton-line sk-title"></div>
+            <div class="skeleton-box sk-map"></div>
+            <div class="sk-mapinputs"><div><div class="skeleton-box skeleton-line" style="width:55%;height:12px;margin-bottom:6px;"></div><div class="skeleton-box" style="height:42px;border-radius:8px;"></div></div><div><div class="skeleton-box skeleton-line" style="width:55%;height:12px;margin-bottom:6px;"></div><div class="skeleton-box" style="height:42px;border-radius:8px;"></div></div><div><div class="skeleton-box skeleton-line" style="width:55%;height:12px;margin-bottom:6px;"></div><div class="skeleton-box" style="height:42px;border-radius:8px;"></div></div>
             </div>
-        `;
-    }
-
-    var timetableHtml = `
-        <div class="skeleton-section">
-            <div class="skeleton-box skeleton-line" style="width: 30%; margin-bottom: 16px;"></div>
-            <div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px;">
-                ${Array(7).fill(0).map(function() { return '<div class="skeleton-box" style="height: 330px; border-radius: 12px;"></div>'; }).join('')}
-            </div>
+            <div class="sk-mapbtn-row"><div class="skeleton-box sk-mapbtn"></div></div>
+        </div>
+        <div class="sk-card">
+            <div class="sk-head-row"><div class="skeleton-box skeleton-line sk-title" style="width:150px;"></div><div class="skeleton-box" style="width:150px;height:36px;border-radius:8px;"></div></div>
+            <div class="sk-paystats"><div class="skeleton-box sk-paystat"></div><div class="skeleton-box sk-paystat"></div><div class="skeleton-box sk-paystat"></div><div class="skeleton-box sk-paystat"></div></div>
+            <div class="sk-toolbar"><div class="skeleton-box skeleton-line sk-tb-label"></div><div class="skeleton-box sk-tb-select"></div><div class="skeleton-box sk-tb-search"></div></div>
+            <div class="sk-rows"><div class="skeleton-box sk-row" style="height:68px;"></div><div class="skeleton-box sk-row" style="height:68px;"></div></div>
+        </div>
+        <div class="sk-card">
+            <div class="sk-head-row"><div class="skeleton-box skeleton-line sk-title" style="width:170px;"></div></div>
+            <div class="sk-debtsum"><div class="skeleton-box sk-item"></div><div class="skeleton-box sk-item"></div><div class="skeleton-box sk-item"></div></div>
+            <div class="sk-toolbar"><div class="skeleton-box skeleton-line sk-tb-label"></div><div class="skeleton-box sk-tb-select"></div><div class="skeleton-box sk-tb-search"></div></div>
+            <div class="sk-rows"><div class="skeleton-box sk-row" style="height:72px;"></div><div class="skeleton-box sk-row" style="height:72px;"></div></div>
         </div>
     `;
-
-    var mapHtml = `
-        <div class="skeleton-section">
-            <div class="skeleton-box skeleton-line" style="width: 30%; margin-bottom: 16px;"></div>
-            <div class="skeleton-box" style="height: 480px; border-radius: 12px;"></div>
-        </div>
-    `;
-
-    skeleton.innerHTML = headerHtml + detailsHtml + sectionsHtml + timetableHtml + mapHtml;
     container.appendChild(skeleton);
 }
 
@@ -808,46 +811,6 @@ async function renderStudents(teacher) {
             '<span class="status-badge ' + sClass + '" style="font-size:0.65rem;padding:4px 12px;">' + sLabel + '</span>' +
         '</div>';
     }).join('');
-}
-
-function renderWorkingHours(lessons) {
-    var container = document.getElementById('teacherWorkingHours');
-    if (!container) return;
-    function setText(id, value) {
-        var el = document.getElementById(id);
-        if (el) el.textContent = value;
-    }
-
-    var todayNameWH = getTodayNameTashkent();
-    var columns = DAY_ORDER.map(function(day) {
-        var isToday = day === todayNameWH;
-        var dayLessons = (lessons || []).filter(function(l) { return l.day === day; })
-            .sort(function(a, b) { return (a.startTime || '').localeCompare(b.startTime || ''); });
-        var body = dayLessons.length === 0
-            ? getEmptyColumnHtml(isToday, 'lesson')
-            : dayLessons.map(function(l) {
-                return '<div class="timetable-lesson no-click ' + getLessonColor(l.subject) + '">' +
-                    '<div class="lesson-header-row"><div class="lesson-subject">' + escapeHtml(l.subject || 'Dars') + (l.group ? ' - ' + escapeHtml(l.group) : '') + '</div></div>' +
-                    '<div class="lesson-time">' + escapeHtml(l.startTime || '-') + '—' + escapeHtml(l.endTime || '-') + '</div>' +
-                    (l.studentCount ? '<div class="lesson-extra-text">' + l.studentCount + ' o\'quvchi</div>' : '') +
-                    '</div>';
-            }).join('');
-        return '<div class="timetable-column ' + (isToday ? 'today-column' : '') + '">' +
-            '<div class="timetable-column-header ' + (isToday ? 'today' : '') + '">' + (DAY_SHORT[day] || day) + '</div>' +
-            '<div class="timetable-column-body">' + body + '</div></div>';
-    }).join('');
-    container.innerHTML = '<div class="weekly-timetable-wrapper"><div class="weekly-timetable">' + columns + '</div></div>';
-
-    if (!lessons || lessons.length === 0) {
-        setText('teacherDailyLessons', '0 kun');
-        setText('teacherLessonDuration', '0:00 soat');
-        return;
-    }
-
-    var uniqueDays = {};
-    lessons.forEach(function(l) { if (l.day) uniqueDays[l.day] = true; });
-    setText('teacherDailyLessons', Object.keys(uniqueDays).length + ' kun');
-    setText('teacherLessonDuration', calculateTotalHoursProfile(lessons) + ' soat');
 }
 
 function updateTeacherSalary(teacher) {
@@ -1854,7 +1817,6 @@ async function loadTeacherLessons() {
             });
         });
 
-        renderWorkingHours(lessons);
         renderWeeklyTimetable(lessons);
     } catch (e) { console.error('❌', e); renderWeeklyTimetable([]); }
 }

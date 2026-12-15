@@ -23,9 +23,9 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css" />
 
-    <link rel="stylesheet" href="css/style.css?v=20261215b27" />
-    <link rel="stylesheet" href="css/avatar.css?v=20261215b27" />
-    <link rel="stylesheet" href="css/sidebar.css?v=20261215b27" />
+    <link rel="stylesheet" href="css/style.css?v=20261215b28" />
+    <link rel="stylesheet" href="css/avatar.css?v=20261215b28" />
+    <link rel="stylesheet" href="css/sidebar.css?v=20261215b28" />
 
     <style>
         [data-theme="dark"] select,
@@ -645,8 +645,21 @@
             .search-shortcut { display: none; }
             .search-box input { padding-right: 14px !important; }
         }
+
+        /* Skeleton: real toolbar/thead qoladi, faqat tbody qatorlari skeleton.
+           Qator balandligi real kataklardan keladi (avatar 36 + amount 2 qator). */
+        .skeleton-box { background: var(--bg-hover, #2c2c2e); border-radius: 8px; position: relative; overflow: hidden; flex-shrink: 0; }
+        .skeleton-box::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent); transform: translateX(-100%); animation: shimmerTeacher 1.5s infinite; }
+        [data-theme="light"] .skeleton-box::after { background: linear-gradient(90deg, transparent, rgba(0,0,0,0.05), transparent); }
+        @keyframes shimmerTeacher { 100% { transform: translateX(100%); } }
+        .skeleton-line { height: 12px; border-radius: 6px; }
+        .skeleton-circle { border-radius: 50%; }
+        .skeleton-row { pointer-events: none; }
+        .skeleton-name { display: flex; align-items: center; gap: 10px; }
+        .skeleton-amount { display: flex; flex-direction: column; gap: 8px; }
+        .skeleton-actions { display: flex; gap: 6px; align-items: center; }
     </style>
-    <link rel="stylesheet" href="css/skeleton.css?v=20261215b27" />
+    <link rel="stylesheet" href="css/skeleton.css?v=20261215b28" />
 </head>
 <body>
     <div class="app-container">
@@ -750,11 +763,61 @@
                         </tr>
                     </thead>
                     <tbody id="teachersBody">
-                        <tr class="loading-row">
-                            <td colspan="12">
-                                <div class="loading-spinner"></div>
-                                <span>Yuklanmoqda...</span>
-                            </td>
+                        <tr class="skeleton-row" aria-hidden="true">
+                                <td><div class="skeleton-box skeleton-line" style="width:14px;"></div></td>
+                                <td><div class="skeleton-name"><div class="skeleton-box skeleton-circle" style="width:36px;height:36px;"></div><div class="skeleton-box skeleton-line" style="width:128px;height:14px;"></div></div></td>
+                                <td><div class="skeleton-box skeleton-line" style="width:140px;"></div></td>
+                                <td><div class="skeleton-box skeleton-line" style="width:104px;"></div></td>
+                                <td><div class="skeleton-box skeleton-line" style="width:80px;"></div></td>
+                                <td><div class="skeleton-box" style="width:54px;height:24px;border-radius:12px;"></div></td>
+                                <td><div class="skeleton-box" style="width:72px;height:24px;border-radius:12px;"></div></td>
+                                <td><div class="skeleton-amount"><div class="skeleton-box skeleton-line" style="width:104px;height:16px;"></div><div class="skeleton-box skeleton-line" style="width:76px;height:14px;"></div></div></td>
+                                <td><div class="skeleton-box" style="width:104px;height:26px;border-radius:8px;"></div></td>
+                                <td><div class="skeleton-box" style="width:84px;height:24px;border-radius:12px;"></div></td>
+                                <td><div class="skeleton-box" style="width:72px;height:26px;border-radius:20px;"></div></td>
+                                <td><div class="skeleton-actions"><div class="skeleton-box" style="width:32px;height:28px;"></div><div class="skeleton-box" style="width:32px;height:28px;"></div><div class="skeleton-box" style="width:32px;height:28px;"></div></div></td>
+                        </tr>
+                        <tr class="skeleton-row" aria-hidden="true">
+                                <td><div class="skeleton-box skeleton-line" style="width:14px;"></div></td>
+                                <td><div class="skeleton-name"><div class="skeleton-box skeleton-circle" style="width:36px;height:36px;"></div><div class="skeleton-box skeleton-line" style="width:128px;height:14px;"></div></div></td>
+                                <td><div class="skeleton-box skeleton-line" style="width:140px;"></div></td>
+                                <td><div class="skeleton-box skeleton-line" style="width:104px;"></div></td>
+                                <td><div class="skeleton-box skeleton-line" style="width:80px;"></div></td>
+                                <td><div class="skeleton-box" style="width:54px;height:24px;border-radius:12px;"></div></td>
+                                <td><div class="skeleton-box" style="width:72px;height:24px;border-radius:12px;"></div></td>
+                                <td><div class="skeleton-amount"><div class="skeleton-box skeleton-line" style="width:104px;height:16px;"></div><div class="skeleton-box skeleton-line" style="width:76px;height:14px;"></div></div></td>
+                                <td><div class="skeleton-box" style="width:104px;height:26px;border-radius:8px;"></div></td>
+                                <td><div class="skeleton-box" style="width:84px;height:24px;border-radius:12px;"></div></td>
+                                <td><div class="skeleton-box" style="width:72px;height:26px;border-radius:20px;"></div></td>
+                                <td><div class="skeleton-actions"><div class="skeleton-box" style="width:32px;height:28px;"></div><div class="skeleton-box" style="width:32px;height:28px;"></div><div class="skeleton-box" style="width:32px;height:28px;"></div></div></td>
+                        </tr>
+                        <tr class="skeleton-row" aria-hidden="true">
+                                <td><div class="skeleton-box skeleton-line" style="width:14px;"></div></td>
+                                <td><div class="skeleton-name"><div class="skeleton-box skeleton-circle" style="width:36px;height:36px;"></div><div class="skeleton-box skeleton-line" style="width:128px;height:14px;"></div></div></td>
+                                <td><div class="skeleton-box skeleton-line" style="width:140px;"></div></td>
+                                <td><div class="skeleton-box skeleton-line" style="width:104px;"></div></td>
+                                <td><div class="skeleton-box skeleton-line" style="width:80px;"></div></td>
+                                <td><div class="skeleton-box" style="width:54px;height:24px;border-radius:12px;"></div></td>
+                                <td><div class="skeleton-box" style="width:72px;height:24px;border-radius:12px;"></div></td>
+                                <td><div class="skeleton-amount"><div class="skeleton-box skeleton-line" style="width:104px;height:16px;"></div><div class="skeleton-box skeleton-line" style="width:76px;height:14px;"></div></div></td>
+                                <td><div class="skeleton-box" style="width:104px;height:26px;border-radius:8px;"></div></td>
+                                <td><div class="skeleton-box" style="width:84px;height:24px;border-radius:12px;"></div></td>
+                                <td><div class="skeleton-box" style="width:72px;height:26px;border-radius:20px;"></div></td>
+                                <td><div class="skeleton-actions"><div class="skeleton-box" style="width:32px;height:28px;"></div><div class="skeleton-box" style="width:32px;height:28px;"></div><div class="skeleton-box" style="width:32px;height:28px;"></div></div></td>
+                        </tr>
+                        <tr class="skeleton-row" aria-hidden="true">
+                                <td><div class="skeleton-box skeleton-line" style="width:14px;"></div></td>
+                                <td><div class="skeleton-name"><div class="skeleton-box skeleton-circle" style="width:36px;height:36px;"></div><div class="skeleton-box skeleton-line" style="width:128px;height:14px;"></div></div></td>
+                                <td><div class="skeleton-box skeleton-line" style="width:140px;"></div></td>
+                                <td><div class="skeleton-box skeleton-line" style="width:104px;"></div></td>
+                                <td><div class="skeleton-box skeleton-line" style="width:80px;"></div></td>
+                                <td><div class="skeleton-box" style="width:54px;height:24px;border-radius:12px;"></div></td>
+                                <td><div class="skeleton-box" style="width:72px;height:24px;border-radius:12px;"></div></td>
+                                <td><div class="skeleton-amount"><div class="skeleton-box skeleton-line" style="width:104px;height:16px;"></div><div class="skeleton-box skeleton-line" style="width:76px;height:14px;"></div></div></td>
+                                <td><div class="skeleton-box" style="width:104px;height:26px;border-radius:8px;"></div></td>
+                                <td><div class="skeleton-box" style="width:84px;height:24px;border-radius:12px;"></div></td>
+                                <td><div class="skeleton-box" style="width:72px;height:26px;border-radius:20px;"></div></td>
+                                <td><div class="skeleton-actions"><div class="skeleton-box" style="width:32px;height:28px;"></div><div class="skeleton-box" style="width:32px;height:28px;"></div><div class="skeleton-box" style="width:32px;height:28px;"></div></div></td>
                         </tr>
                     </tbody>
                 </table>
@@ -769,13 +832,13 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
 
     <script src="js/api.js"></script>
-    <script src="js/auth.js?v=20261215b27"></script>
+    <script src="js/auth.js?v=20261215b28"></script>
     <script src="js/theme.js"></script>
     <script src="js/i18n.js"></script>
     <script src="js/utils.js"></script>
 
-    <script src="js/avatar-upload.js?v=20261215b27"></script>
+    <script src="js/avatar-upload.js?v=20261215b28"></script>
     <script src="js/avatar-media.js"></script>
-    <script src="js/teachers.js?v=20261215b27"></script>
+    <script src="js/teachers.js?v=20261215b28"></script>
 </body>
 </html>
