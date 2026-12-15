@@ -10,8 +10,11 @@ const AvatarUpload = {
     currentEntity: null,
     currentId: null,
     currentCallback: null,
-    facingMode: 'user',
+    facingMode: 'environment',
     currentDeviceId: null,
+    mainBackDeviceId: null,
+    mainFrontDeviceId: null,
+    _mainIdsLoaded: false,
     _switchingCamera: false,
     pendingFile: null,
     availableCameras: [],
@@ -129,7 +132,7 @@ const AvatarUpload = {
         this.currentEntity = entity;
         this.currentId = id;
         this.currentCallback = null;
-        this.facingMode = 'user';
+        this.facingMode = 'environment';
         this.currentDeviceId = null;
         this._buildModal(currentAvatar);
     },
@@ -138,7 +141,7 @@ const AvatarUpload = {
         this.currentEntity = entity;
         this.currentId = null;
         this.currentCallback = callback;
-        this.facingMode = 'user';
+        this.facingMode = 'environment';
         this.currentDeviceId = null;
         this._buildModal(null);
     },
@@ -271,9 +274,9 @@ const AvatarUpload = {
                         <button class="camera-btn camera-capture" type="button" id="captureBtn" title="Rasmga olish" aria-label="Rasmga olish">
                             <div class="inner-circle"></div>
                         </button>
-                        <button class="camera-icon-btn camera-switch" id="switchCameraBtn" type="button" title="Orqa kameraga o'tish" aria-label="Orqa kameraga o'tish">
+                        <button class="camera-icon-btn camera-switch" id="switchCameraBtn" type="button" title="Old kameraga o'tish" aria-label="Old kameraga o'tish">
                             <i class="fas fa-sync-alt" aria-hidden="true"></i>
-                            <span class="camera-switch-label" id="switchCameraLabel">Orqa</span>
+                            <span class="camera-switch-label" id="switchCameraLabel">Old</span>
                         </button>
                     </div>
                 </div>
@@ -312,7 +315,7 @@ const AvatarUpload = {
                 #avatarUploadModal.camera-fullscreen .avatar-methods { display: none !important; }
                 #avatarUploadModal.camera-fullscreen .avatar-status { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(150px + env(safe-area-inset-bottom, 0px)); z-index: 30; max-width: 90vw; background: rgba(0,0,0,0.55) !important; color: #fff !important; border: 1px solid rgba(255,255,255,0.25) !important; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
                 .camera-view { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100dvh !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; background: #000; overflow: hidden; z-index: 20; }
-                .camera-view video { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; max-height: none !important; object-fit: cover !important; transform: scaleX(-1); }
+                .camera-view video { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; max-height: none !important; object-fit: cover !important; transform: none; }
                 .camera-view::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 130px; background: linear-gradient(to bottom, rgba(0,0,0,0.55), transparent); pointer-events: none; z-index: 3; }
                 .camera-view::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 220px; background: linear-gradient(to top, rgba(0,0,0,0.65), transparent); pointer-events: none; z-index: 3; }
                 .camera-mask-overlay { position: absolute; inset: 0; pointer-events: none; display: flex; align-items: center; justify-content: center; padding-bottom: 110px; box-sizing: border-box; background: transparent !important; z-index: 4; }
@@ -402,13 +405,118 @@ const AvatarUpload = {
 
     _cameraLabelFacing(device) {
         const label = String((device && device.label) || '').toLowerCase();
-        if (/back|rear|environment|orqa|задн|основн/.test(label)) return 'environment';
-        if (/front|user|selfie|old|передн|фронт/.test(label)) return 'user';
+        if (/facing front|front|user|selfie|orqa emas|old kamera|передн|фронт/.test(label)) return 'user';
+        if (/facing back|back|rear|environment|orqa|задн/.test(label)) return 'environment';
+        // Android: camera2 0 = asosiy orqa, camera2 1 = old, 2+ = qo'shimcha linzalar
+        const m = label.match(/camera2?\s*(\d+)/);
+        if (m) {
+            if (m[1] === '0') return 'environment';
+            if (m[1] === '1') return 'user';
+            return 'environment';
+        }
         return null;
+    },
+
+    // Ko'p kamerali telefonda ASOSIY linzani tanlash (ultra/tele/macro/depth emas).
+    // Native kamera ilovasi ishlatadigan asosiy orqa/old kamera kerak:
+    // yordamchi linza tasvirni gorizontal siljitib/teskari qilib ko'rsatishi mumkin.
+    _scoreCamera(device, targetFacing, index) {
+        const label = String((device && device.label) || '').toLowerCase();
+        if (!label) return -999;
+        const facing = this._cameraLabelFacing(device);
+        if (facing && facing !== targetFacing) return -1000;
+
+        let score = 0;
+        if (facing === targetFacing) score += 40;
+
+        // Yordamchi linzalar — kuchli jarima
+        if (/ultra[\s-]?wide|ultrawide|super[\s-]?wide/.test(label)) score -= 140;
+        if (/telephoto|tele\b|periscope|zoom/.test(label)) score -= 130;
+        if (/macro/.test(label)) score -= 130;
+        if (/depth|true\s?depth|tof|lidar/.test(label)) score -= 160;
+        if (/\bir\b|infrared|face\s?id/.test(label)) score -= 160;
+        if (/mono(chrome)?\b|auxiliary|\baux\b|secondary/.test(label)) score -= 100;
+
+        // Asosiy linza belgilari
+        if (/\bmain\b|primary|asosiy|основн/.test(label)) score += 60;
+        if (/dual|triple/.test(label)) score += 35; // iPhone mantiqiy asosiy kamera
+        if (/\bwide\b/.test(label) && !/ultra|super/.test(label)) score += 25;
+        if (/standard|normal/.test(label)) score += 20;
+        if (targetFacing === 'user' && /selfie/.test(label)) score += 20;
+
+        // Android camera2 tartibi: 0 = asosiy orqa, 1 = old, 2+ = yordamchi
+        const m = label.match(/camera2?\s*(\d+)/);
+        if (m) {
+            const idx = parseInt(m[1], 10);
+            if (targetFacing === 'environment') {
+                if (idx === 0) score += 90;
+                else if (idx === 1) score -= 60;
+                else score -= 80 + (idx - 2) * 10;
+            } else {
+                if (idx === 1) score += 90;
+                else if (idx === 0) score -= 60;
+                else score -= 80 + (idx - 2) * 10;
+            }
+        }
+        score -= (index || 0); // teng bo'lsa ro'yxatdagi birinchisi
+        return score;
+    },
+
+    _pickMainCamera(devices, targetFacing) {
+        const list = (devices || []).filter(d => d && d.deviceId && d.label);
+        if (!list.length) return null;
+        let best = null;
+        let bestScore = -Infinity;
+        list.forEach((d, i) => {
+            const sc = this._scoreCamera(d, targetFacing, i);
+            if (sc > bestScore) { bestScore = sc; best = d; }
+        });
+        return bestScore > -500 ? best : null;
+    },
+
+    _loadMainCameraIds() {
+        if (this._mainIdsLoaded) return;
+        this._mainIdsLoaded = true;
+        try {
+            this.mainBackDeviceId = localStorage.getItem('cludeMainBackCameraId') || null;
+            this.mainFrontDeviceId = localStorage.getItem('cludeMainFrontCameraId') || null;
+        } catch (e) {}
+    },
+
+    _setMainCameraId(facing, deviceId) {
+        if (!deviceId) return;
+        if (facing === 'environment') this.mainBackDeviceId = deviceId;
+        else this.mainFrontDeviceId = deviceId;
+        try {
+            localStorage.setItem(facing === 'environment' ? 'cludeMainBackCameraId' : 'cludeMainFrontCameraId', deviceId);
+        } catch (e) {}
+    },
+
+    _mainDeviceIdFor(facing) {
+        this._loadMainCameraIds();
+        return facing === 'environment' ? this.mainBackDeviceId : this.mainFrontDeviceId;
+    },
+
+    // Ro'yxatdan ikkala asosiy kamerani ham aniqlab eslab qolamiz
+    _learnMainCameras(devices) {
+        this._loadMainCameraIds();
+        const ids = new Set((devices || []).map(d => d.deviceId));
+        ['environment', 'user'].forEach((facing) => {
+            const pick = this._pickMainCamera(devices, facing);
+            if (pick) this._setMainCameraId(facing, pick.deviceId);
+            else {
+                const stored = this._mainDeviceIdFor(facing);
+                if (stored && ids.size && !ids.has(stored)) {
+                    if (facing === 'environment') this.mainBackDeviceId = null;
+                    else this.mainFrontDeviceId = null;
+                }
+            }
+        });
     },
 
     _updateCameraUi() {
         const video = document.getElementById('cameraVideo');
+        // Oyna effekti FAQAT old kamerada; orqa kamerada tasvir tabiiy bo'lishi kerak
         if (video) video.style.transform = this.facingMode === 'user' ? 'scaleX(-1)' : 'none';
 
         const btn = document.getElementById('switchCameraBtn');
@@ -423,14 +531,25 @@ const AvatarUpload = {
         if (label) label.textContent = targetText;
     },
 
-    _rememberStream(stream, fallbackFacing) {
+    _streamInfo(stream) {
         const track = stream && stream.getVideoTracks ? stream.getVideoTracks()[0] : null;
         const settings = track && track.getSettings ? track.getSettings() : {};
-        this.currentDeviceId = settings.deviceId || this.currentDeviceId || null;
-        const device = this.availableCameras.find(d => d.deviceId && d.deviceId === this.currentDeviceId);
-        this.facingMode = settings.facingMode || this._cameraLabelFacing(device) || fallbackFacing || this.facingMode || 'user';
+        const device = this.availableCameras.find(d => d.deviceId && d.deviceId === settings.deviceId);
+        return {
+            deviceId: settings.deviceId || null,
+            facing: settings.facingMode || this._cameraLabelFacing(device) || null
+        };
+    },
+
+    _rememberStream(stream, fallbackFacing) {
+        const info = this._streamInfo(stream);
+        this.currentDeviceId = info.deviceId || this.currentDeviceId || null;
+        this.facingMode = info.facing || fallbackFacing || this.facingMode || 'environment';
+        // Faqat asosiy linza bo'lsa eslab qolamiz (yordamchi linza asosiy deb yozilmasin)
+        const pick = this._pickMainCamera(this.availableCameras, this.facingMode);
+        if (pick && pick.deviceId === this.currentDeviceId) this._setMainCameraId(this.facingMode, pick.deviceId);
         this._updateCameraUi();
-        return settings;
+        return info;
     },
 
     async _attachStream(stream, fallbackFacing) {
@@ -447,6 +566,7 @@ const AvatarUpload = {
             try { await video.play(); } catch (e) {}
         }
         await this.loadAvailableCameras();
+        this._learnMainCameras(this.availableCameras);
         this._rememberStream(stream, fallbackFacing);
     },
 
@@ -457,6 +577,50 @@ const AvatarUpload = {
             const el = document.getElementById('avatarUploadStatus');
             if (el && el.textContent === message) { el.className = 'avatar-status'; el.textContent = ''; }
         }, 2200);
+    },
+
+    _videoConstraints(extra) {
+        return Object.assign({ width: { ideal: 1280 }, height: { ideal: 720 } }, extra || {});
+    },
+
+    // Berilgan tomonning ASOSIY kamerasini ochadi (yordamchi linzaga tushib qolmaydi).
+    // Avval eslab qolingan asosiy deviceId, bo'lmasa ruxsat olib ro'yxatdan tanlaydi.
+    async _openMainCamera(targetFacing) {
+        const knownId = this._mainDeviceIdFor(targetFacing);
+        if (knownId) {
+            try {
+                return await navigator.mediaDevices.getUserMedia({
+                    video: this._videoConstraints({ deviceId: { exact: knownId } }), audio: false
+                });
+            } catch (e) {
+                if (targetFacing === 'environment') this.mainBackDeviceId = null;
+                else this.mainFrontDeviceId = null;
+            }
+        }
+
+        // Birinchi ochish: facingMode bilan ruxsat olamiz, keyin ro'yxatdan asosiy linzani topamiz
+        let stream = await navigator.mediaDevices.getUserMedia({
+            video: this._videoConstraints({ facingMode: { ideal: targetFacing } }), audio: false
+        });
+        await this.loadAvailableCameras();
+        this._learnMainCameras(this.availableCameras);
+
+        const mainId = this._mainDeviceIdFor(targetFacing);
+        const info = this._streamInfo(stream);
+        if (mainId && info.deviceId && mainId !== info.deviceId) {
+            // Brauzer yordamchi linzani ochgan — asosiyga o'tamiz
+            stream.getTracks().forEach(t => t.stop());
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: this._videoConstraints({ deviceId: { exact: mainId } }), audio: false
+                });
+            } catch (e) {
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: this._videoConstraints({ facingMode: { ideal: targetFacing } }), audio: false
+                });
+            }
+        }
+        return stream;
     },
 
     async openCamera() {
@@ -473,23 +637,10 @@ const AvatarUpload = {
             cameraView.style.display = 'block';
             this._updateCameraUi();
 
-            const constraints = this.currentDeviceId
-                ? { deviceId: { exact: this.currentDeviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }
-                : { facingMode: { ideal: this.facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } };
-            let stream;
-            try {
-                stream = await navigator.mediaDevices.getUserMedia({ video: constraints, audio: false });
-            } catch (e) {
-                // Saqlangan deviceId endi mavjud bo'lmasa, old kameradan qayta ochamiz
-                this.currentDeviceId = null;
-                this.facingMode = 'user';
-                stream = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: { ideal: 'user' }, width: { ideal: 1280 }, height: { ideal: 720 } },
-                    audio: false
-                });
-            }
-            // Ruxsatdan keyin enumerateDevices haqiqiy kameralar ro'yxatini beradi
-            await this._attachStream(stream, this.facingMode);
+            // Standart: asosiy ORQA kamera (qayta olishda joriy tomon saqlanadi)
+            const targetFacing = this.facingMode || 'environment';
+            const stream = await this._openMainCamera(targetFacing);
+            await this._attachStream(stream, targetFacing);
         } catch (error) {
             const cameraView = document.getElementById('cameraView');
             const methods = document.getElementById('avatarMethods');
@@ -513,6 +664,7 @@ const AvatarUpload = {
         return this.availableCameras;
     },
 
+    // Faqat asosiy orqa <-> asosiy old orasida almashadi, yordamchi linzalarni aylanmaydi
     async switchCamera() {
         if (this._switchingCamera || !this.currentStream) return;
         const btn = document.getElementById('switchCameraBtn');
@@ -523,72 +675,61 @@ const AvatarUpload = {
         const oldDeviceId = this.currentDeviceId;
         const targetFacing = oldFacing === 'user' ? 'environment' : 'user';
 
+        const restore = async () => {
+            let restored = null;
+            if (oldDeviceId) {
+                try {
+                    restored = await navigator.mediaDevices.getUserMedia({
+                        video: this._videoConstraints({ deviceId: { exact: oldDeviceId } }), audio: false
+                    });
+                } catch (e) {}
+            }
+            if (!restored) {
+                try { restored = await this._openMainCamera(oldFacing); }
+                catch (e) { restored = await navigator.mediaDevices.getUserMedia({ video: true, audio: false }); }
+            }
+            this.facingMode = oldFacing;
+            await this._attachStream(restored, oldFacing);
+        };
+
         try {
             await this.loadAvailableCameras();
+            this._learnMainCameras(this.availableCameras);
             if (this.availableCameras.length <= 1) {
                 this._showCameraStatus('Faqat bitta kamera topildi', 'error');
                 return;
             }
 
-            const currentIndex = this.availableCameras.findIndex(d => d.deviceId === oldDeviceId);
-            const ordered = [];
-            const addDevice = (d) => { if (d && d.deviceId !== oldDeviceId && !ordered.some(x => x.deviceId === d.deviceId)) ordered.push(d); };
-            // Avval nomi bo'yicha qarama-qarshi kamera, keyin ro'yxat bo'yicha keyingisi
-            this.availableCameras.filter(d => this._cameraLabelFacing(d) === targetFacing).forEach(addDevice);
-            for (let i = 1; i <= this.availableCameras.length; i++) {
-                addDevice(this.availableCameras[(Math.max(currentIndex, 0) + i) % this.availableCameras.length]);
-            }
-
-            const attempts = [];
-            ordered.forEach(d => attempts.push({
-                video: { deviceId: { exact: d.deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } },
-                facing: this._cameraLabelFacing(d) || targetFacing,
-                deviceId: d.deviceId
-            }));
-            attempts.push({ video: { facingMode: { exact: targetFacing }, width: { ideal: 1280 }, height: { ideal: 720 } }, facing: targetFacing });
-            attempts.push({ video: { facingMode: { ideal: targetFacing }, width: { ideal: 1280 }, height: { ideal: 720 } }, facing: targetFacing });
-
             // Ko'p telefonlarda yangi kamera eski oqim to'xtamaguncha ochilmaydi
             this.currentStream.getTracks().forEach(t => t.stop());
             this.currentStream = null;
 
-            let lastError = null;
-            for (const attempt of attempts) {
-                try {
-                    const stream = await navigator.mediaDevices.getUserMedia({ video: attempt.video, audio: false });
-                    const track = stream.getVideoTracks()[0];
-                    const settings = track && track.getSettings ? track.getSettings() : {};
-                    const actualDeviceId = settings.deviceId || attempt.deviceId || null;
-                    const actualFacing = settings.facingMode || attempt.facing;
-                    // Brauzer facingMode ni e'tiborsiz qoldirib o'sha kamerani qaytarsa, keyingi usulni sinaymiz
-                    if ((oldDeviceId && actualDeviceId === oldDeviceId) ||
-                        (!oldDeviceId && settings.facingMode && settings.facingMode === oldFacing)) {
-                        stream.getTracks().forEach(t => t.stop());
-                        continue;
-                    }
-                    this.currentDeviceId = actualDeviceId;
-                    this.facingMode = actualFacing;
-                    await this._attachStream(stream, attempt.facing);
-                    this._showCameraStatus(targetFacing === 'environment' ? '📷 Orqa kamera' : '📷 Old kamera', 'loading');
-                    return;
-                } catch (e) { lastError = e; }
+            let stream = null;
+            try {
+                stream = await this._openMainCamera(targetFacing);
+            } catch (e) { stream = null; }
+
+            if (stream) {
+                const info = this._streamInfo(stream);
+                const sameDevice = oldDeviceId && info.deviceId === oldDeviceId;
+                const wrongFacing = info.facing && info.facing !== targetFacing;
+                if (sameDevice || wrongFacing) {
+                    stream.getTracks().forEach(t => t.stop());
+                    stream = null;
+                }
             }
 
-            // Hech biri ishlamasa, eski kamerani qayta ochib oqimni saqlaymiz
-            const restoreConstraints = oldDeviceId
-                ? { deviceId: { exact: oldDeviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }
-                : { facingMode: { ideal: oldFacing }, width: { ideal: 1280 }, height: { ideal: 720 } };
-            try {
-                const restored = await navigator.mediaDevices.getUserMedia({ video: restoreConstraints, audio: false });
-                this.currentDeviceId = oldDeviceId;
-                this.facingMode = oldFacing;
-                await this._attachStream(restored, oldFacing);
-            } catch (e) {
-                const restored = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
-                await this._attachStream(restored, oldFacing);
+            if (!stream) {
+                await restore();
+                this._showCameraStatus(targetFacing === 'user' ? 'Old kamera topilmadi' : 'Orqa kamera topilmadi', 'error');
+                return;
             }
-            this._showCameraStatus('Faqat bitta kamera topildi', 'error');
+
+            this.facingMode = targetFacing;
+            await this._attachStream(stream, targetFacing);
+            this._showCameraStatus(targetFacing === 'environment' ? '📷 Orqa kamera' : '📷 Old kamera', 'loading');
         } catch (error) {
+            try { if (!this.currentStream) await restore(); } catch (e) {}
             this._showCameraStatus('Kamerani almashtirib bo\'lmadi', 'error');
         } finally {
             this._switchingCamera = false;
