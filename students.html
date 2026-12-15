@@ -165,7 +165,9 @@
         .day-block { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; margin-bottom: 8px; overflow: hidden; transition: all 0.2s ease; }
         .day-block.active { border-color: #007aff; background: var(--bg-hover); }
         .day-block .day-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; background: var(--bg-hover); border-bottom: 1px solid transparent; }
-        .day-block.active .day-header { border-bottom-color: var(--border-color); }
+        .day-block.expanded .day-header { border-bottom-color: var(--border-color); }
+        .day-block .day-toggle-icon { color: var(--text-muted); font-size: 0.75rem; transition: transform 0.25s ease; }
+        .day-block.expanded .day-toggle-icon { transform: rotate(180deg); }
         .day-block .day-header-left { display: flex; align-items: center; gap: 10px; cursor: pointer; flex: 1; min-width: 0; margin: 0; user-select: none; }
         .day-block .day-check { width: 18px; height: 18px; margin: 0; cursor: pointer; accent-color: #007aff; flex-shrink: 0; }
         .day-block .day-name { font-size: 0.85rem; font-weight: 700; color: var(--text-primary); white-space: nowrap; }
@@ -361,7 +363,7 @@
     <script src="js/i18n.js"></script>
     <script src="js/utils.js"></script>
     <script src="js/avatar-upload.js?v=20261215b19"></script>
-    <script src="js/students.js?v=20261213c"></script>
+    <script src="js/students.js?v=20261215b20"></script>
     <script src="js/avatar-media.js"></script>
 </body>
 </html>

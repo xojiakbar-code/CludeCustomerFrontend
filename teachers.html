@@ -256,7 +256,9 @@
             background: var(--bg-hover);
             border-bottom: 1px solid transparent;
         }
-        .day-block.active .day-header { border-bottom-color: var(--border-color); }
+        .day-block.expanded .day-header { border-bottom-color: var(--border-color); }
+        .day-block .day-toggle-icon { color: var(--text-muted); font-size: 0.75rem; transition: transform 0.25s ease; }
+        .day-block.expanded .day-toggle-icon { transform: rotate(180deg); }
 
         .day-block .day-header-left {
             display: flex;
@@ -774,6 +776,6 @@
 
     <script src="js/avatar-upload.js?v=20261215b19"></script>
     <script src="js/avatar-media.js"></script>
-    <script src="js/teachers.js?v=20261213d"></script>
+    <script src="js/teachers.js?v=20261215b20"></script>
 </body>
 </html>

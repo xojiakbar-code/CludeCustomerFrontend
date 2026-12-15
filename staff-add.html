@@ -756,7 +756,7 @@
             font-size: 0.8rem;
             transition: transform 0.25s ease;
         }
-        .work-day-group.active .day-toggle-icon { transform: rotate(180deg); }
+        .work-day-group.expanded .day-toggle-icon { transform: rotate(180deg); }
 
         .work-day-slots {
             padding: 4px 14px 14px;
@@ -765,7 +765,7 @@
             gap: 8px;
             border-top: 1px solid var(--surface-edge);
         }
-        .work-day-group.active .work-day-slots { display: flex; }
+        .work-day-group.expanded .work-day-slots { display: flex; }
 
         .work-slot-item {
             display: flex;
@@ -1692,6 +1692,6 @@
     <script src="js/avatar-upload.js?v=20261215b19"></script>
     <script src="js/avatar-media.js"></script>
     
-    <script src="js/staff-add.js?v=20261215b15"></script>
+    <script src="js/staff-add.js?v=20261215b20"></script>
 </body>
 </html>

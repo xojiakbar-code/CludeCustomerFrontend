@@ -652,7 +652,7 @@ async function loadStaffData(id) {
                     if (daysWithSlots[dayKey] && daysWithSlots[dayKey].length > 0) {
                         checkbox.checked = true;
                         group.classList.add('active');
-                        slots.style.display = 'flex';
+                        group.classList.remove('expanded');
 
                         const existingSlots = Array.from(slots.querySelectorAll('.work-slot-item'));
                         for (let i = 1; i < existingSlots.length; i++) {
@@ -679,7 +679,7 @@ async function loadStaffData(id) {
                     } else {
                         checkbox.checked = false;
                         group.classList.remove('active');
-                        slots.style.display = 'none';
+                        group.classList.remove('expanded');
                     }
 
                     updateDayCountLabel(group);
@@ -698,6 +698,8 @@ async function loadStaffData(id) {
 // SAHIFA YUKLANGANDA
 // ============================================================
 document.addEventListener('DOMContentLoaded', async function() {
+    if (window.__staffAddInit) return;
+    window.__staffAddInit = true;
     if (!getAuthToken()) { window.location.href = 'index.html'; return; }
 
     const user = Auth.getUser();
@@ -729,16 +731,26 @@ document.addEventListener('DOMContentLoaded', async function() {
     document.querySelectorAll('.day-check').forEach(checkbox => {
         checkbox.addEventListener('change', function() {
             const group = this.closest('.work-day-group');
-            const slots = group.querySelector('.work-day-slots');
             group.classList.toggle('active', this.checked);
-            slots.style.display = this.checked ? 'flex' : 'none';
+            if (!this.checked) group.classList.remove('expanded');
             updateDayCountLabel(group);
         });
     });
 
     document.querySelectorAll('.work-slot-item').forEach(bindSlotEvents);
 
+    document.querySelectorAll('.work-day-header').forEach(header => {
+        if (header.dataset.expandBound === '1') return;
+        header.dataset.expandBound = '1';
+        header.addEventListener('click', function(e) {
+            if (e.target.closest('.day-check')) return;
+            this.closest('.work-day-group')?.classList.toggle('expanded');
+        });
+    });
+
     document.querySelectorAll('.add-slot-btn').forEach(btn => {
+        if (btn.dataset.addBound === '1') return;
+        btn.dataset.addBound = '1';
         btn.addEventListener('click', function() {
             const slots = this.closest('.work-day-slots');
             const group = this.closest('.work-day-group');

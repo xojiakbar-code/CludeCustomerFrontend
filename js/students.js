@@ -916,7 +916,7 @@ function createDayBlock(day, existingLessons = []) {
     const isChecked = existingLessons && existingLessons.length > 0;
     const lessonsHtml = isChecked
         ? existingLessons.map((l, i) => createLessonRow(day, l, i)).join('')
-        : createLessonRow(day, null, 0);
+        : '';
 
     const dayTotal = calculateTotalHours(existingLessons);
     const infoText = isChecked ? `${existingLessons.length} dars • ${dayTotal}` : '';
@@ -924,7 +924,7 @@ function createDayBlock(day, existingLessons = []) {
     return `
         <div class="day-block ${isChecked ? 'active' : ''}" data-day-id="${dayId}">
             <div class="day-header">
-                <label class="day-header-left" for="daycheck_${dayId}">
+                <label class="day-header-left" for="daycheck_${dayId}" onclick="toggleDayExpand(event, '${dayId}')">
                     <input type="checkbox"
                            class="day-check"
                            id="daycheck_${dayId}"
@@ -933,6 +933,7 @@ function createDayBlock(day, existingLessons = []) {
                            ${isChecked ? 'checked' : ''}
                            onchange="toggleDayBlock(this, '${dayId}')" />
                     <span class="day-name">${day}</span>
+                    <i class="fas fa-chevron-down day-toggle-icon"></i>
                     <span id="dayinfo_${dayId}" class="day-info" style="${isChecked ? '' : 'display:none;'}">${infoText}</span>
                 </label>
                 <button type="button"
@@ -943,7 +944,7 @@ function createDayBlock(day, existingLessons = []) {
                     <span>Dars qo'sh</span>
                 </button>
             </div>
-            <div class="day-lessons" id="lessons_${dayId}" style="${isChecked ? '' : 'display:none;'}">
+            <div class="day-lessons" id="lessons_${dayId}" style="display:none;">
                 ${lessonsHtml}
             </div>
         </div>
@@ -1066,7 +1067,7 @@ function removeLessonRow(button, day) {
             lessonsDiv.style.display = 'none';
             lessonsDiv.innerHTML = '';
         }
-        if (dayBlock) dayBlock.classList.remove('active');
+        if (dayBlock) { dayBlock.classList.remove('active'); dayBlock.classList.remove('expanded'); }
     }
     updateDayInfoLabel(dayId);
 }
@@ -1096,8 +1097,8 @@ function toggleDayBlock(checkbox, dayId) {
     if (!lessonsDiv) return;
 
     if (checkbox.checked) {
-        lessonsDiv.style.display = '';
         if (dayBlock) dayBlock.classList.add('active');
+        lessonsDiv.style.display = dayBlock && dayBlock.classList.contains('expanded') ? '' : 'none';
         if (!lessonsDiv.querySelector('.lesson-row')) {
             lessonsDiv.insertAdjacentHTML('beforeend', createLessonRow(checkbox.dataset.day, null, 0));
         }
@@ -1109,9 +1110,19 @@ function toggleDayBlock(checkbox, dayId) {
         }
         lessonsDiv.style.display = 'none';
         lessonsDiv.innerHTML = '';
-        if (dayBlock) dayBlock.classList.remove('active');
+        if (dayBlock) { dayBlock.classList.remove('active'); dayBlock.classList.remove('expanded'); }
     }
     updateDayInfoLabel(dayId);
+}
+
+function toggleDayExpand(event, dayId) {
+    if (event.target.closest('.day-check')) return;
+    event.preventDefault();
+    const lessonsDiv = document.getElementById('lessons_' + dayId);
+    const dayBlock = lessonsDiv ? lessonsDiv.closest('.day-block') : null;
+    if (!lessonsDiv || !dayBlock) return;
+    const expanded = dayBlock.classList.toggle('expanded');
+    lessonsDiv.style.display = expanded ? '' : 'none';
 }
 
 function addLessonRow(dayId, day) {
@@ -1126,7 +1137,7 @@ function addLessonRow(dayId, day) {
         checkbox.checked = true;
         lessonsDiv.style.display = '';
     }
-    if (dayBlock) dayBlock.classList.add('active');
+    if (dayBlock) { dayBlock.classList.add('active'); dayBlock.classList.add('expanded'); }
     updateDayInfoLabel(dayId);
 
     const rows = lessonsDiv.querySelectorAll('.lesson-row');
