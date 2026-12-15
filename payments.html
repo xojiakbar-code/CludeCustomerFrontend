@@ -718,13 +718,13 @@
         .payments-section-controls select:focus, .section-search-box input:focus { border-color:var(--input-border-focus); box-shadow:0 0 0 3px var(--ring); }
         .section-search-shortcut { position:absolute; right:8px; top:50%; transform:translateY(-50%); color:var(--text-muted); font-size:.62rem; pointer-events:none; white-space:nowrap; }
         .section-search-shortcut kbd { padding:2px 4px; border:1px solid var(--surface-border); border-radius:4px; background:var(--surface-grad); }
-        .payments-table-wrapper { height:520px; max-height:520px; min-height:0; overflow:auto; overscroll-behavior:contain; scrollbar-gutter:stable; }
+        .payments-table-wrapper { height:auto; max-height:520px; min-height:0; overflow:auto; overscroll-behavior:auto; scrollbar-gutter:stable; }
         .payments-table-wrapper thead th { position:sticky; top:0; z-index:3; background:var(--surface-grad); }
-        @media (max-width:768px) { .payments-section-controls { align-items:stretch; } .payments-section-controls label { align-self:center; } .section-search-box { flex-basis:100%; } .payments-table-wrapper { height:420px; max-height:420px; } }
+        @media (max-width:768px) { .payments-section-controls { align-items:stretch; } .payments-section-controls label { align-self:center; } .section-search-box { flex-basis:100%; } .payments-table-wrapper { height:auto; max-height:420px; } }
         @media (max-width:420px) { .payments-section-controls select { flex:1; } .payments-section-controls label { width:100%; } }
 
         /* ═══════════════ SECTION & TABLE ═══════════════ */
-        .payments-section { padding: 20px 32px; }
+        .payments-section { padding: 20px 32px; max-width: 1150px; margin: 0 auto; width: 100%; box-sizing: border-box; }
         @media (max-width: 768px) { .payments-section { padding: 16px; } }
 
         .payments-section-title {
@@ -757,11 +757,11 @@
             background: var(--surface-grad);
             border: 1px solid var(--surface-border);
             border-radius: 12px;
-            height: 520px;
+            height: auto;
             max-height: 520px;
             min-height: 0;
             overflow: auto;
-            overscroll-behavior: contain;
+            overscroll-behavior: auto;
             scrollbar-gutter: stable;
             box-shadow: var(--hl), var(--shadow-sm);
         }

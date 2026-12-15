@@ -28,6 +28,17 @@ const paymentSectionState = {
     teacher: { search: '', pageSize: '10' }
 };
 let lastPaymentSectionSearch = 'staff';
+let paymentsLoadError = null;
+
+// To'lov turini har xil maydon nomlaridan aniqlash (paymentType/paymenttype/type),
+// bo'lmasa studentId/teacherId dan xulosa chiqarish
+function paymentTypeOf(payment) {
+    const t = payment?.paymentType || payment?.paymenttype || payment?.type;
+    if (t === 'teacher_salary' || t === 'student_fee' || t === 'staff_salary') return t;
+    if (payment?.studentId || payment?.studentid) return 'student_fee';
+    if (payment?.teacherId || payment?.teacherid) return 'teacher_salary';
+    return t || 'student_fee';
+}
 
 // ⭐ TO'LOV USULLARI (Click yangi logosi bilan)
 const PAYMENT_METHODS = {
@@ -1306,7 +1317,19 @@ async function loadData(silent = false) {
         if (teachersRes?.success) teachersData = teachersRes.data || [];
         if (studentsRes?.success) studentsData = studentsRes.data || [];
         if (staffRes?.success) staffData = staffRes.data || [];
-        if (paymentsRes?.success) paymentsData = paymentsRes.data || [];
+        let finalPaymentsRes = paymentsRes;
+        if (!finalPaymentsRes?.success) {
+            // Bir marta qayta urinish (server/LB vaqtinchalik xatosi bo'lishi mumkin)
+            await new Promise(r => setTimeout(r, 800));
+            finalPaymentsRes = await API.getPayments().catch(() => finalPaymentsRes);
+        }
+        if (finalPaymentsRes?.success) {
+            paymentsData = finalPaymentsRes.data || [];
+            paymentsLoadError = null;
+        } else {
+            paymentsLoadError = finalPaymentsRes?.message || "To'lovlarni yuklab bo'lmadi";
+            if (!silent) showError(paymentsLoadError);
+        }
         if (staffPaymentsRes?.success) staffPaymentsData = staffPaymentsRes.data || [];
         if (debtsRes?.success) {
             debtsSummaryMap = debtsRes.data?.byEntity || debtsRes.byEntity || {};
@@ -1468,7 +1491,7 @@ function renderStats() {
     ]);
 
     const studentFeeAmount = sumMoney(
-        paymentsData.filter(p => p.paymentType === 'student_fee' && p.status === 'paid').map(p => p.amount)
+        paymentsData.filter(p => paymentTypeOf(p) === 'student_fee' && p.status === 'paid').map(p => p.amount)
     );
 
     const totalExpenseAmount = sumMoney([
@@ -1935,8 +1958,8 @@ function renderStaffPayments(payments) {
 // ═══════════════════════════════════════════════════════════
 
 function renderPayments(payments) {
-    const studentPayments = (payments || []).filter(p => p.paymentType !== 'teacher_salary');
-    const teacherPayments = (payments || []).filter(p => p.paymentType === 'teacher_salary');
+    const studentPayments = (payments || []).filter(p => paymentTypeOf(p) !== 'teacher_salary');
+    const teacherPayments = (payments || []).filter(p => paymentTypeOf(p) === 'teacher_salary');
 
     renderStudentPayments(studentPayments);
     renderTeacherPayments(teacherPayments);
@@ -1952,7 +1975,9 @@ function renderStudentPayments(payments) {
     updateSectionCount('studentPaymentsCount', sectionView.all.length, visiblePayments.length);
 
     if (!visiblePayments || visiblePayments.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" class="payments-empty"><i class="fas fa-user-graduate"></i><p>Ma'lumot yo'q</p><p class="sub">O'quvchi to'lovlari mavjud emas</p></td></tr>`;
+        tbody.innerHTML = paymentsLoadError
+            ? `<tr><td colspan="8" class="payments-empty"><i class="fas fa-exclamation-triangle"></i><p>Yuklab bo'lmadi</p><p class="sub">${escapeHtml(paymentsLoadError)} — sahifani yangilang</p></td></tr>`
+            : `<tr><td colspan="8" class="payments-empty"><i class="fas fa-user-graduate"></i><p>Ma'lumot yo'q</p><p class="sub">O'quvchi to'lovlari mavjud emas</p></td></tr>`;
         if (countBadge) countBadge.textContent = '0 ta';
         return;
     }
@@ -1963,8 +1988,8 @@ function renderStudentPayments(payments) {
         const statusClass = getStatusClass(payment.status);
         const statusLabel = formatStatus(payment.status);
         const paidAt = formatDateTimeFull(payment.paidAt || payment.createdAt);
-        const studentName = escapeHtml(payment.studentName || "Noma'lum");
-        const teacherName = escapeHtml(payment.teacherName || '-');
+        const studentName = escapeHtml(payment.studentName || payment.studentname || studentsData.find(x => String(x._id || x.id) === String(payment.studentId || payment.studentid))?.fullName || studentsData.find(x => String(x._id || x.id) === String(payment.studentId || payment.studentid))?.fullname || "Noma'lum");
+        const teacherName = escapeHtml(payment.teacherName || payment.teachername || teachersData.find(x => String(x._id || x.id) === String(payment.teacherId || payment.teacherid))?.fullName || teachersData.find(x => String(x._id || x.id) === String(payment.teacherId || payment.teacherid))?.fullname || '-');
         const amount = escapeHtml(formatMoney(payment.amount || 0));
         const month = escapeHtml(payment.month || '-');
         const pid = escapeHtml(payment._id || payment.id || '');
@@ -2011,7 +2036,9 @@ function renderTeacherPayments(payments) {
     updateSectionCount('teacherPaymentsCount', sectionView.all.length, visiblePayments.length);
 
     if (!visiblePayments || visiblePayments.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="payments-empty"><i class="fas fa-chalkboard-teacher"></i><p>Ma'lumot yo'q</p><p class="sub">O'qituvchi maoshlari mavjud emas</p></td></tr>`;
+        tbody.innerHTML = paymentsLoadError
+            ? `<tr><td colspan="7" class="payments-empty"><i class="fas fa-exclamation-triangle"></i><p>Yuklab bo'lmadi</p><p class="sub">${escapeHtml(paymentsLoadError)} — sahifani yangilang</p></td></tr>`
+            : `<tr><td colspan="7" class="payments-empty"><i class="fas fa-chalkboard-teacher"></i><p>Ma'lumot yo'q</p><p class="sub">O'qituvchi maoshlari mavjud emas</p></td></tr>`;
         if (countBadge) countBadge.textContent = '0 ta';
         return;
     }
@@ -2022,7 +2049,7 @@ function renderTeacherPayments(payments) {
         const statusClass = getStatusClass(payment.status);
         const statusLabel = formatStatus(payment.status);
         const paidAt = formatDateTimeFull(payment.paidAt || payment.createdAt);
-        const teacherName = escapeHtml(payment.teacherName || "Noma'lum");
+        const teacherName = escapeHtml(payment.teacherName || payment.teachername || teachersData.find(x => String(x._id || x.id) === String(payment.teacherId || payment.teacherid))?.fullName || teachersData.find(x => String(x._id || x.id) === String(payment.teacherId || payment.teacherid))?.fullname || "Noma'lum");
         const amount = escapeHtml(formatMoney(payment.amount || 0));
         const month = escapeHtml(payment.month || '-');
         const pid = escapeHtml(payment._id || payment.id || '');
@@ -2511,10 +2538,10 @@ function filterPayments() {
     if (status !== 'all') filteredStaff = filteredStaff.filter(p => p.status === status);
 
     if (type === 'student_fee') {
-        filtered = filtered.filter(p => p.paymentType !== 'teacher_salary');
+        filtered = filtered.filter(p => paymentTypeOf(p) !== 'teacher_salary');
         filteredStaff = [];
     } else if (type === 'teacher_salary') {
-        filtered = filtered.filter(p => p.paymentType === 'teacher_salary');
+        filtered = filtered.filter(p => paymentTypeOf(p) === 'teacher_salary');
         filteredStaff = [];
     } else if (type === 'staff_salary') {
         filtered = [];
