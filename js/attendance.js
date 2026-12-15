@@ -262,24 +262,6 @@ function showAttendanceSkeleton(tabType = 'staff') {
     skeleton.id = 'attendanceSkeleton';
     skeleton.style.cssText = 'width: 100%; animation: fadeInAttendanceSkeleton 0.3s ease;';
 
-    // Xodimlar davomat boti kartasi skeletoni (real karta o'lchamida)
-    const staffBotHtml = `
-        <div class="skeleton-staff-bot">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
-                <div class="skeleton-box skeleton-line" style="width:210px;max-width:60%;height:18px;"></div>
-                <div class="skeleton-box" style="width:110px;height:24px;border-radius:999px;flex-shrink:0;"></div>
-            </div>
-            <div class="skeleton-box skeleton-line" style="width:85%;height:11px;margin-top:12px;"></div>
-            <div class="skeleton-staff-bot-grid">
-                ${'<div><div class="skeleton-box skeleton-line" style="width:90px;height:11px;margin-bottom:6px;"></div><div class="skeleton-box" style="height:42px;border-radius:8px;"></div></div>'.repeat(4)}
-            </div>
-            <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;">
-                <div class="skeleton-box" style="width:140px;max-width:45%;height:42px;border-radius:8px;"></div>
-                <div class="skeleton-box" style="width:160px;max-width:45%;height:42px;border-radius:8px;"></div>
-            </div>
-        </div>
-    `;
-
     const toolbarHtml = `
         <div class="skeleton-att-toolbar">
             <div class="skeleton-att-group">
@@ -400,7 +382,10 @@ function showAttendanceSkeleton(tabType = 'staff') {
         contentHtml = searchHtml + cardsHtml;
     }
 
-    skeleton.innerHTML = staffBotHtml + toolbarHtml + tabsHtml + contentHtml;
+    // Xodimlar boti skeletoni bu yerda YO'Q: boshlang'ich ichki tab
+    // O'qituvchilar, bot kartasi faqat Xodimlar tabida chiqadi
+    // (uning skeletoni teacher-staff-attendance.js renderSkeleton ichida).
+    skeleton.innerHTML = toolbarHtml + tabsHtml + contentHtml;
     container.appendChild(skeleton);
 }
 
@@ -412,14 +397,15 @@ function hideAttendanceSkeleton() {
     const mainTabs = document.querySelector('.main-tabs');
     const tabStaff = document.getElementById('tab-content-staff');
     const tabGroups = document.getElementById('tab-content-groups');
-    const staffBotCard = document.getElementById('staffBotCard');
 
-    if (staffBotCard) staffBotCard.style.display = '';
     if (toolbar) toolbar.style.display = '';
     if (mainTabs) mainTabs.style.display = 'flex';
 
     if (tabStaff) tabStaff.style.display = '';
     if (tabGroups) tabGroups.style.display = '';
+
+    // Bot kartasi faqat Xodimlar ichki tabida ko'rinadi
+    syncStaffBotCardVisibility();
 }
 
 // ============================================================
@@ -564,6 +550,9 @@ function switchTab(tabName) {
         c.classList.toggle('active', c.id === `tab-content-${tabName}`);
     });
 
+    // Guruhlar tabida xodimlar boti kartasi ko'rinmasligi kerak
+    syncStaffBotCardVisibility();
+
     // ⭐ renderCurrentTab async — fire-and-forget
     renderCurrentTab();
 }
@@ -581,9 +570,42 @@ async function renderCurrentTab() {
 }
 
 // ============================================================
-// ⭐ XODIMLAR DAVOMAT BOTI (sahifa tepasidagi karta)
+// ⭐ XODIMLAR DAVOMAT BOTI (faqat Xodimlar ichki tabida)
 // Backend: /api/settings/staff-bot (GET/PUT/DELETE + /verify)
+// Karta O'qituvchilar va Guruhlar tablarida KO'RINMAYDI: u
+// TeacherStaffAttendance.render() chizgan #staffBotSlot ichiga
+// (ichki tablar ostida, statistika ustida) ko'chiriladi.
 // ============================================================
+function detachStaffBotCard() {
+    // Karta #staffAttendanceContainer ichidagi slotda turgan bo'lsa,
+    // container qayta chizilishidan (innerHTML) oldin uni saqlab
+    // qolish uchun tashqariga chiqarib yashiramiz.
+    const card = document.getElementById('staffBotCard');
+    if (!card) return;
+    card.style.display = 'none';
+    const container = document.querySelector('.attendance-container');
+    if (container && card.parentNode !== container) {
+        container.insertBefore(card, container.firstChild);
+    }
+}
+
+function syncStaffBotCardVisibility() {
+    const card = document.getElementById('staffBotCard');
+    if (!card) return;
+    const show = activeTab === 'staff' &&
+        typeof TeacherStaffAttendance !== 'undefined' &&
+        TeacherStaffAttendance._currentType === 'staff';
+    const slot = document.getElementById('staffBotSlot');
+    if (show && slot) {
+        if (card.parentNode !== slot) slot.appendChild(card);
+        card.style.display = '';
+    } else {
+        detachStaffBotCard();
+    }
+}
+window.detachStaffBotCard = detachStaffBotCard;
+window.syncStaffBotCardVisibility = syncStaffBotCardVisibility;
+
 function staffBotEls() {
     return {
         badge: document.getElementById('staffBotBadge'),
@@ -816,13 +838,13 @@ function initStaffBotCard() {
 
     els.deleteBtn.addEventListener('click', async () => {
         if (typeof appConfirm === 'function') {
-            if (!(await appConfirm('Xodimlar davomat botini uzasizmi? Xodimlar davomati guruh boti orqali yuboriladigan bo\'ladi.'))) return;
+            if (!(await appConfirm('Xodimlar davomat botini uzasizmi? Bot qayta ulanmaguncha xodimlar davomati Telegramga yuborilmaydi.'))) return;
         }
         await withStaffBotBusy(els.deleteBtn, async () => {
             try {
                 const res = await API.delete('/api/settings/staff-bot');
                 if (res && res.success) {
-                    setStaffBotStatus('Bot uzildi. Xodimlar davomati guruh boti orqali yuboriladi.', 'ok');
+                    setStaffBotStatus('Bot uzildi. Xodimlar davomati Telegramga yuborilmaydi.', 'ok');
                     applyStaffBotSettings({});
                 } else {
                     setStaffBotStatus('❌ ' + ((res && res.message) || 'Uzib bo\'lmadi'), 'err');

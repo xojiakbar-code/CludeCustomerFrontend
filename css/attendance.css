@@ -2769,7 +2769,7 @@
     }
 }
 
-/* ⭐ Xodimlar davomat boti kartasi (Davomat sahifasi tepasi) */
+/* ⭐ Xodimlar davomat boti kartasi (faqat Xodimlar ichki tabida, statistika ustida) */
 .staff-bot-card {
     padding: 18px 22px;
     background: var(--g-toolbar-bg, var(--bg-card));

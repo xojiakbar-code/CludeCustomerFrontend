@@ -110,7 +110,11 @@ const TeacherStaffAttendance = {
 
         this._date = options.date || (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; })();
         this._isLoading = true;
-        
+
+        // Xodimlar boti kartasi slotda turgan bo'lsa, container
+        // innerHTML bilan o'chib ketmasligi uchun oldin chiqariladi
+        if (typeof window.detachStaffBotCard === 'function') window.detachStaffBotCard();
+
         try {
             this.renderSkeleton();
             await this.loadData();
@@ -182,12 +186,30 @@ const TeacherStaffAttendance = {
                     <div class="ts-skeleton-box" style="width:38px;height:38px;border-radius:50%;flex-shrink:0;"></div>
                 </div>`;
         }
+        // Xodimlar tabidagina bot kartasi skeletoni ham chiqadi
+        // (real karta joyida: ichki tablar ostida, statistika ustida)
+        const staffBotSkeleton = this._currentType === 'staff' ? `
+                <div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:12px;padding:18px 22px;margin-bottom:16px;box-sizing:border-box;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+                        <div class="ts-skeleton-box" style="width:210px;max-width:60%;height:18px;border-radius:6px;"></div>
+                        <div class="ts-skeleton-box" style="width:110px;height:24px;border-radius:999px;flex-shrink:0;"></div>
+                    </div>
+                    <div class="ts-skeleton-box" style="width:85%;height:11px;border-radius:6px;margin-top:12px;"></div>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px 16px;margin-top:14px;">
+                        ${'<div><div class="ts-skeleton-box" style="width:90px;height:11px;border-radius:6px;margin-bottom:6px;"></div><div class="ts-skeleton-box" style="height:42px;"></div></div>'.repeat(4)}
+                    </div>
+                    <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;">
+                        <div class="ts-skeleton-box" style="width:140px;max-width:45%;height:42px;"></div>
+                        <div class="ts-skeleton-box" style="width:160px;max-width:45%;height:42px;"></div>
+                    </div>
+                </div>` : '';
         this._container.innerHTML = `
             <div class="ts-container" aria-hidden="true">
                 <div style="display:flex;gap:8px;margin-bottom:20px;background:var(--bg-hover);padding:6px;border-radius:12px;border:1px solid var(--border-color);box-sizing:border-box;">
                     <div class="ts-skeleton-box" style="flex:1;height:41px;background:var(--bg-card);"></div>
                     <div class="ts-skeleton-box" style="flex:1;height:41px;background:var(--bg-card);"></div>
                 </div>
+                ${staffBotSkeleton}
                 <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:20px;">
                     ${stats}
                 </div>
@@ -238,6 +260,9 @@ const TeacherStaffAttendance = {
     render() {
         if (!this._container) return;
 
+        // Bot kartasi slotda bo'lsa, innerHTML uni o'chirmasligi uchun chiqariladi
+        if (typeof window.detachStaffBotCard === 'function') window.detachStaffBotCard();
+
         const lockBanner = this._lockStatus.locked ? this.renderLockBanner() : '';
         const footer = !this._lockStatus.locked ? this.renderFooter() : '';
 
@@ -261,6 +286,7 @@ const TeacherStaffAttendance = {
                     </button>
                 </div>
 
+                ${this._currentType === 'staff' ? '<!-- Xodimlar davomat boti kartasi shu yerga ko\'chiriladi (faqat Xodimlar tabida) --><div id="staffBotSlot"></div>' : ''}
 
                 <!-- Table Area -->
                 <div id="ts-table-container">
@@ -270,6 +296,9 @@ const TeacherStaffAttendance = {
                 ${footer}
             </div>
         `;
+
+        // Xodimlar boti kartasi: faqat Xodimlar tabida, statistika ustida
+        if (typeof window.syncStaffBotCardVisibility === 'function') window.syncStaffBotCardVisibility();
     },
 
     renderLockBanner() {
@@ -434,6 +463,9 @@ const TeacherStaffAttendance = {
         if (this._currentType === type) return;
         this._currentType = type;
         this._editingBot = false;
+        // O'qituvchilarga o'tilsa bot kartasi darhol yashirinadi,
+        // Xodimlargada esa render tugagach slotga chiqadi
+        if (typeof window.syncStaffBotCardVisibility === 'function') window.syncStaffBotCardVisibility();
         this.init(this._container.id, { date: this._date });
     },
 
