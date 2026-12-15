@@ -131,4 +131,4 @@ function formatNumber(num) {
     return num?.toLocaleString() || '0';
 }
 
-console.log('✅ app.js yuklandi (Clude CRM)');
+console.log('✅ app.js yuklandi (CludeCRM)');

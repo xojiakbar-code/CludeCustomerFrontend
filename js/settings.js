@@ -508,7 +508,7 @@ function loadSettings() {
         const brandNameInput = document.getElementById('settingsBrandName');
         // ⭐ Inputda yozayotgan bo'lsa, matnni o'chirmaslik himoyasi
         if (brandNameInput && document.activeElement !== brandNameInput) {
-            const newValue = user.brandName || 'Clude CRM';
+            const newValue = (user.brandName === 'Clude CRM' ? 'CludeCRM' : user.brandName) || 'CludeCRM';
             if (brandNameInput.value !== newValue) {
                 brandNameInput.value = newValue;
             }
@@ -934,7 +934,7 @@ function renderDevices(sessions, currentId) {
     const current = sessions.find(s => s.id === currentId);
     if (current) {
         document.getElementById('currentDeviceName').textContent = current.deviceName || 'Bu qurilma';
-        document.getElementById('currentDeviceApp').textContent = current.appVersion || 'Clude CRM v1.0';
+        document.getElementById('currentDeviceApp').textContent = current.appVersion || 'CludeCRM';
         document.getElementById('currentDeviceLocation').textContent = '📍 ' + (current.location || 'Toshkent, O\'zbekiston');
         document.getElementById('currentDeviceTime').textContent = current.lastActive ? 'Hozir faol' : 'Noma\'lum';
         document.getElementById('currentDeviceIp').textContent = current.ip || '—';
@@ -951,7 +951,7 @@ function renderDevices(sessions, currentId) {
                 <div class="device-info">
                     <div class="device-name">${device.deviceName || 'Noma\'lum qurilma'}</div>
                     <div class="device-details">
-                        <span class="device-app"><i class="fas fa-code"></i> ${device.appVersion || 'Clude CRM'}</span>
+                        <span class="device-app"><i class="fas fa-code"></i> ${device.appVersion || 'CludeCRM'}</span>
                         <span class="device-location"><i class="fas fa-map-marker-alt"></i> ${device.location || 'Noma\'lum'}</span>
                     </div>
                 </div>

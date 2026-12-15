@@ -382,7 +382,7 @@ function showTeacherProfileSkeleton() {
         <div class="skeleton-section">
             <div class="skeleton-box skeleton-line" style="width: 30%; margin-bottom: 16px;"></div>
             <div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px;">
-                ${Array(7).fill(0).map(function() { return '<div class="skeleton-box" style="height: 380px; border-radius: 12px;"></div>'; }).join('')}
+                ${Array(7).fill(0).map(function() { return '<div class="skeleton-box" style="height: 330px; border-radius: 12px;"></div>'; }).join('')}
             </div>
         </div>
     `;

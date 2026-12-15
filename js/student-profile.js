@@ -409,7 +409,7 @@ function showStudentProfileSkeleton() {
             <div class="skeleton-box skeleton-line" style="width: 30%; min-width: 160px; margin-bottom: 16px;"></div>
             <div class="skeleton-timetable-scroll">
                 <div class="skeleton-timetable-grid">
-                    ${Array(7).fill(0).map(() => `<div class="skeleton-box" style="height: 240px; border-radius: 12px;"></div>`).join('')}
+                    ${Array(7).fill(0).map(() => `<div class="skeleton-box" style="height: 330px; border-radius: 12px;"></div>`).join('')}
                 </div>
             </div>
         </div>

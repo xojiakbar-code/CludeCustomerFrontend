@@ -277,7 +277,7 @@ const Auth = {
                 schoolName: data.user.schoolName || data.user.schoolname || data.user.school_name
                     || data.user.centerName || data.user.centername || data.user.center_name
                     || data.user.organizationName || data.user.companyName || '',
-                brandName: data.user.brandName || data.user.brandname || 'Clude CRM' } : data.user;
+                brandName: (data.user.brandName || data.user.brandname) === 'Clude CRM' ? 'CludeCRM' : (data.user.brandName || data.user.brandname || 'CludeCRM') } : data.user;
             if (!serverUser) return { valid: false, reason: 'no_user' };
 
             const localUser = this.getUser();
@@ -310,7 +310,7 @@ const Auth = {
                     schoolName: serverUser.schoolName || '',
                     language: serverUser.language || 'uz',
                     // ⭐ O'CHIRILDI: theme: serverUser.theme || 'auto' — endi 'auto' hech qayerda yozilmaydi
-                    brandName: serverUser.brandName || 'Clude CRM',
+                    brandName: serverUser.brandName || 'CludeCRM',
                     logo: serverUser.logo || null
                 };
 
@@ -446,7 +446,7 @@ const Auth = {
     updateSidebarBrand(user) {
         if (!user) return;
 
-        const brandName = user.brandName || 'Clude CRM';
+        const brandName = (user.brandName === 'Clude CRM' ? 'CludeCRM' : user.brandName) || 'CludeCRM';
         const logoUrl = user.logo;
         const pref = localStorage.getItem('logoBgPreference') || 'transparent';
 
@@ -507,10 +507,7 @@ const Auth = {
             }
         });
 
-        document.querySelectorAll('.brand-version').forEach(el => {
-            el.textContent = 'v1.0';
-            el.style.display = '';
-        });
+        document.querySelectorAll('.brand-version').forEach(el => { el.remove(); });
     },
 
     startRealtimeSync() {

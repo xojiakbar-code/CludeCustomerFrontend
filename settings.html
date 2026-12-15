@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Clude CRM v1.0 - Sozlamalar</title>
+    <title>CludeCRM - Sozlamalar</title>
 
     <!-- ⭐ THEME: Sahifa ochilishdayoq saqlangan theme ni qo'yamiz — miltillash yo'q -->
     <script>
@@ -23,13 +23,13 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
 
-    <link rel="stylesheet" href="css/style.css?v=20261215b9" />
+    <link rel="stylesheet" href="css/style.css?v=20261215b26" />
     <link rel="stylesheet" href="css/input.css" />
     <link rel="stylesheet" href="css/modal.css" />
     <link rel="stylesheet" href="css/theme.css" />
     <link rel="stylesheet" href="css/responsive.css" />
     <link rel="stylesheet" href="css/settings.css" />
-    <link rel="stylesheet" href="css/sidebar.css?v=20261215b9" />
+    <link rel="stylesheet" href="css/sidebar.css?v=20261215b26" />
 
     <style>
         /* ═══════════════════════════════════════════════════════
@@ -422,6 +422,7 @@
             .brand-preview-buttons { justify-content: center; }
         }
     </style>
+    <link rel="stylesheet" href="css/skeleton.css?v=20261215b26" />
 </head>
 <body>
     <div class="app-container">
@@ -429,8 +430,7 @@
             <div class="sidebar-brand">
                 <div class="brand-icon"><i class="fas fa-crown"></i></div>
                 <div class="brand-text">
-                    <span class="brand-name">Clude CRM</span>
-                    <span class="brand-version">v1.0</span>
+                    <span class="brand-name">CludeCRM</span>
                 </div>
             </div>
             <nav class="sidebar-nav">
@@ -501,7 +501,7 @@
                         <div class="user-avatar"><span id="userInitial">A</span></div>
                         <div class="user-info">
                             <p class="user-name" id="userName">Admin</p>
-                            <p class="user-role text-muted">Clude CRM</p>
+                            <p class="user-role text-muted">CludeCRM</p>
                         </div>
                     </div>
                 </div>
@@ -587,7 +587,7 @@
                                 <input
                                     type="text"
                                     id="settingsBrandName"
-                                    placeholder="Clude CRM"
+                                    placeholder="CludeCRM"
                                     maxlength="18"
                                     autocomplete="off"
                                 />
@@ -736,7 +736,7 @@
                                     <span class="badge-current">🔵 Joriy</span>
                                 </div>
                                 <div class="device-details">
-                                    <span class="device-app" id="currentDeviceApp">Clude CRM v1.0</span>
+                                    <span class="device-app" id="currentDeviceApp">CludeCRM</span>
                                     <span class="device-location" id="currentDeviceLocation">📍 Toshkent, O'zbekiston</span>
                                 </div>
                             </div>
@@ -797,16 +797,16 @@
     </script>
 
     <script src="js/api.js"></script>
-    <script src="js/auth.js?v=20261215b10"></script>
+    <script src="js/auth.js?v=20261215b26"></script>
     <script src="js/theme.js"></script>
     <script src="js/i18n.js"></script>
     <script src="js/utils.js"></script>
     
     <!-- Logo uchun GIF va Videolarni qo'llab-quvvatlash modullari -->
     <script src="js/avatar-media.js"></script>
-    <script src="js/avatar-upload.js?v=20261215b19"></script>
+    <script src="js/avatar-upload.js?v=20261215b26"></script>
     
-    <script src="js/settings.js?v=20261215b14"></script>
+    <script src="js/settings.js?v=20261215b26"></script>
     <script>
         // Markaz/brend nomi maydonlari bo'sh qolmasligi uchun zaxira to'ldirish
         (function () {
@@ -816,7 +816,7 @@
                     var school = document.getElementById('settingsSchool');
                     if (school && !school.value) school.value = (u && (u.schoolName || u.schoolname || u.centerName)) || "Nurli Ta'lim Markazi";
                     var brand = document.getElementById('settingsBrandName');
-                    if (brand && !brand.value) brand.value = (u && (u.brandName || u.brandname)) || 'Clude CRM';
+                    if (brand && !brand.value) brand.value = ((u && (u.brandName || u.brandname)) === 'Clude CRM' ? 'CludeCRM' : (u && (u.brandName || u.brandname))) || 'CludeCRM';
                 } catch (e) {}
             }
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fill); else fill();
