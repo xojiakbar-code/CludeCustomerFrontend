@@ -15,6 +15,8 @@ const DavomatModal = {
     _isManuallyUnlocked: false,
     _isSending: false,
     _isLocked: false,
+    _lock: null,
+    _groupId: null,
 
     ICONS: {
         present: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><polyline points="20 6 9 17 4 12"/></svg>`,
@@ -37,6 +39,8 @@ const DavomatModal = {
         this._isManuallyUnlocked = false;
         this._isSending = false;
         this._isLocked = false;
+        this._lock = null;
+        this._groupId = groupId;
 
         this._buildLoadingModal();
 
@@ -57,7 +61,10 @@ const DavomatModal = {
                 return;
             }
 
-            await this._loadExistingAttendance(groupId, this._currentDate);
+            await Promise.all([
+                this._loadExistingAttendance(groupId, this._currentDate),
+                this._loadLockStatus(groupId, this._currentDate)
+            ]);
             this._buildModal();
 
         } catch (error) {
@@ -102,6 +109,74 @@ const DavomatModal = {
             }
         } catch (error) {
             this._attendanceData = new Map();
+        }
+    },
+
+    async _loadLockStatus(groupId, date) {
+        try {
+            const res = await API.get(`/api/groups/${groupId}/attendance/lock-status`, { date }, false);
+            if (res && res.success && res.locked) {
+                this._lock = res.lock;
+                this._isLocked = true;
+            } else {
+                this._lock = null;
+                this._isLocked = false;
+            }
+        } catch (e) {
+            this._lock = null;
+            this._isLocked = false;
+        }
+    },
+
+    _lockBannerHtml() {
+        if (!this._isLocked) return '';
+        const info = (typeof attLockInfo === 'function') ? attLockInfo(this._lock) : null;
+        const expired = !!(info && info.expired);
+        const left = info && info.remainingText
+            ? ` Tahrirlash uchun qolgan vaqt: <b>${info.remainingText}</b> (yuborilgan vaqtdan 20 soat).`
+            : '';
+        return `
+            <div class="att-lock-banner ${expired ? 'expired' : ''}" style="margin: 14px 16px 0;">
+                <div class="att-lock-icon">${this.ICONS.lock}</div>
+                <div class="att-lock-text">
+                    <h4>${expired ? 'Davomat to\'liq muzlagan!' : 'Davomat yuborilgan va muzlatilgan!'}</h4>
+                    <p>${expired
+                        ? 'Yuborilganidan 20 soat o\'tgan — endi tahrirlash mumkin emas.'
+                        : 'Tahrirlash bosilsa Telegramdagi xabarlar o\'chiriladi va davomat ochiladi.' + left}</p>
+                </div>
+                ${(!info || info.canEdit) ? `<button type="button" class="att-lock-edit-btn" id="davomatUnlockBtn"><i class="fas fa-edit"></i> Tahrirlash</button>` : ''}
+            </div>`;
+    },
+
+    async _handleUnlock() {
+        const warn = (typeof attLockWarnText === 'function')
+            ? attLockWarnText(this._lock)
+            : 'Diqqat! Telegramdagi xabarlar o\'chiriladi. Davom etasizmi?';
+        if (typeof appConfirm === 'function' && !(await appConfirm(warn))) return;
+        const btn = document.getElementById('davomatUnlockBtn');
+        if (btn) { btn.disabled = true; btn.innerHTML = `${this.ICONS.spinner} Ochilmoqda...`; }
+        try {
+            const res = await API.post('/api/attendances/unlock', {
+                date: this._currentDate,
+                lockType: 'students',
+                groupId: this._groupId
+            });
+            if (res && res.success) {
+                showToast('✅ Tahrirlash uchun ochildi! Telegramdagi xabarlar o\'chirildi.', 'success');
+                this._isLocked = false;
+                this._lock = null;
+                this._buildModal();
+                if (typeof this._onSave === 'function') {
+                    await this._onSave({ groupId: this._groupId, date: this._currentDate, unlocked: true });
+                }
+            } else {
+                showToast('❌ ' + ((res && res.message) || 'Ochib bo\'lmadi!'), 'error');
+                if (res && res.editExpired) { this._lock = res.lock || this._lock; this._buildModal(); }
+                else if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-edit"></i> Tahrirlash'; }
+            }
+        } catch (error) {
+            showToast('❌ Tarmoq xatosi: ' + (error.message || error), 'error');
+            if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-edit"></i> Tahrirlash'; }
         }
     },
 
@@ -169,6 +244,7 @@ const DavomatModal = {
                     <button class="davomat-modal-close" type="button" id="davomatCloseBtn">×</button>
                 </div>
 
+                ${this._lockBannerHtml()}
                 <div class="davomat-modal-body">
                     <div class="davomat-stats">
                         <div class="davomat-stat davomat-stat-total"><span class="davomat-stat-value" id="dmStatTotal">${stats.total}</span><span class="davomat-stat-label">Jami</span></div>
@@ -209,7 +285,7 @@ const DavomatModal = {
                         Bekor qilish
                     </button>
                     
-                    <button class="btn-secondary" type="button" id="davomatSendBtn"
+                    ${this._isLocked ? '' : `<button class="btn-secondary" type="button" id="davomatSendBtn"
                             style="width:auto !important; flex:none !important; padding: 10px 20px; font-size: 0.85rem; font-weight: 600; border-radius: 8px; cursor: pointer; display:flex; align-items:center; gap:8px; white-space:nowrap;">
                         <i class="fab fa-telegram-plane"></i> Telegramga yuborish
                     </button>
@@ -217,7 +293,7 @@ const DavomatModal = {
                     <button class="btn-primary" type="button" id="davomatSaveBtn" 
                             style="width:auto !important; flex:none !important; padding: 10px 20px; font-size: 0.85rem; font-weight: 600; border-radius: 8px; cursor: pointer; display:flex; align-items:center; gap:8px; white-space:nowrap;">
                         ${this.ICONS.save} Saqlash
-                    </button>
+                    </button>`}
                 </div>
             </div>
         `;
@@ -248,8 +324,8 @@ const DavomatModal = {
             : initial;
 
         const isFrozen = student.status === 'frozen' || student.status === 'inactive';
-        const disabledAttr = isFrozen ? 'disabled' : '';
-        const disabledStyle = isFrozen ? 'opacity: 0.4; cursor: not-allowed;' : '';
+        const disabledAttr = (isFrozen || this._isLocked) ? 'disabled' : '';
+        const disabledStyle = (isFrozen || this._isLocked) ? 'opacity: 0.4; cursor: not-allowed;' : '';
 
         return `
             <tr class="davomat-row" data-student-id="${studentId}" style="${isFrozen ? 'background: rgba(255,59,48,0.03);' : ''}">
@@ -282,6 +358,9 @@ const DavomatModal = {
 
         const sendBtn = document.getElementById('davomatSendBtn');
         if (sendBtn) sendBtn.addEventListener('click', () => this._handleSendTelegram());
+
+        const unlockBtn = document.getElementById('davomatUnlockBtn');
+        if (unlockBtn) unlockBtn.addEventListener('click', () => this._handleUnlock());
 
         modal.querySelectorAll('.dm-status-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
@@ -409,7 +488,7 @@ const DavomatModal = {
     },
 
     async _handleSave() {
-        if (this._isSaving) return;
+        if (this._isSaving || this._isLocked) return;
 
         const stats = this._calculateStats();
         if (stats.present === 0 && stats.reason === 0 && stats.absent === 0) {
@@ -542,12 +621,11 @@ const DavomatModal = {
                 if (r.students?.failed > 0) msg += `, ${r.students.failed} xato`;
                 if (r.students?.skipped > 0) msg += `, ${r.students.skipped} o'tkazildi (botga ulanmagan)`;
                 msg += `\n👨‍🏫 O'qituvchi: ${r.teacher?.sent ? '✅' : '—'}`;
-                showToast(msg, 'success');
+                showToast(msg + '\n🔒 Davomat muzlatildi. Tahrirlash 20 soat ichida mumkin.', 'success');
                 this._isLocked = true;
-                if (saveStatus) { saveStatus.className = 'davomat-save-status success'; saveStatus.innerHTML = `${this.ICONS.lock} Yuborildi va qulflandi`; saveStatus.style.display = 'flex'; }
-                document.querySelectorAll('#davomatModal .dm-status-btn').forEach(b => { b.disabled = true; });
+                this._lock = res.lock || { sentAt: new Date().toISOString(), lockedAt: new Date().toISOString() };
                 if (typeof this._onSave === 'function') await this._onSave({ groupId, date, stats });
-                setTimeout(() => { this.close(); }, 1200);
+                this._buildModal();
             } else {
                 showToast('❌ ' + (res.message || 'Telegramga yuborishda xatolik!') + ((res.error && !(res.message||'').includes(res.error)) ? ` (${res.error})` : '') + ((res.result?.channel?.error && !(res.message||'').includes(res.result.channel.error)) ? `\nKanal: ${res.result.channel.error}` : ''), 'error');
                 if (saveStatus) { saveStatus.className = 'davomat-save-status error'; saveStatus.innerHTML = '❌ Yuborilmadi'; }

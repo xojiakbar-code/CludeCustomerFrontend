@@ -594,7 +594,13 @@ function staffBotEls() {
         verifyBtn: document.getElementById('staffBotVerifyBtn'),
         saveBtn: document.getElementById('staffBotSaveBtn'),
         deleteBtn: document.getElementById('staffBotDeleteBtn'),
-        status: document.getElementById('staffBotStatus')
+        status: document.getElementById('staffBotStatus'),
+        tokenEye: document.getElementById('staffBotTokenEye'),
+        tokenEdit: document.getElementById('staffBotTokenEdit'),
+        chatTypeEdit: document.getElementById('staffBotChatTypeEdit'),
+        channelIdEdit: document.getElementById('staffBotChannelIdEdit'),
+        passwordEye: document.getElementById('staffBotPasswordEye'),
+        passwordEdit: document.getElementById('staffBotPasswordEdit')
     };
 }
 
@@ -607,27 +613,128 @@ function setStaffBotStatus(text, kind) {
     status.textContent = text;
 }
 
+// Render uslubi: saqlangan maydon ******** + readonly,
+// ko'z = ko'rish, qalam = shu maydonni tahrirlash (har biriga alohida)
+const staffBotState = {
+    settings: {},
+    editing: { token: false, chatType: false, channelId: false, password: false },
+    revealed: { token: false, password: false }
+};
+const STAFF_BOT_STARS = '********';
+
 function applyStaffBotSettings(s) {
     const els = staffBotEls();
     if (!els.badge) return;
     s = s || {};
+    staffBotState.settings = s;
+    staffBotState.editing = { token: false, chatType: false, channelId: false, password: false };
+    staffBotState.revealed = { token: false, password: false };
     const connected = !!s.botTokenSet;
     els.badge.textContent = connected
         ? 'Ulangan' + (s.botUsername ? ' @' + s.botUsername : '')
         : 'Sozlanmagan';
     els.badge.classList.toggle('connected', connected);
-    // Saqlangan token ko'rsatilmaydi: bo'sh qoldirilsa eskisi ishlatiladi
-    els.token.value = '';
-    els.token.placeholder = connected
-        ? (s.botToken || '••••••••••') + ' (o\'zgartirish uchun yangi token kiriting)'
-        : '123456789:ABCdef...';
+
+    // Token: saqlangan bo'lsa ******** (bo'sh emas), readonly
+    els.token.type = 'password';
+    els.token.value = connected ? STAFF_BOT_STARS : '';
+    els.token.placeholder = '123456789:ABCdef...';
+    els.token.readOnly = connected;
+    if (els.tokenEye) { els.tokenEye.style.display = connected ? '' : 'none'; els.tokenEye.innerHTML = '<i class="fas fa-eye"></i>'; els.tokenEye.classList.remove('active'); }
+    if (els.tokenEdit) { els.tokenEdit.style.display = connected ? '' : 'none'; els.tokenEdit.classList.remove('active'); }
+
     els.chatType.value = s.channelType === 'group' ? 'group' : 'channel';
+    els.chatType.disabled = connected;
+    if (els.chatTypeEdit) { els.chatTypeEdit.style.display = connected ? '' : 'none'; els.chatTypeEdit.classList.remove('active'); }
+
     els.channelId.value = s.channelId || '';
-    els.password.value = '';
-    els.password.placeholder = s.botPasswordSet
-        ? 'Parol o\'rnatilgan (o\'zgartirish uchun yangi parol kiriting)'
-        : 'Parol qo\'yilmasa bo\'sh qoldiring';
+    els.channelId.readOnly = connected;
+    if (els.channelIdEdit) { els.channelIdEdit.style.display = connected ? '' : 'none'; els.channelIdEdit.classList.remove('active'); }
+
+    // Parol: o'rnatilgan bo'lsa ********, readonly
+    els.password.type = 'password';
+    els.password.value = s.botPasswordSet ? STAFF_BOT_STARS : '';
+    els.password.placeholder = 'Parol qo\'yilmasa bo\'sh qoldiring';
+    els.password.readOnly = !!s.botPasswordSet;
+    if (els.passwordEye) { els.passwordEye.style.display = s.botPasswordSet ? '' : 'none'; els.passwordEye.innerHTML = '<i class="fas fa-eye"></i>'; els.passwordEye.classList.remove('active'); }
+    if (els.passwordEdit) { els.passwordEdit.style.display = s.botPasswordSet ? '' : 'none'; els.passwordEdit.classList.remove('active'); }
+
     els.deleteBtn.style.display = connected ? '' : 'none';
+}
+
+// Qalam: faqat shu maydon ochiladi; qayta bosilsa bekor (eski holat)
+function toggleStaffBotFieldEdit(field) {
+    const els = staffBotEls();
+    const map = {
+        token: { input: els.token, btn: els.tokenEdit, placeholder: 'Yangi bot token kiriting' },
+        chatType: { input: els.chatType, btn: els.chatTypeEdit },
+        channelId: { input: els.channelId, btn: els.channelIdEdit, placeholder: '-1001234567890 yoki @kanal_nomi' },
+        password: { input: els.password, btn: els.passwordEdit, placeholder: 'Yangi kirish paroli kiriting' }
+    };
+    const m = map[field];
+    if (!m || !m.input) return;
+    if (staffBotState.editing[field]) {
+        applyStaffBotSettings(staffBotState.settings);
+        return;
+    }
+    staffBotState.editing[field] = true;
+    if (m.btn) m.btn.classList.add('active');
+    if (field === 'chatType') {
+        m.input.disabled = false;
+    } else {
+        m.input.readOnly = false;
+        if (field === 'token' || field === 'password') {
+            // ******** ustiga yozib bo'lmaydi — yangi qiymat uchun tozalanadi
+            m.input.value = '';
+            m.input.type = 'password';
+            staffBotState.revealed[field] = false;
+            const eye = field === 'token' ? els.tokenEye : els.passwordEye;
+            if (eye) { eye.innerHTML = '<i class="fas fa-eye"></i>'; eye.classList.remove('active'); }
+        }
+        if (m.placeholder) m.input.placeholder = m.placeholder;
+    }
+    m.input.focus();
+    if (m.input.select) m.input.select();
+}
+
+// Ko'z: saqlangan qiymatni serverdan olib ko'rsatish / yashirish
+async function toggleStaffBotReveal(field) {
+    const els = staffBotEls();
+    const input = field === 'token' ? els.token : els.password;
+    const eye = field === 'token' ? els.tokenEye : els.passwordEye;
+    if (!input) return;
+    // Tahrirlash rejimida yozilayotgan qiymat shunchaki ko'rsatiladi
+    if (staffBotState.editing[field]) {
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        if (eye) { eye.innerHTML = show ? '<i class="fas fa-eye-slash"></i>' : '<i class="fas fa-eye"></i>'; eye.classList.toggle('active', show); }
+        return;
+    }
+    if (staffBotState.revealed[field]) {
+        staffBotState.revealed[field] = false;
+        input.value = STAFF_BOT_STARS;
+        input.type = 'password';
+        if (eye) { eye.innerHTML = '<i class="fas fa-eye"></i>'; eye.classList.remove('active'); }
+        return;
+    }
+    if (eye) eye.disabled = true;
+    try {
+        const res = await API.post('/api/settings/staff-bot/reveal', {
+            field: field === 'token' ? 'botToken' : 'botPassword'
+        });
+        if (res && res.success && res.value) {
+            staffBotState.revealed[field] = true;
+            input.value = res.value;
+            input.type = 'text';
+            if (eye) { eye.innerHTML = '<i class="fas fa-eye-slash"></i>'; eye.classList.add('active'); }
+        } else {
+            setStaffBotStatus('❌ ' + ((res && res.message) || 'Ko\'rsatib bo\'lmadi'), 'err');
+        }
+    } catch (e) {
+        setStaffBotStatus('❌ Tarmoq xatosi: ' + (e.message || e), 'err');
+    } finally {
+        if (eye) eye.disabled = false;
+    }
 }
 
 async function loadStaffBotSettings() {
@@ -642,11 +749,13 @@ async function loadStaffBotSettings() {
 
 function staffBotPayload() {
     const els = staffBotEls();
+    const st = staffBotState;
     return {
-        botToken: els.token.value.trim(),
+        // Tahrirlanmayotgan saqlangan maydon ******** ketadi = o'zgarmagan
+        botToken: st.editing.token || !st.settings.botTokenSet ? els.token.value.trim() : STAFF_BOT_STARS,
         channelType: els.chatType.value,
         channelId: els.channelId.value.trim(),
-        botPassword: els.password.value.trim()
+        botPassword: st.editing.password || !st.settings.botPasswordSet ? els.password.value.trim() : STAFF_BOT_STARS
     };
 }
 
@@ -663,6 +772,13 @@ function initStaffBotCard() {
     if (!els.badge) return;
 
     loadStaffBotSettings();
+
+    if (els.tokenEye) els.tokenEye.addEventListener('click', () => toggleStaffBotReveal('token'));
+    if (els.passwordEye) els.passwordEye.addEventListener('click', () => toggleStaffBotReveal('password'));
+    if (els.tokenEdit) els.tokenEdit.addEventListener('click', () => toggleStaffBotFieldEdit('token'));
+    if (els.chatTypeEdit) els.chatTypeEdit.addEventListener('click', () => toggleStaffBotFieldEdit('chatType'));
+    if (els.channelIdEdit) els.channelIdEdit.addEventListener('click', () => toggleStaffBotFieldEdit('channelId'));
+    if (els.passwordEdit) els.passwordEdit.addEventListener('click', () => toggleStaffBotFieldEdit('password'));
 
     els.verifyBtn.addEventListener('click', () => withStaffBotBusy(els.verifyBtn, async () => {
         setStaffBotStatus('Tekshirilmoqda...');
@@ -832,6 +948,7 @@ async function loadGroupsData() {
             allAttendances = [];
         }
 
+        await loadGroupLocks();
         window._groupsLoaded = true;
         updateTabBadges();
 
@@ -843,6 +960,41 @@ async function loadGroupsData() {
         allAttendances = [];
     }
 }
+
+// Guruhlar davomati muzlaganmi (yuborilganmi) — karta tugmalari uchun
+window._groupLocks = window._groupLocks || {};
+async function loadGroupLocks() {
+    window._groupLocks = {};
+    await Promise.all((allGroups || []).map(async (group) => {
+        try {
+            const res = await API.get(`/api/groups/${group._id}/attendance/lock-status`, { date: currentDate }, false);
+            if (res && res.success && res.locked) window._groupLocks[group._id] = res.lock;
+        } catch (e) { /* lock o'qilmasa karta oddiy holatda qoladi */ }
+    }));
+}
+
+window.unlockGroupAttendance = async function(groupId) {
+    const lock = window._groupLocks?.[groupId];
+    const warn = (typeof attLockWarnText === 'function')
+        ? attLockWarnText(lock)
+        : 'Diqqat! Telegramdagi xabarlar o\'chiriladi. Davom etasizmi?';
+    if (typeof appConfirm === 'function' && !(await appConfirm(warn))) return;
+    try {
+        const res = await API.post('/api/attendances/unlock', {
+            date: currentDate, lockType: 'students', groupId
+        });
+        if (res && res.success) {
+            showToast('✅ Tahrirlash uchun ochildi! Telegramdagi xabarlar o\'chirildi.', 'success');
+            await loadGroupsData();
+            renderGroupsTab();
+        } else {
+            showToast('❌ ' + ((res && res.message) || 'Ochib bo\'lmadi!'), 'error');
+            if (res && res.editExpired) { await loadGroupsData(); renderGroupsTab(); }
+        }
+    } catch (error) {
+        showToast('❌ Tarmoq xatosi: ' + (error.message || error), 'error');
+    }
+};
 
 function updateTabBadges() {
     const groupsBadge = document.getElementById('groupsTabBadge');
@@ -943,6 +1095,10 @@ function renderGroupsTab() {
         const stats = calculateGroupStats(group);
 
         const isDone = stats.marked > 0;
+        const lock = window._groupLocks?.[group._id] || null;
+        const lockInfo = lock && typeof attLockInfo === 'function' ? attLockInfo(lock) : null;
+        const isLocked = !!lock;
+        const canEditLock = !lockInfo || lockInfo.canEdit;
 
         return `
             <div class="group-card-att" data-group-id="${group._id}">
@@ -983,20 +1139,34 @@ function renderGroupsTab() {
                     <div class="group-progress-bar-fill ${stats.level}" style="width:${stats.percent}%; height: 100%; border-radius: 3px; background: ${stats.level === 'high' ? '#34c759' : stats.level === 'medium' ? '#ff9500' : '#ff3b30'};"></div>
                 </div>
 
+                ${isLocked ? `<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;padding:8px 12px;border-radius:8px;background:rgba(52,199,89,.1);border:1px solid rgba(52,199,89,.3);color:var(--text-muted);font-size:0.78rem;">
+                    <i class="fas fa-lock" style="color:#34c759;"></i>
+                    <span>${canEditLock
+                        ? 'Yuborilgan va muzlatilgan' + (lockInfo && lockInfo.remainingText ? ` · tahrirlashga ${lockInfo.remainingText} qoldi` : '')
+                        : 'To\'liq muzlagan (20 soat o\'tgan)'}</span>
+                </div>` : ''}
                 <div class="group-actions-row" style="display:flex; gap:8px;">
                     <button class="btn-group-davomat"
                             onclick="window.openDavomatModal('${group._id}')"
                             style="flex:1; padding: 12px; background: ${isDone ? 'linear-gradient(180deg, #34c759 0%, #2fb350 100%)' : 'var(--text-primary)'}; color: ${isDone ? '#fff' : 'var(--bg-primary)'}; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s;">
-                        <i class="fas fa-${isDone ? 'edit' : 'clipboard-check'}"></i>
-                        <span>${isDone ? 'Tahrirlash' : 'Davomat qilish'}</span>
+                        <i class="fas fa-${isLocked ? 'lock' : (isDone ? 'edit' : 'clipboard-check')}"></i>
+                        <span>${isLocked ? 'Ko\'rish' : (isDone ? 'Tahrirlash' : 'Davomat qilish')}</span>
                     </button>
-                    <button class="btn-group-telegram" id="groupSendBtn-${group._id}"
+                    ${isLocked
+                        ? (canEditLock ? `<button class="btn-group-telegram" id="groupSendBtn-${group._id}"
+                            onclick="window.unlockGroupAttendance('${group._id}')"
+                            title="Telegramdagi xabarlarni o'chirish va tahrirlash uchun ochish"
+                            style="flex:1; padding: 12px; background: var(--text-primary); color: var(--bg-primary); border: none; border-radius: 8px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s;">
+                        <i class="fas fa-edit"></i>
+                        <span>Tahrirlash</span>
+                    </button>` : '')
+                        : `<button class="btn-group-telegram" id="groupSendBtn-${group._id}"
                             onclick="window.sendGroupAttendanceTelegram('${group._id}')"
                             title="Saqlangan davomatni Telegramga yuborish"
                             style="flex:1; padding: 12px; background: #229ED9; color: #fff; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s;">
                         <i class="fab fa-telegram-plane"></i>
                         <span>Telegramga yuborish</span>
-                    </button>
+                    </button>`}
                 </div>
             </div>
         `;
@@ -1046,7 +1216,7 @@ window.sendGroupAttendanceTelegram = async function(groupId) {
             if (r.students?.failed > 0) msg += `, ${r.students.failed} xato`;
             if (r.students?.skipped > 0) msg += `, ${r.students.skipped} o'tkazildi (botga ulanmagan)`;
             msg += `\n👨‍🏫 O'qituvchi: ${r.teacher?.sent ? '✅' : '—'}`;
-            showToast(msg, 'success');
+            showToast(msg + '\n🔒 Davomat muzlatildi. Tahrirlash 20 soat ichida mumkin.', 'success');
             await loadGroupsData();
             renderGroupsTab();
         } else {

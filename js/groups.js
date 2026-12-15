@@ -6,7 +6,7 @@
 // ⭐ Ko'rish (Eye) tugmasi kartalarda va View modalda avatar
 // ⭐ Dinamik Turi / Til / Yo'nalish / Tavsif saqlanishi
 // ⭐ Telegram Bot (Kanal / Guruh) + Webhook tekshiruvi
-// ⭐ Davomat yuborish / Tahrirlash (24 soat lock)
+// ⭐ Davomat yuborish / Tahrirlash (20 soat lock)
 // ⭐ "cc delete <guruh nomi>" tasdiqlash modali
 // ⭐ Skeleton Loading + Glassmorphism xabar
 // ============================================================
@@ -1117,17 +1117,28 @@ function renderGroupCard(group) {
     const todayDate = getTodayDateStr();
     const lockStatus = window._attendanceLocks?.[group._id]?.[todayDate] || null;
     const isLocked = !!lockStatus;
+    const lockInfo = lockStatus && typeof attLockInfo === 'function' ? attLockInfo(lockStatus) : null;
+    const canEditLock = !lockInfo || lockInfo.canEdit;
 
     let actionButton = '';
     if (hasTelegram && isVerified) {
-        if (isLocked) {
+        if (isLocked && canEditLock) {
             actionButton = `
                 <button type="button" class="btn-group-edit"
                         onclick="event.stopPropagation(); handleEditAttendance('${group._id}')"
-                        title="Telegramdan xabarni o'chirish va qayta tahrirlash"
+                        title="Telegramdan xabarni o'chirish va qayta tahrirlash${lockInfo && lockInfo.remainingText ? ' (' + lockInfo.remainingText + ' qoldi)' : ''}"
                         style="flex: 1;">
                     <i class="fas fa-edit"></i>
-                    <span>Tahrirlash</span>
+                    <span>Tahrirlash${lockInfo && lockInfo.remainingText ? ' · ' + lockInfo.remainingText : ''}</span>
+                </button>
+            `;
+        } else if (isLocked) {
+            actionButton = `
+                <button type="button" class="btn-group-edit" disabled
+                        title="20 soat o'tgan — davomat to'liq muzlagan"
+                        style="flex: 1; opacity: .6; cursor: not-allowed;">
+                    <i class="fas fa-lock"></i>
+                    <span>To'liq muzlagan</span>
                 </button>
             `;
         } else {
@@ -1273,7 +1284,7 @@ async function handleSendAttendance(groupId) {
         `📢 ${chatTypeLabel}: @${group.telegram?.botUsername || 'bot'}\n` +
         `👥 O'quvchilarga shaxsiy xabar yuboriladi\n` +
         `👨‍🏫 O'qituvchiga shaxsiy xabar yuboriladi\n\n` +
-        `⚠️ Yuborilgandan keyin 24 soat davomida tahrirlash mumkin.`
+        `⚠️ Yuborilgach davomat muzlaydi. Tahrirlash faqat 20 soat ichida mumkin, keyin to'liq muzlaydi.`
     );
 
     if (!confirmed) return;
@@ -1339,13 +1350,11 @@ async function handleEditAttendance(groupId) {
     const chatTypeLabel = group.telegram?.chatType === 'group' ? 'Guruh' : 'Kanal';
 
     const lock = window._attendanceLocks?.[groupId]?.[todayDate];
-    if (lock && lock.lockedAt) {
-        const lockedAt = new Date(lock.lockedAt);
-        const diffHours = (new Date() - lockedAt) / (1000 * 60 * 60);
-        if (diffHours >= 24) {
-            showToast('24 soat o\'tgan. Endi tahrirlash mumkin emas!', 'error');
-            return;
-        }
+    const lockInfo = lock && typeof attLockInfo === 'function' ? attLockInfo(lock) : null;
+    if (lockInfo && lockInfo.expired) {
+        showToast('20 soat o\'tgan. Davomat to\'liq muzlagan, tahrirlash mumkin emas!', 'error');
+        await loadAllData();
+        return;
     }
 
     const confirmed = await appConfirm(
@@ -1353,8 +1362,10 @@ async function handleEditAttendance(groupId) {
         `📢 ${chatTypeLabel} xabari\n` +
         `👥 O'quvchilarning shaxsiy xabarlari\n` +
         `👨‍🏫 O'qituvchining shaxsiy xabari\n\n` +
-        `Keyin davomatni qayta tahrirlashingiz mumkin.\n\n` +
-        `Davom etishni tasdiqlaysizmi?`
+        `Davomatni tahrirlab qayta yuborish faqat yuborilgan vaqtdan 20 soat ichida mumkin. ` +
+        `20 soat o'tgach davomat to'liq muzlaydi va Tahrirlash tugmasi yo'qoladi.` +
+        (lockInfo && lockInfo.remainingText ? `\n⏳ Qolgan vaqt: ${lockInfo.remainingText}.` : '') +
+        `\n\nDavom etishni tasdiqlaysizmi?`
     );
 
     if (!confirmed) return;

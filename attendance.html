@@ -22,13 +22,13 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
-    <link rel="stylesheet" href="css/sidebar.css?v=20261215b33" />
-    <link rel="stylesheet" href="css/style.css?v=20261215b33" />
-    <link rel="stylesheet" href="css/attendance.css?v=20261215b33" />
+    <link rel="stylesheet" href="css/sidebar.css?v=20261215b34" />
+    <link rel="stylesheet" href="css/style.css?v=20261215b34" />
+    <link rel="stylesheet" href="css/attendance.css?v=20261215b34" />
     <link rel="stylesheet" href="css/attendance-tabs.css" />
-    <link rel="stylesheet" href="css/groups.css" />
+    <link rel="stylesheet" href="css/groups.css?v=20261215b34" />
     <link rel="stylesheet" href="css/teacher-staff-attendance.css" />
-    <link rel="stylesheet" href="css/skeleton.css?v=20261215b33" />
+    <link rel="stylesheet" href="css/skeleton.css?v=20261215b34" />
 </head>
 <body>
     <div class="app-container">
@@ -127,22 +127,44 @@
                     <div class="staff-bot-grid">
                         <div class="staff-bot-field">
                             <label for="staffBotToken"><i class="fab fa-telegram"></i> Bot token</label>
-                            <input type="password" id="staffBotToken" placeholder="123456789:ABCdef..." autocomplete="off" />
+                            <div class="staff-bot-input-wrap has-actions">
+                                <input type="password" id="staffBotToken" placeholder="123456789:ABCdef..." autocomplete="off" />
+                                <span class="staff-bot-field-actions">
+                                    <button type="button" class="staff-bot-icon-btn" id="staffBotTokenEye" title="Ko'rish" style="display:none;"><i class="fas fa-eye"></i></button>
+                                    <button type="button" class="staff-bot-icon-btn" id="staffBotTokenEdit" title="Tahrirlash" style="display:none;"><i class="fas fa-pen"></i></button>
+                                </span>
+                            </div>
                         </div>
                         <div class="staff-bot-field">
                             <label for="staffBotChatType"><i class="fas fa-comments"></i> Kanal / Guruh</label>
-                            <select id="staffBotChatType">
-                                <option value="channel">Kanal (Channel)</option>
-                                <option value="group">Guruh (Group)</option>
-                            </select>
+                            <div class="staff-bot-input-wrap has-actions">
+                                <select id="staffBotChatType">
+                                    <option value="channel">Kanal (Channel)</option>
+                                    <option value="group">Guruh (Group)</option>
+                                </select>
+                                <span class="staff-bot-field-actions">
+                                    <button type="button" class="staff-bot-icon-btn" id="staffBotChatTypeEdit" title="Tahrirlash" style="display:none;"><i class="fas fa-pen"></i></button>
+                                </span>
+                            </div>
                         </div>
                         <div class="staff-bot-field">
                             <label for="staffBotChannelId"><i class="fas fa-hashtag"></i> Kanal / Guruh ID</label>
-                            <input type="text" id="staffBotChannelId" placeholder="-1001234567890 yoki @kanal_nomi" autocomplete="off" />
+                            <div class="staff-bot-input-wrap has-actions">
+                                <input type="text" id="staffBotChannelId" placeholder="-1001234567890 yoki @kanal_nomi" autocomplete="off" />
+                                <span class="staff-bot-field-actions">
+                                    <button type="button" class="staff-bot-icon-btn" id="staffBotChannelIdEdit" title="Tahrirlash" style="display:none;"><i class="fas fa-pen"></i></button>
+                                </span>
+                            </div>
                         </div>
                         <div class="staff-bot-field">
                             <label for="staffBotPassword"><i class="fas fa-lock"></i> Kirish paroli <span class="staff-bot-optional">(ixtiyoriy)</span></label>
-                            <input type="password" id="staffBotPassword" placeholder="Parol qo'yilmasa bo'sh qoldiring" autocomplete="new-password" />
+                            <div class="staff-bot-input-wrap has-actions">
+                                <input type="password" id="staffBotPassword" placeholder="Parol qo'yilmasa bo'sh qoldiring" autocomplete="new-password" />
+                                <span class="staff-bot-field-actions">
+                                    <button type="button" class="staff-bot-icon-btn" id="staffBotPasswordEye" title="Ko'rish" style="display:none;"><i class="fas fa-eye"></i></button>
+                                    <button type="button" class="staff-bot-icon-btn" id="staffBotPasswordEdit" title="Tahrirlash" style="display:none;"><i class="fas fa-pen"></i></button>
+                                </span>
+                            </div>
                         </div>
                     </div>
                     <div class="staff-bot-actions">
@@ -222,13 +244,13 @@
     </script>
 
     <script src="js/api.js"></script>
-    <script src="js/auth.js?v=20261215b33"></script>
+    <script src="js/auth.js?v=20261215b34"></script>
     <script src="js/i18n.js"></script>
-    <script src="js/utils.js"></script>
+    <script src="js/utils.js?v=20261215b34"></script>
     <script src="js/theme.js"></script>
     <script src="js/attendance-icons.js"></script>
-    <script src="js/davomat-modal.js?v=20261215b33"></script>
-    <script src="js/teacher-staff-attendance.js?v=20261215b33"></script>
-    <script src="js/attendance.js?v=20261215b33"></script>
+    <script src="js/davomat-modal.js?v=20261215b34"></script>
+    <script src="js/teacher-staff-attendance.js?v=20261215b34"></script>
+    <script src="js/attendance.js?v=20261215b34"></script>
 </body>
 </html>

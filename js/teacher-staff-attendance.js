@@ -153,7 +153,7 @@ const TeacherStaffAttendance = {
                     <div class="ts-skeleton-box" style="flex:1;height:41px;background:var(--bg-card);"></div>
                     <div class="ts-skeleton-box" style="flex:1;height:41px;background:var(--bg-card);"></div>
                 </div>
-                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:10px;margin-bottom:20px;">
+                <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:20px;">
                     ${stats}
                 </div>
                 <div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:12px;overflow:hidden;margin-bottom:20px;">
@@ -238,18 +238,22 @@ const TeacherStaffAttendance = {
     },
 
     renderLockBanner() {
+        const info = (typeof attLockInfo === 'function') ? attLockInfo(this._lockStatus.lock) : null;
+        const expired = !!(info && info.expired);
+        const canEdit = !info || info.canEdit;
+        const left = info && info.remainingText
+            ? ` Tahrirlash uchun qolgan vaqt: <b>${info.remainingText}</b> (yuborilgan vaqtdan 20 soat).`
+            : '';
         return `
-            <div style="display: flex; align-items: center; gap: 15px; padding: 16px 20px; margin-bottom: 20px; background: rgba(52, 199, 89, 0.1); border: 1px solid rgba(52, 199, 89, 0.3); border-radius: 12px; flex-wrap: wrap;">
-                <div style="width: 40px; height: 40px; border-radius: 50%; background: rgba(52, 199, 89, 0.2); color: #34c759; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
-                    <i class="fas fa-lock"></i>
+            <div class="att-lock-banner ${expired ? 'expired' : ''}">
+                <div class="att-lock-icon"><i class="fas fa-lock"></i></div>
+                <div class="att-lock-text">
+                    <h4>${expired ? 'Davomat to\'liq muzlagan!' : 'Davomat yuborilgan va muzlatilgan!'}</h4>
+                    <p>${expired
+                        ? 'Yuborilganidan 20 soat o\'tgan — endi tahrirlash mumkin emas.'
+                        : 'Tahrirlash bosilsa Telegramdagi xabarlar o\'chiriladi va davomat ochiladi.' + left}</p>
                 </div>
-                <div style="flex: 1; min-width: 200px;">
-                    <h4 style="margin: 0 0 4px 0; color: var(--text-primary); font-size: 0.95rem;">Davomat yuborilgan va muzlatilgan!</h4>
-                    <p style="margin: 0; color: var(--text-muted); font-size: 0.8rem;">Tahrirlash uchun avval xabarlarni o'chirib, ochishingiz kerak.</p>
-                </div>
-                <button onclick="TeacherStaffAttendance.unlock()" style="padding: 10px 20px; background: var(--text-primary); color: var(--bg-primary); border: none; border-radius: 8px; font-weight: 600; font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; gap: 8px;">
-                    <i class="fas fa-edit"></i> Tahrirlash
-                </button>
+                ${canEdit ? `<button class="att-lock-edit-btn" onclick="TeacherStaffAttendance.unlock()"><i class="fas fa-edit"></i> Tahrirlash</button>` : ''}
             </div>
         `;
     },
@@ -327,27 +331,12 @@ const TeacherStaffAttendance = {
 
         return `
             <!-- Stats -->
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 10px; margin-bottom: 20px;">
-                <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 15px; text-align: center;">
-                    <div style="font-size: 1.4rem; font-weight: 800; color: var(--text-primary);">${stats.total}</div>
-                    <div style="font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px;">Jami</div>
-                </div>
-                <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 15px; text-align: center;">
-                    <div style="font-size: 1.4rem; font-weight: 800; color: #34c759;">${stats.present}</div>
-                    <div style="font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px;">Keldi</div>
-                </div>
-                <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 15px; text-align: center;">
-                    <div style="font-size: 1.4rem; font-weight: 800; color: #ff9500;">${stats.reason}</div>
-                    <div style="font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px;">Sababli</div>
-                </div>
-                <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 15px; text-align: center;">
-                    <div style="font-size: 1.4rem; font-weight: 800; color: #ff3b30;">${stats.absent}</div>
-                    <div style="font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px;">Kelmadi</div>
-                </div>
-                <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 15px; text-align: center;">
-                    <div style="font-size: 1.4rem; font-weight: 800; color: var(--text-muted);">${stats.notMarked}</div>
-                    <div style="font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px;">Belgilanmagan</div>
-                </div>
+            <div class="ts-stats">
+                <div class="ts-stat-card"><div class="ts-stat-value" style="color: var(--text-primary);">${stats.total}</div><div class="ts-stat-label">Jami</div></div>
+                <div class="ts-stat-card"><div class="ts-stat-value" style="color: #34c759;">${stats.present}</div><div class="ts-stat-label">Keldi</div></div>
+                <div class="ts-stat-card"><div class="ts-stat-value" style="color: #ff9500;">${stats.reason}</div><div class="ts-stat-label">Sababli</div></div>
+                <div class="ts-stat-card"><div class="ts-stat-value" style="color: #ff3b30;">${stats.absent}</div><div class="ts-stat-label">Kelmadi</div></div>
+                <div class="ts-stat-card"><div class="ts-stat-value" style="color: var(--text-muted);">${stats.notMarked}</div><div class="ts-stat-label">Belgilanmagan</div></div>
             </div>
 
             <!-- Table -->
@@ -506,7 +495,7 @@ const TeacherStaffAttendance = {
             if (res.success) {
                 const ch = res.channel?.success ? 'Kanal: ✅' : 'Kanal: —';
                 const per = res.personal ? `Shaxsiy: ${res.personal.sent || 0} yuborildi${res.personal.failed ? `, ${res.personal.failed} xato` : ''}` : '';
-                this._toast(`${res.message || '✅ Telegramga muvaffaqiyatli yuborildi!'}\n${ch} · ${per}`, 'success');
+                this._toast(`${res.message || '✅ Telegramga muvaffaqiyatli yuborildi!'}\n${ch} · ${per}\n🔒 Davomat muzlatildi. Tahrirlash 20 soat ichida mumkin.`, 'success');
                 await this.loadData();
                 this.render();
             } else if (res.networkError || res.timeout) {
@@ -524,7 +513,8 @@ const TeacherStaffAttendance = {
     },
 
     async unlock() {
-        if (!(await appConfirm('Diqqat! Telegramdagi eski xabarlar o\'chiriladi va davomat qayta tahrirlash uchun ochiladi. Davom etasizmi?'))) return;
+        const warn = (typeof attLockWarnText === 'function') ? attLockWarnText(this._lockStatus.lock) : 'Diqqat! Telegramdagi xabarlar o\'chiriladi. Davom etasizmi?';
+        if (!(await appConfirm(warn))) return;
 
         const type = this._currentType === 'teachers' ? 'teachers' : 'staff';
 

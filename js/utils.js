@@ -579,3 +579,46 @@ const Utils = {
 };
 
 console.log('✅ utils.js yuklandi (v2.0 — Server Time Sync + Qarzlar/Taymer)');
+
+// ============================================================
+// DAVOMAT MUZLATISH — 20 soatlik tahrirlash oynasi (umumiy)
+// Yuborilgach davomat muzlaydi; Tahrirlash faqat yuborilgan
+// vaqtdan 20 soat ichida, keyin tugma yo'qoladi (to'liq muzlash).
+// ============================================================
+window.ATT_EDIT_WINDOW_HOURS = 20;
+window.attLockInfo = function (lock) {
+    if (!lock) return null;
+    const sentRaw = lock.sentAt || lock.sentat || lock.lockedAt || lock.lockedat || lock.createdAt || lock.createdat;
+    const sent = sentRaw ? new Date(sentRaw) : null;
+    const sentValid = sent && !isNaN(sent.getTime());
+    let deadline = lock.editDeadline ? new Date(lock.editDeadline) : null;
+    if ((!deadline || isNaN(deadline.getTime())) && sentValid) {
+        deadline = new Date(sent.getTime() + window.ATT_EDIT_WINDOW_HOURS * 3600 * 1000);
+    }
+    const remainingMs = deadline ? Math.max(0, deadline.getTime() - Date.now()) : null;
+    const canEdit = typeof lock.canEdit === 'boolean' && deadline
+        ? (lock.canEdit && remainingMs > 0)
+        : (deadline ? remainingMs > 0 : true);
+    let remainingText = '';
+    if (remainingMs !== null && remainingMs > 0) {
+        const totalMin = Math.ceil(remainingMs / 60000);
+        const h = Math.floor(totalMin / 60);
+        const m = totalMin % 60;
+        remainingText = h > 0 ? `${h} soat ${m} daqiqa` : `${m} daqiqa`;
+    }
+    return {
+        sentAt: sentValid ? sent : null,
+        deadline,
+        remainingMs,
+        remainingText,
+        canEdit,
+        expired: !!deadline && remainingMs <= 0
+    };
+};
+window.attLockWarnText = function (lock) {
+    const info = window.attLockInfo(lock);
+    const left = info && info.remainingText ? `\n⏳ Tahrirlash uchun qolgan vaqt: ${info.remainingText}.` : '';
+    return 'Diqqat! Tahrirlashni bosangiz Telegramdagi yuborilgan xabarlar o\'chiriladi va davomat qayta tahrirlash uchun ochiladi.\n\n' +
+        'Davomatni tahrirlab qayta yuborish faqat yuborilgan vaqtdan 20 soat ichida mumkin. 20 soat o\'tgach davomat to\'liq muzlaydi va Tahrirlash tugmasi yo\'qoladi.' +
+        left + '\n\nDavom etasizmi?';
+};
