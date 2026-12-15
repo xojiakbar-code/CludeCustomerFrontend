@@ -667,7 +667,7 @@ function makeBotCard(cfg) {
     // ko'z = ko'rish, qalam = shu maydonni tahrirlash (har biriga alohida)
     function applySettings(s) {
         const e = els();
-        if (!e.badge) return;
+        if (!e.badge || !e.token || !e.chatType || !e.channelId || !e.password || !e.deleteBtn) return;
         s = s || {};
         state.settings = s;
         state.editing = { token: false, chatType: false, channelId: false, password: false };
@@ -804,7 +804,7 @@ function makeBotCard(cfg) {
 
     function init() {
         const e = els();
-        if (!e.badge) return;
+        if (!e.badge || !e.verifyBtn || !e.saveBtn || !e.deleteBtn) return;
         loadSettings();
 
         if (e.tokenEye) e.tokenEye.addEventListener('click', () => toggleReveal('token'));
@@ -897,7 +897,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     initSidebar();
     initThemeToggle();
     initTabs();
-    initStaffBotCard();
+    try { initStaffBotCard(); } catch (err) { console.error('Bot kartasi init xatosi:', err); }
 
     const dateInput = document.getElementById('attendanceDate');
     if (dateInput) {
@@ -939,14 +939,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     // ⭐ SKELETONNI DARHOL KO'RSATISH (aktiv tabga qarab)
     showAttendanceSkeleton(activeTab);
 
-    // ⭐ Guruhlar ma'lumotini yuklash
-    await loadGroupsData();
+    try {
+        // ⭐ Guruhlar ma'lumotini yuklash
+        await loadGroupsData();
 
-    // ⭐ Aktiv tabni render qilish (await bilan)
-    await renderCurrentTab();
-
-    // ⭐ Skeletni yashirish va xabar berish
-    hideAttendanceSkeleton();
+        // ⭐ Aktiv tabni render qilish (await bilan)
+        await renderCurrentTab();
+    } catch (err) {
+        console.error('Davomat yuklash xatosi:', err);
+    } finally {
+        // ⭐ Skeletni yashirish (xato bo'lsa ham sahifa qora qolmasin)
+        hideAttendanceSkeleton();
+    }
     showGlassToast('Davomat yuklandi');
 
     console.log('✅ Attendance sahifasi yuklandi');

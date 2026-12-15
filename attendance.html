@@ -22,14 +22,14 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
-    <link rel="stylesheet" href="css/sidebar.css?v=20261215b38" />
-    <link rel="stylesheet" href="css/style.css?v=20261215b38" />
-    <link rel="stylesheet" href="css/attendance.css?v=20261215b38" />
-    <link rel="stylesheet" href="css/bot-card.css?v=20261215b38" />
+    <link rel="stylesheet" href="css/sidebar.css?v=20261215b39" />
+    <link rel="stylesheet" href="css/style.css?v=20261215b39" />
+    <link rel="stylesheet" href="css/attendance.css?v=20261215b39" />
+    <link rel="stylesheet" href="css/bot-card.css?v=20261215b39" />
     <link rel="stylesheet" href="css/attendance-tabs.css" />
-    <link rel="stylesheet" href="css/groups.css?v=20261215b38" />
+    <link rel="stylesheet" href="css/groups.css?v=20261215b39" />
     <link rel="stylesheet" href="css/teacher-staff-attendance.css" />
-    <link rel="stylesheet" href="css/skeleton.css?v=20261215b38" />
+    <link rel="stylesheet" href="css/skeleton.css?v=20261215b39" />
 </head>
 <body>
     <div class="app-container">
@@ -126,14 +126,6 @@
                         <h3><i class="fab fa-telegram"></i> Xodimlar davomat boti</h3>
                         <span class="staff-bot-badge" id="staffBotBadge">Yuklanmoqda...</span>
                     </div>
-                <!-- ⭐ O'QITUVCHILAR DAVOMAT BOTI: faqat O'qituvchilar ichki tabida ko'rinadi
-                     (js/attendance.js uni #teacherBotSlot ichiga ko'chiradi),
-                     shuning uchun boshlang'ich holatda yashirin — flash bo'lmaydi -->
-                <div class="staff-bot-card" id="teacherBotCard" style="display:none;">
-                    <div class="staff-bot-head">
-                        <h3><i class="fab fa-telegram"></i> O'qituvchilar davomat boti</h3>
-                        <span class="staff-bot-badge" id="teacherBotBadge">Yuklanmoqda...</span>
-                    </div>
                     <p class="staff-bot-desc">Xodimlar davomati shu bot orqali yuboriladi. Bot kanalda/guruhda admin bo'lishi kerak. Kirish paroli qo'yilsa, xodim botga /start bosib telefon raqamini yuborgach parolni ham kiritadi.</p>
                     <div class="staff-bot-grid">
                         <div class="staff-bot-field">
@@ -190,6 +182,72 @@
                         </button>
                     </div>
                     <p class="staff-bot-status" id="staffBotStatus" style="display:none;"></p>
+                </div>
+
+                <!-- ⭐ O'QITUVCHILAR DAVOMAT BOTI: faqat O'qituvchilar ichki tabida ko'rinadi
+                     (js/attendance.js uni #teacherBotSlot ichiga ko'chiradi),
+                     shuning uchun boshlang'ich holatda yashirin — flash bo'lmaydi -->
+                <div class="staff-bot-card" id="teacherBotCard" style="display:none;">
+                    <div class="staff-bot-head">
+                        <h3><i class="fab fa-telegram"></i> O'qituvchilar davomat boti</h3>
+                        <span class="staff-bot-badge" id="teacherBotBadge">Yuklanmoqda...</span>
+                    </div>
+                    <p class="staff-bot-desc">O'qituvchilar davomati shu bot orqali yuboriladi. Bot kanalda/guruhda admin bo'lishi kerak. Kirish paroli qo'yilsa, o'qituvchi botga /start bosib telefon raqamini yuborgach parolni ham kiritadi.</p>
+                    <div class="staff-bot-grid">
+                        <div class="staff-bot-field">
+                            <label for="teacherBotToken"><i class="fab fa-telegram"></i> Bot token</label>
+                            <div class="staff-bot-input-wrap has-actions">
+                                <input type="password" id="teacherBotToken" placeholder="123456789:ABCdef..." autocomplete="off" />
+                                <span class="staff-bot-field-actions">
+                                    <button type="button" class="staff-bot-icon-btn" id="teacherBotTokenEye" title="Ko'rish" style="display:none;"><i class="fas fa-eye"></i></button>
+                                    <button type="button" class="staff-bot-icon-btn" id="teacherBotTokenEdit" title="Tahrirlash" style="display:none;"><i class="fas fa-pen"></i></button>
+                                </span>
+                            </div>
+                        </div>
+                        <div class="staff-bot-field">
+                            <label for="teacherBotChatType"><i class="fas fa-comments"></i> Kanal / Guruh</label>
+                            <div class="staff-bot-input-wrap has-actions">
+                                <select id="teacherBotChatType">
+                                    <option value="channel">Kanal (Channel)</option>
+                                    <option value="group">Guruh (Group)</option>
+                                </select>
+                                <span class="staff-bot-field-actions">
+                                    <button type="button" class="staff-bot-icon-btn" id="teacherBotChatTypeEdit" title="Tahrirlash" style="display:none;"><i class="fas fa-pen"></i></button>
+                                </span>
+                            </div>
+                        </div>
+                        <div class="staff-bot-field">
+                            <label for="teacherBotChannelId"><i class="fas fa-hashtag"></i> Kanal / Guruh ID</label>
+                            <div class="staff-bot-input-wrap has-actions">
+                                <input type="text" id="teacherBotChannelId" placeholder="-1001234567890 yoki @kanal_nomi" autocomplete="off" />
+                                <span class="staff-bot-field-actions">
+                                    <button type="button" class="staff-bot-icon-btn" id="teacherBotChannelIdEdit" title="Tahrirlash" style="display:none;"><i class="fas fa-pen"></i></button>
+                                </span>
+                            </div>
+                        </div>
+                        <div class="staff-bot-field">
+                            <label for="teacherBotPassword"><i class="fas fa-lock"></i> Kirish paroli <span class="staff-bot-optional">(ixtiyoriy)</span></label>
+                            <div class="staff-bot-input-wrap has-actions">
+                                <input type="password" id="teacherBotPassword" placeholder="Parol qo'yilmasa bo'sh qoldiring" autocomplete="new-password" />
+                                <span class="staff-bot-field-actions">
+                                    <button type="button" class="staff-bot-icon-btn" id="teacherBotPasswordEye" title="Ko'rish" style="display:none;"><i class="fas fa-eye"></i></button>
+                                    <button type="button" class="staff-bot-icon-btn" id="teacherBotPasswordEdit" title="Tahrirlash" style="display:none;"><i class="fas fa-pen"></i></button>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="staff-bot-actions">
+                        <button type="button" class="staff-bot-btn secondary" id="teacherBotVerifyBtn">
+                            <i class="fas fa-check-circle"></i> Tekshirish
+                        </button>
+                        <button type="button" class="staff-bot-btn primary" id="teacherBotSaveBtn">
+                            <i class="fas fa-link"></i> Saqlash / Ulash
+                        </button>
+                        <button type="button" class="staff-bot-btn danger" id="teacherBotDeleteBtn" style="display:none;">
+                            <i class="fas fa-unlink"></i> Uzish
+                        </button>
+                    </div>
+                    <p class="staff-bot-status" id="teacherBotStatus" style="display:none;"></p>
                 </div>
 
                 <!-- TOOLBAR -->
@@ -255,13 +313,13 @@
     </script>
 
     <script src="js/api.js"></script>
-    <script src="js/auth.js?v=20261215b38"></script>
+    <script src="js/auth.js?v=20261215b39"></script>
     <script src="js/i18n.js"></script>
-    <script src="js/utils.js?v=20261215b38"></script>
+    <script src="js/utils.js?v=20261215b39"></script>
     <script src="js/theme.js"></script>
     <script src="js/attendance-icons.js"></script>
-    <script src="js/davomat-modal.js?v=20261215b38"></script>
-    <script src="js/teacher-staff-attendance.js?v=20261215b38"></script>
-    <script src="js/attendance.js?v=20261215b38"></script>
+    <script src="js/davomat-modal.js?v=20261215b39"></script>
+    <script src="js/teacher-staff-attendance.js?v=20261215b39"></script>
+    <script src="js/attendance.js?v=20261215b39"></script>
 </body>
 </html>
