@@ -116,6 +116,37 @@ function getStatusBadgeSvg(statusColor) {
 // BO'SH USTUN — 3D SVG O'RDAK
 // ============================================================
 
+function getEmptyColumnSvg() {
+    var uid = 'd_' + Math.random().toString(36).substr(2, 9);
+    var bodyPath = 'M7 46 C7 40 11 36 17 35 C25 36 31 38 38 37 C46 36 52 33 58 27 C61 33 60 42 54 49 C48 54 38 56 29 56 C16 56 7 53 7 46 Z';
+    var wingPath = 'M33.5 43.5 C37.5 40 46 40.6 50.5 46 C47.5 51 40 52 35 49.2 C33 47.6 32.6 45.4 33.5 43.5 Z';
+    var beakTop = 'M14.5 33 C9.5 30.6 4 31.6 3.4 35.2 C3 38.6 7.6 40.6 14 40.2 C17.2 40 18.8 36.6 18.2 34 Z';
+
+    return (
+        '<svg class="zzz-svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" fill="none" style="filter: drop-shadow(0 2px 3px rgba(0,0,0,0.16)) drop-shadow(0 10px 16px rgba(0,0,0,0.16));">' +
+        '<defs>' +
+            '<radialGradient id="rdBody" cx="32%" cy="18%" r="95%"><stop offset="0%" stop-color="#FFE27A"/><stop offset="35%" stop-color="#FFC531"/><stop offset="75%" stop-color="#F5A00A"/><stop offset="100%" stop-color="#D97F00"/></radialGradient>' +
+            '<radialGradient id="rdHead" cx="34%" cy="22%" r="85%"><stop offset="0%" stop-color="#FFE585"/><stop offset="40%" stop-color="#FFC531"/><stop offset="80%" stop-color="#F7A50C"/><stop offset="100%" stop-color="#DB8100"/></radialGradient>' +
+            '<linearGradient id="rdWing" x1="10%" y1="0%" x2="90%" y2="100%"><stop offset="0%" stop-color="#FFD35A"/><stop offset="60%" stop-color="#F7A50C"/><stop offset="100%" stop-color="#E08A00"/></linearGradient>' +
+            '<linearGradient id="rdBeak" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#FF7B4A"/><stop offset="45%" stop-color="#EE4A1D"/><stop offset="100%" stop-color="#C23210"/></linearGradient>' +
+            '<linearGradient id="rdBeakLow" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#E4431A"/><stop offset="100%" stop-color="#A82A0B"/></linearGradient>' +
+            '<radialGradient id="rdPillowTop" cx="38%" cy="30%" r="80%"><stop offset="0%" stop-color="#FFFFFF" stop-opacity="1"/><stop offset="55%" stop-color="#F0F0F5" stop-opacity="1"/><stop offset="100%" stop-color="#D2D2DA" stop-opacity="1"/></radialGradient>' +
+            '<linearGradient id="rdPillowSide" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#BDBDC6" stop-opacity="1"/><stop offset="100%" stop-color="#8E8E98" stop-opacity="1"/></linearGradient>' +
+            '<filter id="rdBlurS" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="0.7"/></filter>' +
+            '<filter id="rdBlurM" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1.5"/></filter>' +
+            '<filter id="rdDrop" x="-30%" y="-30%" width="170%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="1.2"/><feOffset dx="0.6" dy="1.6" result="o"/><feComponentTransfer><feFuncA type="linear" slope="0.3"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>' +
+            '<clipPath id="rdBodyClip"><path d="' + bodyPath + '"/></clipPath>' +
+            '<clipPath id="rdHeadClip"><ellipse cx="23" cy="29" rx="13" ry="12.6"/></clipPath>' +
+        '</defs>' +
+        '<g class="zzz-scene"><g class="zzz-pillow"><ellipse cx="31" cy="59" rx="27" ry="5" fill="url(#rdPillowSide)"/><ellipse cx="31" cy="57.4" rx="26.5" ry="4.8" fill="url(#rdPillowTop)"/><ellipse cx="22" cy="55.6" rx="12" ry="1.5" fill="#ffffff" opacity="0.4" filter="url(#rdBlurS)"/><ellipse cx="31" cy="57.4" rx="23" ry="3.8" stroke="#8E8E93" stroke-opacity="0.55" stroke-width="0.5" stroke-dasharray="1.6 1.4" fill="none"/><ellipse cx="31" cy="57.4" rx="26.5" ry="4.8" stroke="#000000" stroke-opacity="0.16" stroke-width="0.6" fill="none"/></g><ellipse class="zzz-shadow" cx="32" cy="56.4" rx="23" ry="2.4" fill="#000000" opacity="0.28" filter="url(#rdBlurS)"/><g class="zzz-duck" filter="url(#rdDrop)"><path d="' + bodyPath + '" fill="url(#rdBody)"/><g clip-path="url(#rdBodyClip)"><ellipse cx="31" cy="57" rx="26" ry="7" fill="#9A5200" opacity="0.5" filter="url(#rdBlurM)"/><ellipse cx="22" cy="54" rx="10" ry="1.6" fill="#FFFFFF" opacity="0.45" filter="url(#rdBlurS)"/><ellipse cx="25" cy="42" rx="12" ry="4" fill="#B96A00" opacity="0.4" filter="url(#rdBlurM)"/><ellipse cx="45" cy="37.6" rx="8" ry="2.2" transform="rotate(-18 45 37.6)" fill="#ffffff" opacity="0.55" filter="url(#rdBlurS)"/><ellipse cx="58" cy="43" rx="2.2" ry="9" fill="#FFE59A" opacity="0.5" filter="url(#rdBlurS)"/><g transform="translate(0.8 1.8)"><path d="' + wingPath + '" fill="#8A4A00" opacity="0.45" filter="url(#rdBlurS)"/></g></g><path d="' + bodyPath + '" stroke="#B86A00" stroke-opacity="0.45" stroke-width="0.6" fill="none"/><path class="zzz-wing" d="' + wingPath + '" fill="url(#rdWing)" stroke="#B86A00" stroke-opacity="0.6" stroke-width="0.6" stroke-linejoin="round"/><path d="M35 43.4 C38.6 41.4 44 41.8 47.6 44.4" stroke="#FFF0B0" stroke-width="0.9" stroke-linecap="round" opacity="0.75" fill="none" filter="url(#rdBlurS)"/><path d="M38.6 45.6 Q42.6 44.8 46 46.4 M37.6 47.8 Q41.4 47.2 44.2 48.4" stroke="#B86A00" stroke-width="0.5" stroke-linecap="round" opacity="0.55" fill="none"/><ellipse class="zzz-head" cx="23" cy="29" rx="13" ry="12.6" fill="url(#rdHead)"/><g clip-path="url(#rdHeadClip)"><ellipse cx="31" cy="37" rx="9" ry="6" fill="#B96A00" opacity="0.4" filter="url(#rdBlurM)"/><ellipse cx="16" cy="19.4" rx="6" ry="3" transform="rotate(-32 16 19.4)" fill="#ffffff" opacity="0.65" filter="url(#rdBlurS)"/><ellipse cx="14.6" cy="19.8" rx="1.8" ry="1" transform="rotate(-32 14.6 19.8)" fill="#ffffff" opacity="0.9"/><ellipse cx="35" cy="28" rx="2" ry="8" fill="#FFE59A" opacity="0.4" filter="url(#rdBlurS)"/></g><ellipse cx="23" cy="29" rx="13" ry="12.6" stroke="#B86A00" stroke-opacity="0.45" stroke-width="0.6" fill="none"/><path d="M4.4 36 C6.6 40.4 11 42.6 16 41.4 C17.6 41 18.4 39.2 18.2 37.2 C13.6 38.6 8 38.2 4.4 36 Z" fill="url(#rdBeakLow)" stroke="#8F2208" stroke-opacity="0.5" stroke-width="0.5" stroke-linejoin="round"/><path class="zzz-beak" d="' + beakTop + '" fill="url(#rdBeak)" stroke="#9A2A0A" stroke-opacity="0.55" stroke-width="0.6" stroke-linejoin="round"/><path d="M4 36.4 Q10 38.4 18 36.4" stroke="#7A1C05" stroke-width="0.6" stroke-linecap="round" opacity="0.75" fill="none"/><ellipse cx="9.6" cy="32.8" rx="4.4" ry="1.1" transform="rotate(-8 9.6 32.8)" fill="#ffffff" opacity="0.6" filter="url(#rdBlurS)"/><ellipse cx="13" cy="39.4" rx="3.2" ry="0.8" fill="#FF9A70" opacity="0.4" filter="url(#rdBlurS)"/><path d="M14.4 26.4 Q17.6 29.8 21.2 26.4 Q17.8 28 14.4 26.4 Z" fill="#B96A00" opacity="0.35"/><path class="zzz-eye" d="M14.2 26.2 Q17.6 30 21.4 26.2" stroke="#2a1a05" stroke-width="1.5" stroke-linecap="round" fill="none"/><path d="M21.4 26.2 L23 25 M20 27.6 L21.4 28.8 M15.4 27.8 L14.2 29" stroke="#2a1a05" stroke-width="0.6" stroke-linecap="round" fill="none"/><path d="M13.6 23.8 Q17.4 22 21.8 23.6" stroke="#B86A00" stroke-width="0.6" stroke-linecap="round" fill="none" opacity="0.6"/></g></g>' +
+        '<g class="zzz-letter z1"><text x="34.8" y="19.8" font-size="10" font-weight="900" font-family="Arial Black, Arial, sans-serif" fill="#000000" opacity="0.16">Z</text><text x="33.5" y="18.5" font-size="10" font-weight="900" font-family="Arial Black, Arial, sans-serif" style="fill:var(--text-primary)">Z</text></g>' +
+        '<g class="zzz-letter z2"><text x="39.8" y="13.8" font-size="12" font-weight="900" font-family="Arial Black, Arial, sans-serif" fill="#000000" opacity="0.16">Z</text><text x="38.5" y="12.5" font-size="12" font-weight="900" font-family="Arial Black, Arial, sans-serif" style="fill:var(--text-primary)">Z</text></g>' +
+        '<g class="zzz-letter z3"><text x="46.8" y="9.0" font-size="14" font-weight="900" font-family="Arial Black, Arial, sans-serif" fill="#000000" opacity="0.16">Z</text><text x="45.5" y="7.7" font-size="14" font-weight="900" font-family="Arial Black, Arial, sans-serif" style="fill:var(--text-primary)">Z</text></g>' +
+        '</svg>'
+    ).replace(/(["#])rd([A-Za-z]+)/g, '$1' + uid + '_$2');
+}
+
+
 // ============================================================
 // YORDAMCHI FUNKSIYALAR
 // ============================================================
@@ -561,23 +592,33 @@ function renderWeeklyTimetable(lessons) {
         statsEl.textContent = '(' + totalLessons + ' ta dars, ' + h + ':' + String(m).padStart(2, '0') + ' soat)';
     }
 
+    if (totalLessons === 0) {
+        container.innerHTML = '';
+        wrapper.style.display = 'none';
+        if (emptyEl) emptyEl.style.display = 'block';
+        return;
+    }
+
     wrapper.style.display = 'block';
     if (emptyEl) emptyEl.style.display = 'none';
-    container.style.display = 'block';
-    container.style.minWidth = '0';
 
-    var html = '<div class="profile-schedule-table-wrap"><table class="profile-schedule-table"><thead><tr><th>Kun</th><th>Dars</th></tr></thead><tbody>';
+    container.style.display = 'grid';
+    container.style.gridTemplateColumns = 'repeat(7, minmax(190px, 1fr))';
+    container.style.gap = '14px';
+
+    var html = '';
 
     DAY_ORDER.forEach(function(day) {
         var isToday = day === todayName;
         var dayLessons = studentLessonsCache.filter(function(l) { return l.day === day; });
         dayLessons.sort(function(a, b) { return timeToMinutes(a.startTime) - timeToMinutes(b.startTime); });
 
-        html += '<tr class="' + (isToday ? 'today-row' : '') + '">';
-        html += '<td class="sched-day">' + escapeHtml(day) + (isToday ? '<span class="today-badge">Bugun</span>' : '') + '</td><td>';
+        html += '<div class="timetable-column ' + (isToday ? 'today-column' : '') + '">';
+        html += '<div class="timetable-column-header ' + (isToday ? 'today' : '') + '">' + (DAY_SHORT[day] || day) + '</div>';
+        html += '<div class="timetable-column-body">';
 
         if (dayLessons.length === 0) {
-            html += '<span class="sched-empty"><i class="fas fa-lock"></i><span>' + (isToday ? 'Bugun dars yo\'q' : 'Dars yo\'q') + '</span></span>';
+            html += '<div class="timetable-column-empty">' + getEmptyColumnSvg() + '<span class="zzz-text">Dars yo\'q</span></div>';
         } else {
             dayLessons.forEach(function(lesson, idx) {
                 var status = getLessonStatusForDate(lesson, getTodayDateTashkent());
@@ -586,17 +627,18 @@ function renderWeeklyTimetable(lessons) {
                 var statusBadge = getStatusBadgeSvg(statusClass);
                 var teacherLabel = lesson.teacherName || (currentStudent && currentStudent.teacherName) || '';
 
-                html += '<div class="sched-entry timetable-lesson ' + colorClass + ' status-' + statusClass + '" data-day="' + escapeHtml(day) + '" data-index="' + idx + '">';
-                html += '<span class="sched-time">' + escapeHtml(lesson.startTime || '') + ' — ' + escapeHtml(lesson.endTime || '') + '</span>';
-                html += '<span class="sched-subject">' + escapeHtml(lesson.subject || 'Fan') + (lesson.group ? ' - ' + escapeHtml(lesson.group) : '') + '</span>';
+                html += '<div class="timetable-lesson ' + colorClass + ' status-' + statusClass + '" data-day="' + escapeHtml(day) + '" data-index="' + idx + '">';
+                html += '<div class="lesson-header-row">';
+                html += '<div class="lesson-subject">' + escapeHtml(lesson.subject || 'Fan') + (lesson.group ? ' - ' + escapeHtml(lesson.group) : '') + '</div>';
                 html += '<span class="lesson-status-badge ' + statusClass + '">' + statusBadge + '</span>';
-                if (teacherLabel) html += '<span class="sched-extra">' + escapeHtml(teacherLabel) + '</span>';
+                html += '</div>';
+                html += '<div class="lesson-time">' + escapeHtml(lesson.startTime || '') + '—' + escapeHtml(lesson.endTime || '') + '</div>';
+                if (teacherLabel) html += '<div class="lesson-extra-text">' + escapeHtml(teacherLabel) + '</div>';
                 html += '</div>';
             });
         }
-        html += '</td></tr>';
+        html += '</div></div>';
     });
-    html += '</tbody></table></div>';
 
     container.innerHTML = html;
 
