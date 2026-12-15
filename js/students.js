@@ -10,6 +10,8 @@ let totalUnpaidDebtCount = 0;
 let debtOnlyFilter = false;
 let lastAutoSyncedTargetsKey = '';
 let isSilentSyncing = false;
+let isStudentsLoading = false;
+let studentsReloadQueued = false;
 
 const TASHKENT_OFFSET_MS = 5 * 60 * 60 * 1000;
 const VALID_PAYMENT_TYPES = new Set(['daily', 'monthly_end', 'monthly_advance']);
@@ -324,7 +326,7 @@ async function handleDueCountdownTick() {
 }
 
 async function silentReloadStudents() {
-    if (isSilentSyncing) return;
+    if (isSilentSyncing || isStudentsLoading) return;
     isSilentSyncing = true;
     try {
         const res = await API.getStudents();
@@ -649,6 +651,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 // MA'LUMOTLARNI YUKLASH
 // ═══════════════════════════════════════════════════════════
 async function loadData(silent = false) {
+    if (isStudentsLoading) {
+        // Yuklash davom etayotganda (masalan, qo'shishdan keyin) so'rov
+        // yo'qolmasin: tugagach yana yangilaymiz.
+        studentsReloadQueued = true;
+        return;
+    }
+    isStudentsLoading = true;
     try {
         const [teachersRes, subjectsRes, groupsRes, studentsRes] = await Promise.all([
             API.getTeachers().catch(() => ({ success: false })),
@@ -685,6 +694,12 @@ async function loadData(silent = false) {
         console.error('❌ Ma\'lumotlarni yuklash xatosi:', error);
         if (!silent) showError('Tarmoq xatosi!');
         renderStudents([]);
+    } finally {
+        isStudentsLoading = false;
+        if (studentsReloadQueued) {
+            studentsReloadQueued = false;
+            await loadData(true);
+        }
     }
 }
 

@@ -1,4 +1,17 @@
 // ============================================================
+// Number input ustida sichqoncha g'ildiragi aylantirilsa brauzer
+// qiymatni o'zi kamaytirib/oshirib yuboradi (100000 -> 99990).
+// Fokusdagi number inputda wheel bo'lsa fokusni olib tashlaymiz:
+// sahifa scroll bo'laveradi, summa esa o'zgarmaydi.
+// ============================================================
+document.addEventListener('wheel', function () {
+    const el = document.activeElement;
+    if (el && el.tagName === 'INPUT' && el.type === 'number') {
+        el.blur();
+    }
+}, { passive: true, capture: true });
+
+// ============================================================
 // UTILS - YORDAMCHI FUNKSIYALAR (TO'LIQ + QARZLAR VA TAYMER v2.0)
 // ⭐ Server vaqti sinxronizatsiyasi (brauzer/server soat farqi yo'q)
 // ⭐ Vaqti kelganda avtomatik qayta yuklash (overlapping himoyasi bilan)

@@ -123,7 +123,10 @@ const API = {
             }
 
             if (!response.ok) {
-                return { ...data, success: false, status: response.status, message: data?.message || data?.error };
+                const baseMsg = data?.message || 'Xatolik yuz berdi!';
+                const detail = data?.error && data.error !== baseMsg && !baseMsg.includes(data.error)
+                    ? `: ${data.error}` : '';
+                return { ...data, success: false, status: response.status, message: baseMsg + detail };
             }
 
             if (useCache && (!options.method || options.method === 'GET') && data.success && !isTeacher) {

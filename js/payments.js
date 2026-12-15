@@ -2321,7 +2321,9 @@ async function handlePaymentSubmit(e) {
 
             if (result.success) {
                 closeModal();
-                if (status === 'pending' && scheduledAtISO) {
+                if (result.warning) {
+                    showError(result.warning);
+                } else if (status === 'pending' && scheduledAtISO) {
                     showSuccess("Rejalashtirilgan to'lov saqlandi!");
                 } else if (status === 'paid' && hadOpenDebts) {
                     showSuccess("To'lov qo'shildi va eng eski qarzdan boshlab avtomatik yopildi!");

@@ -6,6 +6,7 @@ let teachersData = [];
 let subjectsList = [];
 let debtOnlyFilter = false;
 let isTeachersSyncing = false;
+let teachersReloadQueued = false;
 let lastAutoSyncedTargetsKey = '';
 
 const TEACHER_DAYS = ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'];
@@ -662,7 +663,13 @@ async function loadSubjects() {
 
 async function loadTeachers(options = {}) {
     const { showToast = true, silent = false } = options;
-    if (isTeachersSyncing) return;
+    if (isTeachersSyncing) {
+        // Yuklash davom etayotganda (masalan, qo'shishdan keyin) so'rov
+        // yo'qolmasin: tugagach yana bir marta yangilaymiz, aks holda
+        // eski ro'yxat ekranda qolib ketadi.
+        teachersReloadQueued = true;
+        return;
+    }
     isTeachersSyncing = true;
 
     try {
@@ -715,6 +722,10 @@ async function loadTeachers(options = {}) {
         }
     } finally {
         isTeachersSyncing = false;
+        if (teachersReloadQueued) {
+            teachersReloadQueued = false;
+            await loadTeachers({ showToast: false });
+        }
     }
 }
 
@@ -1241,7 +1252,7 @@ function showAddTeacherModal() {
 
                     <div class="form-group">
                         <label style="display:flex;align-items:center;gap:6px;margin-bottom:8px;">
-                            <i class="fas fa-calendar-alt"></i> Dars jadvali
+                            <i class="fas fa-calendar-alt"></i> Dars jadvali <span style="color:#e74c3c;">*</span> <span style="font-weight:400;font-size:0.8rem;opacity:0.75;">(kamida bitta dars majburiy)</span>
                         </label>
                         <div id="dayBlocksContainer">
                             ${TEACHER_DAYS.map(day => createDayBlock(day, [])).join('')}
@@ -1599,7 +1610,7 @@ async function editTeacher(id) {
 
                     <div class="form-group" style="margin-bottom:0;">
                         <label style="display:flex;align-items:center;gap:6px;margin-bottom:8px;">
-                            <i class="fas fa-calendar-alt"></i> Dars jadvali
+                            <i class="fas fa-calendar-alt"></i> Dars jadvali <span style="color:#e74c3c;">*</span> <span style="font-weight:400;font-size:0.8rem;opacity:0.75;">(kamida bitta dars majburiy)</span>
                         </label>
                         <div id="dayBlocksContainer">
                             ${TEACHER_DAYS.map(day => createDayBlock(day, lessonsByDay[day] || [], teacher.subject || '')).join('')}
