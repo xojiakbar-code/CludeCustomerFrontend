@@ -281,6 +281,7 @@ function injectProfileSkeletonStyles() {
         .sk-tt-col { height: 330px; border-radius: 12px; }
         .sk-filter { height: 62px; border-radius: 10px; margin-bottom: 12px; }
         .sk-rows { display: flex; flex-direction: column; gap: 10px; }
+        .sk-students { gap: 8px; max-height: 360px; overflow: hidden; padding-right: 6px; }
         .sk-row { border-radius: 10px; }
         .sk-map { height: 480px; border-radius: 12px; margin-bottom: 16px; }
         .sk-mapinputs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 16px; }
@@ -313,6 +314,9 @@ function injectProfileSkeletonStyles() {
             .sk-tt-col { height: 290px; }
             .sk-filter { height: 186px; }
             .sk-tb-label { width: 100%; }
+        }
+        @media (max-width: 640px) {
+            .sk-students { max-height: 300px; }
         }
         @media (max-width: 480px) {
             .sk-map { height: 360px; }
@@ -371,7 +375,7 @@ function showTeacherProfileSkeleton() {
         </div>
         <div class="sk-card">
             <div class="skeleton-box skeleton-line sk-title"></div>
-            <div class="sk-rows" style="gap:8px;"><div class="skeleton-box sk-row" style="height:56px;"></div><div class="skeleton-box sk-row" style="height:56px;"></div></div>
+            <div class="sk-rows sk-students"><div class="skeleton-box sk-row" style="height:58px;flex-shrink:0;"></div><div class="skeleton-box sk-row" style="height:58px;flex-shrink:0;"></div><div class="skeleton-box sk-row" style="height:58px;flex-shrink:0;"></div><div class="skeleton-box sk-row" style="height:58px;flex-shrink:0;"></div><div class="skeleton-box sk-row" style="height:58px;flex-shrink:0;"></div><div class="skeleton-box sk-row" style="height:58px;flex-shrink:0;"></div></div>
         </div>
         <div class="sk-card">
             <div class="skeleton-box skeleton-line sk-title"></div>

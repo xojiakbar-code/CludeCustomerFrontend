@@ -44,7 +44,8 @@
 #paymentsSection .payments-list,
 #debtsSection .debts-list,
 #studentPaymentsHistoryList,
-#studentDebtsList {
+#studentDebtsList,
+.profile-scroll-list {
     display: flex; flex-direction: column; gap: 10px;
     max-height: 360px; height: auto; min-height: 0;
     overflow-y: auto; overflow-x: hidden;
@@ -55,23 +56,41 @@
 #paymentsSection .payments-list::-webkit-scrollbar,
 #debtsSection .debts-list::-webkit-scrollbar,
 #studentPaymentsHistoryList::-webkit-scrollbar,
-#studentDebtsList::-webkit-scrollbar { width: 6px; }
+#studentDebtsList::-webkit-scrollbar,
+.profile-scroll-list::-webkit-scrollbar { width: 6px; }
 #paymentsSection .payments-list::-webkit-scrollbar-track,
 #debtsSection .debts-list::-webkit-scrollbar-track,
 #studentPaymentsHistoryList::-webkit-scrollbar-track,
-#studentDebtsList::-webkit-scrollbar-track { background: transparent; }
+#studentDebtsList::-webkit-scrollbar-track,
+.profile-scroll-list::-webkit-scrollbar-track { background: transparent; }
 #paymentsSection .payments-list::-webkit-scrollbar-thumb,
 #debtsSection .debts-list::-webkit-scrollbar-thumb,
 #studentPaymentsHistoryList::-webkit-scrollbar-thumb,
-#studentDebtsList::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 10px; }
-#studentPaymentsHistoryList .empty-state, #studentDebtsList .empty-state { min-height: 0; }
+#studentDebtsList::-webkit-scrollbar-thumb,
+.profile-scroll-list::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 10px; }
+#studentPaymentsHistoryList .empty-state, #studentDebtsList .empty-state,
+.profile-scroll-list .empty-state { min-height: 0; }
+
+/* O'qituvchi profili o'quvchilar ro'yxati: karta o'smaydi, ichki scroll.
+   Qator balandligi skeleton bilan bir xil (58px). */
+.profile-scroll-list { gap: 8px; }
+.profile-scroll-list .student-list-item {
+    flex-shrink: 0;
+    padding: 12px 14px;
+    border: 1px solid var(--g-card-border, var(--border-color));
+    border-radius: 10px;
+    background: var(--g-card-bg, var(--bg-card));
+    transition: background .2s ease, border-color .2s ease;
+}
+.profile-scroll-list .student-list-item:hover { background: var(--bg-hover); }
 
 @media (max-width: 640px) {
     .plt-toolbar label { width: 100%; }
     .plt-limit { flex: 0 0 104px; }
     .plt-search-wrap { min-width: 160px; }
     #paymentsSection .payments-list, #debtsSection .debts-list,
-    #studentPaymentsHistoryList, #studentDebtsList { max-height: 300px; }
+    #studentPaymentsHistoryList, #studentDebtsList,
+    .profile-scroll-list { max-height: 300px; }
 }
 
 /* Jadval bo'sh kuni: oddiy matn + bitta icon */
