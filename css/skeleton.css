@@ -69,3 +69,9 @@
 @media (prefers-reduced-motion: reduce) {
     .skeleton-box::after { animation: none !important; }
 }
+
+/* Select dropdown: dark temada oq bo'lib qolmasin */
+:root { color-scheme: light; }
+[data-theme="dark"] { color-scheme: dark; }
+select option, select optgroup { background-color: var(--bg-card, #ffffff); color: var(--text-primary, #1c1c1e); }
+[data-theme="dark"] select option, [data-theme="dark"] select optgroup { background-color: #1c1c1e; color: #f5f5f7; }
