@@ -606,9 +606,18 @@ function updateTelegramStatusBadge(settings) {
         badge.innerHTML = '<i class="fas fa-circle"></i> Sozlanmagan';
         return;
     }
-    if (!settings.botTokenSet || !settings.channelId) {
+    if (!settings.botTokenSet) {
         badge.className = 'telegram-status warning';
         badge.innerHTML = '<i class="fas fa-exclamation-circle"></i> To\'liq emas';
+        return;
+    }
+    if (!settings.channelId) {
+        // Kanal ID ixtiyoriy: token bor, kanal yo'q — bot ulangan hisoblanadi
+        badge.className = settings.verified ? 'telegram-status connected' : 'telegram-status warning';
+        badge.innerHTML = settings.verified
+            ? '<i class="fas fa-check-circle"></i> Bot ulangan (kanal yo\'q)'
+            : '<i class="fas fa-exclamation-circle"></i> Bot saqlangan (kanal yo\'q)';
+        if (settings.botUsername) badge.title = `Bot: @${settings.botUsername}`;
         return;
     }
     if (settings.verified) {
@@ -624,8 +633,8 @@ function updateTelegramStatusBadge(settings) {
 async function saveTelegramSettings() {
     const botTokenInput = document.getElementById('telegramBotToken').value.trim();
     const channelId = document.getElementById('telegramChannelId').value.trim();
-    if (!channelId) return showTelegramMessage('Kanal ID kiritilishi shart!', 'error');
-    if (!/^-?\d+$/.test(channelId)) return showTelegramMessage('❌ Kanal ID noto\'g\'ri format!\n\n📌 Faqat raqamlar. Misol: -1001234567890', 'error');
+    // Kanal ID ixtiyoriy — faqat kiritilsa formati tekshiriladi
+    if (channelId && !/^-?\d+$/.test(channelId)) return showTelegramMessage('❌ Kanal ID noto\'g\'ri format!\n\n📌 Faqat raqamlar. Misol: -1001234567890', 'error');
 
     const isNewToken = botTokenInput && !botTokenInput.includes('...');
     if (!isNewToken && !telegramSettings?.botTokenSet) return showTelegramMessage('❌ Bot Token kiritilishi shart!', 'error');
@@ -641,7 +650,7 @@ async function saveTelegramSettings() {
 
         const result = await API.updateTelegramSettings(payload);
         if (result.success && result.verified) {
-            let msg = '✅ Sozlamalar saqlandi va kanal tekshirildi!\n\n';
+            let msg = channelId ? '✅ Sozlamalar saqlandi va kanal tekshirildi!\n\n' : '✅ Bot ulandi! Kanal ID kiritilmadi (ixtiyoriy).\n\n';
             if (result.verification) {
                 msg += `🤖 Bot: @${result.verification.botUsername || '?'}\n`;
                 if (result.verification.channelTitle) msg += `📢 Kanal: ${result.verification.channelTitle}\n`;

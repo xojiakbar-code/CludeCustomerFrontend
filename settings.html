@@ -645,8 +645,8 @@
                         <ol>
                             <li>Telegram'da <code>@BotFather</code> ga o'ting va <code>/newbot</code> buyrug'i bilan yangi bot yarating</li>
                             <li>Bot tokenni oling (format: <code>123456:ABC-DEF...</code>) va pastdagi maydonga kiriting</li>
-                            <li>Bot'ni o'z kanalingizga qo'shing va <strong>admin</strong> qiling</li>
-                            <li>Kanal ID'ni oling (masalan: <code>-1001234567890</code>) va pastga kiriting</li>
+                            <li>Kanalga xabar yuborish kerak bo'lsa, bot'ni kanalingizga qo'shing va <strong>admin</strong> qiling (ixtiyoriy)</li>
+                            <li>Kanal ID'ni oling (masalan: <code>-1001234567890</code>) va pastga kiriting (ixtiyoriy — bo'sh qoldirsangiz ham bot ulanadi)</li>
                             <li><strong>Saqlash</strong> tugmasini bosing</li>
                             <li><strong>Test</strong> tugmasi bilan tekshiring</li>
                         </ol>
@@ -664,13 +664,13 @@
                     </div>
 
                     <div class="form-group">
-                        <label><i class="fas fa-hashtag"></i> Kanal ID <span style="color:var(--color-danger);">*</span></label>
+                        <label><i class="fas fa-hashtag"></i> Kanal ID <span style="color:var(--text-muted);font-weight:normal;">(ixtiyoriy)</span></label>
                         <div class="input-wrapper">
                             <input type="text" id="telegramChannelId" placeholder="-1001234567890" autocomplete="off" />
                             <i class="fas fa-check-circle input-icon success"></i>
                         </div>
                         <small style="font-size:0.7rem;color:var(--text-muted);display:block;margin-top:4px;">
-                            Kanal ID <code>-100</code> bilan boshlanadi.
+                            Kanal ID <code>-100</code> bilan boshlanadi. Bo'sh qoldirish mumkin — keyinroq ham qo'shsa bo'ladi.
                         </small>
                     </div>
 
@@ -806,7 +806,7 @@
     <script src="js/avatar-media.js"></script>
     <script src="js/avatar-upload.js"></script>
     
-    <script src="js/settings.js?v=20261215b10"></script>
+    <script src="js/settings.js?v=20261215b11"></script>
     <script>
         // Markaz/brend nomi maydonlari bo'sh qolmasligi uchun zaxira to'ldirish
         (function () {
