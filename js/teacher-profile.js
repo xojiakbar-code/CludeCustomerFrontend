@@ -552,11 +552,9 @@ function renderWeeklyTimetable(lessons) {
         html += '<div class="timetable-column-body">';
 
         if (dayLessons.length === 0) {
-            html += '<div class="timetable-column-empty" style="display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:180px;">';
-            html += '<div style="width:50px; height:50px; border-radius:50%; background:var(--bg-hover); display:flex; align-items:center; justify-content:center; margin-bottom:12px;">';
-            html += '<i class="fas fa-lock" style="font-size:1.4rem; color:var(--text-muted); opacity:0.6;"></i>';
-            html += '</div>';
-            html += '<span class="zzz-text" style="font-size:0.75rem; font-weight:600; color:var(--text-muted);">Davomat qulflangan</span>';
+            html += '<div class="timetable-column-empty plain-empty">';
+            html += '<i class="fas fa-lock"></i>';
+            html += '<span>' + (isToday ? 'Bugun dars yo\'q' : 'Dars yo\'q') + '</span>';
             html += '</div>';
         } else {
             dayLessons.forEach(function(lesson, idx) {
@@ -825,8 +823,15 @@ function renderWorkingHours(lessons) {
         if (el) el.textContent = value;
     }
 
+    var todayNameWH = getTodayNameTashkent();
+    var todayLessonsWH = (lessons || []).filter(function(l) { return l.day === todayNameWH; })
+        .sort(function(a, b) { return (a.startTime || '').localeCompare(b.startTime || ''); });
+    var todayLineWH = todayLessonsWH.length > 0
+        ? '<div class="today-schedule-line"><i class="fas fa-clock"></i><span>Bugun: ' + todayLessonsWH.map(function(l) { return escapeHtml(l.startTime || '-') + ' — ' + escapeHtml(l.endTime || '-'); }).join(', ') + '</span></div>'
+        : '<div class="today-schedule-line"><i class="fas fa-lock"></i><span>Bugun dars yo\'q</span></div>';
+
     if (!lessons || lessons.length === 0) {
-        container.innerHTML = '<div class="empty-state"><p>Ish vaqtlari belgilanmagan</p></div>';
+        container.innerHTML = todayLineWH + '<div class="empty-state"><p>Ish vaqtlari belgilanmagan</p></div>';
         setText('teacherDailyLessons', '0 kun');
         setText('teacherLessonDuration', '0:00 soat');
         return;
@@ -838,7 +843,7 @@ function renderWorkingHours(lessons) {
         return (a.startTime || '').localeCompare(b.startTime || '');
     });
 
-    container.innerHTML = sorted.map(function(lesson) {
+    container.innerHTML = todayLineWH + sorted.map(function(lesson) {
         return '<div class="working-hour-item">' +
             '<div class="wh-top-row">' +
                 '<span class="day">' + escapeHtml(lesson.day || '-') + '</span>' +
@@ -996,6 +1001,7 @@ function renderPayments(payments) {
             card('remaining', 'fa-exclamation-triangle', 'Jami qolgan qarz', unpaidTotal) +
         '</div>';
 
+    html += ProfileListTools.toolbar('teacher-payments', "O'qituvchi to'lovlaridan qidirish...");
     if (teacherPaymentsData.length === 0) {
         html += '<div class="payments-empty"><i class="fas fa-money-bill-wave"></i><p>To\'lovlar tarixi bo\'sh</p></div>';
     } else {
@@ -1004,7 +1010,7 @@ function renderPayments(payments) {
             var cls = st === 'paid' ? 'paid' : (st === 'pending' ? 'pending' : 'unpaid');
             var label = st === 'paid' ? '✅ To\'langan' : (st === 'pending' ? '⏳ Kutilmoqda' : '❌ To\'lanmagan');
             var sep = '<span style="margin:0 6px;color:var(--text-muted);">•</span>';
-            return '<div class="payment-item-full">' +
+            return '<div class="payment-item-full" data-search="' + escapeHtml([p.amount, money(p.amount), p.month || '', p.month ? formatMonthName(p.month) : '', p.paymentMethod || p.paymentmethod || '', formatDateTimeFull(p.paidAt || p.createdAt || p.createdat), p.note || '', label].join(' ')) + '">' +
                 '<div class="payment-info">' +
                     '<span class="payment-name">' + money(p.amount) + '</span>' +
                     '<span class="payment-date">' +
@@ -1019,6 +1025,7 @@ function renderPayments(payments) {
         }).join('') + '</div>';
     }
     container.innerHTML = html;
+    ProfileListTools.init(container);
 }
 
 // ⭐ Taymer tugagan, lekin qarz yozuvi yo'q bo'lsa: ekranda virtual qarz
@@ -1069,6 +1076,7 @@ function renderTeacherDebts(debts) {
             box('Qarzlar bo\'yicha to\'langan', money(paidFromDebts), 'var(--cf-green-text)') +
         '</div>';
 
+    html += ProfileListTools.toolbar('teacher-debts', "O'qituvchi qarzlaridan qidirish...");
     if (teacherDebtsList.length === 0) {
         html += '<div class="payments-empty" style="padding:24px 16px;"><i class="fas fa-check-circle" style="color:var(--cf-green-text);opacity:0.75;"></i><p>To\'lanmagan qarzlar mavjud emas</p></div>';
     } else {
@@ -1082,7 +1090,7 @@ function renderTeacherDebts(debts) {
             var total = Number(d.amount) || 0;
             var paid = Number(d.paidAmount) || 0;
             var label = isPaid ? '✅ To\'langan' : (isPartial ? '⏳ Qisman to\'langan' : '❌ To\'lanmagan');
-            return '<div class="debt-item-row ' + (isPaid ? 'paid' : (isPartial ? 'partial' : '')) + '">' +
+            return '<div class="debt-item-row ' + (isPaid ? 'paid' : (isPartial ? 'partial' : '')) + '" data-search="' + escapeHtml([d.periodLabel || '', debtRemaining(d), total, paid, money(total), formatDateTimeFull(d.dueDate), formatPaymentTypeLabel(d.paymentType), label].join(' ')) + '">' +
                 '<div class="debt-item-info">' +
                     '<div class="debt-item-amount">' + escapeHtml(d.periodLabel ? d.periodLabel + ' • ' : '') + money(isPaid ? total : debtRemaining(d)) + '</div>' +
                     '<div class="debt-item-meta">' +
@@ -1101,6 +1109,7 @@ function renderTeacherDebts(debts) {
         }).join('') + '</div>';
     }
     container.innerHTML = html;
+    ProfileListTools.init(container);
 }
 
 // ============================================================

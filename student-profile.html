@@ -1235,6 +1235,7 @@
     }
 </style>
 
+    <link rel="stylesheet" href="css/profile-list-tools.css?v=20261215b22">
 </head>
 <body>
     <div class="app-container">
@@ -1545,12 +1546,7 @@
                         <i class="fas fa-receipt"></i> To'lovlar
                         <span class="sub-text" id="paymentsHistoryCount">(0 ta)</span>
                     </div>
-                    <div class="student-card-controls">
-                        <label for="studentPaymentsPageSize">Nechta ko'rsatilsin:</label>
-                        <select id="studentPaymentsPageSize" data-student-card-limit="payments" aria-label="To'lovlar soni">
-                            <option value="10" selected>10</option><option value="25">25</option><option value="40">40</option><option value="65">65</option><option value="80">80</option><option value="all">Hammasi</option>
-                        </select>
-                    </div>
+                    <div class="plt-toolbar" data-plt-key="student-payments"><label>Nechta ko'rsatilsin:</label><select class="plt-limit" aria-label="Nechta ko'rsatilsin"><option value="10" selected>10</option><option value="25">25</option><option value="40">40</option><option value="65">65</option><option value="80">80</option><option value="all">Barchasi</option></select><div class="plt-search-wrap"><i class="fas fa-search plt-search-icon"></i><input type="search" class="plt-search" placeholder="O'quvchi to'lovlaridan qidirish..." autocomplete="off" /><span class="plt-kbd">Ctrl + K</span></div></div>
                     <div id="studentPaymentsHistoryList" class="payments-scroll-container">
                         <div class="empty-state">
                             <i class="fas fa-money-bill-wave"></i>
@@ -1569,12 +1565,7 @@
                         </div>
                         <div id="debtsTotalAmountLabel" style="font-size:0.85rem;font-weight:700;color:var(--text-muted);"></div>
                     </div>
-                    <div class="student-card-controls">
-                        <label for="studentDebtsPageSize">Nechta ko'rsatilsin:</label>
-                        <select id="studentDebtsPageSize" data-student-card-limit="debts" aria-label="Qarzlar soni">
-                            <option value="10" selected>10</option><option value="25">25</option><option value="40">40</option><option value="65">65</option><option value="80">80</option><option value="all">Hammasi</option>
-                        </select>
-                    </div>
+                    <div class="plt-toolbar" data-plt-key="student-debts"><label>Nechta ko'rsatilsin:</label><select class="plt-limit" aria-label="Nechta ko'rsatilsin"><option value="10" selected>10</option><option value="25">25</option><option value="40">40</option><option value="65">65</option><option value="80">80</option><option value="all">Barchasi</option></select><div class="plt-search-wrap"><i class="fas fa-search plt-search-icon"></i><input type="search" class="plt-search" placeholder="O'quvchi qarzlaridan qidirish..." autocomplete="off" /><span class="plt-kbd">Ctrl + K</span></div></div>
                     <div class="debts-list" id="studentDebtsList">
                         <div class="empty-state">
                             <i class="fas fa-check-circle" style="color:#34c759;opacity:0.7;"></i>
@@ -1652,7 +1643,8 @@
     <script src="js/i18n.js"></script>
     <script src="js/utils.js"></script>
     <script src="js/avatar-upload.js?v=20261215b19"></script>
-    <script src="js/student-profile.js?v=20261215b10"></script>
+    <script src="js/profile-list-tools.js?v=20261215b22"></script>
+    <script src="js/student-profile.js?v=20261215b22"></script>
     <script src="js/avatar-media.js"></script>
 </body>
 </html>

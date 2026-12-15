@@ -1,0 +1,90 @@
+/* Profil To'lovlar/Qarzlar: toolbar + ichki scroll (b22) */
+.plt-toolbar {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    margin: 0 0 12px;
+}
+.plt-toolbar label { color: var(--text-muted); font-size: .82rem; white-space: nowrap; }
+.plt-limit {
+    height: 38px; min-width: 92px; padding: 0 10px;
+    border: 1px solid var(--border-color); border-radius: 9px;
+    background: var(--bg-card); color: var(--text-primary);
+    font: inherit; font-size: .85rem; cursor: pointer; outline: none;
+}
+.plt-search-wrap { position: relative; flex: 1; min-width: 200px; }
+.plt-search-wrap .plt-search-icon {
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    color: var(--text-muted); font-size: .85rem; pointer-events: none;
+}
+.plt-search {
+    width: 100%; height: 38px; box-sizing: border-box;
+    padding: 0 74px 0 34px;
+    border: 1px solid var(--border-color); border-radius: 9px;
+    background: var(--bg-card); color: var(--text-primary);
+    font: inherit; font-size: .85rem; outline: none;
+}
+.plt-search::placeholder { color: var(--text-muted); }
+.plt-limit:focus, .plt-search:focus {
+    border-color: var(--g-input-border-focus, var(--border-color));
+    box-shadow: var(--g-ring, 0 0 0 3px rgba(128,128,128,.2));
+}
+.plt-kbd {
+    position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+    padding: 2px 7px; border: 1px solid var(--border-color); border-radius: 6px;
+    color: var(--text-muted); font-size: .68rem; font-family: inherit;
+    background: var(--bg-hover); pointer-events: none; white-space: nowrap;
+}
+.plt-hidden { display: none !important; }
+.plt-no-results {
+    display: none; text-align: center; padding: 26px 16px;
+    color: var(--text-muted); font-size: .88rem;
+}
+
+/* Karta o'smaydi: statistika joyida, ro'yxat ichida scroll */
+#paymentsSection, #debtsSection { height: auto; max-height: none; overflow: visible; }
+#paymentsSection .payments-list,
+#debtsSection .debts-list,
+#studentPaymentsHistoryList,
+#studentDebtsList {
+    display: flex; flex-direction: column; gap: 10px;
+    max-height: 360px; height: auto; min-height: 0;
+    overflow-y: auto; overflow-x: hidden;
+    padding-right: 6px; margin-top: 0;
+    overscroll-behavior: contain; scrollbar-gutter: stable;
+    scrollbar-width: thin; scrollbar-color: var(--border-color) transparent;
+}
+#paymentsSection .payments-list::-webkit-scrollbar,
+#debtsSection .debts-list::-webkit-scrollbar,
+#studentPaymentsHistoryList::-webkit-scrollbar,
+#studentDebtsList::-webkit-scrollbar { width: 6px; }
+#paymentsSection .payments-list::-webkit-scrollbar-track,
+#debtsSection .debts-list::-webkit-scrollbar-track,
+#studentPaymentsHistoryList::-webkit-scrollbar-track,
+#studentDebtsList::-webkit-scrollbar-track { background: transparent; }
+#paymentsSection .payments-list::-webkit-scrollbar-thumb,
+#debtsSection .debts-list::-webkit-scrollbar-thumb,
+#studentPaymentsHistoryList::-webkit-scrollbar-thumb,
+#studentDebtsList::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 10px; }
+#studentPaymentsHistoryList .empty-state, #studentDebtsList .empty-state { min-height: 0; }
+
+@media (max-width: 640px) {
+    .plt-toolbar label { width: 100%; }
+    .plt-limit { flex: 0 0 104px; }
+    .plt-search-wrap { min-width: 160px; }
+    #paymentsSection .payments-list, #debtsSection .debts-list,
+    #studentPaymentsHistoryList, #studentDebtsList { max-height: 300px; }
+}
+
+/* Jadval bo'sh kuni: oddiy matn + bitta icon */
+.timetable-column-empty.plain-empty {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; min-height: 180px; text-align: center; padding: 16px 8px;
+}
+.timetable-column-empty.plain-empty i { font-size: 1.4rem; color: var(--text-muted); opacity: .65; }
+.timetable-column-empty.plain-empty span { font-size: .8rem; font-weight: 600; color: var(--text-muted); }
+.today-schedule-line {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 12px; margin-bottom: 10px;
+    border: 1px dashed var(--border-color); border-radius: 10px;
+    color: var(--text-muted); font-size: .88rem; font-weight: 600;
+}
+.today-schedule-line i { font-size: .95rem; opacity: .75; }

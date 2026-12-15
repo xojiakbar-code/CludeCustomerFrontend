@@ -799,6 +799,7 @@ function renderPaymentsSection() {
         </div>
     `;
 
+    html += ProfileListTools.toolbar('staff-payments', "Xodim to'lovlaridan qidirish...");
     if (staffPaymentsData.length === 0) {
         html += `<div class="payments-empty"><i class="fas fa-money-bill-wave"></i><p>To'lovlar tarixi bo'sh</p></div>`;
     } else {
@@ -808,7 +809,7 @@ function renderPaymentsSection() {
             const st = payment.status || 'unpaid';
             const paidAt = payment.paidAt ? formatDateTimeTashkent(payment.paidAt) : formatDateTimeTashkent(payment.createdAt);
             html += `
-                <div class="payment-item-full">
+                <div class="payment-item-full" data-search="${escapeHtml([amount, formatMoney(amount), payment.month || '', formatMonthName(payment.month || '-'), payment.paymentMethod || '', paidAt, payment.note || '', formatPaymentStatus(st)].join(' '))}">
                     <div class="payment-info">
                         <span class="payment-name">${formatMoney(amount)}</span>
                         <span class="payment-date">
@@ -829,6 +830,7 @@ function renderPaymentsSection() {
         html += '</div>';
     }
     container.innerHTML = html;
+    ProfileListTools.init(container);
 }
 
 // ============================================================
@@ -871,6 +873,7 @@ function renderDebtsSection() {
         </div>
     `;
 
+    html += ProfileListTools.toolbar('staff-debts', "Xodim qarzlaridan qidirish...");
     if (sortedDebts.length === 0) {
         html += `
             <div class="payments-empty" style="padding: 24px 16px;">
@@ -889,7 +892,7 @@ function renderDebtsSection() {
             const totalAmt = Number(debt.amount) || 0;
 
             return `
-                <div class="debt-item-row ${rowClass}">
+                <div class="debt-item-row ${rowClass}" data-search="${escapeHtml([debt.periodLabel || '', remaining, totalAmt, paidAmt, formatMoney(totalAmt), formatDateTimeTashkent(debt.dueDate), formatPaymentTypeLabel(debt.paymentType), formatDebtStatusLabel(debt.status)].join(' '))}">
                     <div class="debt-item-info">
                         <div class="debt-item-amount">
                             ${escapeHtml(debt.periodLabel || '-')} • ${formatMoney(isPaid ? totalAmt : remaining)}
@@ -919,6 +922,7 @@ function renderDebtsSection() {
     }
 
     container.innerHTML = html;
+    ProfileListTools.init(container);
 }
 
 // ============================================================
@@ -1154,9 +1158,14 @@ function renderProfile(staff) {
         else if (g === 'ayol') genderHtml = `<span class="badge-item gender-female">${SVG_ICONS.user} Ayol</span>`;
     }
 
+    const todayNameStaff = ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba'][new Date(Date.now() + 5 * 60 * 60 * 1000).getUTCDay()];
+    const todayWork = (Array.isArray(staff.workDays) ? staff.workDays : []).filter(d => d.day === todayNameStaff);
+    const todayWorkLine = todayWork.length > 0
+        ? `<div class="today-schedule-line"><i class="fas fa-clock"></i><span>Bugun: ${todayWork.map(d => `${escapeHtml(d.startTime || '-')} — ${escapeHtml(d.endTime || '-')}`).join(', ')}</span></div>`
+        : `<div class="today-schedule-line"><i class="fas fa-lock"></i><span>Bugun ish yo'q</span></div>`;
     const workDaysHtml = (staff.workDays && Array.isArray(staff.workDays) && staff.workDays.length > 0)
-        ? `<div class="work-days-section"><div class="section-title">${SVG_ICONS.workDays} Ish kunlari</div>${staff.workDays.map(d => `<div class="work-day-item"><span class="day-name">${escapeHtml(d.day || '-')}</span><span><span class="day-time">${escapeHtml(d.startTime || '-')} — ${escapeHtml(d.endTime || '-')}</span>${d.subject ? `<span class="day-subject">| ${escapeHtml(d.subject)}</span>` : ''}</span></div>`).join('')}</div>`
-        : `<div class="work-days-section"><div class="section-title">${SVG_ICONS.workDays} Ish kunlari</div><div class="work-day-item"><span class="day-name" style="color:var(--text-muted);">Ish kunlari belgilanmagan</span></div></div>`;
+        ? `<div class="work-days-section"><div class="section-title">${SVG_ICONS.workDays} Ish kunlari</div>${todayWorkLine}${staff.workDays.map(d => `<div class="work-day-item"><span class="day-name">${escapeHtml(d.day || '-')}</span><span><span class="day-time">${escapeHtml(d.startTime || '-')} — ${escapeHtml(d.endTime || '-')}</span>${d.subject ? `<span class="day-subject">| ${escapeHtml(d.subject)}</span>` : ''}</span></div>`).join('')}</div>`
+        : `<div class="work-days-section"><div class="section-title">${SVG_ICONS.workDays} Ish kunlari</div>${todayWorkLine}<div class="work-day-item"><span class="day-name" style="color:var(--text-muted);">Ish kunlari belgilanmagan</span></div></div>`;
 
     const descriptionHtml = (staff.description && staff.description.trim() !== '' && staff.description !== 'null')
         ? `<div class="description-section"><div class="section-title">${SVG_ICONS.description} Qisqacha tavsif</div><div class="desc-text">${escapeHtml(staff.description)}</div></div>`
