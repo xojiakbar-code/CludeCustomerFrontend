@@ -22,8 +22,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
-    <link rel="stylesheet" href="css/style.css?v=20261215b44" />
-    <link rel="stylesheet" href="css/sidebar.css?v=20261215b44" />
+    <link rel="stylesheet" href="css/style.css?v=20261215b45" />
+    <link rel="stylesheet" href="css/sidebar.css?v=20261215b45" />
 
     <style>
         * { -webkit-tap-highlight-color: transparent; }
@@ -1359,7 +1359,7 @@
             * { transition: none !important; animation: none !important; }
         }
     </style>
-    <link rel="stylesheet" href="css/skeleton.css?v=20261215b44" />
+    <link rel="stylesheet" href="css/skeleton.css?v=20261215b45" />
 </head>
 <body>
     <div class="app-container">
@@ -1657,6 +1657,17 @@
                     <span class="count-badge" id="otherPaymentsCount">0 ta</span>
                 </div>
                 <p style="color:var(--text-muted);font-size:.8rem;margin:0 0 12px;">Hisobotlar bo'limida "Pul qo'shish" orqali kiritilgan tranzaksiyalar shu yerda to'planadi.</p>
+                <div class="payments-section-controls">
+                    <label for="otherPaymentsPageSize">Nechta ko'rsatilsin:</label>
+                    <select id="otherPaymentsPageSize" data-section="other" aria-label="Boshqa to'lovlar soni">
+                        <option value="10">10</option><option value="25">25</option><option value="40">40</option><option value="65">65</option><option value="80">80</option><option value="all">Hammasi</option>
+                    </select>
+                    <div class="section-search-box">
+                        <i class="fas fa-search"></i>
+                        <input id="otherPaymentsSearch" data-section-search="other" type="search" placeholder="Boshqa to'lovlardan qidirish..." autocomplete="off" />
+                        <span class="section-search-shortcut"><kbd>Ctrl</kbd>+<kbd>4</kbd></span>
+                    </div>
+                </div>
                 <div class="payments-table-wrapper">
                     <table class="payments-table">
                         <thead><tr><th>Summa</th><th>To'lov usuli</th><th>Izoh</th><th>Sana va vaqt</th><th>Amallar</th></tr></thead>
@@ -1813,10 +1824,10 @@
         window.__API_BASE_URL__ = 'https://cloud-api-lb.xojiakbarxasanboyev28.workers.dev';
     </script>
     <script src="js/api.js"></script>
-    <script src="js/auth.js?v=20261215b44"></script>
-    <script src="js/theme.js?v=20261215b44"></script>
+    <script src="js/auth.js?v=20261215b45"></script>
+    <script src="js/theme.js?v=20261215b45"></script>
     <script src="js/i18n.js"></script>
-    <script src="js/utils.js?v=20261215b44"></script>
-    <script src="js/payments.js?v=20261215b44"></script>
+    <script src="js/utils.js?v=20261215b45"></script>
+    <script src="js/payments.js?v=20261215b45"></script>
 </body>
 </html>

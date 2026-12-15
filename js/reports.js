@@ -4,8 +4,27 @@
 
 let revenueChartInstance = null;
 let currentData = { students: [], payments: [], groups: [], attendances: [], staffPayments: [] };
-const isIncome = p => p.status === 'paid' && (p.paymentType === 'student_fee' || p.paymentType === 'other_income');
-const isZarar = p => p.status === 'paid' && p.paymentType === 'teacher_salary';
+// To'lov turi maydon nomlari har xil bo'lishi mumkin (paymentType/paymenttype/type)
+function reportPaymentType(p) {
+    const t = String(p?.paymentType || p?.paymenttype || p?.type || '').trim().toLowerCase();
+    if (t.includes('teacher')) return 'teacher_salary';
+    if (t.includes('staff')) return 'staff_salary';
+    if (t.includes('other')) return 'other_income';
+    if (t.includes('student')) return 'student_fee';
+    if (p?.studentId || p?.studentid) return 'student_fee';
+    if (p?.staffId || p?.staffid) return 'staff_salary';
+    if (p?.teacherId || p?.teacherid) return 'teacher_salary';
+    return 'student_fee';
+}
+const isPaidRow = p => String(p?.status || '').trim().toLowerCase() === 'paid';
+const isIncome = p => isPaidRow(p) && (reportPaymentType(p) === 'student_fee' || reportPaymentType(p) === 'other_income');
+// Zarar = to'langan o'qituvchi + xodim maoshlari (Payments "Jami xarajatlar" bilan bir xil)
+const isZarar = p => isPaidRow(p) && (reportPaymentType(p) === 'teacher_salary' || reportPaymentType(p) === 'staff_salary');
+// staffpayments dagi yozuv payments da ham bo'lsa ikki marta sanalmasligi uchun
+function staffZararRows() {
+    const inPayments = new Set((currentData.payments || []).map(p => String(p._id || p.id || '')).filter(Boolean));
+    return (currentData.staffPayments || []).filter(p => isPaidRow(p) && !inPayments.has(String(p._id || p.id || '')));
+}
 
 document.addEventListener('DOMContentLoaded', async () => {
     const token = localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken');
@@ -237,7 +256,7 @@ async function loadAllData() {
             API.getPayments(),
             API.getGroups(),
             API.getAttendances(),
-            (typeof API.getStaffPayments === 'function' ? API.getStaffPayments().catch(() => ({ data: [] })) : Promise.resolve({ data: [] }))
+            (typeof API.getAllStaffPayments === 'function' ? API.getAllStaffPayments().catch(() => ({ data: [] })) : Promise.resolve({ data: [] }))
         ]);
 
         currentData.students = studentsRes.data || [];
@@ -260,7 +279,7 @@ function renderDashboard() {
         .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
     // Zarar: o'qituvchiga berilgan maoshlar + xodim maoshlari (chiqim)
     const totalZarar = currentData.payments.filter(isZarar).reduce((sum, p) => sum + (Number(p.amount) || 0), 0)
-        + (currentData.staffPayments || []).filter(p => p.status === 'paid').reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+        + staffZararRows().reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
 
     const activeStudentsCount = currentData.students.filter(s => s.status === 'active').length;
     const debtOf = s => Number(s.unpaidDebtAmount ?? s.remaining ?? 0) || 0;
@@ -419,7 +438,7 @@ function renderRevenueChart() {
         if (isIncome(p)) put(data, p);
         if (isZarar(p)) put(zararData, p);
     });
-    (currentData.staffPayments || []).forEach(p => { if (p.status === 'paid') put(zararData, p); });
+    staffZararRows().forEach(p => put(zararData, p));
 
     const ctx = canvas.getContext('2d');
 
@@ -517,14 +536,14 @@ function showDetails(type) {
         const recent = currentData.payments.filter(isIncome).sort((a,b)=>new Date(b.paidAt)-new Date(a.paidAt)).slice(0,5);
         if(recent.length === 0) html += '<p style="text-align:center; color:var(--text-muted);">To\'lovlar yo\'q</p>';
         recent.forEach(p => {
-            html += `<div class="modal-list-item"><span>${p.paymentType === 'other_income' ? ('Boshqa' + (p.note ? ': ' + p.note : '')) : (p.studentName || 'O\'quvchi')}</span> <strong>+${(p.amount||0).toLocaleString('uz-UZ')} so'm</strong></div>`;
+            html += `<div class="modal-list-item"><span>${reportPaymentType(p) === 'other_income' ? ('Boshqa' + (p.note ? ': ' + p.note : '')) : (p.studentName || 'O\'quvchi')}</span> <strong>+${(p.amount||0).toLocaleString('uz-UZ')} so'm</strong></div>`;
         });
         body.innerHTML = html;
     } 
     else if (type === 'zarar') {
         title.innerHTML = '<i class="fas fa-arrow-trend-down" style="color:#ff9500;"></i> Zarar Tafsilotlari';
-        const rows = currentData.payments.filter(isZarar).map(p => ({ name: p.teacherName || 'O\'qituvchi', amount: p.amount, at: p.paidAt }))
-            .concat((currentData.staffPayments || []).filter(p => p.status === 'paid').map(p => ({ name: p.staffName || 'Xodim', amount: p.amount, at: p.paidAt || p.createdAt })))
+        const rows = currentData.payments.filter(isZarar).map(p => ({ name: p.teacherName || p.staffName || 'Maosh', amount: p.amount, at: p.paidAt || p.createdAt }))
+            .concat(staffZararRows().map(p => ({ name: p.staffName || 'Xodim', amount: p.amount, at: p.paidAt || p.createdAt })))
             .sort((a,b) => new Date(b.at) - new Date(a.at)).slice(0,5);
         let html = '<h4 style="margin-bottom:12px;font-size:0.9rem;">Oxirgi chiqimlar (o\'qituvchi/xodim maoshlari):</h4>';
         if (!rows.length) html += '<p style="text-align:center; color:var(--text-muted);">Chiqimlar yo\'q</p>';

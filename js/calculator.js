@@ -175,13 +175,57 @@
                 state = { width: w, height: h, left: vw - w - 22, top: vh - h - 90 };
             }
             clampState(); // also repairs any offscreen saved position/size
+            saveState();  // oxirgi joy/o'lcham har ochilganda ham saqlanib qoladi
         }
 
+        // --- Dumaloq tugma (icon): bosib turib sudrash, joyi saqlanadi ---
+        var FAB_KEY = 'cludeCalcFab';
+        var fabState = null;
+        try { fabState = JSON.parse(localStorage.getItem(FAB_KEY) || 'null'); } catch (e) { fabState = null; }
+        function clampFab() {
+            if (!fabState || typeof fabState.left !== 'number' || typeof fabState.top !== 'number') return;
+            var size = fab.offsetWidth || 56;
+            fabState.left = Math.min(Math.max(EDGE, fabState.left), Math.max(EDGE, window.innerWidth - size - EDGE));
+            fabState.top = Math.min(Math.max(EDGE, fabState.top), Math.max(EDGE, window.innerHeight - size - EDGE));
+            fab.style.left = fabState.left + 'px'; fab.style.top = fabState.top + 'px';
+            fab.style.right = 'auto'; fab.style.bottom = 'auto';
+        }
+        function saveFab() { try { localStorage.setItem(FAB_KEY, JSON.stringify(fabState)); } catch (e) {} }
+        clampFab();
+        var fabDragged = false;
+        fab.addEventListener('pointerdown', function (e) {
+            var rect = fab.getBoundingClientRect();
+            var startX = e.clientX, startY = e.clientY;
+            var dx = e.clientX - rect.left, dy = e.clientY - rect.top;
+            fabDragged = false;
+            function move(ev) {
+                if (!fabDragged && Math.hypot(ev.clientX - startX, ev.clientY - startY) < 6) return;
+                fabDragged = true;
+                fab.classList.add('dragging');
+                fabState = { left: ev.clientX - dx, top: ev.clientY - dy };
+                clampFab();
+            }
+            function up() {
+                document.removeEventListener('pointermove', move);
+                document.removeEventListener('pointerup', up);
+                document.removeEventListener('pointercancel', up);
+                fab.classList.remove('dragging');
+                if (fabDragged) { clampFab(); saveFab(); } // qo'yib yuborilgan joyda qotadi
+            }
+            document.addEventListener('pointermove', move);
+            document.addEventListener('pointerup', up);
+            document.addEventListener('pointercancel', up);
+        });
+
         fab.addEventListener('click', function () {
+            if (fabDragged) { fabDragged = false; return; } // sudragandan keyin ochilmaydi
             win.classList.toggle('open');
             if (win.classList.contains('open')) { win.classList.remove('minimized'); ensureState(); render(); renderHistory(); }
         });
-        win.querySelector('#calcCloseBtn').addEventListener('click', function () { win.classList.remove('open'); });
+        win.querySelector('#calcCloseBtn').addEventListener('click', function () {
+            if (state) { clampState(); saveState(); } // oxirgi joy saqlanadi
+            win.classList.remove('open');
+        });
         win.querySelector('#calcMinBtn').addEventListener('click', function () {
             win.classList.toggle('minimized');
             if (state) { clampState(); saveState(); }
@@ -192,7 +236,8 @@
         win.querySelector('#calcHistClear').addEventListener('click', function () { saveHistory([]); renderHistory(); });
         window.addEventListener('clude-calc-history-changed', renderHistory);
         window.addEventListener('resize', function () {
-            if (win.classList.contains('open') && state) { clampState(); saveState(); }
+            if (fabState) { clampFab(); saveFab(); }
+            if (state) { clampState(); saveState(); }
         });
 
         document.addEventListener('keydown', function (e) {
@@ -215,9 +260,10 @@
                 state.left = ev.clientX - dx; state.top = ev.clientY - dy;
                 clampState();
             }
-            function up() { document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); saveState(); }
+            function up() { document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up); clampState(); saveState(); }
             document.addEventListener('pointermove', move);
             document.addEventListener('pointerup', up);
+            document.addEventListener('pointercancel', up);
             e.preventDefault();
         });
         // Resize by corner handle; contents scale via --calc-u (applyScale in clampState)
@@ -230,9 +276,10 @@
                 state.height = Math.min(startH + (ev.clientY - startY), window.innerHeight - state.top - EDGE);
                 clampState();
             }
-            function up() { document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); saveState(); }
+            function up() { document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up); clampState(); saveState(); }
             document.addEventListener('pointermove', move);
             document.addEventListener('pointerup', up);
+            document.addEventListener('pointercancel', up);
             e.preventDefault(); e.stopPropagation();
         });
         render();

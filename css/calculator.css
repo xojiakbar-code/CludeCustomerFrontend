@@ -3,6 +3,9 @@
    padding scales continuously when the window is resized smaller/larger. */
 .calc-fab{position:fixed;right:22px;bottom:22px;width:56px;height:56px;border-radius:50%;border:1px solid var(--border-color,#444);background:var(--bg-card,#1c1c1e);color:var(--text-primary,#fff);font-size:1.35rem;cursor:pointer;z-index:99990;box-shadow:0 8px 24px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center}
 .calc-fab:hover{filter:brightness(1.15)}
+.calc-fab{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.calc-fab:active{cursor:grabbing}
+.calc-fab.dragging{cursor:grabbing;filter:brightness(1.2);transition:none}
 .calc-window{--calc-u:1;position:fixed;right:22px;bottom:90px;width:320px;height:480px;min-width:min(220px,calc(100vw - 16px));min-height:min(320px,calc(100dvh - 16px));max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);background:var(--bg-card,#1c1c1e);color:var(--text-primary,#fff);border:1px solid var(--border-color,#444);border-radius:calc(14px * var(--calc-u));box-shadow:0 18px 50px rgba(0,0,0,.45);z-index:99991;display:none;flex-direction:column;overflow:hidden;box-sizing:border-box}
 .calc-window.open{display:flex}
 .calc-window.minimized{height:auto!important;min-height:0}

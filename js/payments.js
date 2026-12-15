@@ -6,7 +6,7 @@
 // ⭐ Aniq pul hisob-kitobi (tiyin asosida, float xatosiz)
 // ⭐ "Kutilmoqda" holatida rejalashtirilgan sana/vaqt/yil va tezkor tugmalar (scheduled-quick-btn)
 // ⭐ Qidiruv panelli + Telefon/Planshetga moslashuvchan Skeleton Loading
-// ⭐ Glassmorphism Toast + Ctrl+1/2/3 / Esc + Detail Modal + Modal orqali tahrirlash
+// ⭐ Glassmorphism Toast + Ctrl+1/2/3/4 / Esc + Detail Modal + Modal orqali tahrirlash
 // ============================================================
 
 // ═══════════════════════════════════════════════════════════
@@ -25,7 +25,8 @@ let isScheduleRefreshing = false;
 const paymentSectionState = {
     staff: { search: '', pageSize: '10' },
     student: { search: '', pageSize: '10' },
-    teacher: { search: '', pageSize: '10' }
+    teacher: { search: '', pageSize: '10' },
+    other: { search: '', pageSize: '10' }
 };
 let lastPaymentSectionSearch = 'staff';
 let paymentsLoadError = null;
@@ -33,11 +34,21 @@ let paymentsLoadError = null;
 // To'lov turini har xil maydon nomlaridan aniqlash (paymentType/paymenttype/type),
 // bo'lmasa studentId/teacherId dan xulosa chiqarish
 function paymentTypeOf(payment) {
-    const t = payment?.paymentType || payment?.paymenttype || payment?.type;
+    const raw = payment?.paymentType || payment?.paymenttype || payment?.type;
+    const t = String(raw || '').trim().toLowerCase();
     if (t === 'teacher_salary' || t === 'student_fee' || t === 'staff_salary' || t === 'other_income') return t;
+    if (t.includes('teacher')) return 'teacher_salary';
+    if (t.includes('staff')) return 'staff_salary';
+    if (t.includes('other')) return 'other_income';
+    if (t.includes('student')) return 'student_fee';
     if (payment?.studentId || payment?.studentid) return 'student_fee';
+    if (payment?.staffId || payment?.staffid) return 'staff_salary';
     if (payment?.teacherId || payment?.teacherid) return 'teacher_salary';
-    return t || 'student_fee';
+    return 'student_fee';
+}
+
+function isPaidPayment(payment) {
+    return String(payment?.status || '').trim().toLowerCase() === 'paid';
 }
 
 // ⭐ TO'LOV USULLARI (Click yangi logosi bilan)
@@ -1546,8 +1557,8 @@ function renderStats() {
     renderTransactionCount();
 
     const paidAmount = sumMoney([
-        ...paymentsData.filter(p => p.status === 'paid').map(p => p.amount),
-        ...staffPaymentsData.filter(p => p.status === 'paid').map(p => p.amount)
+        ...paymentsData.filter(isPaidPayment).map(p => p.amount),
+        ...staffPaymentsData.filter(isPaidPayment).map(p => p.amount)
     ]);
 
     const pendingAmount = sumMoney([
@@ -1556,14 +1567,21 @@ function renderStats() {
     ]);
 
     const studentFeeAmount = sumMoney(
-        paymentsData.filter(p => paymentTypeOf(p) === 'student_fee' && p.status === 'paid').map(p => p.amount)
+        paymentsData.filter(p => paymentTypeOf(p) === 'student_fee' && isPaidPayment(p)).map(p => p.amount)
     );
 
-    // Jami xarajatlar: faqat to'langan xarajatlar (o'qituvchi/xodim maoshi),
-    // o'quvchi to'lovlari (daromad) kirmaydi
+    // Jami xarajatlar: faqat to'langan o'qituvchi + xodim maoshlari.
+    // O'quvchi to'lovi (student_fee) va Hisobotlardan qo'shilgan pul
+    // (other_income) daromad — xarajatga kirmaydi. Xodim maoshi
+    // payments jadvalida staff_salary bo'lib yozilgan bo'lsa ham hisoblanadi,
+    // lekin staffpayments dagi o'sha yozuv bilan ikki marta sanalmaydi (id bo'yicha).
+    const staffPaymentIds = new Set(staffPaymentsData.map(p => String(p._id || p.id || '')).filter(Boolean));
     const totalExpenseAmount = sumMoney([
-        ...paymentsData.filter(p => paymentTypeOf(p) === 'teacher_salary' && p.status === 'paid').map(p => p.amount),
-        ...staffPaymentsData.filter(p => p.status === 'paid').map(p => p.amount)
+        ...paymentsData.filter(p => isPaidPayment(p) &&
+            (paymentTypeOf(p) === 'teacher_salary' ||
+             (paymentTypeOf(p) === 'staff_salary' && !staffPaymentIds.has(String(p._id || p.id || '')))))
+            .map(p => p.amount),
+        ...staffPaymentsData.filter(isPaidPayment).map(p => p.amount)
     ]);
 
     const el1 = document.getElementById('totalPaymentsCount');
@@ -1949,7 +1967,11 @@ function getSectionView(payments, section) {
                 ? [p.staffName, p.note, p.month, p.paymentMethod, p.status]
                 : section === 'student'
                     ? [p.studentName, p.teacherName, p.note, p.month, p.paymentMethod, p.status]
-                    : [p.teacherName, p.note, p.month, p.paymentMethod, p.status];
+                    : section === 'other'
+                        ? [p.amount, formatMoney(p.amount || 0), p.note, p.month, p.paymentMethod,
+                           PAYMENT_METHODS[p.paymentMethod]?.name, p.status,
+                           formatDateTimeFull(p.paidAt || p.createdAt), p.paidAt, p.createdAt]
+                        : [p.teacherName, p.note, p.month, p.paymentMethod, p.status];
             return values.some(v => String(v || '').toLowerCase().includes(query));
         });
     }
@@ -2038,10 +2060,15 @@ function renderOtherPayments(payments) {
     const tbody = document.getElementById('otherPaymentsBody');
     const countBadge = document.getElementById('otherPaymentsCount');
     if (!tbody) return;
-    const list = (payments || []).slice().sort((a, b) => new Date(b.paidAt || b.createdAt || 0) - new Date(a.paidAt || a.createdAt || 0));
-    if (countBadge) countBadge.textContent = `${list.length} ta`;
+    const sorted = (payments || []).slice().sort((a, b) => new Date(b.paidAt || b.createdAt || 0) - new Date(a.paidAt || a.createdAt || 0));
+    const sectionView = getSectionView(sorted, 'other');
+    const list = sectionView.visible;
+    updateSectionCount('otherPaymentsCount', sectionView.all.length, list.length);
     if (!list.length) {
-        tbody.innerHTML = `<tr><td colspan="5" class="payments-empty"><i class="fas fa-plus-circle"></i><p>Ma'lumot yo'q</p><p class="sub">Hisobotlardan pul qo'shsangiz, shu yerda chiqadi</p></td></tr>`;
+        const searching = String(paymentSectionState.other.search || '').trim();
+        tbody.innerHTML = searching
+            ? `<tr><td colspan="5" class="payments-empty"><i class="fas fa-search"></i><p>Topilmadi</p><p class="sub">Qidiruvga mos boshqa to'lov yo'q</p></td></tr>`
+            : `<tr><td colspan="5" class="payments-empty"><i class="fas fa-plus-circle"></i><p>Ma'lumot yo'q</p><p class="sub">Hisobotlardan pul qo'shsangiz, shu yerda chiqadi</p></td></tr>`;
         return;
     }
     tbody.innerHTML = list.map(payment => {
@@ -2752,7 +2779,7 @@ function setupPaymentSectionControls() {
 }
 
 function setupPaymentSectionKeyboardShortcuts() {
-    const shortcutSections = { '1': 'staff', '2': 'teacher', '3': 'student' };
+    const shortcutSections = { '1': 'staff', '2': 'teacher', '3': 'student', '4': 'other' };
     document.addEventListener('keydown', event => {
         if ((event.ctrlKey || event.metaKey) && shortcutSections[event.key]) {
             event.preventDefault();
