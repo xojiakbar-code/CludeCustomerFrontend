@@ -1297,8 +1297,38 @@ function setupStatDetails() {
 // MA'LUMOTLARNI YUKLASH
 // ═══════════════════════════════════════════════════════════
 
+// Yuklashlar ketma-ket bajariladi: yuklash ketayotgan paytda kelgan
+// yangi so'rov (masalan, to'lov qo'shgandan keyingi yangilash) tashlab
+// yuborilmaydi, navbatga qo'yilib joriy yuklashdan keyin qayta bajariladi.
+// Ilgari generation guard post-add yangilashning renderini bekor qilib,
+// ro'yxat/sanoqlar sahifa yangilanmaguncha eski qolardi; ustiga eski
+// yuklash yangi ma'lumot ustiga yozib, render qilmasdan ketardi.
+let loadDataInFlight = null;
+let loadDataQueued = false;
+let loadDataQueuedSilent = true;
 async function loadData(silent = false) {
-    const _seq = (loadData._seq = (loadData._seq || 0) + 1);
+    if (loadDataInFlight) {
+        loadDataQueued = true;
+        loadDataQueuedSilent = loadDataQueuedSilent && silent;
+        return loadDataInFlight;
+    }
+    loadDataInFlight = (async () => {
+        let nextSilent = silent;
+        do {
+            loadDataQueued = false;
+            loadDataQueuedSilent = true;
+            await loadDataOnce(nextSilent);
+            nextSilent = loadDataQueuedSilent;
+        } while (loadDataQueued);
+    })();
+    try {
+        await loadDataInFlight;
+    } finally {
+        loadDataInFlight = null;
+    }
+}
+
+async function loadDataOnce(silent = false) {
     try {
         if (!silent) console.log("📡 Ma'lumotlar yuklanmoqda...");
 
@@ -1336,7 +1366,6 @@ async function loadData(silent = false) {
             debtsSummaryMap = debtsRes.data?.byEntity || debtsRes.byEntity || {};
         }
 
-        if (_seq !== loadData._seq) return;
         renderStats();
         filterPayments();
         populateSelects();
@@ -2185,8 +2214,34 @@ function updateSelectVisibility(type) {
 // ⭐ SAQLASH — CREATE + UPDATE (BITTA FORMA + AVTO QARZ YOPISH)
 // ═══════════════════════════════════════════════════════════
 
+// Bitta amal — bitta API chaqiruvi: ikki marta bosish/Enter ikkinchi
+// POST/PUT/DELETE yubormaydi.
+let paymentSubmitInFlight = false;
+const paymentDeleteInFlight = new Set();
+
+// Server javobidagi qatorni lokal ro'yxatga darhol qo'llash: ro'yxat,
+// bo'lim sanoqlari va summary kartalar loadData tugashini kutmasdan
+// yangilanadi, loadData keyin server holati bilan solishtiradi.
+function upsertLocalPayment(list, row) {
+    if (!row) return;
+    const id = String(row._id || row.id || '');
+    if (!id) return;
+    const idx = list.findIndex(p => String(p._id || p.id) === id);
+    if (idx >= 0) list[idx] = { ...list[idx], ...row };
+    else list.unshift(row);
+}
+function removeLocalPayment(list, id) {
+    const idx = list.findIndex(p => String(p._id || p.id) === String(id));
+    if (idx >= 0) list.splice(idx, 1);
+}
+function renderPaymentsNow() {
+    renderStats();
+    filterPayments();
+}
+
 async function handlePaymentSubmit(e) {
     e.preventDefault();
+    if (paymentSubmitInFlight) return;
 
     const form = e.target;
     const editId = form.dataset.editId || null;
@@ -2247,6 +2302,7 @@ async function handlePaymentSubmit(e) {
     const hadOpenDebts = (ctxBeforeSave.debtSummary?.unpaidCount || 0) > 0;
 
     const submitBtn = document.getElementById('modalSubmit');
+    paymentSubmitInFlight = true;
     submitBtn.disabled = true;
     submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saqlanmoqda...';
 
@@ -2265,6 +2321,8 @@ async function handlePaymentSubmit(e) {
             };
             result = await API.updateStaffPayment(editStaffId, editId, body);
             if (result.success) {
+                upsertLocalPayment(staffPaymentsData, result.data);
+                renderPaymentsNow();
                 closeModal();
                 showSuccess(
                     status === 'paid' && hadOpenDebts
@@ -2287,6 +2345,8 @@ async function handlePaymentSubmit(e) {
             };
             result = await API.updatePayment(editId, body);
             if (result.success) {
+                upsertLocalPayment(paymentsData, result.data);
+                renderPaymentsNow();
                 closeModal();
                 showSuccess(
                     status === 'paid' && hadOpenDebts
@@ -2324,6 +2384,8 @@ async function handlePaymentSubmit(e) {
             }
 
             if (result.success) {
+                upsertLocalPayment(type === 'staff_salary' ? staffPaymentsData : paymentsData, result.data);
+                renderPaymentsNow();
                 closeModal();
                 if (result.warning) {
                     showError(result.warning);
@@ -2343,6 +2405,7 @@ async function handlePaymentSubmit(e) {
         console.error('❌ Saqlash xatosi:', error);
         showError('Tarmoq xatosi!');
     } finally {
+        paymentSubmitInFlight = false;
         if (submitBtn) {
             submitBtn.disabled = false;
             submitBtn.innerHTML = '<i class="fas fa-save"></i> Saqlash';
@@ -2486,10 +2549,17 @@ async function editStaffPayment(staffId, paymentId) {
 // ═══════════════════════════════════════════════════════════
 
 async function deletePayment(id) {
-    if (!(await appConfirm("Haqiqatan ham bu to'lovni o'chirmoqchimisiz?"))) return;
+    const key = 'payment:' + id;
+    if (paymentDeleteInFlight.has(key)) return;
+    paymentDeleteInFlight.add(key);
     try {
+        if (!(await appConfirm("Haqiqatan ham bu to'lovni o'chirmoqchimisiz?"))) return;
         const data = await API.deletePayment(id);
-        if (data.success) {
+        // 404 = yozuv allaqachon o'chirilgan: maqsad bajarilgan,
+        // "Topilmadi!" xatosi ko'rsatilmaydi.
+        if (data.success || data.status === 404) {
+            removeLocalPayment(paymentsData, id);
+            renderPaymentsNow();
             showSuccess("To'lov o'chirildi!");
             await loadData();
         } else {
@@ -2497,14 +2567,21 @@ async function deletePayment(id) {
         }
     } catch (error) {
         showError('Tarmoq xatosi!');
+    } finally {
+        paymentDeleteInFlight.delete(key);
     }
 }
 
 async function deleteStaffPayment(staffId, paymentId) {
-    if (!(await appConfirm("Haqiqatan ham bu to'lovni o'chirmoqchimisiz?"))) return;
+    const key = 'staffPayment:' + paymentId;
+    if (paymentDeleteInFlight.has(key)) return;
+    paymentDeleteInFlight.add(key);
     try {
+        if (!(await appConfirm("Haqiqatan ham bu to'lovni o'chirmoqchimisiz?"))) return;
         const data = await API.deleteStaffPayment(staffId, paymentId);
-        if (data.success) {
+        if (data.success || data.status === 404) {
+            removeLocalPayment(staffPaymentsData, paymentId);
+            renderPaymentsNow();
             showSuccess("To'lov o'chirildi!");
             await loadData();
         } else {
@@ -2512,6 +2589,8 @@ async function deleteStaffPayment(staffId, paymentId) {
         }
     } catch (error) {
         showError('Tarmoq xatosi!');
+    } finally {
+        paymentDeleteInFlight.delete(key);
     }
 }
 

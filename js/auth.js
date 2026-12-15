@@ -9,26 +9,41 @@
 // Ba'zi brauzer/webview muhitlarida native confirm() dialog
 // ko'rsatmasdan darhol false qaytaradi — o'chirish va chiqish
 // tugmalari shu sabab "ishlamas" edi. Bu modal har joyda ishlaydi.
-// Bir vaqtda bitta modal: parallel chaqiruvlar bitta javob oladi.
+// Chaqiruvlar navbat bilan ko'rsatiladi: parallel chaqiruv (masalan,
+// o'chirish tugmasini ikki marta bosish) bitta javobni bo'lishmaydi —
+// aks holda ikkala chaqiruvchi ham davom etib, DELETE ikki marta
+// ketardi (ikkinchisi 404 "Topilmadi!" berardi).
 // ============================================================
-let _appConfirmPromise = null;
+let _appConfirmChain = Promise.resolve();
 function appConfirm(message) {
-    if (_appConfirmPromise) return _appConfirmPromise;
-    _appConfirmPromise = new Promise((resolve) => {
+    const run = () => new Promise((resolve) => {
         const overlay = document.createElement('div');
         overlay.id = 'appConfirmOverlay';
-        overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:200000;display:flex;align-items:center;justify-content:center;padding:16px;';
+        // z-index toast (99999) va bildirishnoma pufaklaridan (999999) yuqori.
+        // margin:auto + overflow-y:auto: past viewportda ham karta markazda
+        // qoladi va kerak bo'lsa overlay ichida scroll bo'ladi.
+        overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:10000000;display:flex;padding:16px;overflow-y:auto;box-sizing:border-box;';
         overlay.innerHTML = `
-            <div style="background:var(--card-bg,#1e293b);color:var(--text,#f1f5f9);border-radius:14px;max-width:420px;width:100%;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.4);">
-                <div style="font-size:15px;line-height:1.55;white-space:pre-line;margin-bottom:20px;"></div>
-                <div style="display:flex;gap:10px;justify-content:flex-end;">
+            <div style="background:var(--card-bg,#1e293b);color:var(--text,#f1f5f9);border-radius:14px;max-width:420px;width:100%;margin:auto;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.4);box-sizing:border-box;max-height:calc(100dvh - 32px);display:flex;flex-direction:column;">
+                <div data-role="msg" style="font-size:15px;line-height:1.55;white-space:pre-line;margin-bottom:20px;overflow-y:auto;min-height:0;"></div>
+                <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;flex-shrink:0;position:sticky;bottom:0;">
                     <button type="button" data-act="cancel" style="padding:10px 18px;border-radius:9px;border:1px solid rgba(148,163,184,.4);background:transparent;color:inherit;cursor:pointer;font-size:14px;">Bekor qilish</button>
                     <button type="button" data-act="ok" style="padding:10px 18px;border-radius:9px;border:none;background:#dc2626;color:#fff;cursor:pointer;font-size:14px;font-weight:600;">Ha, davom etish</button>
                 </div>
             </div>`;
-        overlay.querySelector('div div').textContent = message;
-        const done = (val) => { overlay.remove(); _appConfirmPromise = null; document.removeEventListener('keydown', onKey); resolve(val); };
-        const onKey = (e) => { if (e.key === 'Escape') done(false); if (e.key === 'Enter') done(true); };
+        overlay.querySelector('[data-role="msg"]').textContent = message;
+        let settled = false;
+        const done = (val) => {
+            if (settled) return;
+            settled = true;
+            overlay.remove();
+            document.removeEventListener('keydown', onKey);
+            resolve(val);
+        };
+        // Enter alohida ushlanmaydi: fokusdagi tugma (standart "Bekor qilish")
+        // Enter/Space ni o'zi bajaradi. Ilgari Enter har doim "Ha" bo'lib,
+        // fokus Bekor qilishda bo'lsa ham tasdiqlab yuborardi.
+        const onKey = (e) => { if (e.key === 'Escape') done(false); };
         overlay.addEventListener('click', (e) => {
             const act = e.target?.dataset?.act;
             if (act === 'ok') done(true);
@@ -38,7 +53,9 @@ function appConfirm(message) {
         document.body.appendChild(overlay);
         overlay.querySelector('[data-act="cancel"]')?.focus();
     });
-    return _appConfirmPromise;
+    const result = _appConfirmChain.then(run, run);
+    _appConfirmChain = result.then(() => {}, () => {});
+    return result;
 }
 window.appConfirm = appConfirm;
 
@@ -163,7 +180,10 @@ const Auth = {
 
             const serverUser = data.user ? { ...data.user,
                 fullName: data.user.fullName || data.user.fullname || '',
-                schoolName: data.user.schoolName || data.user.schoolname || '',
+                // Markaz nomi har xil nom bilan kelishi mumkin — hammasi schoolName ga
+                schoolName: data.user.schoolName || data.user.schoolname || data.user.school_name
+                    || data.user.centerName || data.user.centername || data.user.center_name
+                    || data.user.organizationName || data.user.companyName || '',
                 brandName: data.user.brandName || data.user.brandname || 'Clude CRM' } : data.user;
             if (!serverUser) return { valid: false, reason: 'no_user' };
 

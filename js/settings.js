@@ -4,6 +4,15 @@
 // ⭐ YANGILANDI: Saqlash paytida avtomatik yangilanish to'xtatildi
 // ============================================================
 
+// Markaz nomi: sarlavha (Auth.updateUI) o'qiydigan manba bilan bir xil —
+// user.schoolName, bo'sh bo'lsa sarlavhadagi standart nom. Maydon bo'sh
+// qolmasligi uchun shu qiymat yoziladi; saqlanganda DB ga (schoolname)
+// yozilib, sarlavha ham shu nomni ko'rsatadi.
+function centerNameOf(user) {
+    return (user && (user.schoolName || user.schoolname || user.centerName
+        || user.organizationName || user.companyName)) || "Nurli Ta'lim Markazi";
+}
+
 let deleteAccountInProgress = false;
 let telegramSettings = null;
 let isSavingBrand = false; // ⭐ Saqlash jarayonini kuzatish uchun himoya
@@ -146,9 +155,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (user) {
         document.getElementById('userName').textContent = user.fullName || 'Admin';
         document.getElementById('userInitial').textContent = Auth.getUserInitial();
-        document.getElementById('settingsName').value = user.fullName || '';
-        document.getElementById('settingsPhone').value = user.phone || '';
-        document.getElementById('settingsSchool').value = user.schoolName || '';
+        // Yozilayotgan maydon fon yangilanishida bosib ketilmaydi
+        const setIfNotFocused = (id, value) => {
+            const el = document.getElementById(id);
+            if (el && document.activeElement !== el) el.value = value;
+        };
+        setIfNotFocused('settingsName', user.fullName || '');
+        setIfNotFocused('settingsPhone', user.phone || '');
+        setIfNotFocused('settingsSchool', centerNameOf(user));
         document.getElementById('profileNameDisplay').textContent = user.fullName || '-';
         document.getElementById('profileEmailDisplay').textContent = user.email || '-';
         document.getElementById('profilePhoneDisplay').textContent = user.phone || '-';
@@ -162,7 +176,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         I18N.updateUI();
     }
 
-    await Promise.all([loadTelegramSettings(), loadTelegramUsers(), loadDevices()]);
+    // Profil (markaz nomi ham) serverdan yangilanadi — lokal kesh eski bo'lishi mumkin
+    await Promise.all([loadTelegramSettings(), loadTelegramUsers(), loadDevices(),
+        Auth.syncProfile().catch(() => null)]);
     setupListeners();
     loadSettings();
 
@@ -467,9 +483,14 @@ function loadSettings() {
         const user = Auth.getUser();
         if (!user) return;
 
-        document.getElementById('settingsName').value = user.fullName || '';
-        document.getElementById('settingsPhone').value = user.phone || '';
-        document.getElementById('settingsSchool').value = user.schoolName || '';
+        // Yozilayotgan maydon fon yangilanishida bosib ketilmaydi
+        const setIfNotFocused = (id, value) => {
+            const el = document.getElementById(id);
+            if (el && document.activeElement !== el) el.value = value;
+        };
+        setIfNotFocused('settingsName', user.fullName || '');
+        setIfNotFocused('settingsPhone', user.phone || '');
+        setIfNotFocused('settingsSchool', centerNameOf(user));
         document.getElementById('profileNameDisplay').textContent = user.fullName || '-';
         document.getElementById('profileEmailDisplay').textContent = user.email || '-';
         document.getElementById('profilePhoneDisplay').textContent = user.phone || '-';
@@ -838,11 +859,12 @@ async function saveProfile(e) {
         if (data.success) {
             const user = Auth.getUser();
             if (user) {
-                user.fullName = fullName;
-                user.phone = phone;
-                user.schoolName = schoolName;
+                user.fullName = data.user?.fullName || fullName;
+                user.phone = data.user?.phone ?? phone;
+                user.schoolName = data.user?.schoolName ?? schoolName;
                 localStorage.setItem('customerUser', JSON.stringify(user));
                 sessionStorage.setItem('customerUser', JSON.stringify(user));
+                Auth.updateUI(user);
             }
             document.getElementById('userName').textContent = fullName;
             document.getElementById('userInitial').textContent = fullName.charAt(0).toUpperCase();
