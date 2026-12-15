@@ -192,7 +192,7 @@ const TeacherStaffAttendance = {
                         ${tokenField}
                     </div>
                     <div>
-                        <label style="${labelStyle}">Kanal ID</label>
+                        <label style="${labelStyle}">Kanal ID (ixtiyoriy)</label>
                         <input type="text" id="botChannelIdInput" value="${channelId}" placeholder="-1001234567890" ${channelAttr} />
                     </div>
                     <div>
@@ -241,8 +241,8 @@ const TeacherStaffAttendance = {
             botTokenInput.focus();
             return;
         }
-        if (!channelId) {
-            alert('Kanal ID kiritilishi shart!');
+        if (channelId && !/^-?\d+$/.test(channelId)) {
+            alert('Kanal ID faqat raqamlardan iborat bo\'lsin!');
             channelIdInput.focus();
             return;
         }
