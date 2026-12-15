@@ -111,6 +111,15 @@ function injectAttendanceSkeletonStyles() {
         #attendanceSkeleton .skeleton-att-group {
             display: flex; align-items: center; gap: 8px;
         }
+        #attendanceSkeleton .skeleton-staff-bot {
+            padding: 18px 22px; margin-bottom: 16px; box-sizing: border-box;
+            background: var(--bg-card); border: 1px solid var(--border-color);
+            border-radius: 12px;
+        }
+        #attendanceSkeleton .skeleton-staff-bot-grid {
+            display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px 16px; margin-top: 14px;
+        }
         #attendanceSkeleton .skeleton-main-tabs {
             display: flex; gap: 8px; margin-bottom: 16px; padding: 6px;
             background: var(--bg-card); border: 1px solid var(--border-color);
@@ -202,6 +211,8 @@ function injectAttendanceSkeletonStyles() {
             #attendanceSkeleton .skeleton-att-refresh {
                 width: 100% !important; margin-left: 0 !important;
             }
+            #attendanceSkeleton .skeleton-staff-bot { padding: 14px; }
+            #attendanceSkeleton .skeleton-staff-bot-grid { grid-template-columns: minmax(0, 1fr); }
             #attendanceSkeleton .skeleton-main-tabs { padding: 5px; gap: 6px; }
             #attendanceSkeleton .skeleton-tab { height: 40px; }
             #attendanceSkeleton .skeleton-sub-toolbar {
@@ -234,7 +245,9 @@ function showAttendanceSkeleton(tabType = 'staff') {
     const mainTabs = document.querySelector('.main-tabs');
     const tabStaff = document.getElementById('tab-content-staff');
     const tabGroups = document.getElementById('tab-content-groups');
+    const staffBotCard = document.getElementById('staffBotCard');
 
+    if (staffBotCard) staffBotCard.style.display = 'none';
     if (toolbar) toolbar.style.display = 'none';
     if (mainTabs) mainTabs.style.display = 'none';
     if (tabStaff) tabStaff.style.display = 'none';
@@ -248,6 +261,24 @@ function showAttendanceSkeleton(tabType = 'staff') {
     const skeleton = document.createElement('div');
     skeleton.id = 'attendanceSkeleton';
     skeleton.style.cssText = 'width: 100%; animation: fadeInAttendanceSkeleton 0.3s ease;';
+
+    // Xodimlar davomat boti kartasi skeletoni (real karta o'lchamida)
+    const staffBotHtml = `
+        <div class="skeleton-staff-bot">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+                <div class="skeleton-box skeleton-line" style="width:210px;max-width:60%;height:18px;"></div>
+                <div class="skeleton-box" style="width:110px;height:24px;border-radius:999px;flex-shrink:0;"></div>
+            </div>
+            <div class="skeleton-box skeleton-line" style="width:85%;height:11px;margin-top:12px;"></div>
+            <div class="skeleton-staff-bot-grid">
+                ${'<div><div class="skeleton-box skeleton-line" style="width:90px;height:11px;margin-bottom:6px;"></div><div class="skeleton-box" style="height:42px;border-radius:8px;"></div></div>'.repeat(4)}
+            </div>
+            <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;">
+                <div class="skeleton-box" style="width:140px;max-width:45%;height:42px;border-radius:8px;"></div>
+                <div class="skeleton-box" style="width:160px;max-width:45%;height:42px;border-radius:8px;"></div>
+            </div>
+        </div>
+    `;
 
     const toolbarHtml = `
         <div class="skeleton-att-toolbar">
@@ -369,7 +400,7 @@ function showAttendanceSkeleton(tabType = 'staff') {
         contentHtml = searchHtml + cardsHtml;
     }
 
-    skeleton.innerHTML = toolbarHtml + tabsHtml + contentHtml;
+    skeleton.innerHTML = staffBotHtml + toolbarHtml + tabsHtml + contentHtml;
     container.appendChild(skeleton);
 }
 
@@ -381,7 +412,9 @@ function hideAttendanceSkeleton() {
     const mainTabs = document.querySelector('.main-tabs');
     const tabStaff = document.getElementById('tab-content-staff');
     const tabGroups = document.getElementById('tab-content-groups');
+    const staffBotCard = document.getElementById('staffBotCard');
 
+    if (staffBotCard) staffBotCard.style.display = '';
     if (toolbar) toolbar.style.display = '';
     if (mainTabs) mainTabs.style.display = 'flex';
 
@@ -548,6 +581,144 @@ async function renderCurrentTab() {
 }
 
 // ============================================================
+// ⭐ XODIMLAR DAVOMAT BOTI (sahifa tepasidagi karta)
+// Backend: /api/settings/staff-bot (GET/PUT/DELETE + /verify)
+// ============================================================
+function staffBotEls() {
+    return {
+        badge: document.getElementById('staffBotBadge'),
+        token: document.getElementById('staffBotToken'),
+        chatType: document.getElementById('staffBotChatType'),
+        channelId: document.getElementById('staffBotChannelId'),
+        password: document.getElementById('staffBotPassword'),
+        verifyBtn: document.getElementById('staffBotVerifyBtn'),
+        saveBtn: document.getElementById('staffBotSaveBtn'),
+        deleteBtn: document.getElementById('staffBotDeleteBtn'),
+        status: document.getElementById('staffBotStatus')
+    };
+}
+
+function setStaffBotStatus(text, kind) {
+    const { status } = staffBotEls();
+    if (!status) return;
+    if (!text) { status.style.display = 'none'; status.textContent = ''; return; }
+    status.style.display = '';
+    status.className = 'staff-bot-status' + (kind ? ' ' + kind : '');
+    status.textContent = text;
+}
+
+function applyStaffBotSettings(s) {
+    const els = staffBotEls();
+    if (!els.badge) return;
+    s = s || {};
+    const connected = !!s.botTokenSet;
+    els.badge.textContent = connected
+        ? 'Ulangan' + (s.botUsername ? ' @' + s.botUsername : '')
+        : 'Sozlanmagan';
+    els.badge.classList.toggle('connected', connected);
+    // Saqlangan token ko'rsatilmaydi: bo'sh qoldirilsa eskisi ishlatiladi
+    els.token.value = '';
+    els.token.placeholder = connected
+        ? (s.botToken || '••••••••••') + ' (o\'zgartirish uchun yangi token kiriting)'
+        : '123456789:ABCdef...';
+    els.chatType.value = s.channelType === 'group' ? 'group' : 'channel';
+    els.channelId.value = s.channelId || '';
+    els.password.value = '';
+    els.password.placeholder = s.botPasswordSet
+        ? 'Parol o\'rnatilgan (o\'zgartirish uchun yangi parol kiriting)'
+        : 'Parol qo\'yilmasa bo\'sh qoldiring';
+    els.deleteBtn.style.display = connected ? '' : 'none';
+}
+
+async function loadStaffBotSettings() {
+    try {
+        const res = await API.get('/api/settings/staff-bot', {}, false);
+        if (res && res.success) applyStaffBotSettings(res.settings);
+        else applyStaffBotSettings({});
+    } catch (e) {
+        applyStaffBotSettings({});
+    }
+}
+
+function staffBotPayload() {
+    const els = staffBotEls();
+    return {
+        botToken: els.token.value.trim(),
+        channelType: els.chatType.value,
+        channelId: els.channelId.value.trim(),
+        botPassword: els.password.value.trim()
+    };
+}
+
+async function withStaffBotBusy(btn, fn) {
+    const els = staffBotEls();
+    [els.verifyBtn, els.saveBtn, els.deleteBtn].forEach(b => { if (b) b.disabled = true; });
+    try { await fn(); } finally {
+        [els.verifyBtn, els.saveBtn, els.deleteBtn].forEach(b => { if (b) b.disabled = false; });
+    }
+}
+
+function initStaffBotCard() {
+    const els = staffBotEls();
+    if (!els.badge) return;
+
+    loadStaffBotSettings();
+
+    els.verifyBtn.addEventListener('click', () => withStaffBotBusy(els.verifyBtn, async () => {
+        setStaffBotStatus('Tekshirilmoqda...');
+        try {
+            const res = await API.post('/api/settings/staff-bot/verify', staffBotPayload());
+            if (res && res.success) {
+                setStaffBotStatus(res.message, 'ok');
+                if (res.channelType) els.chatType.value = res.channelType;
+            } else {
+                setStaffBotStatus('❌ ' + ((res && res.message) || 'Tekshirib bo\'lmadi'), 'err');
+            }
+        } catch (e) {
+            setStaffBotStatus('❌ Tarmoq xatosi: ' + (e.message || e), 'err');
+        }
+    }));
+
+    els.saveBtn.addEventListener('click', () => withStaffBotBusy(els.saveBtn, async () => {
+        setStaffBotStatus('Saqlanmoqda...');
+        try {
+            const res = await API.put('/api/settings/staff-bot', staffBotPayload());
+            if (res && res.success) {
+                const s = res.settings || {};
+                setStaffBotStatus('✅ Bot ulandi' + (s.botUsername ? ': @' + s.botUsername : '') +
+                    (s.channelTitle ? ' — ' + s.channelTitle : '') +
+                    '. Xodimlar davomati endi shu bot orqali yuboriladi.', 'ok');
+                showToast('Xodimlar davomat boti ulandi!', 'success');
+                await loadStaffBotSettings();
+            } else {
+                setStaffBotStatus('❌ ' + ((res && res.message) || 'Saqlab bo\'lmadi'), 'err');
+            }
+        } catch (e) {
+            setStaffBotStatus('❌ Tarmoq xatosi: ' + (e.message || e), 'err');
+        }
+    }));
+
+    els.deleteBtn.addEventListener('click', async () => {
+        if (typeof appConfirm === 'function') {
+            if (!(await appConfirm('Xodimlar davomat botini uzasizmi? Xodimlar davomati guruh boti orqali yuboriladigan bo\'ladi.'))) return;
+        }
+        await withStaffBotBusy(els.deleteBtn, async () => {
+            try {
+                const res = await API.delete('/api/settings/staff-bot');
+                if (res && res.success) {
+                    setStaffBotStatus('Bot uzildi. Xodimlar davomati guruh boti orqali yuboriladi.', 'ok');
+                    applyStaffBotSettings({});
+                } else {
+                    setStaffBotStatus('❌ ' + ((res && res.message) || 'Uzib bo\'lmadi'), 'err');
+                }
+            } catch (e) {
+                setStaffBotStatus('❌ Tarmoq xatosi: ' + (e.message || e), 'err');
+            }
+        });
+    });
+}
+
+// ============================================================
 // DOMContentLoaded
 // ============================================================
 document.addEventListener('DOMContentLoaded', async () => {
@@ -570,6 +741,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     initSidebar();
     initThemeToggle();
     initTabs();
+    initStaffBotCard();
 
     const dateInput = document.getElementById('attendanceDate');
     if (dateInput) {
