@@ -301,7 +301,9 @@ h3.ai-h{font-size:1.12rem}h4.ai-h{font-size:1.02rem}h5.ai-h{font-size:.95rem}
 .ai-composer textarea{max-height:140px!important;overflow-y:auto!important;overscroll-behavior:contain}
 .ai-attach-row{flex-wrap:wrap}
 .ai-paste-chip{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px;max-width:100%;box-sizing:border-box;border:1px solid var(--border-color);border-radius:14px;background:var(--bg-card);color:var(--text-primary);padding:6px 8px 6px 6px}
-.ai-msg.user .ai-paste-chip{display:flex;margin-top:8px;background:var(--bg-card)}
+.ai-user-text{white-space:pre-wrap;word-break:break-word;line-height:1.55}
+.ai-msg.user .ai-paste-chip{display:flex;margin-top:0;background:var(--bg-card)}
+.ai-msg.user .ai-user-text + .ai-paste-chip{margin-top:8px}
 .ai-paste-main{display:inline-flex;align-items:center;gap:9px;background:none;border:none;color:inherit;font:inherit;cursor:pointer;text-align:left;padding:2px 4px;min-width:0}
 .ai-paste-info{display:flex;flex-direction:column;gap:0;min-width:0}
 .ai-paste-info strong{font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}

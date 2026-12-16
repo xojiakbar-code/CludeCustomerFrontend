@@ -993,9 +993,12 @@
     // Yuklanish tugashini kutamiz — fayl R2'ga chiqib, havola bilan ketadi
     if (pasted.some(a => a.state === 'uploading')) await Promise.allSettled(pasted.map(a => a.upload));
     attached = null; pastedFiles = []; renderAttach();
+    const userText = text; // foydalanuvchi yozgani — pufakda ham, tarixda ham, modelga ham aynan shu ketadi
     if (!text) text = pasted.length ? "Shu kod ishlamayapti — sababini topib, tuzatilgan variantini ber." : 'Bu rasmda nima bor? Tasvirlab ber.';
     busy = true; stopRequested = false; setSendState(true);
-    const bub = addBubble('user', displayText || (pasted.length && !String(displayText || '').trim() && text.startsWith('Shu kod') ? '' : text));
+    const shownText = displayText || userText;
+    const bub = addBubble('user', '');
+    bub.insertAdjacentHTML('beforeend', userTextHtml(shownText));
     pasted.forEach(a => bub.insertAdjacentHTML('beforeend', pasteChipHtml(a, false)));
     bindPasteChips(bub);
     if (img?.isImage) bub.insertAdjacentHTML('afterbegin', `<img class="ai-md-img" src="${img.preview}" alt="Yuborilgan rasm">`);
@@ -1004,7 +1007,7 @@
       ...pasted.map(a => ({ name: a.name, fileName: a.fileName, url: a.url || '', mime: a.mime, isImage: false, pasted: true, lang: a.lang, lines: a.lines, size: a.size, content: a.content, truncated: !!a.truncated, state: a.url ? 'uploaded' : 'error' })),
       ...(img ? [{ name: img.name || 'rasm', url: img.url || '', mime: img.mime, isImage: !!img.isImage }] : [])
     ];
-    display.push({ role: 'user', text: displayText || (pasted.length && text.startsWith('Shu kod') ? '' : text), attachments });
+    display.push({ role: 'user', text: shownText, attachments });
     let content = text;
     pasted.forEach(a => {
       content += `\n\n[Qo'yilgan fayl: ${a.fileName} · ${a.lines} qator${a.url ? ' · ' + a.url : ''}]\n\`\`\`${a.lang}:${a.fileName}\n${a.content}\n\`\`\`${a.truncated ? '\n[Izoh: fayl 200KB dan oshgani uchun qisqartirilgan]' : ''}`;
@@ -1094,10 +1097,11 @@
     })();
     return rec;
   }
+  const userTextHtml = t => String(t || '').trim() ? `<div class="ai-user-text">${esc(t).replace(/\n/g, '<br>')}</div>` : '';
   function pasteChipHtml(a, removable) {
     const state = a.state === 'uploading' ? '<span class="ai-paste-state"><span class="ai-spin"></span> Yuklanyapman...</span>'
       : a.state === 'error' ? '<span class="ai-paste-state err">Yuklanmadi — matn sifatida yuboriladi</span>'
-      : a.url ? `<span class="ai-paste-state ok">${icon('check', 13)} Cloudflare'ga yuklandi</span>` : '';
+      : ''; // yuklangach yozuv yo'q — faqat yuklanish paytida spinner
     const dl = a.url ? `<a class="ai-paste-btn" href="${esc(a.url)}" target="_blank" rel="noopener" download="${esc(a.fileName || a.name)}" title="Yuklab olish">${icon('download', 14)}</a>` : '';
     return `<span class="ai-paste-chip" data-paste-id="${esc(a.id || '')}">
       <button type="button" class="ai-paste-main" data-paste-toggle title="Ko'rish">${icon('file', 17)}<span class="ai-paste-info"><strong>${esc(a.name)}</strong><small>${a.lines} qator · ${fmtSize(a.size || new Blob([a.content || '']).size)}${a.truncated ? ' · qisqartirilgan' : ''}</small>${state}</span>${icon('chevron-down', 15)}</button>
@@ -1116,7 +1120,7 @@
     });
   }
 
-  window.__lunaPaste = { isLongPaste, detectPaste, fmtSize };
+  window.__lunaPaste = { isLongPaste, detectPaste, fmtSize, userTextHtml, pasteChipHtml };
   function renderAttach() {
     const row = $('aiAttachRow'); if (!row) return;
     const one = attached ? (attached.isImage
@@ -1252,7 +1256,8 @@
     display.forEach(m => {
       if (m.role === 'assistant' && (m.steps || m.plan)) restoreTurn(m, continueTurn);
       else {
-        const bub = addBubble(m.role, m.text || '');
+        const bub = addBubble(m.role, m.role === 'user' ? '' : (m.text || ''));
+        if (m.role === 'user') bub.insertAdjacentHTML('beforeend', userTextHtml(m.text || ''));
         (m.attachments || []).forEach(a => {
           if (a.pasted) bub.insertAdjacentHTML('beforeend', pasteChipHtml(a, false));
           else if (a.isImage && a.url) bub.insertAdjacentHTML('afterbegin', `<img class="ai-md-img" src="${esc(a.url)}" alt="Rasm" data-zoom="${esc(a.url)}">`);
