@@ -210,3 +210,11 @@ h3.ai-h{font-size:1.12rem}h4.ai-h{font-size:1.02rem}h5.ai-h{font-size:.95rem}
 .ai-img-save{width:auto;border-radius:999px;padding:0 11px;gap:5px;font-size:.78rem;font-weight:600}
 .ai-img-save:disabled{opacity:.6}
 .ai-img-saved{display:inline-flex;align-items:center;gap:4px;color:#30d158;font-size:.78rem;font-weight:600;padding:0 4px}
+
+/* Qadamlar kartasi: yopiq holatda faqat sarlavha, chevron bosilsa ochiladi */
+.ai-activity:not(.open) .ai-act-body{display:none}
+.ai-activity.open .ai-act-body{animation:ai-act-in .18s ease}
+@keyframes ai-act-in{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+.ai-activity-head:hover{color:var(--text-primary)}
+/* Stop tugmasi: Luna ishlayotganda kvadrat (4 burchak) */
+.ai-send.stop{border-radius:12px}

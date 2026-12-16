@@ -7,7 +7,8 @@
   const LS_KEY = 'cludeAiChat';
   let messages = [];       // backend formati
   let display = [];        // {role, text}
-  let configured = false, busy = false, defaults = {}, attached = null; // {mime,data,preview,url,name,isImage,textExcerpt}
+  let configured = false, busy = false, defaults = {}, attached = null;
+  let abortCtl = null, stopRequested = false, confirmResolve = null; // {mime,data,preview,url,name,isImage,textExcerpt}
   let currentChatId = localStorage.getItem('cludeLunaChatId') || null;
   let savedKeys = {}; // provider -> {keyMasked, model} (har provayder kaliti alohida)
   const typedKeys = {}; // provayder almashtirilganda yozilgan kalit yo'qolmasin (faqat xotirada)
@@ -77,6 +78,7 @@
     'triangle-alert': '<path d="M12 3L2 20h20z"/><path d="M12 10v4"/><circle cx="12" cy="17.5" r=".5" fill="currentColor"/>',
     'plus': '<path d="M12 5v14M5 12h14"/>',
     'arrow-up': '<path d="M12 19V5M5 12l7-7 7 7"/>',
+    'square': '<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/>',
     'eye': '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',
     'eye-off': '<path d="M3 3l18 18"/><path d="M10.6 5.1A9.8 9.8 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-2.9 3.7M6.6 6.9A16.9 16.9 0 0 0 2 12s3.5 7 10 7c1.5 0 2.9-.4 4.1-1"/>',
     'image': '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/>',
@@ -162,10 +164,25 @@
     root.querySelectorAll('[data-zoom-btn]').forEach(el => { el.onclick = () => openLightbox(el.dataset.zoomBtn); });
   }
 
+  // Yuborish tugmasi: bo'sh vaqtda dumaloq strelka, Luna ishlayotganda kvadrat Stop
+  function setSendState(isBusy) {
+    const b = $('aiSend'); if (!b) return;
+    b.classList.toggle('stop', !!isBusy);
+    b.innerHTML = icon(isBusy ? 'square' : 'arrow-up', isBusy ? 17 : 19);
+    b.setAttribute('aria-label', isBusy ? "To'xtatish" : 'Yuborish');
+    b.title = isBusy ? "To'xtatish" : 'Yuborish';
+  }
+  function stopGeneration() {
+    if (!busy) return;
+    stopRequested = true;
+    if (confirmResolve) confirmResolve(false);
+    if (abortCtl) abortCtl.abort();
+  }
+
   function renderEmpty() {
     box().innerHTML = `
     <div class="ai-empty">
-      <div class="ai-luna-hero"><img class="luna-logo-img" src="assets/luna-logo.png?v=20261216b57" alt="Luna"></div>
+      <div class="ai-luna-hero"><img class="luna-logo-img" src="assets/luna-logo.png?v=20261216b58" alt="Luna"></div>
       <p>CRM bo'yicha savol bering yoki buyruq yozing — Luna reja tuzib, qadam-baqadam bajaradi va har bir qadamni ko'rsatib turadi.</p>
       ${configured ? `<div class="ai-chips">
         ${[['triangle-alert', "Qarzdorlarni ko'rsat"], ['calendar-check', 'Bugungi davomat qanday?'], ['chart-column', 'Shu oy daromad qancha?'], ['image-search', 'Toshkent rasmini topib ber'], ['image-plus', "O'quv markazi uchun rasm generatsiya qil"]].map(([ic, c]) => `<button class="ai-chip" data-chip="${esc(c)}">${icon(ic, 15)}${esc(c)}</button>`).join('')}
@@ -187,7 +204,7 @@
     const empty = box().querySelector('.ai-empty'); if (empty) empty.remove();
     const wrap = document.createElement('div');
     wrap.className = 'ai-msg ' + role;
-    wrap.innerHTML = `<div class="ai-avatar ${role === 'user' ? '' : 'luna'}">${role === 'user' ? icon('user-round', 17) : '<img src="assets/luna-sparkle.png?v=20261216b57" alt="Luna">'}</div><div class="ai-bubble"></div>`;
+    wrap.innerHTML = `<div class="ai-avatar ${role === 'user' ? '' : 'luna'}">${role === 'user' ? icon('user-round', 17) : '<img src="assets/luna-sparkle.png?v=20261216b58" alt="Luna">'}</div><div class="ai-bubble"></div>`;
     wrap.querySelector('.ai-bubble').innerHTML = role === 'user' ? esc(text).replace(/\n/g, '<br>') : md(text);
     box().appendChild(wrap); scrollDown();
     return wrap.querySelector('.ai-bubble');
@@ -201,7 +218,7 @@
     const empty = box().querySelector('.ai-empty'); if (empty) empty.remove();
     const wrap = document.createElement('div');
     wrap.className = 'ai-msg assistant';
-    wrap.innerHTML = `<div class="ai-avatar luna"><img src="assets/luna-sparkle.png?v=20261216b57" alt="Luna"></div>
+    wrap.innerHTML = `<div class="ai-avatar luna"><img src="assets/luna-sparkle.png?v=20261216b58" alt="Luna"></div>
       <div class="ai-bubble" style="flex:1;min-width:0">
         <div class="ai-activity open" hidden>
           <button class="ai-activity-head" type="button">${icon('list-checks', 16)}<span class="ai-act-title">Ishlayapman...</span><span class="chev">${icon('chevron-down', 16)}</span></button>
@@ -213,10 +230,12 @@
       </div>`;
     box().appendChild(wrap); scrollDown();
     const act = wrap.querySelector('.ai-activity');
-    act.querySelector('.ai-activity-head').onclick = () => {
-      act.classList.toggle('open');
-      act.querySelector('.ai-act-body').style.display = act.classList.contains('open') ? '' : 'none';
+    const setCollapsed = (collapsed, save) => {
+      act.classList.toggle('open', !collapsed);
+      if (save) { turn.collapsed = !!collapsed; persist(); }
     };
+    // Sarlavha (chevron ^/v bilan) bosilsa qadamlar ochiladi/yopiladi
+    act.querySelector('.ai-activity-head').onclick = () => setCollapsed(act.classList.contains('open'), true);
     let started = Date.now(), waitTimer = null;
     const showAct = () => { act.hidden = false; };
     const clearWait = () => { if (waitTimer) { clearInterval(waitTimer); waitTimer = null; } };
@@ -247,6 +266,9 @@
         });
       },
       thinking(label) {
+        // Javob yozila boshlagan bo'lsa Thinking qolmaydi; qadamlar boshlangach "Reja tuzayapman" ham chiqmaydi
+        if (turn.answer) { act.querySelector('.ai-thinking').style.display = 'none'; this.hidePending(); return; }
+        if ((turn.steps.length || turn.plan.length) && /^Reja tuzayapman/.test(label || '')) label = 'Davom etyapman...';
         // Haqiqiy reja/qadam kelguncha "Thinking..." ko'rinadi; kelgach lentadagi yozuv yangilanadi
         if (act.hidden) {
           const pend = wrap.querySelector('.ai-pending');
@@ -283,6 +305,7 @@
       stepStart(ev, replay) {
         this.hidePending(); showAct();
         clearWait();
+        act.querySelector('.ai-thinking').style.display = 'none'; // ishlayotgan qadam o'zi ko'rinadi
         const argHint = ev.args && (ev.args.query || ev.args.prompt || ev.args.idOrName || ev.args.personIdOrName || ev.args.fullName || ev.args.name);
         if (!replay) { turn.steps.push({ tool: ev.tool, icon: ev.icon || 'sparkles', label: ev.label, source: ev.source || 'CRM', argHint: argHint ? String(argHint).slice(0, 70) : '', status: 'running', summary: '', durationMs: 0 }); persist(); }
         const tl = act.querySelector('.ai-timeline');
@@ -322,15 +345,18 @@
           <button class="ai-btn" data-no>Bekor qilish</button></div>`;
         wrap.querySelector('.ai-answer').appendChild(div); scrollDown();
         const decide = ok => {
+          confirmResolve = null;
           div.querySelectorAll('button').forEach(b => b.disabled = true);
           turn.confirmations.push({ descriptions: actions.map(a => a.description), decision: ok ? 'tasdiqlandi' : 'bekor qilindi' });
           persist(); onDecide(ok);
         };
+        confirmResolve = decide; // Stop bosilsa tasdiq kartasi ham bekor bo'lib yopiladi
         div.querySelector('[data-yes]').onclick = () => decide(true);
         div.querySelector('[data-no]').onclick = () => decide(false);
       },
       answer(html, rawText) {
         this.hidePending();
+        act.querySelector('.ai-thinking').style.display = 'none';
         if (rawText !== undefined) { turn.answer = rawText; persist(); }
         const a = wrap.querySelector('.ai-answer'); const gal = a.querySelector('.ai-gallery'); const conf = a.querySelector('.ai-confirm');
         a.innerHTML = html; if (gal) a.appendChild(gal); if (conf) a.appendChild(conf); bindZoom(a); scrollDown();
@@ -385,7 +411,7 @@
         if (btn) btn.onclick = () => { if (api.onContinue) api.onContinue(turn); };
         scrollDown();
       },
-      finish(errorMsg) {
+      finish(errorMsg, opts) {
         this.hidePending();
         clearWait();
         if (!turn.steps.length && !turn.plan.length && !errorMsg) act.hidden = true;
@@ -395,12 +421,18 @@
         const secs = ((Date.now() - started) / 1000).toFixed(1);
         if (errorMsg) {
           turn.error = errorMsg; turn.interrupted = true;
-          act.querySelector('.ai-act-title').textContent = 'To\'xtadi — bajarilganlar saqlandi';
+          act.querySelector('.ai-act-title').textContent = errorMsg === 'To\'xtatildi' ? 'To\'xtatildi — bajarilganlar saqlandi' : 'To\'xtadi — bajarilganlar saqlandi';
           this.summary();
         } else {
           turn.interrupted = false;
           act.querySelector('.ai-act-title').textContent = `Bajarildi · ${secs} soniya`;
           if (turn.plan.length) this.planProgress(turn.plan.length);
+        }
+        // Ish tugagach qadamlar yopiq turadi — chevron (v) bosilsa ochilib ko'riladi.
+        // Tiklashda saqlangan holat hurmat qilinadi (default: yopiq).
+        if (turn.steps.length || turn.plan.length) {
+          if (opts?.restore) setCollapsed(turn.collapsed !== false, false);
+          else setCollapsed(true, true);
         }
         persist();
       }
@@ -432,15 +464,18 @@
       div.innerHTML = `<h4>${icon(c.decision === 'tasdiqlandi' ? 'check' : 'x', 16)} ${esc(c.decision)}</h4>${(c.descriptions || []).map(d => `<p class="ai-confirm-item">${esc(d)}</p>`).join('')}`;
       activity.appendToAnswer(div);
     }
-    activity.finish(turn.interrupted ? (turn.error || 'To\'xtab qolgan') : null);
+    activity.finish(turn.interrupted ? (turn.error || 'To\'xtab qolgan') : null, { restore: true });
     return activity;
   }
 
   async function streamRequest(path, body, activity, state) {
+    if (stopRequested) { const e = new Error('To\'xtatildi'); e.name = 'AbortError'; throw e; }
+    abortCtl = new AbortController();
     const res = await fetch(apiBase() + path, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() },
-      body: JSON.stringify(body)
+      body: JSON.stringify(body),
+      signal: abortCtl.signal
     });
     if (!res.ok || !res.body) {
       let msg = 'Server xatosi (' + res.status + ')';
@@ -482,7 +517,7 @@
     if ((!text && !img) || busy) return;
     if (!configured) { openSettings(); return; }
     if (!text) text = 'Bu rasmda nima bor? Tasvirlab ber.';
-    busy = true; $('aiSend').disabled = true;
+    busy = true; stopRequested = false; setSendState(true);
     const bub = addBubble('user', displayText || text);
     if (img?.isImage) bub.insertAdjacentHTML('afterbegin', `<img class="ai-md-img" src="${img.preview}" alt="Yuborilgan rasm">`);
     if (img && !img.isImage) bub.insertAdjacentHTML('beforeend', `<a class="ai-file-chip" href="${esc(img.url || '#')}" target="_blank" rel="noopener">${icon('file', 15)} ${esc(img.name || 'Fayl')}</a>`);
@@ -505,18 +540,19 @@
       while (state.confirm) {
         const ev = state.confirm; state.confirm = null;
         const approved = await new Promise(rs => activity.confirm(ev, rs));
+        if (stopRequested) { const e = new Error('To\'xtatildi'); e.name = 'AbortError'; throw e; }
         activity.thinking(approved ? 'Bajarayapman...' : 'Bekor qilindi, davom etyapman...');
         await streamRequest('/api/ai/confirm', { token: ev.token, approved, toolCallId: ev.toolCallId, messages }, activity, state);
       }
     } catch (e) {
-      // Xato bo'lsa ham bajarilgan qadamlar va qisman javob joyida qoladi + xulosa chiqadi
-      errorMsg = e.message;
+      // Xato/Stop bo'lsa ham bajarilgan qadamlar va qisman javob joyida qoladi + xulosa chiqadi
+      errorMsg = (stopRequested || e.name === 'AbortError') ? 'To\'xtatildi' : e.message;
       if (e.executed?.length && !turn.steps.length) {
         e.executed.forEach(x => turn.steps.push({ tool: x.tool, icon: 'check', label: x.label, source: 'CRM', status: x.ok ? 'ok' : 'err', summary: x.summary, durationMs: 0 }));
       }
     } finally {
       activity.finish(errorMsg); persist();
-      busy = false; $('aiSend').disabled = false;
+      busy = false; abortCtl = null; confirmResolve = null; setSendState(false);
       $('aiInput').focus();
     }
   }
@@ -737,7 +773,7 @@
     $('aiHistoryClose').innerHTML = icon('x', 16);
     $('aiHistoryBtn').onclick = () => { const h = $('aiHistory'); h.hidden = !h.hidden; if (!h.hidden) loadHistory(); };
     $('aiHistoryClose').onclick = () => { $('aiHistory').hidden = true; };
-    $('aiSend').innerHTML = icon('arrow-up', 19);
+    setSendState(false);
     $('aiNewChat').insertAdjacentHTML('afterbegin', icon('plus', 15) + ' ');
     await loadSettings();
     // Serverdagi (Supabase) chat ustuvor; bo'lmasa localStorage migratsiya qilinadi
@@ -754,10 +790,10 @@
     loadHistory();
     const input = $('aiInput');
     input.addEventListener('keydown', e => {
-      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); const v = input.value; input.value = ''; input.style.height = 'auto'; send(v); }
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (busy) return; const v = input.value; input.value = ''; input.style.height = 'auto'; send(v); }
     });
     input.addEventListener('input', () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 140) + 'px'; });
-    $('aiSend').onclick = () => { const v = input.value; input.value = ''; input.style.height = 'auto'; send(v); };
+    $('aiSend').onclick = () => { if (busy) { stopGeneration(); return; } const v = input.value; input.value = ''; input.style.height = 'auto'; send(v); };
     $('aiAttachBtn').innerHTML = icon('paperclip', 19);
     $('aiAttachBtn').onclick = () => $('aiFile').click();
     $('aiFile').onchange = e => { attachFile(e.target.files[0]); e.target.value = ''; };
