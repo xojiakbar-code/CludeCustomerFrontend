@@ -468,8 +468,8 @@ const I18N = {
                 }
             });
 
-            document.querySelectorAll('select option').forEach(option => {
-                const key = option.dataset.i18n || option.value;
+            document.querySelectorAll('select option[data-i18n]').forEach(option => {
+                const key = option.dataset.i18n;
                 const translation = this.t(key);
                 if (translation !== key && option.textContent.trim() !== translation) {
                     option.textContent = translation;
@@ -686,6 +686,7 @@ document.addEventListener('DOMContentLoaded', () => {
     console.log('✅ I18N yuklandi!');
 });
 
+window.I18N = I18N;
 console.log('✅ i18n.js yuklandi (To\'liq tarjimalar bilan)');
 
 // ============================================================
@@ -737,6 +738,125 @@ console.log('✅ i18n.js yuklandi (To\'liq tarjimalar bilan)');
         "ta o'quvchi": ["учеников", "students"], "ta o'qituvchi": ["учителей", "teachers"],
         "ta xodim": ["сотрудников", "staff"], "ta guruh": ["групп", "groups"], "ta fan": ["предметов", "subjects"],
         "ta to'lov": ["платежей", "payments"], "ta xabar": ["сообщений", "messages"],
+        "Qarz yo'q": ["Нет долга", "No debt"],
+        "Qarz bor": ["Есть долг", "Has debt"],
+        "Qarz": ["Долг", "Debt"],
+        "Qarzdor": ["Должник", "Debtor"],
+        "Qarzdorlar": ["Должники", "Debtors"],
+        "Qarz topilmadi!": ["Долг не найден!", "No debt found!"],
+        "ta qarz": ["долгов", "debts"],
+        "Barcha lavozimlar": ["Все должности", "All positions"],
+        "Barcha holat": ["Все статусы", "All statuses"],
+        "Barcha guruhlar": ["Все группы", "All groups"],
+        "Barcha fanlar": ["Все предметы", "All subjects"],
+        "Barcha o'qituvchilar": ["Все учителя", "All teachers"],
+        "Barcha o'quvchilar": ["Все ученики", "All students"],
+        "Barcha xodimlar": ["Все сотрудники", "All staff"],
+        "Barcha to'lovlar": ["Все платежи", "All payments"],
+        "Barcha usullar": ["Все способы", "All methods"],
+        "Barchasi": ["Все", "All"],
+        "Hammasi": ["Все", "All"],
+        "Faol": ["Активен", "Active"],
+        "Nofaol": ["Неактивен", "Inactive"],
+        "Faol emas": ["Неактивен", "Inactive"],
+        "Muzlatilgan": ["Заморожен", "Frozen"],
+        "Bloklangan": ["Заблокирован", "Blocked"],
+        "Bekor qilingan": ["Отменён", "Cancelled"],
+        "Oylik oladi (oy oxirida)": ["Получает ежемесячно (в конце месяца)", "Paid monthly (at the end of the month)"],
+        "Oylik oladi (oldindan / oy boshida)": ["Получает ежемесячно (заранее / в начале месяца)", "Paid monthly (in advance / at the start of the month)"],
+        "Oylik oladi, oy oxirida": ["Получает ежемесячно, в конце месяца", "Paid monthly, at the end of the month"],
+        "Oylik oladi, oldindan (oy boshida)": ["Получает ежемесячно, заранее (в начале месяца)", "Paid monthly, in advance (at the start of the month)"],
+        "Oylik (oy oxirida)": ["Ежемесячно (в конце месяца)", "Monthly (at the end of the month)"],
+        "Oylik (oldindan / oy boshida)": ["Ежемесячно (заранее / в начале месяца)", "Monthly (in advance / at the start of the month)"],
+        "Oylik (oldindan)": ["Ежемесячно (заранее)", "Monthly (in advance)"],
+        "Oylik oladi": ["Получает ежемесячно", "Paid monthly"],
+        "Kunlik oladi": ["Получает ежедневно", "Paid daily"],
+        "Haftalik oladi": ["Получает еженедельно", "Paid weekly"],
+        "Yillik oladi": ["Получает ежегодно", "Paid yearly"],
+        "oy oxirida": ["в конце месяца", "at the end of the month"],
+        "oy boshida": ["в начале месяца", "at the start of the month"],
+        "oldindan": ["заранее", "in advance"],
+        "Tozalovchi": ["Уборщик", "Cleaner"],
+        "Tamirlovchi": ["Ремонтник", "Repairman"],
+        "Haydovchi": ["Водитель", "Driver"],
+        "Oshpaz": ["Повар", "Cook"],
+        "Farrosh": ["Дворник", "Janitor"],
+        "Qorovul": ["Охранник", "Guard"],
+        "Ofitsiant": ["Официант", "Waiter"],
+        "Buxgalter": ["Бухгалтер", "Accountant"],
+        "Kotib": ["Секретарь", "Secretary"],
+        "Menejer": ["Менеджер", "Manager"],
+        "Mutaxassis": ["Специалист", "Specialist"],
+        "Yordamchi": ["Помощник", "Assistant"],
+        "Administrator": ["Администратор", "Administrator"],
+        "Admin": ["Админ", "Admin"],
+        "Xodim": ["Сотрудник", "Staff member"],
+        "Boshqa": ["Другое", "Other"],
+        "Yangilandi!": ["Обновлено!", "Updated!"],
+        "Ma'lumot yo'q": ["Нет данных", "No data"],
+        "Qidirilmoqda...": ["Поиск...", "Searching..."],
+        "Yuklab bo'lmadi": ["Не удалось загрузить", "Failed to load"],
+        "Yuborishda xatolik!": ["Ошибка отправки!", "Error sending!"],
+        "Yuborilmadi": ["Не отправлено", "Not sent"],
+        "Yuborildi": ["Отправлено", "Sent"],
+        "Saqlash xatosi": ["Ошибка сохранения", "Save error"],
+        "Yuklash xatosi": ["Ошибка загрузки", "Load error"],
+        "Tarmoq xatosi": ["Ошибка сети", "Network error"],
+        "Tarmoq xatosi!": ["Ошибка сети!", "Network error!"],
+        "Xatolik!": ["Ошибка!", "Error!"],
+        "Xato!": ["Ошибка!", "Error!"],
+        "Bot ulandi": ["Бот подключён", "Bot connected"],
+        "Davomat Telegramga yuborildi!": ["Посещаемость отправлена в Telegram!", "Attendance sent to Telegram!"],
+        "Davomat qilish": ["Отметить посещаемость", "Mark attendance"],
+        "Guruh tanlang...": ["Выберите группу...", "Select a group..."],
+        "Fan tanlang...": ["Выберите предмет...", "Select a subject..."],
+        "Tanlang...": ["Выберите...", "Select..."],
+        "Dars qo'shish": ["Добавить урок", "Add lesson"],
+        "Boshqa (o'zim yozaman)": ["Другое (напишу сам)", "Other (I'll type it)"],
+        "Boshqa (qo'lda yozish)": ["Другое (ввести вручную)", "Other (type manually)"],
+        "Guruh rasmi": ["Фото группы", "Group photo"],
+        "Nomini o'zgartirish": ["Переименовать", "Rename"],
+        "To'xtatish": ["Остановить", "Stop"],
+        "Barchasini ko'rsatish": ["Показать всё", "Show all"],
+        "Yig'ish": ["Свернуть", "Collapse"],
+        "Yuklanyapman...": ["Загружаю...", "Uploading..."],
+        "Yuklandi!": ["Загружено!", "Uploaded!"],
+        "Orqa kamera": ["Задняя камера", "Rear camera"],
+        "Old kamera": ["Передняя камера", "Front camera"],
+        "Old kameraga o'tish": ["Переключить на переднюю камеру", "Switch to front camera"],
+        "Telefon raqami kiritilmagan": ["Номер телефона не введён", "Phone number not entered"],
+        "Qarzdorlarni ko'rsat": ["Покажи должников", "Show debtors"],
+        "Bugungi davomat qanday?": ["Какая посещаемость сегодня?", "How is today's attendance?"],
+        "To'lov usullari ulushini grafik qil": ["Сделай график доли способов оплаты", "Chart the payment method share"],
+        "O'quv markazi uchun rasm generatsiya qil": ["Сгенерируй изображение учебного центра", "Generate an image for the education center"],
+        "Fan nomini kiritish shart!": ["Название предмета обязательно!", "Subject name is required!"],
+        "Haqiqatan ham bu to'lovni o'chirmoqchimisiz?": ["Вы действительно хотите удалить этот платёж?", "Are you sure you want to delete this payment?"],
+        "To'lov o'chirildi!": ["Платёж удалён!", "Payment deleted!"],
+        "Qurilmalarni yuklab bo'lmadi": ["Не удалось загрузить устройства", "Failed to load devices"],
+        "Sabab yozilishi shart!": ["Причина обязательна!", "A reason is required!"],
+        "Saqlanmadi": ["Не сохранено", "Not saved"],
+        "Telegramga yuborish xatosi": ["Ошибка отправки в Telegram", "Telegram send error"],
+        "Yuborgan: Men": ["Отправитель: Я", "Sent by: Me"],
+        "Yuborgan": ["Отправитель", "Sent by"],
+        "Ruxsat yo'q yoki obuna faol emas": ["Нет доступа или подписка неактивна", "No access or subscription inactive"],
+        "Obuna tugashiga": ["До окончания подписки", "Until subscription ends"],
+        "kun qoldi!": ["дней осталось!", "days left!"],
+        "soat qoldi": ["часов осталось", "hours left"],
+        "daqiqa qoldi": ["минут осталось", "minutes left"],
+        "Vaqti keldi": ["Время пришло", "Due now"],
+        "Muddati o'tgan": ["Просрочено", "Overdue"],
+        "Qolgan vaqt": ["Осталось времени", "Time left"],
+        "Taymer": ["Таймер", "Timer"],
+        "kun": ["дней", "days"],
+        "oy": ["мес.", "mo."],
+        "hafta": ["недель", "weeks"],
+        "Nechta ko'rsatilsin": ["Сколько показывать", "Show per page"],
+        "O'qituvchi haqida qo'shimcha ma'lumot...": ["Дополнительная информация об учителе...", "Additional info about the teacher..."],
+        "Davomat yuklandi": ["Посещаемость загружена", "Attendance loaded"],
+        "Guruhlar yuklandi": ["Группы загружены", "Groups loaded"],
+        "Yuborilgan va muzlatilgan": ["Отправлено и заморожено", "Sent and frozen"],
+        "Davomat modali yuklanmagan! Sahifani yangilang.": ["Модальное окно посещаемости не загружено! Обновите страницу.", "Attendance modal not loaded! Refresh the page."],
+        "Sahifani yangilang": ["Обновите страницу", "Refresh the page"],
         "Toggle theme": ["Сменить тему", "Toggle theme"], "Menu": ["Меню", "Menu"]
     };
     Object.keys(EXTRA).forEach(k => { if (!byNorm.has(norm(k))) byNorm.set(norm(k), { ru: EXTRA[k][0], en: EXTRA[k][1] }); });
@@ -894,7 +1014,7 @@ console.log('✅ i18n.js yuklandi (To\'liq tarjimalar bilan)');
 
     const observer = new MutationObserver(muts => {
         if (applying) return;
-        const lang = (window.I18N && I18N.currentLanguage) || 'uz';
+        const lang = (window.I18N && I18N.currentLanguage) || localStorage.getItem('admin-language') || 'uz';
         applying = true;
         try {
             muts.forEach(mu => {
