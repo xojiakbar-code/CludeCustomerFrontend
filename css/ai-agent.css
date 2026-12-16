@@ -234,14 +234,14 @@ h3.ai-h{font-size:1.12rem}h4.ai-h{font-size:1.02rem}h5.ai-h{font-size:.95rem}
 .ai-code-btn{display:inline-flex;align-items:center;gap:5px;background:#21262d;color:#e6edf3;border:1px solid #30363d;border-radius:999px;padding:4px 11px;font:inherit;font-size:.78rem;font-weight:600;cursor:pointer;white-space:nowrap}
 .ai-code-btn:hover{background:#30363d}
 .ai-code-btn.done{color:#3fb950;border-color:#3fb950}
-.ai-code-scroll{display:flex;max-height:420px;overflow:auto;max-width:100%}
-.ai-code-card.expanded .ai-code-scroll{max-height:none}
+.ai-code-scroll{display:flex;max-height:360px!important;overflow:auto!important;max-width:100%;overscroll-behavior:contain;scrollbar-width:thin}
+.ai-code-card.expanded .ai-code-scroll{max-height:none!important}
 .ai-code-gutter{margin:0;padding:12px 10px 12px 14px;text-align:right;color:#6e7681;font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;user-select:none;border-right:1px solid #21262d;flex-shrink:0}
-.ai-code-pre{margin:0;padding:12px 16px;font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;flex:1}
+.ai-code-pre{margin:0;padding:12px 16px;min-width:0;font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;flex:1}
 .ai-code-pre code{background:none;padding:0;color:#e6edf3;font:inherit}
 .tk-kw{color:#ff7b72}.tk-str{color:#a5d6ff}.tk-com{color:#8b949e;font-style:italic}.tk-num{color:#79c0ff}
 .tk-fn{color:#ffa657}.tk-tag{color:#7ee787}.tk-prop{color:#79c0ff}
-/* 60+ qator kod: fayl kartasi */
+/* 40+ qator kod: fayl kartasi */
 .ai-code-file{background:#0d1117;border:1px solid #30363d;border-radius:14px;margin:10px 0;max-width:100%;box-sizing:border-box;overflow:hidden;color:#e6edf3}
 .ai-code-file-main{display:flex;align-items:center;gap:12px;padding:12px 14px;flex-wrap:wrap}
 .ai-code-file-info{flex:1;min-width:160px}
@@ -250,7 +250,7 @@ h3.ai-h{font-size:1.12rem}h4.ai-h{font-size:1.02rem}h5.ai-h{font-size:.95rem}
 .ai-code-preview{border-top:1px solid #30363d}
 .ai-code-preview .ai-code-card{margin:0;border:none;border-radius:0}
 .ai-code-preview[hidden]{display:none!important}
-@media(max-width:768px){.ai-code-scroll{max-height:340px}.ai-code-file-meta{max-width:200px}}
+@media(max-width:768px){.ai-code-scroll{max-height:300px!important}.ai-code-file-meta{max-width:200px}}
 
 /* Grafik kartasi: SVG, ikkala tema, tooltip, PNG/SVG yuklab olish */
 .ai-chart-card{background:var(--bg-card);border:1px solid var(--border-color);border-radius:16px;margin:10px 0;max-width:100%;box-sizing:border-box;overflow:hidden}
@@ -273,3 +273,18 @@ h3.ai-h{font-size:1.12rem}h4.ai-h{font-size:1.02rem}h5.ai-h{font-size:.95rem}
 .ai-chart-tip[hidden]{display:none!important}
 .ai-chart-loading{color:var(--text-muted);font-size:.9rem;padding:14px 4px}
 @media(max-width:768px){.ai-chart-svg{max-height:300px}.ai-chart-legend{font-size:15px}}
+
+/* Manbalar kartasi + iqtibos chiplari (Google AI uslubi, binafsha yo'q) */
+.ai-cite{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 4px;margin:0 1px;border-radius:999px;border:1px solid var(--border-color);background:var(--bg-hover);color:var(--text-primary);font:inherit;font-size:.68rem;font-weight:700;cursor:pointer;vertical-align:super;line-height:1}
+.ai-cite:hover{background:var(--text-primary);color:var(--bg-card)}
+.ai-sources{margin:14px 0 4px;border:1px solid var(--border-color);border-radius:16px;background:var(--bg-card);overflow:hidden;max-width:100%;box-sizing:border-box}
+.ai-sources-head{display:flex;align-items:center;gap:7px;padding:10px 14px;font-weight:700;font-size:.88rem;color:var(--text-primary);border-bottom:1px solid var(--border-color)}
+.ai-source{display:flex;gap:11px;padding:10px 14px;text-decoration:none;border-bottom:1px solid var(--border-color);transition:background .15s}
+.ai-source:last-child{border-bottom:none}
+.ai-source:hover{background:var(--bg-hover)}
+.ai-source.flash{background:var(--bg-hover);outline:2px solid var(--text-primary);outline-offset:-2px}
+.ai-source-ava{width:30px;height:30px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.85rem;background:linear-gradient(180deg,var(--btn-primary-top),var(--btn-primary-bottom));color:var(--btn-primary-text)}
+.ai-source-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.ai-source-top{font-size:.76rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ai-source-title{font-size:.92rem;font-weight:600;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ai-source-snip{font-size:.82rem;color:var(--text-secondary);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}

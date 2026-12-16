@@ -104,12 +104,16 @@
     'refresh': '<path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/>',
     'play': '<path d="M6 4l14 8-14 8z"/>',
     'copy': '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+    'globe': '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/>',
+    'file-text': '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/>',
+    'globe': '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/>',
+    'file-text': '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/>',
     'paperclip': '<path d="M21 12.5l-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8L13 5a3.7 3.7 0 0 1 5.2 5.2l-8.2 8.2a1.8 1.8 0 0 1-2.6-2.6L15 8.2"/>'
   };
   const icon = (name, size) => `<svg class="ai-ic" width="${size || 18}" height="${size || 18}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ICONS.sparkles}</svg>`;
   window.__aiIcon = icon;
 
-  // ── Kod kartasi: qora karta, syntax ranglari, copy, 60+ qatorda fayl ──
+  // ── Kod kartasi: qora karta, syntax ranglari, copy, 40+ qatorda fayl ──
   const codeStore = new Map(); // hash -> {code, filename, lang}
   const codeHash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return 'c' + h.toString(36) + '_' + s.length; };
   const LANG_EXT = { jsx: 'jsx', tsx: 'tsx', js: 'js', javascript: 'js', ts: 'ts', typescript: 'ts', css: 'css', html: 'html', json: 'json', py: 'py', python: 'py', sql: 'sql', sh: 'sh', bash: 'sh', md: 'md', txt: 'txt' };
@@ -148,6 +152,7 @@
     }
     return out;
   }
+  const CODE_FILE_LINES = 40; // 40 qatordan ortiq kod avtomatik fayl bo'ladi
   function codeCardHtml(lang, hint, code, streaming, idx) {
     code = code.replace(/\n+$/, '');
     const lines = code ? code.split('\n').length : 0;
@@ -165,8 +170,8 @@
       </span></div>
       <div class="ai-code-scroll${streaming ? ' streaming' : ''}"><pre class="ai-code-gutter" aria-hidden="true">${gutter}</pre><pre class="ai-code-pre"><code>${highlight(code, lang)}</code></pre></div>
     </div>`;
-    // 60 qatordan ortiq tayyor kod — avtomatik fayl ko'rinishida
-    if (!streaming && lines > 60) {
+    // 40 qatordan ortiq tayyor kod — avtomatik fayl ko'rinishida
+    if (!streaming && lines > CODE_FILE_LINES) {
       const first = (code.split('\n').find(l => l.trim()) || '').trim().slice(0, 60);
       return `<div class="ai-code-file" data-code-idx="${idx}">
         <div class="ai-code-file-main">${icon('file', 22)}
@@ -470,11 +475,12 @@
   }
 
   // Markdown (xavfsiz: avval escape) — sarlavha, ro'yxat, jadval, summa uzilmaydi
-  function md(text) {
+  function md(text, final) {
     const lines = String(text ?? '').split('\n'); let html = '', inList = null, inTable = false, tableRow = 0, codeIdx = 0;
     const inline = s => s
       .replace(/!\[([^\]]*)\]\((https:\/\/[^)\s]+|data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+)\)/g, (m, alt, url) => `<img class="ai-md-img" src="${url}" alt="${alt}" loading="lazy" data-zoom="${url}">`)
       .replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+      .replace(/\[(\d{1,2})\]/g, '<button type="button" class="ai-cite" data-cite="$1" title="Manba $1">$1</button>')
       .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
       .replace(/(^|[^*])\*([^\n*]+)\*/g, '$1<em>$2</em>')
       .replace(/`([^`]+)`/g, '<code>$1</code>')
@@ -495,14 +501,14 @@
           buf.push(lines[li2]);
         }
         if (lang === 'chart') {
-          if (!closed) { html += '<div class="ai-chart-loading">Grafik tayyorlanyapman...</div>'; continue; }
+          if (!closed && !final) { html += '<div class="ai-chart-loading">Grafik tayyorlanyapman...</div>'; continue; }
           try {
             const parsed = JSON.parse(buf.join('\n'));
             const card = chartCardHtml(parsed);
             if (card) { html += card; continue; }
           } catch (e) { /* JSON xato bo'lsa kod kartasi chiqadi */ }
         }
-        html += codeCardHtml(lang, hint, buf.join('\n'), !closed, codeIdx++);
+        html += codeCardHtml(lang, hint, buf.join('\n'), !closed && !final, codeIdx++);
         continue;
       }
       const line = esc(rawLine);
@@ -564,7 +570,7 @@
   function renderEmpty() {
     box().innerHTML = `
     <div class="ai-empty">
-      <div class="ai-luna-hero"><img class="luna-logo-img" src="assets/luna-logo.png?v=20261216b61" alt="Luna"></div>
+      <div class="ai-luna-hero"><img class="luna-logo-img" src="assets/luna-logo.png?v=20261216b62" alt="Luna"></div>
       <p>CRM bo'yicha savol bering yoki buyruq yozing — Luna reja tuzib, qadam-baqadam bajaradi va har bir qadamni ko'rsatib turadi.</p>
       ${configured ? `<div class="ai-chips">
         ${[['triangle-alert', "Qarzdorlarni ko'rsat"], ['calendar-check', 'Bugungi davomat qanday?'], ['chart-column', 'Shu oy daromad qancha?'], ['chart-pie', "To'lov usullari ulushini grafik qil"], ['image-search', 'Toshkent rasmini topib ber'], ['image-plus', "O'quv markazi uchun rasm generatsiya qil"]].map(([ic, c]) => `<button class="ai-chip" data-chip="${esc(c)}">${icon(ic, 15)}${esc(c)}</button>`).join('')}
@@ -582,14 +588,34 @@
     const s = $('aiOpenSettings2'); if (s) s.onclick = openSettings;
   }
 
+  // Manbalar kartasi (Google AI uslubi): favicon o'rniga domen harfi, sarlavha, snippet
+  function sourcesCardHtml(sources) {
+    if (!sources?.length) return '';
+    return `<div class="ai-sources"><div class="ai-sources-head">${icon('globe', 15)} Manbalar · ${sources.length} ta</div>` +
+      sources.map(src => `<a class="ai-source" data-source-n="${src.n}" href="${esc(src.url)}" target="_blank" rel="noopener">
+        <span class="ai-source-ava">${esc((src.domain || '?').charAt(0).toUpperCase())}</span>
+        <span class="ai-source-body"><span class="ai-source-top"><b>[${src.n}]</b> ${esc(src.domain || '')}${src.source ? ' · ' + esc(src.source) : ''}</span>
+        <span class="ai-source-title">${esc(src.title || src.url)}</span>
+        ${src.snippet ? `<span class="ai-source-snip">${esc(src.snippet)}</span>` : ''}</span>
+      </a>`).join('') + '</div>';
+  }
+  function bindCites(root) {
+    root.querySelectorAll('[data-cite]').forEach(btn => {
+      btn.onclick = () => {
+        const card = root.closest('.ai-bubble')?.querySelector(`[data-source-n="${btn.dataset.cite}"]`);
+        if (card) { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); card.classList.add('flash'); setTimeout(() => card.classList.remove('flash'), 1400); }
+      };
+    });
+  }
+
   function addBubble(role, text) {
     const empty = box().querySelector('.ai-empty'); if (empty) empty.remove();
     const wrap = document.createElement('div');
     wrap.className = 'ai-msg ' + role;
-    wrap.innerHTML = `<div class="ai-avatar ${role === 'user' ? '' : 'luna'}">${role === 'user' ? icon('user-round', 17) : '<img src="assets/luna-sparkle.png?v=20261216b61" alt="Luna">'}</div><div class="ai-bubble"></div>`;
+    wrap.innerHTML = `<div class="ai-avatar ${role === 'user' ? '' : 'luna'}">${role === 'user' ? icon('user-round', 17) : '<img src="assets/luna-sparkle.png?v=20261216b62" alt="Luna">'}</div><div class="ai-bubble"></div>`;
     const bubEl = wrap.querySelector('.ai-bubble');
-    bubEl.innerHTML = role === 'user' ? esc(text).replace(/\n/g, '<br>') : md(text);
-    if (role !== 'user') bindCode(bubEl);
+    bubEl.innerHTML = role === 'user' ? esc(text).replace(/\n/g, '<br>') : md(text, true);
+    if (role !== 'user') { bindCode(bubEl); bindCites(bubEl); }
     box().appendChild(wrap); scrollDown();
     return wrap.querySelector('.ai-bubble');
   }
@@ -598,11 +624,11 @@
   // xato/limit bo'lsa ham bajarilgan ishlar yo'qolmaydi, sahifa yangilansa ham tiklanadi.
   function newActivity(turn) {
     turn = turn || { role: 'assistant', plan: [], steps: [], answer: '', error: '', images: [], charts: [], confirmations: [], interrupted: false, userText: '' };
-    turn.plan = turn.plan || []; turn.steps = turn.steps || []; turn.images = turn.images || []; turn.charts = turn.charts || []; turn.confirmations = turn.confirmations || [];
+    turn.plan = turn.plan || []; turn.steps = turn.steps || []; turn.images = turn.images || []; turn.charts = turn.charts || []; turn.confirmations = turn.confirmations || []; turn.sources = turn.sources || [];
     const empty = box().querySelector('.ai-empty'); if (empty) empty.remove();
     const wrap = document.createElement('div');
     wrap.className = 'ai-msg assistant';
-    wrap.innerHTML = `<div class="ai-avatar luna"><img src="assets/luna-sparkle.png?v=20261216b61" alt="Luna"></div>
+    wrap.innerHTML = `<div class="ai-avatar luna"><img src="assets/luna-sparkle.png?v=20261216b62" alt="Luna"></div>
       <div class="ai-bubble" style="flex:1;min-width:0">
         <div class="ai-activity open" hidden>
           <button class="ai-activity-head" type="button">${icon('list-checks', 16)}<span class="ai-act-title">Ishlayapman...</span><span class="chev">${icon('chevron-down', 16)}</span></button>
@@ -752,7 +778,24 @@
         const a = wrap.querySelector('.ai-answer');
         let textEl = a.querySelector(':scope > .ai-answer-text');
         if (!textEl) { textEl = document.createElement('div'); textEl.className = 'ai-answer-text'; a.prepend(textEl); }
-        textEl.innerHTML = html; bindZoom(a); bindCode(a); scrollDown();
+        textEl.innerHTML = html; bindZoom(a); bindCode(a); bindCites(a); scrollDown();
+      },
+      sources(list, replay) {
+        if (!list?.length) return;
+        if (!replay) {
+          for (const src of list) {
+            if (turn.sources.some(x => x.url === src.url)) continue;
+            const n = src.n > 0 ? src.n : (Math.max(0, ...turn.sources.map(x => x.n || 0)) + 1);
+            turn.sources.push({ ...src, n });
+          }
+          turn.sources.sort((a, b) => a.n - b.n);
+          persist();
+        }
+        const a = wrap.querySelector('.ai-answer');
+        let el = a.querySelector(':scope > .ai-sources');
+        const html = sourcesCardHtml(turn.sources);
+        if (el) el.outerHTML = html; else a.insertAdjacentHTML('beforeend', html);
+        bindCites(a); scrollDown();
       },
       chart(rawChart, replay) {
         this.hidePending();
@@ -815,6 +858,8 @@
       },
       finish(errorMsg, opts) {
         clearLoading();
+        if (turn.answer) this.answer(md(turn.answer, true));
+        if (turn.sources?.length) this.sources(turn.sources, true);
         const pendEl = wrap.querySelector('.ai-pending'); if (pendEl) pendEl.remove(); // tugagan/tiklangan turnda indikator umuman qolmaydi
         if (!turn.steps.length && !turn.plan.length && !errorMsg) act.hidden = true;
         // Tugallanmagan qadamlar "to'xtadi" bo'lib qoladi, yo'qolmaydi
@@ -843,7 +888,7 @@
 
   // Saqlangan turnni qayta chizish (sahifa yangilanganda ham reja/qadamlar/natija tiklanadi)
   function restoreTurn(turn, onContinue) {
-    if (!turn.steps?.length && !turn.plan?.length && !turn.images?.length && !turn.charts?.length && !turn.confirmations?.length && !turn.interrupted) {
+    if (!turn.steps?.length && !turn.plan?.length && !turn.images?.length && !turn.charts?.length && !turn.sources?.length && !turn.confirmations?.length && !turn.interrupted) {
       if (turn.answer) addBubble('assistant', turn.answer);
       return null;
     }
@@ -857,7 +902,8 @@
       if (st.status === 'ok') done++;
       activity.stepEnd({ tool: st.tool, ok: st.status === 'ok', summary: st.summary, durationMs: st.durationMs }, el, done, true);
     }
-    if (turn.answer) activity.answer(md(turn.answer));
+    if (turn.answer) activity.answer(md(turn.answer, true));
+    if (turn.sources?.length) activity.sources(turn.sources, true);
     if (turn.charts?.length) turn.charts.forEach(c => activity.chart(c, true));
     if (turn.images?.length) activity.images(turn.images, true);
     for (const c of (turn.confirmations || [])) {
@@ -904,6 +950,7 @@
         else if (ev.type === 'tool_end') { state.doneCount++; activity.stepEnd(ev, state.running, state.doneCount); state.running = null; }
         else if (ev.type === 'images') activity.images(ev.images || []);
         else if (ev.type === 'chart') activity.chart(ev.chart);
+        else if (ev.type === 'sources') activity.sources(ev.sources || []);
         else if (ev.type === 'text') { answerText += ev.delta; activity.answer(md(answerText), answerText); }
         else if (ev.type === 'confirm_request') { state.confirm = ev; messages = ev.messages || messages; }
         else if (ev.type === 'done') { messages = ev.messages || messages; state.executed = ev.executed || state.executed; }
