@@ -19,7 +19,9 @@
         if(!isFinite(lat)||!isFinite(lng)||(lat===0&&lng===0))return null;return{lat:lat,lng:lng};}
     function key(p){return p.role+':'+p.id;}
     function fmtDist(m){if(!m&&m!==0)return'';return m>=1000?(m/1000).toFixed(1).replace('.',',')+' km':Math.round(m)+' m';}
-    function fmtDur(s){if(!s&&s!==0)return'';var min=Math.round(s/60);return min>=60?Math.floor(min/60)+' soat '+(min%60)+' daqiqa':min+' daqiqa';}
+    function walkSec(m){return m>0?m/ (5000/3600):0;} // piyoda 5 km/soat
+    function fmtDur(s){if(!s&&s!==0)return'';var min=Math.max(1,Math.round(s/60));return min>=60?Math.floor(min/60)+' soat '+(min%60)+' daqiqa':min+' daqiqa';}
+    function fmtRoute(r){return fmtDist(r.distance)+' \u00b7 piyoda '+fmtDur(walkSec(r.distance));}
     function visible(p){return filter==='all'||filter===p.role;}
 
     function initMap(){
@@ -62,7 +64,7 @@
     function setCenter(lat,lng,address){
         var radius=center?center.radius:(parseInt(document.getElementById('radiusInput').value,10)||1000);
         center={lat:lat,lng:lng,radius:radius,address:address||(center&&center.address)||''};
-        dirty=true;drawCenter();status("Markaz belgilandi — saqlashni bosing");
+        dirty=true;drawCenter();status("Markaz belgilandi — saqlanyapti...");scheduleAutoSave();
     }
     async function fetchRoute(from,to){
         var url='https://router.project-osrm.org/route/v1/foot/'+from.lng+','+from.lat+';'+to.lng+','+to.lat+'?overview=full&geometries=geojson';
@@ -89,7 +91,7 @@
             }
             routes[k]=route;
             var popup='<span class="pop-role" style="background:'+ROLES[p.role].color+'">'+esc(ROLES[p.role].label)+'</span><br><b>'+esc(pName(p))+'</b>'+
-                (route.fallback?'<br>'+esc("Yo'l topilmadi — to'g'ri chiziq"):'<br>'+fmtDist(route.distance)+' · '+fmtDur(route.duration));
+                (route.fallback?'<br>'+esc("Yo'l topilmadi — to'g'ri chiziq"):'<br>'+fmtRoute(route));
             var marker=L.marker([loc.lat,loc.lng],{icon:pinIcon(p.role)}).addTo(map);
             marker.bindPopup(popup);markers[k]=marker;
             var line=L.polyline(route.geometry,{color:ROLES[p.role].color,weight:4,opacity:0.85,dashArray:route.fallback?'6 8':null}).addTo(map);
@@ -104,7 +106,7 @@
         if(!list.length){el.innerHTML='<p class="map-hint">'+esc("Ro'yxat bo'sh")+'</p>';return;}
         el.innerHTML=list.map(function(p){
             var loc=pLoc(p),r=routes[key(p)];
-            var meta=loc?(r&&!r.fallback?fmtDist(r.distance)+' · '+fmtDur(r.duration):esc('Joyi belgilangan')):esc('Uy joyi belgilanmagan');
+            var meta=loc?(r&&!r.fallback?fmtRoute(r):esc('Joyi belgilangan')):esc('Uy joyi belgilanmagan');
             return '<div class="person-row"><span class="role-dot" style="background:'+ROLES[p.role].color+'"></span>'+
                 '<span class="p-name">'+esc(pName(p))+'</span><span class="p-role">'+esc(ROLES[p.role].label)+'</span>'+
                 '<span class="p-meta">'+meta+'</span>'+
@@ -126,16 +128,20 @@
             p.location={latitude:lat,longitude:lng,radius:100};
             delete routes[key(p)];
             await drawRoutes(false);
-            status('Uy joyi saqlandi — markazni saqlashni unutmang');dirty=true;
+            status('Uy joyi saqlandi');dirty=true;scheduleAutoSave();
         }catch(e){status('Xato: '+e.message);renderList();}
     }
-    async function save(){
+    var autoTimer=null;
+    function scheduleAutoSave(){clearTimeout(autoTimer);autoTimer=setTimeout(function(){if(dirty)save(true);},1200);}
+    async function save(auto){
         if(!center){status('Avval xaritada markaz joyini belgilang');return;}
         var btn=document.getElementById('saveMapBtn');btn.disabled=true;status("Yo'llar chizilyapti...");
         try{
             var prev=filter;filter='all';await drawRoutes(false);filter=prev;await drawRoutes(false);
             var res=await API.saveMapCenter({lat:center.lat,lng:center.lng,radius:center.radius,address:center.address||'',routes:routes});
             if(!res||!res.success)throw new Error((res&&res.message)||'Xato');
+            var chk=await API.getMapCenter();var mc=chk&&chk.mapCenter;
+            if(!mc||Math.abs(parseFloat(mc.lat)-center.lat)>1e-9||Math.abs(parseFloat(mc.lng)-center.lng)>1e-9||parseInt(mc.radius,10)!==center.radius)throw new Error('Saqlash tekshiruvdan o\'tmadi');
             dirty=false;status('Saqlandi');
         }catch(e){status('Xato: '+e.message);}
         btn.disabled=false;
@@ -161,7 +167,7 @@
         initMap();
         document.getElementById('radiusInput').addEventListener('input',function(){
             var v=Math.max(10,Math.min(50000,parseInt(this.value,10)||1000));
-            if(center){center.radius=v;dirty=true;drawCenter();}
+            if(center){center.radius=v;dirty=true;drawCenter();scheduleAutoSave();}
         });
         document.getElementById('saveMapBtn').addEventListener('click',save);
         document.getElementById('layerMapBtn').addEventListener('click',function(){applyLayer('map');});
@@ -198,7 +204,7 @@
             }
             function add(role,res){((res&&res.data)||[]).forEach(function(p){p.role=role;people.push(p);});}
             add('teacher',results[1]);add('staff',results[2]);add('student',results[3]);
-            await drawRoutes(true);
+            await drawRoutes(false);if(center)map.setView([center.lat,center.lng],14);
             if(!center)status("Xaritani bosib o'quv markaz joyini belgilang");
         }catch(e){status('Yuklash xatosi: '+e.message);renderList();}
         setTimeout(function(){map.invalidateSize();},300);

@@ -716,7 +716,7 @@ console.log('✅ i18n.js yuklandi (To\'liq tarjimalar bilan)');
         "iyul": ["июля", "July"], "avgust": ["августа", "August"], "sentabr": ["сентября", "September"],
         "oktabr": ["октября", "October"], "noyabr": ["ноября", "November"], "dekabr": ["декабря", "December"],
         "ta": ["шт.", "pcs"], "so'm": ["сум", "UZS"], "kun": ["дней", "days"], "oy": ["мес.", "mo."],
-        "yil": ["лет", "years"], "soat": ["часов", "hours"], "daqiqa": ["минут", "minutes"], "soniya": ["секунд", "seconds"],
+        "yil": ["лет", "years"], "soat": ["часов", "hours"], "daqiqa": ["минут", "minutes"], "piyoda": ["пешком", "walking"], "soniya": ["секунд", "seconds"],
         "oldin": ["назад", "ago"], "keyin": ["через", "in"], "hozir": ["сейчас", "now"],
         "Bugun": ["Сегодня", "Today"], "Kecha": ["Вчера", "Yesterday"], "Ertaga": ["Завтра", "Tomorrow"],
         "Hozir faol": ["Активно сейчас", "Active now"], "Joriy": ["Текущее", "Current"],
