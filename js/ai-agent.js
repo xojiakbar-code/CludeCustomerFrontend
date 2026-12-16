@@ -1368,7 +1368,7 @@
     $('aiOpenSettings').onclick = openSettings;
     $('aiSettingsClose').onclick = closeSettings;
     $('aiSettingsModal').addEventListener('click', e => { if (e.target.id === 'aiSettingsModal') closeSettings(); });
-    const hints = { groq: "Bepul Groq kalit: console.groq.com → API Keys → Create API Key. Juda tez ishlaydi.", gemini: 'Bepul Gemini kalit: aistudio.google.com → Get API key → Create API key (yangi loyiha). 403 chiqsa loyiha tasdig\'i kerak bo\'ladi — xato matnida aytiladi. Rasm generatsiya ham ishlaydi.', openai: 'OpenAI kalit: platform.openai.com → API keys. Rasm generatsiya ham ishlaydi.', anthropic: 'Claude kalit: console.anthropic.com → API Keys.' };
+    const hints = { groq: "Bepul Groq kalit: console.groq.com → API Keys → Create API Key. Juda tez ishlaydi. Rasm generatsiya bepul Pollinations orqali ishlaydi, kalit kerak emas.", gemini: 'Bepul Gemini kalit: aistudio.google.com → Get API key → Create API key (yangi loyiha). 403 chiqsa loyiha tasdig\'i kerak bo\'ladi — xato matnida aytiladi. Rasm generatsiya ham ishlaydi.', openai: 'OpenAI kalit: platform.openai.com → API keys. Rasm generatsiya ham ishlaydi.', anthropic: 'Claude kalit: console.anthropic.com → API Keys. Rasm generatsiya bepul Pollinations orqali ishlaydi.' };
     const setHint = () => { const h = $('aiKeyHint'); if (h) h.textContent = 'Kalit serverda shifrlangan saqlanadi, hech kimga ko\'rinmaydi. ' + (hints[$('aiProvider').value] || ''); };
     let lastProvider = $('aiProvider').value;
     $('aiProvider').onchange = () => {
