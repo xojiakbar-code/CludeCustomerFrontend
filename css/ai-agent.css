@@ -251,3 +251,25 @@ h3.ai-h{font-size:1.12rem}h4.ai-h{font-size:1.02rem}h5.ai-h{font-size:.95rem}
 .ai-code-preview .ai-code-card{margin:0;border:none;border-radius:0}
 .ai-code-preview[hidden]{display:none!important}
 @media(max-width:768px){.ai-code-scroll{max-height:340px}.ai-code-file-meta{max-width:200px}}
+
+/* Grafik kartasi: SVG, ikkala tema, tooltip, PNG/SVG yuklab olish */
+.ai-chart-card{background:var(--bg-card);border:1px solid var(--border-color);border-radius:16px;margin:10px 0;max-width:100%;box-sizing:border-box;overflow:hidden}
+.ai-chart-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--border-color);font-size:.85rem}
+.ai-chart-title{display:inline-flex;align-items:center;gap:7px;font-weight:700;color:var(--text-primary);min-width:0}
+.ai-chart-meta{color:var(--text-muted);white-space:nowrap}
+.ai-chart-btn{display:inline-flex;align-items:center;gap:5px;background:var(--bg-hover);color:var(--text-primary);border:1px solid var(--border-color);border-radius:999px;padding:4px 11px;font:inherit;font-size:.78rem;font-weight:600;cursor:pointer;white-space:nowrap}
+.ai-chart-btn:hover{border-color:var(--text-muted)}
+.ai-chart-body{position:relative;padding:8px 10px 4px}
+.ai-chart-svg{width:100%;height:auto;display:block;max-height:380px}
+.ai-chart-svg [data-tip]{cursor:pointer}
+.ai-chart-axis{font-size:13px;fill:var(--text-muted)}
+.ai-chart-legend{font-size:14px;fill:var(--text-primary)}
+.ai-chart-val{font-size:12px;font-weight:600;fill:var(--text-secondary)}
+.ai-chart-grid{stroke:var(--border-color);stroke-width:1}
+.ai-chart-zero{stroke:var(--text-muted);stroke-width:1.4}
+.ai-chart-slice{font-size:14px;font-weight:700;fill:#fff;pointer-events:none}
+.ai-chart-center{font-size:24px;font-weight:700;fill:var(--text-primary)}
+.ai-chart-tip{position:absolute;z-index:5;background:var(--text-primary);color:var(--bg-card);border-radius:9px;padding:6px 10px;font-size:.8rem;font-weight:600;pointer-events:none;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.ai-chart-tip[hidden]{display:none!important}
+.ai-chart-loading{color:var(--text-muted);font-size:.9rem;padding:14px 4px}
+@media(max-width:768px){.ai-chart-svg{max-height:300px}.ai-chart-legend{font-size:15px}}

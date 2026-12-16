@@ -98,6 +98,7 @@
     'bell': '<path d="M18 9a6 6 0 1 0-12 0c0 6-2 7-2 7h16s-2-1-2-7"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/>',
     'bell-plus': '<path d="M18 9a6 6 0 1 0-12 0c0 6-2 7-2 7h16s-2-1-2-7"/><path d="M10 20a2.2 2.2 0 0 0 4 0M19 3v4M17 5h4"/>',
     'chart-column': '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    'chart-pie': '<path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 2.5A9 9 0 0 1 21.5 9H15z"/>',
     'layout-dashboard': '<rect x="3" y="3" width="8" height="10" rx="1"/><rect x="13" y="3" width="8" height="6" rx="1"/><rect x="13" y="11" width="8" height="10" rx="1"/><rect x="3" y="15" width="8" height="6" rx="1"/>',
     'presentation': '<rect x="3" y="4" width="18" height="12" rx="1"/><path d="M12 16v3M8 21l4-2 4 2M8 12l3-3 2 2 3-4"/>',
     'refresh': '<path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/>',
@@ -183,6 +184,7 @@
   }
   function bindCode(root) {
     if (!root) return;
+    bindCharts(root);
     root._codeState = root._codeState || {};
     const applyState = () => {
       root.querySelectorAll('[data-code-idx]').forEach(el => {
@@ -239,6 +241,234 @@
     });
   }
 
+  // ── Grafik kartasi: o'z SVG renderer (CDN yo'q), line/bar/pie/donut, tooltip, PNG/SVG yuklab olish ──
+  const CHART_COLORS = ['#0a84ff', '#ff9f0a', '#ff375f', '#30d158', '#64d2ff', '#ffd60a', '#ff6482', '#ac8e68', '#98989d', '#32ade6'];
+  const chartStore = new Map(); // hash -> chart
+  function normalizeChartFE(a) {
+    if (!a || typeof a !== 'object') return null;
+    const typeMap = { line: 'line', chiziqli: 'line', trend: 'line', bar: 'bar', column: 'bar', ustunli: 'bar', pie: 'pie', doiraviy: 'pie', donut: 'donut', doughnut: 'donut', halqa: 'donut' };
+    const type = typeMap[String(a.type || a.chartType || a.kind || 'bar').toLowerCase()] || 'bar';
+    const toNums = arr => (Array.isArray(arr) ? arr : []).map(v => {
+      if (v && typeof v === 'object') v = v.value ?? v.y ?? v.amount ?? v.data;
+      const n = Number(String(v ?? '').replace(/\s/g, '').replace(',', '.').replace(/[^\d.-]/g, ''));
+      return isFinite(n) ? n : 0;
+    }).slice(0, 60);
+    let labels = a.labels || a.categories || a.x || a.names || [];
+    labels = (Array.isArray(labels) ? labels : []).map(x => String((x && typeof x === 'object') ? (x.label ?? x.name ?? x.x ?? '') : x).slice(0, 40)).slice(0, 60);
+    let series = a.series || a.datasets || a.lines || null;
+    if (!Array.isArray(series) || !series.length) {
+      const data = toNums(a.data || a.values || a.y || a.amounts);
+      series = data.length ? [{ name: a.seriesName || '', data }] : [];
+    }
+    series = series.slice(0, 6).map(s => Array.isArray(s)
+      ? { name: '', data: toNums(s) }
+      : { name: String(s?.name || s?.label || '').slice(0, 60), data: toNums(s?.data || s?.values || s?.y) }).filter(s => s.data.length);
+    const n = Math.max(labels.length, ...series.map(s => s.data.length), 0);
+    if (!series.length || !n) return null;
+    if (!labels.length) labels = Array.from({ length: n }, (_, i) => String(i + 1));
+    labels = labels.slice(0, n);
+    series.forEach(s => { while (s.data.length < labels.length) s.data.push(0); s.data = s.data.slice(0, labels.length); });
+    if (type === 'pie' || type === 'donut') series = [series[0]];
+    return { type, title: String(a.title || a.name || 'Grafik').slice(0, 120), labels, series, unit: String(a.unit || '').slice(0, 20) };
+  }
+  const fmtFull = (v, unit) => {
+    const s = Math.abs(v) >= 1000 || Number.isInteger(v)
+      ? Math.round(v).toLocaleString('ru-RU').replace(/,/g, ' ')
+      : String(Math.round(v * 100) / 100).replace('.', ',');
+    return unit ? s + ' ' + unit : s;
+  };
+  const fmtAxis = v => {
+    const a = Math.abs(v);
+    const trim = x => String(Math.round(x * 100) / 100).replace('.', ',');
+    if (a >= 1e9) return trim(v / 1e9) + ' mlrd';
+    if (a >= 1e6) return trim(v / 1e6) + ' mln';
+    if (a >= 1e4) return trim(v / 1e3) + ' ming';
+    return trim(v);
+  };
+  function niceTicks(min, max, count) {
+    if (min === max) { min -= 1; max += 1; }
+    const span = max - min, step0 = span / count;
+    const mag = Math.pow(10, Math.floor(Math.log10(step0)));
+    const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => span / s <= count) || 10 * mag;
+    const lo = Math.floor(min / step) * step, hi = Math.ceil(max / step) * step;
+    const ticks = [];
+    for (let v = lo; v <= hi + step / 2; v += step) ticks.push(Math.round(v * 1e9) / 1e9);
+    return { lo, hi, ticks };
+  }
+  function chartSvg(chart) {
+    const W = 720, H = 360;
+    const tip = (label, name, v) => esc(`${label}${name ? ' · ' + name : ''}: ${fmtFull(v, chart.unit)}`);
+    if (chart.type === 'pie' || chart.type === 'donut') {
+      const data = chart.series[0].data.map(v => Math.max(0, v));
+      const total = data.reduce((s, v) => s + v, 0) || 1;
+      const cx = 250, cy = 180, R = 138, r = chart.type === 'donut' ? 76 : 0;
+      let ang = -Math.PI / 2, paths = '', labelsSvg = '';
+      data.forEach((v, i) => {
+        const frac = v / total, a2 = ang + frac * Math.PI * 2;
+        const col = CHART_COLORS[i % CHART_COLORS.length];
+        const pct = Math.round(frac * 1000) / 10;
+        if (frac >= 0.999) {
+          paths += r
+            ? `<path d="M ${cx - R} ${cy} a ${R} ${R} 0 1 0 ${2 * R} 0 a ${R} ${R} 0 1 0 ${-2 * R} 0 M ${cx - r} ${cy} a ${r} ${r} 0 1 1 ${2 * r} 0 a ${r} ${r} 0 1 1 ${-2 * r} 0" fill="${col}" fill-rule="evenodd" data-tip="${tip(chart.labels[i], '', v)} (${String(pct).replace('.', ',')}%)"/>`
+            : `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${col}" data-tip="${tip(chart.labels[i], '', v)} (${String(pct).replace('.', ',')}%)"/>`;
+        } else if (frac > 0) {
+          const x1 = cx + R * Math.cos(ang), y1 = cy + R * Math.sin(ang);
+          const x2 = cx + R * Math.cos(a2), y2 = cy + R * Math.sin(a2);
+          const large = frac > 0.5 ? 1 : 0;
+          const d = r
+            ? `M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${R} ${R} 0 ${large} 1 ${x2.toFixed(1)} ${y2.toFixed(1)} L ${(cx + r * Math.cos(a2)).toFixed(1)} ${(cy + r * Math.sin(a2)).toFixed(1)} A ${r} ${r} 0 ${large} 0 ${(cx + r * Math.cos(ang)).toFixed(1)} ${(cy + r * Math.sin(ang)).toFixed(1)} Z`
+            : `M ${cx} ${cy} L ${x1.toFixed(1)} ${y1.toFixed(1)} A ${R} ${R} 0 ${large} 1 ${x2.toFixed(1)} ${y2.toFixed(1)} Z`;
+          paths += `<path d="${d}" fill="${col}" stroke="var(--bg-card)" stroke-width="2" data-tip="${tip(chart.labels[i], '', v)} (${String(pct).replace('.', ',')}%)"/>`;
+        }
+        if (frac >= 0.06) {
+          const mid = (ang + a2) / 2, lr = r ? (R + r) / 2 : R * 0.62;
+          const lx = cx + lr * Math.cos(mid), ly = cy + lr * Math.sin(mid);
+          labelsSvg += `<text x="${lx.toFixed(1)}" y="${(ly - 2).toFixed(1)}" text-anchor="middle" class="ai-chart-slice">${esc(fmtAxis(v))}</text><text x="${lx.toFixed(1)}" y="${(ly + 14).toFixed(1)}" text-anchor="middle" class="ai-chart-slice">(${String(pct).replace('.', ',')}%)</text>`;
+        }
+        ang = a2;
+      });
+      const legend = data.map((v, i) => {
+        const pct = String(Math.round(v / total * 1000) / 10).replace('.', ',');
+        const y = 56 + i * 30;
+        return `<g data-tip="${tip(chart.labels[i], '', v)} (${pct}%)"><circle cx="452" cy="${y - 4}" r="6" fill="${CHART_COLORS[i % CHART_COLORS.length]}"/><text x="466" y="${y}" class="ai-chart-legend">${esc(chart.labels[i])}: ${pct}%</text></g>`;
+      }).join('');
+      const center = r ? `<text x="${cx}" y="${cy - 2}" text-anchor="middle" class="ai-chart-center">${esc(fmtAxis(total))}</text><text x="${cx}" y="${cy + 18}" text-anchor="middle" class="ai-chart-axis">${esc(chart.unit || 'jami')}</text>` : '';
+      return `<svg class="ai-chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(chart.title)}">${paths}${labelsSvg}${center}${legend}</svg>`;
+    }
+    // line / bar
+    const padL = 74, padR = 18, padT = 26, padB = 52;
+    const iw = W - padL - padR, ih = H - padT - padB;
+    const all = chart.series.flatMap(s => s.data);
+    let min = Math.min(...all), max = Math.max(...all);
+    if (chart.type === 'bar') { min = Math.min(0, min); max = Math.max(0, max); }
+    else if (min > 0) min = Math.max(0, min - (max - min) * 0.15);
+    const { lo, hi, ticks } = niceTicks(min, max, 5);
+    const y = v => padT + ih - (v - lo) / (hi - lo) * ih;
+    const n = chart.labels.length;
+    const slot = iw / Math.max(1, n);
+    const xC = i => padL + slot * (i + 0.5);
+    let grid = '', yLabels = '';
+    ticks.forEach(v => {
+      grid += `<line x1="${padL}" y1="${y(v).toFixed(1)}" x2="${W - padR}" y2="${y(v).toFixed(1)}" class="ai-chart-grid"/>`;
+      yLabels += `<text x="${padL - 8}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end" class="ai-chart-axis">${esc(fmtAxis(v))}</text>`;
+    });
+    const every = Math.ceil(n / 12);
+    const rotate = n > 8 || chart.labels.some(l => l.length > 7);
+    let xLabels = '';
+    chart.labels.forEach((l, i) => {
+      if (i % every) return;
+      xLabels += rotate
+        ? `<text x="${xC(i).toFixed(1)}" y="${H - padB + 16}" text-anchor="end" transform="rotate(-28 ${xC(i).toFixed(1)} ${H - padB + 16})" class="ai-chart-axis">${esc(l)}</text>`
+        : `<text x="${xC(i).toFixed(1)}" y="${H - padB + 20}" text-anchor="middle" class="ai-chart-axis">${esc(l)}</text>`;
+    });
+    let body = '';
+    const showVals = n * chart.series.length <= 14;
+    chart.series.forEach((s, si) => {
+      const col = CHART_COLORS[si % CHART_COLORS.length];
+      if (chart.type === 'bar') {
+        const bw = Math.min(54, slot * 0.72 / chart.series.length);
+        s.data.forEach((v, i) => {
+          const bx = xC(i) - bw * chart.series.length / 2 + si * bw;
+          const top = y(Math.max(v, 0)), bot = y(Math.min(v, 0));
+          body += `<rect x="${bx.toFixed(1)}" y="${top.toFixed(1)}" width="${Math.max(2, bw - 3).toFixed(1)}" height="${Math.max(1, bot - top).toFixed(1)}" rx="4" fill="${col}" data-tip="${tip(chart.labels[i], s.name, v)}"/>`;
+          if (showVals) body += `<text x="${(bx + bw / 2).toFixed(1)}" y="${(top - 6).toFixed(1)}" text-anchor="middle" class="ai-chart-val">${esc(fmtAxis(v))}</text>`;
+        });
+      } else {
+        const pts = s.data.map((v, i) => [xC(i), y(v)]);
+        if (chart.series.length === 1 && pts.length > 1) {
+          body += `<path d="M ${pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L ')} L ${pts[pts.length - 1][0].toFixed(1)} ${y(lo).toFixed(1)} L ${pts[0][0].toFixed(1)} ${y(lo).toFixed(1)} Z" fill="${col}" opacity="0.13"/>`;
+        }
+        body += `<polyline points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+        pts.forEach((p, i) => {
+          body += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4" fill="${col}" stroke="var(--bg-card)" stroke-width="1.6" data-tip="${tip(chart.labels[i], s.name, s.data[i])}"/>`;
+          if (showVals && (i % every === 0 || i === pts.length - 1)) body += `<text x="${p[0].toFixed(1)}" y="${(p[1] - 10).toFixed(1)}" text-anchor="middle" class="ai-chart-val">${esc(fmtAxis(s.data[i]))}</text>`;
+        });
+      }
+    });
+    const unitLabel = chart.unit ? `<text x="${padL}" y="16" class="ai-chart-axis">${esc(chart.unit)}</text>` : '';
+    const legend = chart.series.length > 1 ? chart.series.map((s, si) =>
+      `<g transform="translate(${padL + 90 + si * 170},8)"><circle cx="6" cy="6" r="6" fill="${CHART_COLORS[si % CHART_COLORS.length]}"/><text x="18" y="11" class="ai-chart-legend">${esc(s.name || ('Qator ' + (si + 1)))}</text></g>`).join('') : '';
+    return `<svg class="ai-chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(chart.title)}">${grid}${yLabels}${unitLabel}${legend}${body}${xLabels}<line x1="${padL}" y1="${y(Math.max(lo, Math.min(0, hi))).toFixed(1)}" x2="${W - padR}" y2="${y(Math.max(lo, Math.min(0, hi))).toFixed(1)}" class="ai-chart-zero"/></svg>`;
+  }
+  function chartCardHtml(rawChart) {
+    const chart = normalizeChartFE(rawChart);
+    if (!chart) return '';
+    const id = codeHash('chart\n' + JSON.stringify(chart));
+    chartStore.set(id, chart);
+    const typeUz = { line: 'Chiziqli', bar: 'Ustunli', pie: 'Doiraviy', donut: 'Halqa' }[chart.type];
+    return `<div class="ai-chart-card" data-chart-id="${id}">
+      <div class="ai-chart-head"><span class="ai-chart-title">${icon('chart-pie', 15)} ${esc(chart.title)}</span>
+      <span class="ai-chart-meta">${typeUz} grafik</span>
+      <span class="ai-code-btns">
+        <button type="button" class="ai-chart-btn" data-chart-png="${id}">${icon('download', 13)}<span>PNG</span></button>
+        <button type="button" class="ai-chart-btn" data-chart-svg="${id}">${icon('download', 13)}<span>SVG</span></button>
+      </span></div>
+      <div class="ai-chart-body">${chartSvg(chart)}<div class="ai-chart-tip" hidden></div></div>
+    </div>`;
+  }
+  function standaloneSvg(card) {
+    const svg = card.querySelector('.ai-chart-svg');
+    if (!svg) return null;
+    const cs = getComputedStyle(document.documentElement);
+    const v = name => (cs.getPropertyValue(name) || '').trim();
+    let s = new XMLSerializer().serializeToString(svg);
+    s = s.replace(/var\(--bg-card\)/g, v('--bg-card') || '#ffffff')
+      .replace(/var\(--text-primary\)/g, v('--text-primary') || '#111111')
+      .replace(/var\(--text-secondary\)/g, v('--text-secondary') || '#555555')
+      .replace(/var\(--text-muted\)/g, v('--text-muted') || '#888888')
+      .replace(/var\(--border-color\)/g, v('--border-color') || '#dddddd');
+    const chart = chartStore.get(card.dataset.chartId);
+    const style = `<style>.ai-chart-axis{font:13px sans-serif;fill:${v('--text-muted') || '#888'}}.ai-chart-legend{font:14px sans-serif;fill:${v('--text-primary') || '#111'}}.ai-chart-val{font:600 12px sans-serif;fill:${v('--text-secondary') || '#555'}}.ai-chart-grid{stroke:${v('--border-color') || '#ddd'};stroke-width:1}.ai-chart-zero{stroke:${v('--text-muted') || '#888'};stroke-width:1.4}.ai-chart-slice{font:700 14px sans-serif;fill:#fff}.ai-chart-center{font:700 24px sans-serif;fill:${v('--text-primary') || '#111'}}</style>`;
+    s = s.replace(/<svg /, `<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="720" `);
+    s = s.replace(/(<svg[^>]*>)/, `$1<rect width="720" height="360" fill="${v('--bg-card') || '#ffffff'}"/>${style}<text x="24" y="30" style="font:700 19px sans-serif;fill:${v('--text-primary') || '#111'}">${esc(chart?.title || 'Grafik')}</text>`);
+    return s;
+  }
+  function bindCharts(root) {
+    if (!root) return;
+    root.querySelectorAll('.ai-chart-card').forEach(card => {
+      const tipEl = card.querySelector('.ai-chart-tip');
+      const bodyEl = card.querySelector('.ai-chart-body');
+      card.querySelectorAll('[data-tip]').forEach(el => {
+        const show = ev => {
+          if (!tipEl || !bodyEl) return;
+          tipEl.textContent = el.dataset.tip;
+          tipEl.hidden = false;
+          const br = bodyEl.getBoundingClientRect();
+          const px = (ev.touches?.[0]?.clientX ?? ev.clientX) - br.left;
+          const py = (ev.touches?.[0]?.clientY ?? ev.clientY) - br.top;
+          tipEl.style.left = Math.max(6, Math.min(px + 12, br.width - tipEl.offsetWidth - 6)) + 'px';
+          tipEl.style.top = Math.max(6, py - tipEl.offsetHeight - 10) + 'px';
+        };
+        el.addEventListener('mousemove', show);
+        el.addEventListener('click', show);
+        el.addEventListener('touchstart', show, { passive: true });
+        el.addEventListener('mouseleave', () => { if (tipEl) tipEl.hidden = true; });
+      });
+      const dl = (blob, name) => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+      };
+      const fname = ext => ((chartStore.get(card.dataset.chartId)?.title || 'grafik').replace(/[^\wа-яёА-ЯЁ-]+/gi, '_').slice(0, 50) || 'grafik') + '.' + ext;
+      const svgBtn = card.querySelector('[data-chart-svg]');
+      if (svgBtn) svgBtn.onclick = () => { const s = standaloneSvg(card); if (s) dl(new Blob([s], { type: 'image/svg+xml;charset=utf-8' }), fname('svg')); };
+      const pngBtn = card.querySelector('[data-chart-png]');
+      if (pngBtn) pngBtn.onclick = () => {
+        const s = standaloneSvg(card); if (!s) return;
+        const url = URL.createObjectURL(new Blob([s], { type: 'image/svg+xml;charset=utf-8' }));
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas'); canvas.width = 1440; canvas.height = 720;
+          canvas.getContext('2d').drawImage(img, 0, 0, 1440, 720);
+          URL.revokeObjectURL(url);
+          canvas.toBlob(b => { if (b) dl(b, fname('png')); }, 'image/png');
+        };
+        img.src = url;
+      };
+    });
+  }
+
   // Markdown (xavfsiz: avval escape) — sarlavha, ro'yxat, jadval, summa uzilmaydi
   function md(text) {
     const lines = String(text ?? '').split('\n'); let html = '', inList = null, inTable = false, tableRow = 0, codeIdx = 0;
@@ -263,6 +493,14 @@
         while (++li2 < lines.length) {
           if (/^\s*```\s*$/.test(lines[li2])) { closed = true; break; }
           buf.push(lines[li2]);
+        }
+        if (lang === 'chart') {
+          if (!closed) { html += '<div class="ai-chart-loading">Grafik tayyorlanyapman...</div>'; continue; }
+          try {
+            const parsed = JSON.parse(buf.join('\n'));
+            const card = chartCardHtml(parsed);
+            if (card) { html += card; continue; }
+          } catch (e) { /* JSON xato bo'lsa kod kartasi chiqadi */ }
         }
         html += codeCardHtml(lang, hint, buf.join('\n'), !closed, codeIdx++);
         continue;
@@ -326,10 +564,10 @@
   function renderEmpty() {
     box().innerHTML = `
     <div class="ai-empty">
-      <div class="ai-luna-hero"><img class="luna-logo-img" src="assets/luna-logo.png?v=20261216b60" alt="Luna"></div>
+      <div class="ai-luna-hero"><img class="luna-logo-img" src="assets/luna-logo.png?v=20261216b61" alt="Luna"></div>
       <p>CRM bo'yicha savol bering yoki buyruq yozing — Luna reja tuzib, qadam-baqadam bajaradi va har bir qadamni ko'rsatib turadi.</p>
       ${configured ? `<div class="ai-chips">
-        ${[['triangle-alert', "Qarzdorlarni ko'rsat"], ['calendar-check', 'Bugungi davomat qanday?'], ['chart-column', 'Shu oy daromad qancha?'], ['image-search', 'Toshkent rasmini topib ber'], ['image-plus', "O'quv markazi uchun rasm generatsiya qil"]].map(([ic, c]) => `<button class="ai-chip" data-chip="${esc(c)}">${icon(ic, 15)}${esc(c)}</button>`).join('')}
+        ${[['triangle-alert', "Qarzdorlarni ko'rsat"], ['calendar-check', 'Bugungi davomat qanday?'], ['chart-column', 'Shu oy daromad qancha?'], ['chart-pie', "To'lov usullari ulushini grafik qil"], ['image-search', 'Toshkent rasmini topib ber'], ['image-plus', "O'quv markazi uchun rasm generatsiya qil"]].map(([ic, c]) => `<button class="ai-chip" data-chip="${esc(c)}">${icon(ic, 15)}${esc(c)}</button>`).join('')}
       </div>` : `<div class="ai-setup">
         <strong>Avval AI ni ulang (bepul):</strong>
         <ol>
@@ -348,7 +586,7 @@
     const empty = box().querySelector('.ai-empty'); if (empty) empty.remove();
     const wrap = document.createElement('div');
     wrap.className = 'ai-msg ' + role;
-    wrap.innerHTML = `<div class="ai-avatar ${role === 'user' ? '' : 'luna'}">${role === 'user' ? icon('user-round', 17) : '<img src="assets/luna-sparkle.png?v=20261216b60" alt="Luna">'}</div><div class="ai-bubble"></div>`;
+    wrap.innerHTML = `<div class="ai-avatar ${role === 'user' ? '' : 'luna'}">${role === 'user' ? icon('user-round', 17) : '<img src="assets/luna-sparkle.png?v=20261216b61" alt="Luna">'}</div><div class="ai-bubble"></div>`;
     const bubEl = wrap.querySelector('.ai-bubble');
     bubEl.innerHTML = role === 'user' ? esc(text).replace(/\n/g, '<br>') : md(text);
     if (role !== 'user') bindCode(bubEl);
@@ -359,12 +597,12 @@
   // Jonli faoliyat bloki: reja + qadamlar. Har bir hodisa turn yozuviga yozilib darhol saqlanadi —
   // xato/limit bo'lsa ham bajarilgan ishlar yo'qolmaydi, sahifa yangilansa ham tiklanadi.
   function newActivity(turn) {
-    turn = turn || { role: 'assistant', plan: [], steps: [], answer: '', error: '', images: [], confirmations: [], interrupted: false, userText: '' };
-    turn.plan = turn.plan || []; turn.steps = turn.steps || []; turn.images = turn.images || []; turn.confirmations = turn.confirmations || [];
+    turn = turn || { role: 'assistant', plan: [], steps: [], answer: '', error: '', images: [], charts: [], confirmations: [], interrupted: false, userText: '' };
+    turn.plan = turn.plan || []; turn.steps = turn.steps || []; turn.images = turn.images || []; turn.charts = turn.charts || []; turn.confirmations = turn.confirmations || [];
     const empty = box().querySelector('.ai-empty'); if (empty) empty.remove();
     const wrap = document.createElement('div');
     wrap.className = 'ai-msg assistant';
-    wrap.innerHTML = `<div class="ai-avatar luna"><img src="assets/luna-sparkle.png?v=20261216b60" alt="Luna"></div>
+    wrap.innerHTML = `<div class="ai-avatar luna"><img src="assets/luna-sparkle.png?v=20261216b61" alt="Luna"></div>
       <div class="ai-bubble" style="flex:1;min-width:0">
         <div class="ai-activity open" hidden>
           <button class="ai-activity-head" type="button">${icon('list-checks', 16)}<span class="ai-act-title">Ishlayapman...</span><span class="chev">${icon('chevron-down', 16)}</span></button>
@@ -511,8 +749,19 @@
       answer(html, rawText) {
         clearLoading(); // birinchi javob matni kelishi bilan nuqtalar/Thinking yo'qoladi
         if (rawText !== undefined) { turn.answer = rawText; persist(); }
-        const a = wrap.querySelector('.ai-answer'); const gal = a.querySelector('.ai-gallery'); const conf = a.querySelector('.ai-confirm');
-        a.innerHTML = html; if (gal) a.appendChild(gal); if (conf) a.appendChild(conf); bindZoom(a); bindCode(a); scrollDown();
+        const a = wrap.querySelector('.ai-answer');
+        let textEl = a.querySelector(':scope > .ai-answer-text');
+        if (!textEl) { textEl = document.createElement('div'); textEl.className = 'ai-answer-text'; a.prepend(textEl); }
+        textEl.innerHTML = html; bindZoom(a); bindCode(a); scrollDown();
+      },
+      chart(rawChart, replay) {
+        this.hidePending();
+        const chart = normalizeChartFE(rawChart);
+        if (!chart) return;
+        if (!replay) { turn.charts.push(chart); persist(); }
+        const a = wrap.querySelector('.ai-answer');
+        a.insertAdjacentHTML('beforeend', chartCardHtml(chart));
+        bindCharts(a); scrollDown();
       },
       images(imgs, replay) {
         this.hidePending();
@@ -594,7 +843,7 @@
 
   // Saqlangan turnni qayta chizish (sahifa yangilanganda ham reja/qadamlar/natija tiklanadi)
   function restoreTurn(turn, onContinue) {
-    if (!turn.steps?.length && !turn.plan?.length && !turn.images?.length && !turn.confirmations?.length && !turn.interrupted) {
+    if (!turn.steps?.length && !turn.plan?.length && !turn.images?.length && !turn.charts?.length && !turn.confirmations?.length && !turn.interrupted) {
       if (turn.answer) addBubble('assistant', turn.answer);
       return null;
     }
@@ -609,6 +858,7 @@
       activity.stepEnd({ tool: st.tool, ok: st.status === 'ok', summary: st.summary, durationMs: st.durationMs }, el, done, true);
     }
     if (turn.answer) activity.answer(md(turn.answer));
+    if (turn.charts?.length) turn.charts.forEach(c => activity.chart(c, true));
     if (turn.images?.length) activity.images(turn.images, true);
     for (const c of (turn.confirmations || [])) {
       const div = document.createElement('div');
@@ -653,6 +903,7 @@
         else if (ev.type === 'tool_start') state.running = activity.stepStart(ev);
         else if (ev.type === 'tool_end') { state.doneCount++; activity.stepEnd(ev, state.running, state.doneCount); state.running = null; }
         else if (ev.type === 'images') activity.images(ev.images || []);
+        else if (ev.type === 'chart') activity.chart(ev.chart);
         else if (ev.type === 'text') { answerText += ev.delta; activity.answer(md(answerText), answerText); }
         else if (ev.type === 'confirm_request') { state.confirm = ev; messages = ev.messages || messages; }
         else if (ev.type === 'done') { messages = ev.messages || messages; state.executed = ev.executed || state.executed; }
@@ -679,7 +930,7 @@
     if (img?.url) content += `\n[Biriktirilgan fayl: ${img.name || 'fayl'}](${img.url})`;
     if (img?.textExcerpt) content += `\nFayl mazmuni (boshi):\n${img.textExcerpt}`;
     messages.push(img?.isImage ? { role: 'user', content, images: [{ mime: img.mime, data: img.data }] } : { role: 'user', content });
-    const turn = { role: 'assistant', plan: [], steps: [], answer: '', error: '', images: [], confirmations: [], interrupted: false, userText: text };
+    const turn = { role: 'assistant', plan: [], steps: [], answer: '', error: '', images: [], charts: [], confirmations: [], interrupted: false, userText: text };
     display.push(turn); persist();
     const activity = newActivity(turn);
     activity.onContinue = continueTurn;
