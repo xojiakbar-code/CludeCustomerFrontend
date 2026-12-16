@@ -1012,6 +1012,21 @@ console.log('✅ i18n.js yuklandi (To\'liq tarjimalar bilan)');
         } finally { applying = false; }
     }
 
+    // b75 ping-pong guard: if some other script keeps reverting a text node
+    // we translate (staff.html option fix did exactly that), the two
+    // MutationObservers loop forever in microtasks and freeze the page
+    // (black screen, gate timeout never fires). Cap per-node re-translations.
+    const fightGuard = new WeakMap(); // node -> {count, since, mutedUntil}
+    function fighting(node) {
+        const now = Date.now();
+        let g = fightGuard.get(node);
+        if (!g) { g = { count: 0, since: now, mutedUntil: 0 }; fightGuard.set(node, g); }
+        if (now < g.mutedUntil) return true;
+        if (now - g.since > 1000) { g.count = 0; g.since = now; }
+        if (++g.count > 8) { g.mutedUntil = now + 10000; g.count = 0; return true; }
+        return false;
+    }
+
     const observer = new MutationObserver(muts => {
         if (applying) return;
         const lang = (window.I18N && I18N.currentLanguage) || localStorage.getItem('admin-language') || 'uz';
@@ -1023,24 +1038,33 @@ console.log('✅ i18n.js yuklandi (To\'liq tarjimalar bilan)');
                     const node = mu.target;
                     const orig = originals.get(node);
                     const expected = orig !== undefined && lang !== 'uz' ? translate(orig, lang) : orig;
-                    if (node.nodeValue !== expected && node.nodeValue !== orig) originals.set(node, node.nodeValue);
+                    if (node.nodeValue === expected) return; // our own change
+                    if (fighting(node)) return;
+                    if (node.nodeValue !== orig) originals.set(node, node.nodeValue);
                     translateTextNode(node, lang);
                 } else {
                     mu.addedNodes.forEach(n => walk(n, lang));
                     if (mu.type === 'attributes') translateAttrs(mu.target, lang);
                 }
             });
-        } finally { applying = false; }
+        } catch (e) { /* never break the page */ } finally { applying = false; }
     });
 
     function start() {
-        apply();
+        try { apply(); } catch (e) { /* page must stay visible */ }
         document.documentElement.classList.remove('i18n-pending');
         if (document.body) observer.observe(document.body, {
             childList: true, subtree: true, characterData: true,
             attributes: true, attributeFilter: ['placeholder', 'title', 'aria-label', 'alt']
         });
     }
+    // Gate must release no matter what: DOMContentLoaded, load, and timeout.
+    document.addEventListener('DOMContentLoaded', () => setTimeout(() =>
+        document.documentElement.classList.remove('i18n-pending'), 800));
+    window.addEventListener('load', () =>
+        document.documentElement.classList.remove('i18n-pending'));
+    window.addEventListener('error', () =>
+        document.documentElement.classList.remove('i18n-pending'));
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
     else start();
 
