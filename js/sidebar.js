@@ -85,7 +85,7 @@ function loadSidebar(activePage = null, containerId = 'sidebarContainer') {
                         <i class="fas fa-external-link-alt nav-link-external"></i>
                     </a>
                     <a href="all.html" class="nav-link" data-page="all">
-                        <img class="luna-nav-logo" src="assets/luna-logo.png?v=20261216b56" alt="Luna"> <span>Luna</span>
+                        <img class="luna-nav-logo" src="assets/luna-logo.png?v=20261216b57" alt="Luna"> <span>Luna</span>
                     </a>
                     <a href="settings.html" class="nav-link" data-page="settings">
                         <i class="fas fa-cog"></i>

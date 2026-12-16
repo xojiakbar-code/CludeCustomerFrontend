@@ -165,7 +165,7 @@
   function renderEmpty() {
     box().innerHTML = `
     <div class="ai-empty">
-      <div class="ai-luna-hero"><img class="luna-logo-img" src="assets/luna-logo.png?v=20261216b56" alt="Luna"></div>
+      <div class="ai-luna-hero"><img class="luna-logo-img" src="assets/luna-logo.png?v=20261216b57" alt="Luna"></div>
       <p>CRM bo'yicha savol bering yoki buyruq yozing — Luna reja tuzib, qadam-baqadam bajaradi va har bir qadamni ko'rsatib turadi.</p>
       ${configured ? `<div class="ai-chips">
         ${[['triangle-alert', "Qarzdorlarni ko'rsat"], ['calendar-check', 'Bugungi davomat qanday?'], ['chart-column', 'Shu oy daromad qancha?'], ['image-search', 'Toshkent rasmini topib ber'], ['image-plus', "O'quv markazi uchun rasm generatsiya qil"]].map(([ic, c]) => `<button class="ai-chip" data-chip="${esc(c)}">${icon(ic, 15)}${esc(c)}</button>`).join('')}
@@ -187,7 +187,7 @@
     const empty = box().querySelector('.ai-empty'); if (empty) empty.remove();
     const wrap = document.createElement('div');
     wrap.className = 'ai-msg ' + role;
-    wrap.innerHTML = `<div class="ai-avatar ${role === 'user' ? '' : 'luna'}">${role === 'user' ? icon('user-round', 17) : '<img src="assets/luna-sparkle.png?v=20261216b56" alt="Luna">'}</div><div class="ai-bubble"></div>`;
+    wrap.innerHTML = `<div class="ai-avatar ${role === 'user' ? '' : 'luna'}">${role === 'user' ? icon('user-round', 17) : '<img src="assets/luna-sparkle.png?v=20261216b57" alt="Luna">'}</div><div class="ai-bubble"></div>`;
     wrap.querySelector('.ai-bubble').innerHTML = role === 'user' ? esc(text).replace(/\n/g, '<br>') : md(text);
     box().appendChild(wrap); scrollDown();
     return wrap.querySelector('.ai-bubble');
@@ -201,12 +201,13 @@
     const empty = box().querySelector('.ai-empty'); if (empty) empty.remove();
     const wrap = document.createElement('div');
     wrap.className = 'ai-msg assistant';
-    wrap.innerHTML = `<div class="ai-avatar luna"><img src="assets/luna-sparkle.png?v=20261216b56" alt="Luna"></div>
+    wrap.innerHTML = `<div class="ai-avatar luna"><img src="assets/luna-sparkle.png?v=20261216b57" alt="Luna"></div>
       <div class="ai-bubble" style="flex:1;min-width:0">
         <div class="ai-activity open" hidden>
           <button class="ai-activity-head" type="button">${icon('list-checks', 16)}<span class="ai-act-title">Ishlayapman...</span><span class="chev">${icon('chevron-down', 16)}</span></button>
           <div class="ai-act-body"><div class="ai-plan" hidden></div><div class="ai-timeline"></div><div class="ai-thinking"><span class="ai-spin"></span><span class="ai-think-label">Reja tuzayapman...</span></div></div>
         </div>
+        <div class="ai-pending" hidden><span class="ai-spin"></span><span class="ai-pending-label">Thinking...</span><span class="ai-dots"><i></i><i></i><i></i></span></div>
         <div class="ai-answer"></div>
         <div class="ai-summary" hidden></div>
       </div>`;
@@ -222,8 +223,16 @@
     const api = {
       turn,
       onContinue: null,
+      startPending(simple) {
+        const pend = wrap.querySelector('.ai-pending');
+        pend.hidden = false;
+        pend.classList.toggle('simple', !!simple);
+        pend.querySelector('.ai-pending-label').textContent = simple ? '' : 'Thinking...';
+        scrollDown();
+      },
+      hidePending() { const pend = wrap.querySelector('.ai-pending'); if (pend) pend.hidden = true; },
       plan(steps, replay) {
-        showAct();
+        this.hidePending(); showAct();
         turn.plan = steps;
         const p = act.querySelector('.ai-plan'); p.hidden = false;
         p.innerHTML = steps.map((x, i) => `<div class="ai-plan-step" data-i="${i}"><span class="box"></span><span>${esc(x)}</span></div>`).join('');
@@ -237,9 +246,26 @@
           el.querySelector('.box').innerHTML = i < doneCount ? icon('check', 11) : '';
         });
       },
-      thinking(label) { if (act.hidden) return; clearWait(); const t = act.querySelector('.ai-thinking'); t.style.display = ''; t.querySelector('.ai-think-label').textContent = label; scrollDown(); },
+      thinking(label) {
+        // Haqiqiy reja/qadam kelguncha "Thinking..." ko'rinadi; kelgach lentadagi yozuv yangilanadi
+        if (act.hidden) {
+          const pend = wrap.querySelector('.ai-pending');
+          if (pend.hidden) this.startPending(false);
+          if (!pend.classList.contains('simple')) pend.querySelector('.ai-pending-label').textContent = label || 'Thinking...';
+          scrollDown(); return;
+        }
+        clearWait(); const t = act.querySelector('.ai-thinking'); t.style.display = ''; t.querySelector('.ai-think-label').textContent = label; scrollDown();
+      },
+      stepProgress(ev) {
+        // Qidiruv qayerdan ketayotgani jonli yangilanadi (masalan: Bing tayyor: 35 ta rasm)
+        const el = act.querySelector(`.ai-step.running[data-tool="${ev.tool}"]`) || act.querySelector('.ai-step.running');
+        if (!el) return;
+        if (ev.label) el.querySelector('.ai-step-summary').textContent = ev.label;
+        if (ev.source) el.querySelector('.ai-step-source').innerHTML = icon('map-pin', 12) + ' ' + esc(ev.source);
+        scrollDown();
+      },
       wait(seconds) {
-        showAct();
+        this.hidePending(); showAct();
         clearWait();
         let left = Math.max(1, Math.round(seconds || 20));
         const t = act.querySelector('.ai-thinking'); t.style.display = '';
@@ -255,7 +281,7 @@
         this.stepEnd({ tool: '_note', ok: true, summary: '', durationMs: 0 }, el, turn.steps.filter(x => x.status === 'ok').length, true);
       },
       stepStart(ev, replay) {
-        showAct();
+        this.hidePending(); showAct();
         clearWait();
         const argHint = ev.args && (ev.args.query || ev.args.prompt || ev.args.idOrName || ev.args.personIdOrName || ev.args.fullName || ev.args.name);
         if (!replay) { turn.steps.push({ tool: ev.tool, icon: ev.icon || 'sparkles', label: ev.label, source: ev.source || 'CRM', argHint: argHint ? String(argHint).slice(0, 70) : '', status: 'running', summary: '', durationMs: 0 }); persist(); }
@@ -286,7 +312,7 @@
         scrollDown();
       },
       confirm(ev, onDecide) {
-        showAct();
+        this.hidePending(); showAct();
         const actions = ev.actions?.length ? ev.actions : [{ description: ev.description, icon: ev.icon, danger: ev.danger }];
         const div = document.createElement('div');
         div.className = 'ai-confirm' + (ev.danger ? ' danger' : '');
@@ -304,11 +330,13 @@
         div.querySelector('[data-no]').onclick = () => decide(false);
       },
       answer(html, rawText) {
+        this.hidePending();
         if (rawText !== undefined) { turn.answer = rawText; persist(); }
         const a = wrap.querySelector('.ai-answer'); const gal = a.querySelector('.ai-gallery'); const conf = a.querySelector('.ai-confirm');
         a.innerHTML = html; if (gal) a.appendChild(gal); if (conf) a.appendChild(conf); bindZoom(a); scrollDown();
       },
       images(imgs, replay) {
+        this.hidePending();
         if (!replay) { turn.images.push(...imgs); persist(); }
         const a = wrap.querySelector('.ai-answer');
         let gal = a.querySelector('.ai-gallery');
@@ -319,9 +347,27 @@
             <figcaption><span class="ai-img-title">${esc(im.title || '')}</span>
             <span class="ai-img-meta">${esc([im.attribution, im.source].filter(Boolean).join(' · '))}</span>
             <span class="ai-img-btns"><button type="button" class="ai-img-btn" data-zoom-btn="${esc(im.url)}" aria-label="Kattalashtirish">${icon('expand', 14)}</button>
-            <a class="ai-img-btn" href="${esc(im.url)}" download target="_blank" rel="noopener" aria-label="Yuklab olish">${icon('download', 14)}</a></span></figcaption>
+            <a class="ai-img-btn" href="${esc(im.url)}" download target="_blank" rel="noopener" aria-label="Yuklab olish">${icon('download', 14)}</a>
+            ${im.stored === 'cloudflare-r2' ? `<span class="ai-img-saved">${icon('check', 13)} Saqlangan</span>` : `<button type="button" class="ai-img-btn ai-img-save" data-save-url="${esc(im.url)}" data-save-title="${esc(im.title || 'rasm')}">${icon('download', 13)} Saqlash</button>`}</span></figcaption>
           </figure>`).join(''));
-        bindZoom(gal); scrollDown();
+        bindZoom(gal);
+        gal.querySelectorAll('[data-save-url]').forEach(btn => {
+          btn.onclick = async () => {
+            btn.disabled = true; btn.textContent = 'Saqlanyapman...';
+            try {
+              const res = await fetch(apiBase() + '/api/ai/save-image', {
+                method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() },
+                body: JSON.stringify({ url: btn.dataset.saveUrl, title: btn.dataset.saveTitle })
+              });
+              const d = await res.json();
+              if (!d.success) throw new Error(d.message || 'Saqlab bo\'lmadi');
+              const rec = turn.images.find(x => x.url === btn.dataset.saveUrl);
+              if (rec) { rec.url = d.url; rec.thumb = d.url; rec.stored = 'cloudflare-r2'; persist(); }
+              btn.outerHTML = `<span class="ai-img-saved">${icon('check', 13)} Saqlandi</span>`;
+            } catch (e) { btn.disabled = false; btn.textContent = 'Qayta urinish'; btn.title = e.message; }
+          };
+        });
+        scrollDown();
       },
       appendToAnswer(el) { wrap.querySelector('.ai-answer').appendChild(el); },
       summary() {
@@ -340,6 +386,7 @@
         scrollDown();
       },
       finish(errorMsg) {
+        this.hidePending();
         clearWait();
         if (!turn.steps.length && !turn.plan.length && !errorMsg) act.hidden = true;
         act.querySelector('.ai-thinking').style.display = 'none';
@@ -415,6 +462,7 @@
         else if (ev.type === 'wait') activity.wait(ev.seconds);
         else if (ev.type === 'model_fallback') activity.note(ev.message || ('Model almashdi: ' + ev.to));
         else if (ev.type === 'plan') activity.plan(ev.steps);
+        else if (ev.type === 'tool_progress') activity.stepProgress(ev);
         else if (ev.type === 'tool_start') state.running = activity.stepStart(ev);
         else if (ev.type === 'tool_end') { state.doneCount++; activity.stepEnd(ev, state.running, state.doneCount); state.running = null; }
         else if (ev.type === 'images') activity.images(ev.images || []);
@@ -448,6 +496,8 @@
     display.push(turn); persist();
     const activity = newActivity(turn);
     activity.onContinue = continueTurn;
+    const simpleChat = /^(salom|assalom|assalomu alaykum|hello|hi|hey|rahmat|tashakkur|yaxshimisiz|qandaysiz|sen kimsan|kimsan|isming nima|nima qila olasan)[\s!?.]*$/i.test(text.trim());
+    activity.startPending(simpleChat); // darhol Thinking... / yozish nuqtalari
     const state = { doneCount: 0, answerText: '', confirm: null, running: null, executed: [] };
     let errorMsg = null;
     try {
