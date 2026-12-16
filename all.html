@@ -22,19 +22,32 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
-    <link rel="stylesheet" href="css/sidebar.css?v=20261215b45" />
-    <link rel="stylesheet" href="css/style.css?v=20261215b45" />
-    <link rel="stylesheet" href="css/skeleton.css?v=20261215b45" />
+    <link rel="stylesheet" href="css/sidebar.css?v=20261216b49" />
+    <link rel="stylesheet" href="css/style.css?v=20261216b49" />
     <style>
-        /* Skeleton: real kartalar bilan bir xil o'lcham (stat 95, davomat 61) */
-        .skeleton-box { background: var(--bg-hover); border-radius: 8px; position: relative; overflow: hidden; }
-        .skeleton-box::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.07), transparent); transform: translateX(-100%); animation: allSkeletonShimmer 1.5s infinite; }
-        [data-theme="light"] .skeleton-box::after { background: linear-gradient(90deg, transparent, rgba(0,0,0,0.06), transparent); }
-        @keyframes allSkeletonShimmer { 100% { transform: translateX(100%); } }
-        @media (prefers-reduced-motion: reduce) { .skeleton-box::after { animation: none; } }
-        /* Real grid minmax(300px,1fr) tor ekranda chiqib ketadi; skeletonda cheklaymiz */
-        .all-skeleton-grid { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)) !important; }
-        .all-skeleton-card { min-height: 61px; box-sizing: border-box; pointer-events: none; }
+        /* ⭐ ASOSIY LAYOUT (reports.html bilan bir xil) */
+        * { box-sizing: border-box; }
+        body { overflow-x: hidden; }
+
+        .top-header { height: 73px !important; min-height: 73px !important; padding: 0 32px !important; box-sizing: border-box !important; border-bottom: 1px solid var(--border-color) !important; display: flex; align-items: center; justify-content: space-between; }
+        .sidebar-brand { height: 73px !important; min-height: 73px !important; padding: 0 16px !important; box-sizing: border-box !important; border-bottom: 1px solid var(--border-color) !important; display: flex; align-items: center; margin: 0 !important; }
+        @media (max-width: 768px) {
+            .top-header { height: 65px !important; min-height: 65px !important; padding: 0 16px !important; }
+            .sidebar-brand { height: 65px !important; min-height: 65px !important; }
+        }
+
+        /* ⭐ Theme tugmasi — tepada, headbar ichida (boshqa panellardagidek) */
+        .theme-toggle-btn { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--btn-secondary-border, #d4d4d8); background: var(--btn-secondary-bg, #f0f0f3); color: var(--btn-secondary-color, #18181b); cursor: pointer; transition: all 0.2s ease; font-size: 1.1rem; box-shadow: 0 1px 2px rgba(0,0,0,0.07); flex-shrink: 0; }
+        .theme-toggle-btn:hover { background: var(--btn-secondary-bg-hover, #e6e6ea); }
+        [data-theme="dark"] .theme-toggle-btn { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.15); color: #f4f4f5; }
+        [data-theme="dark"] .theme-toggle-btn:hover { background: rgba(255,255,255,0.2); }
+        .theme-toggle-btn .sun-icon { display: none; }
+        .theme-toggle-btn .moon-icon { display: block; }
+        [data-theme="dark"] .theme-toggle-btn .sun-icon { display: block; }
+        [data-theme="dark"] .theme-toggle-btn .moon-icon { display: none; }
+        @media (max-width: 768px) {
+            .theme-toggle-btn { width: 34px; height: 34px; font-size: 0.95rem; }
+        }
     </style>
 </head>
 <body>
@@ -107,6 +120,10 @@
                     </div>
                 </div>
                 <div class="header-right">
+                    <button class="theme-toggle-btn" id="themeToggleHeader" type="button" aria-label="Toggle theme">
+                        <i class="fas fa-moon moon-icon"></i>
+                        <i class="fas fa-sun sun-icon"></i>
+                    </button>
                     <div class="user-profile">
                         <div class="user-avatar" id="userAvatar">
                             <span id="userInitial">A</span>
@@ -119,230 +136,18 @@
                 </div>
             </header>
 
-            <!-- Stats -->
-            <section class="all-stats-grid">
-                <div class="all-stat-card" onclick="window.location.href='teachers.html'">
-                    <div style="display:flex;justify-content:space-between;align-items:center;">
-                        <div>
-                            <div class="stat-number" id="allTeachers"><div class="skeleton-box" style="width:64px; height:38px;"></div></div>
-                            <div class="stat-label" data-i18n="teachers">O'qituvchilar</div>
-                        </div>
-                        <div class="stat-icon-big"><i class="fas fa-chalkboard-teacher"></i></div>
-                    </div>
-                </div>
-                <div class="all-stat-card" onclick="window.location.href='students.html'">
-                    <div style="display:flex;justify-content:space-between;align-items:center;">
-                        <div>
-                            <div class="stat-number" id="allStudents"><div class="skeleton-box" style="width:64px; height:38px;"></div></div>
-                            <div class="stat-label" data-i18n="students">O'quvchilar</div>
-                        </div>
-                        <div class="stat-icon-big"><i class="fas fa-graduation-cap"></i></div>
-                    </div>
-                </div>
-                <div class="all-stat-card" onclick="window.location.href='groups.html'">
-                    <div style="display:flex;justify-content:space-between;align-items:center;">
-                        <div>
-                            <div class="stat-number" id="allGroups"><div class="skeleton-box" style="width:64px; height:38px;"></div></div>
-                            <div class="stat-label">Guruhlar</div>
-                        </div>
-                        <div class="stat-icon-big"><i class="fas fa-users-cog"></i></div>
-                    </div>
-                </div>
-                <div class="all-stat-card" onclick="window.location.href='payments.html'">
-                    <div style="display:flex;justify-content:space-between;align-items:center;">
-                        <div>
-                            <div class="stat-number" id="allPayments"><div class="skeleton-box" style="width:64px; height:38px;"></div></div>
-                            <div class="stat-label" data-i18n="payments">To'lovlar</div>
-                        </div>
-                        <div class="stat-icon-big"><i class="fas fa-money-bill"></i></div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Teachers Attendance -->
-            <section style="padding:0 24px 12px;">
-                <h3 style="font-size:0.95rem;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px;">
-                    <i class="fas fa-chalkboard-teacher"></i> 
-                    <span data-i18n="teachers">O'qituvchilar</span> 
-                    <span data-i18n="attendance">davomati</span>
-                    <span style="font-size:0.7rem;color:var(--text-muted);font-weight:400;" id="todayDate"></span>
-                </h3>
-                <div id="teachersAttendanceList" class="all-attendance-grid all-skeleton-grid">
-
-                    <div class="all-attendance-card all-skeleton-card" aria-hidden="true">
-                        <div class="info">
-                            <div class="skeleton-box" style="width:140px; max-width:100%; height:14px; margin-bottom:5px;"></div>
-                            <div class="skeleton-box" style="width:90px; height:11px;"></div>
-                        </div>
-                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                            <div class="skeleton-box" style="width:92px; height:22px; border-radius:20px;"></div>
-                            <div style="display:flex; gap:4px;">
-                                <div class="skeleton-box" style="width:40px; height:28px;"></div>
-                                <div class="skeleton-box" style="width:40px; height:28px;"></div>
-                                <div class="skeleton-box" style="width:40px; height:28px;"></div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="all-attendance-card all-skeleton-card" aria-hidden="true">
-                        <div class="info">
-                            <div class="skeleton-box" style="width:140px; max-width:100%; height:14px; margin-bottom:5px;"></div>
-                            <div class="skeleton-box" style="width:90px; height:11px;"></div>
-                        </div>
-                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                            <div class="skeleton-box" style="width:92px; height:22px; border-radius:20px;"></div>
-                            <div style="display:flex; gap:4px;">
-                                <div class="skeleton-box" style="width:40px; height:28px;"></div>
-                                <div class="skeleton-box" style="width:40px; height:28px;"></div>
-                                <div class="skeleton-box" style="width:40px; height:28px;"></div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="all-attendance-card all-skeleton-card" aria-hidden="true">
-                        <div class="info">
-                            <div class="skeleton-box" style="width:140px; max-width:100%; height:14px; margin-bottom:5px;"></div>
-                            <div class="skeleton-box" style="width:90px; height:11px;"></div>
-                        </div>
-                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                            <div class="skeleton-box" style="width:92px; height:22px; border-radius:20px;"></div>
-                            <div style="display:flex; gap:4px;">
-                                <div class="skeleton-box" style="width:40px; height:28px;"></div>
-                                <div class="skeleton-box" style="width:40px; height:28px;"></div>
-                                <div class="skeleton-box" style="width:40px; height:28px;"></div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="all-attendance-card all-skeleton-card" aria-hidden="true">
-                        <div class="info">
-                            <div class="skeleton-box" style="width:140px; max-width:100%; height:14px; margin-bottom:5px;"></div>
-                            <div class="skeleton-box" style="width:90px; height:11px;"></div>
-                        </div>
-                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                            <div class="skeleton-box" style="width:92px; height:22px; border-radius:20px;"></div>
-                            <div style="display:flex; gap:4px;">
-                                <div class="skeleton-box" style="width:40px; height:28px;"></div>
-                                <div class="skeleton-box" style="width:40px; height:28px;"></div>
-                                <div class="skeleton-box" style="width:40px; height:28px;"></div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="all-attendance-card all-skeleton-card" aria-hidden="true">
-                        <div class="info">
-                            <div class="skeleton-box" style="width:140px; max-width:100%; height:14px; margin-bottom:5px;"></div>
-                            <div class="skeleton-box" style="width:90px; height:11px;"></div>
-                        </div>
-                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                            <div class="skeleton-box" style="width:92px; height:22px; border-radius:20px;"></div>
-                            <div style="display:flex; gap:4px;">
-                                <div class="skeleton-box" style="width:40px; height:28px;"></div>
-                                <div class="skeleton-box" style="width:40px; height:28px;"></div>
-                                <div class="skeleton-box" style="width:40px; height:28px;"></div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="all-attendance-card all-skeleton-card" aria-hidden="true">
-                        <div class="info">
-                            <div class="skeleton-box" style="width:140px; max-width:100%; height:14px; margin-bottom:5px;"></div>
-                            <div class="skeleton-box" style="width:90px; height:11px;"></div>
-                        </div>
-                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                            <div class="skeleton-box" style="width:92px; height:22px; border-radius:20px;"></div>
-                            <div style="display:flex; gap:4px;">
-                                <div class="skeleton-box" style="width:40px; height:28px;"></div>
-                                <div class="skeleton-box" style="width:40px; height:28px;"></div>
-                                <div class="skeleton-box" style="width:40px; height:28px;"></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Students Attendance -->
-            <section style="padding:0 24px 24px;">
-                <h3 style="font-size:0.95rem;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px;">
-                    <i class="fas fa-graduation-cap"></i> 
-                    <span data-i18n="students">O'quvchilar</span> 
-                    <span data-i18n="attendance">davomati</span>
-                </h3>
-                <div id="studentsAttendanceList" class="all-attendance-grid all-skeleton-grid">
-
-                    <div class="all-attendance-card all-skeleton-card" aria-hidden="true">
-                        <div class="info">
-                            <div class="skeleton-box" style="width:140px; max-width:100%; height:14px; margin-bottom:5px;"></div>
-                            <div class="skeleton-box" style="width:90px; height:11px;"></div>
-                        </div>
-                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                            <div class="skeleton-box" style="width:92px; height:22px; border-radius:20px;"></div>
-                            <div class="skeleton-box" style="width:120px; height:11px;"></div>
-                        </div>
-                    </div>
-                    <div class="all-attendance-card all-skeleton-card" aria-hidden="true">
-                        <div class="info">
-                            <div class="skeleton-box" style="width:140px; max-width:100%; height:14px; margin-bottom:5px;"></div>
-                            <div class="skeleton-box" style="width:90px; height:11px;"></div>
-                        </div>
-                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                            <div class="skeleton-box" style="width:92px; height:22px; border-radius:20px;"></div>
-                            <div class="skeleton-box" style="width:120px; height:11px;"></div>
-                        </div>
-                    </div>
-                    <div class="all-attendance-card all-skeleton-card" aria-hidden="true">
-                        <div class="info">
-                            <div class="skeleton-box" style="width:140px; max-width:100%; height:14px; margin-bottom:5px;"></div>
-                            <div class="skeleton-box" style="width:90px; height:11px;"></div>
-                        </div>
-                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                            <div class="skeleton-box" style="width:92px; height:22px; border-radius:20px;"></div>
-                            <div class="skeleton-box" style="width:120px; height:11px;"></div>
-                        </div>
-                    </div>
-                    <div class="all-attendance-card all-skeleton-card" aria-hidden="true">
-                        <div class="info">
-                            <div class="skeleton-box" style="width:140px; max-width:100%; height:14px; margin-bottom:5px;"></div>
-                            <div class="skeleton-box" style="width:90px; height:11px;"></div>
-                        </div>
-                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                            <div class="skeleton-box" style="width:92px; height:22px; border-radius:20px;"></div>
-                            <div class="skeleton-box" style="width:120px; height:11px;"></div>
-                        </div>
-                    </div>
-                    <div class="all-attendance-card all-skeleton-card" aria-hidden="true">
-                        <div class="info">
-                            <div class="skeleton-box" style="width:140px; max-width:100%; height:14px; margin-bottom:5px;"></div>
-                            <div class="skeleton-box" style="width:90px; height:11px;"></div>
-                        </div>
-                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                            <div class="skeleton-box" style="width:92px; height:22px; border-radius:20px;"></div>
-                            <div class="skeleton-box" style="width:120px; height:11px;"></div>
-                        </div>
-                    </div>
-                    <div class="all-attendance-card all-skeleton-card" aria-hidden="true">
-                        <div class="info">
-                            <div class="skeleton-box" style="width:140px; max-width:100%; height:14px; margin-bottom:5px;"></div>
-                            <div class="skeleton-box" style="width:90px; height:11px;"></div>
-                        </div>
-                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                            <div class="skeleton-box" style="width:92px; height:22px; border-radius:20px;"></div>
-                            <div class="skeleton-box" style="width:120px; height:11px;"></div>
-                        </div>
-                    </div>
-                </div>
-            </section>
+            <!-- ⭐ O'rta qism to'liq tozalangan — yangi kontent shu yerga qo'shiladi -->
         </main>
     </div>
-
-    <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
-        <i class="fas fa-moon moon"></i>
-        <i class="fas fa-sun sun"></i>
-    </button>
 
     <script>
         window.__API_BASE_URL__ = 'https://cloud-api-lb.xojiakbarxasanboyev28.workers.dev';
     </script>
-    <script src="js/api.js"></script>
-    <script src="js/auth.js?v=20261215b45"></script>
-    <script src="js/theme.js?v=20261215b45"></script>
-    <script src="js/i18n.js"></script>
-    <script src="js/utils.js?v=20261215b45"></script>
-    <script src="js/all.js"></script>
+    <script src="js/api.js?v=20261216b49"></script>
+    <script src="js/auth.js?v=20261216b49"></script>
+    <script src="js/theme.js?v=20261216b49"></script>
+    <script src="js/i18n.js?v=20261216b49"></script>
+    <script src="js/utils.js?v=20261216b49"></script>
+    <script src="js/all.js?v=20261216b49"></script>
 </body>
 </html>
