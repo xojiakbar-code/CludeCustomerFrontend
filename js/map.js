@@ -6,6 +6,8 @@
     'use strict';
     var DEFAULT_CENTER = [40.7821, 72.3442]; // Andijon
     var map, centerMarker, radiusCircle;
+    var osmLayer, satLayer, labelLayer, layerMode = 'map';
+    try { layerMode = localStorage.getItem('cludeMapLayer') === 'satellite' ? 'satellite' : 'map'; } catch (e) {}
     var center = null;          // {lat,lng,radius,address}
     var teachers = [];
     var routes = {};            // teacherId -> route cache
@@ -42,14 +44,39 @@
 
     function initMap() {
         map = L.map('map').setView(center ? [center.lat, center.lng] : DEFAULT_CENTER, center ? 14 : 12);
-        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        osmLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-        }).addTo(map);
+        });
+        satLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 19,
+            attribution: 'Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics'
+        });
+        labelLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png', {
+            maxZoom: 19, subdomains: 'abcd',
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+        });
+        applyLayer(layerMode);
         map.on('click', function (e) {
             if (pickTeacherId) { setTeacherHome(pickTeacherId, e.latlng.lat, e.latlng.lng); return; }
             setCenter(e.latlng.lat, e.latlng.lng, '');
         });
+    }
+
+    function applyLayer(mode) {
+        layerMode = mode === 'satellite' ? 'satellite' : 'map';
+        try { localStorage.setItem('cludeMapLayer', layerMode); } catch (e) {}
+        if (layerMode === 'satellite') {
+            if (map.hasLayer(osmLayer)) map.removeLayer(osmLayer);
+            satLayer.addTo(map); labelLayer.addTo(map);
+        } else {
+            if (map.hasLayer(satLayer)) map.removeLayer(satLayer);
+            if (map.hasLayer(labelLayer)) map.removeLayer(labelLayer);
+            osmLayer.addTo(map);
+        }
+        var mb = document.getElementById('layerMapBtn'), sb = document.getElementById('layerSatBtn');
+        if (mb) mb.classList.toggle('active', layerMode === 'map');
+        if (sb) sb.classList.toggle('active', layerMode === 'satellite');
     }
 
     function centerIcon() {
@@ -239,6 +266,8 @@
         initMap();
         bindRadius();
         document.getElementById('saveMapBtn').addEventListener('click', save);
+        document.getElementById('layerMapBtn').addEventListener('click', function () { applyLayer('map'); });
+        document.getElementById('layerSatBtn').addEventListener('click', function () { applyLayer('satellite'); });
         document.getElementById('addressSearchBtn').addEventListener('click', searchAddress);
         document.getElementById('addressSearch').addEventListener('keydown', function (e) {
             if (e.key === 'Enter') { e.preventDefault(); searchAddress(); }
