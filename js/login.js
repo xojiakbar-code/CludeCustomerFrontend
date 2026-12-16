@@ -57,6 +57,20 @@ document.addEventListener('DOMContentLoaded', () => {
     // Parol maydoni neytral qoladi; eski success/error klasslari bo'lsa tozalanadi.
     passwordInput.classList.remove('success', 'error');
 
+    let blockTimer = null, blockLeft = 0;
+    function startBlockCountdown(sec, msg) {
+        blockLeft = sec; btn.disabled = true;
+        clearInterval(blockTimer);
+        const base = (msg || '').replace(/\d+/, '{m}');
+        const tick = () => {
+            const mm = String(Math.floor(blockLeft / 60)).padStart(2, '0'), ss = String(blockLeft % 60).padStart(2, '0');
+            errorText.textContent = base.replace('{m}', Math.max(1, Math.ceil(blockLeft / 60))) + ' (' + mm + ':' + ss + ')';
+            errorDiv.classList.add('show');
+            if (blockLeft-- <= 0) { clearInterval(blockTimer); btn.disabled = false; errorDiv.classList.remove('show'); }
+        };
+        tick(); blockTimer = setInterval(tick, 1000);
+    }
+
     // ⭐ Form submit
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -95,7 +109,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 headers: {
                     'Content-Type': 'application/json'
                 },
-                body: JSON.stringify({ email, password }),
+                body: JSON.stringify({ email, password, deviceId: (localStorage.getItem('cludeDeviceId') || (() => { const id = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random()); localStorage.setItem('cludeDeviceId', id); return id; })()), lang: localStorage.getItem('admin-language') || 'uz' }),
                 signal: controller.signal
             });
             
@@ -158,10 +172,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else {
                     errorText.textContent = result.message || I18N.t('error');
                     errorDiv.classList.add('show');
+                    if (result.blocked && result.retryAfterSeconds) startBlockCountdown(result.retryAfterSeconds, result.message);
                 }
                 
                 btn.innerHTML = '<i class="fas fa-sign-in-alt"></i> ' + I18N.t('login_btn');
-                btn.disabled = false;
+                if (!result.blocked) btn.disabled = false;
             }
             
         } catch (error) {
