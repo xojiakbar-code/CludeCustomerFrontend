@@ -117,3 +117,11 @@
 .ai-model-row{display:flex;gap:8px}.ai-model-row select{flex:1;min-width:0}.ai-model-row .ai-btn{white-space:nowrap}
 .ai-field select.ai-attn{border-color:#ff453a;box-shadow:0 0 0 3px rgba(255,69,58,.25)}
 @media(max-width:560px){.ai-model-row{flex-direction:column}}
+.ai-confirm-item{display:flex;align-items:center;gap:8px;margin:4px 0}
+.ai-confirm.done{opacity:.75}
+.ai-summary{margin-top:10px;border:1.5px solid var(--border-color,#333);border-radius:16px;padding:14px;background:var(--bg-card)}
+.ai-summary .ai-err-line{margin-bottom:8px}
+.ai-sum-block{margin:8px 0;color:var(--text-secondary)}
+.ai-sum-block strong{color:var(--text-primary)}
+.ai-sum-block ul{margin:4px 0 0;padding-left:18px}
+.ai-continue{margin-top:10px}

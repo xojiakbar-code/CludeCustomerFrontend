@@ -10,7 +10,11 @@
   let configured = false, busy = false, defaults = {}, attached = null; // {mime,data,preview}
 
   try { const saved = JSON.parse(localStorage.getItem(LS_KEY) || '{}'); messages = saved.messages || []; display = saved.display || []; } catch (e) {}
-  const persist = () => { try { const clean = messages.slice(-40).map(m => m.images ? { ...m, images: undefined, content: m.content + ' [rasm yuborildi]' } : m); localStorage.setItem(LS_KEY, JSON.stringify({ messages: clean, display: display.slice(-60) })); } catch (e) {} };
+  const persist = () => { try {
+    const clean = messages.slice(-40).map(m => m.images ? { ...m, images: undefined, content: m.content + ' [rasm yuborildi]' } : m);
+    const cleanDisplay = display.slice(-60).map(d => d.images ? { ...d, images: d.images.filter(im => !(String(im.url || '').startsWith('data:') && im.url.length > 600000)) } : d);
+    localStorage.setItem(LS_KEY, JSON.stringify({ messages: clean, display: cleanDisplay }));
+  } catch (e) {} };
 
 
   // SVG iconlar (Lucide uslubi, currentColor) — emoji ishlatilmaydi
@@ -50,6 +54,8 @@
     'chart-column': '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     'layout-dashboard': '<rect x="3" y="3" width="8" height="10" rx="1"/><rect x="13" y="3" width="8" height="6" rx="1"/><rect x="13" y="11" width="8" height="10" rx="1"/><rect x="3" y="15" width="8" height="6" rx="1"/>',
     'presentation': '<rect x="3" y="4" width="18" height="12" rx="1"/><path d="M12 16v3M8 21l4-2 4 2M8 12l3-3 2 2 3-4"/>',
+    'refresh': '<path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/>',
+    'play': '<path d="M6 4l14 8-14 8z"/>',
     'paperclip': '<path d="M21 12.5l-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8L13 5a3.7 3.7 0 0 1 5.2 5.2l-8.2 8.2a1.8 1.8 0 0 1-2.6-2.6L15 8.2"/>'
   };
   const icon = (name, size) => `<svg class="ai-ic" width="${size || 18}" height="${size || 18}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ICONS.sparkles}</svg>`;
@@ -128,8 +134,11 @@
     return wrap.querySelector('.ai-bubble');
   }
 
-  // Jonli faoliyat bloki: reja + qadamlar
-  function newActivity() {
+  // Jonli faoliyat bloki: reja + qadamlar. Har bir hodisa turn yozuviga yozilib darhol saqlanadi —
+  // xato/limit bo'lsa ham bajarilgan ishlar yo'qolmaydi, sahifa yangilansa ham tiklanadi.
+  function newActivity(turn) {
+    turn = turn || { role: 'assistant', plan: [], steps: [], answer: '', error: '', images: [], confirmations: [], interrupted: false, userText: '' };
+    turn.plan = turn.plan || []; turn.steps = turn.steps || []; turn.images = turn.images || []; turn.confirmations = turn.confirmations || [];
     const empty = box().querySelector('.ai-empty'); if (empty) empty.remove();
     const wrap = document.createElement('div');
     wrap.className = 'ai-msg assistant';
@@ -140,6 +149,7 @@
           <div class="ai-act-body"><div class="ai-plan" hidden></div><div class="ai-timeline"></div><div class="ai-thinking"><span class="ai-spin"></span><span class="ai-think-label">Reja tuzayapman...</span></div></div>
         </div>
         <div class="ai-answer"></div>
+        <div class="ai-summary" hidden></div>
       </div>`;
     box().appendChild(wrap); scrollDown();
     const act = wrap.querySelector('.ai-activity');
@@ -147,13 +157,16 @@
       act.classList.toggle('open');
       act.querySelector('.ai-act-body').style.display = act.classList.contains('open') ? '' : 'none';
     };
-    let planSteps = [], started = Date.now();
-    return {
-      plan(steps) {
-        planSteps = steps;
+    let started = Date.now(), waitTimer = null;
+    const clearWait = () => { if (waitTimer) { clearInterval(waitTimer); waitTimer = null; } };
+    const api = {
+      turn,
+      onContinue: null,
+      plan(steps, replay) {
+        turn.plan = steps;
         const p = act.querySelector('.ai-plan'); p.hidden = false;
-        p.innerHTML = steps.map((s, i) => `<div class="ai-plan-step" data-i="${i}"><span class="box"></span><span>${esc(s)}</span></div>`).join('');
-        this.thinking('Bajarayapman...');
+        p.innerHTML = steps.map((x, i) => `<div class="ai-plan-step" data-i="${i}"><span class="box"></span><span>${esc(x)}</span></div>`).join('');
+        if (!replay) { this.thinking('Bajarayapman...'); persist(); }
         scrollDown();
       },
       planProgress(doneCount) {
@@ -163,12 +176,29 @@
           el.querySelector('.box').innerHTML = i < doneCount ? icon('check', 11) : '';
         });
       },
-      thinking(label) { const t = act.querySelector('.ai-thinking'); t.style.display = ''; t.querySelector('.ai-think-label').textContent = label; scrollDown(); },
-      stepStart(ev) {
+      thinking(label) { clearWait(); const t = act.querySelector('.ai-thinking'); t.style.display = ''; t.querySelector('.ai-think-label').textContent = label; scrollDown(); },
+      wait(seconds) {
+        clearWait();
+        let left = Math.max(1, Math.round(seconds || 20));
+        const t = act.querySelector('.ai-thinking'); t.style.display = '';
+        const label = () => { t.querySelector('.ai-think-label').textContent = `Limit: ${left} soniya kutib qayta urinyapman...`; };
+        label(); scrollDown();
+        waitTimer = setInterval(() => { left--; if (left <= 0) { clearWait(); t.querySelector('.ai-think-label').textContent = 'Qayta urinyapman...'; } else label(); }, 1000);
+      },
+      note(message, replay) {
+        // Model almashishi kabi tizim xabari — lentada qadam bo'lib qoladi
+        const rec = { tool: '_note', icon: 'refresh', label: message, source: 'AI agent', status: 'ok', summary: '', durationMs: 0 };
+        if (!replay) { turn.steps.push(rec); persist(); }
+        const el = this.stepStart({ tool: '_note', icon: 'refresh', label: message, source: 'AI agent', args: {} }, true);
+        this.stepEnd({ tool: '_note', ok: true, summary: '', durationMs: 0 }, el, turn.steps.filter(x => x.status === 'ok').length, true);
+      },
+      stepStart(ev, replay) {
+        clearWait();
+        const argHint = ev.args && (ev.args.query || ev.args.prompt || ev.args.idOrName || ev.args.personIdOrName || ev.args.fullName || ev.args.name);
+        if (!replay) { turn.steps.push({ tool: ev.tool, icon: ev.icon || 'sparkles', label: ev.label, source: ev.source || 'CRM', argHint: argHint ? String(argHint).slice(0, 70) : '', status: 'running', summary: '', durationMs: 0 }); persist(); }
         const tl = act.querySelector('.ai-timeline');
         const el = document.createElement('div');
         el.className = 'ai-step running'; el.dataset.tool = ev.tool;
-        const argHint = ev.args && (ev.args.query || ev.args.prompt || ev.args.idOrName || ev.args.personIdOrName || ev.args.fullName || ev.args.name);
         el.innerHTML = `<span class="dot"><span class="ai-spin"></span></span><div class="ai-step-body">
           <div class="ai-step-label">${icon(ev.icon || 'sparkles', 15)}<span>${esc(ev.label)}${argHint ? `: “${esc(String(argHint).slice(0, 70))}”` : ''}</span></div>
           <div class="ai-step-source">${icon('map-pin', 12)} ${esc(ev.source || 'CRM')}</div>
@@ -176,7 +206,12 @@
         tl.appendChild(el); scrollDown();
         return el;
       },
-      stepEnd(ev, el, doneCount) {
+      stepEnd(ev, el, doneCount, replay) {
+        if (!replay) {
+          const rec = [...turn.steps].reverse().find(x => x.tool === ev.tool && x.status === 'running');
+          if (rec) { rec.status = ev.ok ? 'ok' : 'err'; rec.summary = ev.summary || ''; rec.durationMs = ev.durationMs || 0; }
+          persist();
+        }
         el = el || act.querySelector(`.ai-step.running[data-tool="${ev.tool}"]`);
         if (el) {
           el.className = 'ai-step ' + (ev.ok ? 'ok' : 'err');
@@ -184,21 +219,33 @@
           el.querySelector('.ai-step-summary').textContent = ev.summary || '';
           el.querySelector('.ai-step-time').textContent = ev.durationMs ? (ev.durationMs / 1000).toFixed(1) + 's' : '';
         }
-        if (planSteps.length) this.planProgress(Math.min(doneCount, planSteps.length));
+        if (turn.plan.length) this.planProgress(Math.min(doneCount || 0, turn.plan.length));
         scrollDown();
       },
       confirm(ev, onDecide) {
+        const actions = ev.actions?.length ? ev.actions : [{ description: ev.description, icon: ev.icon, danger: ev.danger }];
         const div = document.createElement('div');
         div.className = 'ai-confirm' + (ev.danger ? ' danger' : '');
-        div.innerHTML = `<h4>${icon(ev.danger ? 'triangle-alert' : (ev.icon || 'pen-line'), 18)} Tasdiqlaysizmi?</h4><p>${esc(ev.description)}</p>
+        div.innerHTML = `<h4>${icon(ev.danger ? 'triangle-alert' : (ev.icon || 'pen-line'), 18)} Tasdiqlaysizmi?${actions.length > 1 ? ` (${actions.length} ta amal)` : ''}</h4>
+          ${actions.map(a => `<p class="ai-confirm-item">${icon(a.icon || 'pen-line', 14)} ${esc(a.description)}</p>`).join('')}
           <div class="ai-confirm-btns"><button class="ai-btn ${ev.danger ? 'ai-btn-danger' : 'ai-btn-primary'}" data-yes>${icon('check', 15)} Tasdiqlash</button>
           <button class="ai-btn" data-no>Bekor qilish</button></div>`;
         wrap.querySelector('.ai-answer').appendChild(div); scrollDown();
-        div.querySelector('[data-yes]').onclick = () => { div.querySelectorAll('button').forEach(b => b.disabled = true); onDecide(true); };
-        div.querySelector('[data-no]').onclick = () => { div.querySelectorAll('button').forEach(b => b.disabled = true); onDecide(false); };
+        const decide = ok => {
+          div.querySelectorAll('button').forEach(b => b.disabled = true);
+          turn.confirmations.push({ descriptions: actions.map(a => a.description), decision: ok ? 'tasdiqlandi' : 'bekor qilindi' });
+          persist(); onDecide(ok);
+        };
+        div.querySelector('[data-yes]').onclick = () => decide(true);
+        div.querySelector('[data-no]').onclick = () => decide(false);
       },
-      answer(html) { const a = wrap.querySelector('.ai-answer'); const gal = a.querySelector('.ai-gallery'); a.innerHTML = html; if (gal) a.appendChild(gal); bindZoom(a); scrollDown(); },
-      images(imgs) {
+      answer(html, rawText) {
+        if (rawText !== undefined) { turn.answer = rawText; persist(); }
+        const a = wrap.querySelector('.ai-answer'); const gal = a.querySelector('.ai-gallery'); const conf = a.querySelector('.ai-confirm');
+        a.innerHTML = html; if (gal) a.appendChild(gal); if (conf) a.appendChild(conf); bindZoom(a); scrollDown();
+      },
+      images(imgs, replay) {
+        if (!replay) { turn.images.push(...imgs); persist(); }
         const a = wrap.querySelector('.ai-answer');
         let gal = a.querySelector('.ai-gallery');
         if (!gal) { gal = document.createElement('div'); gal.className = 'ai-gallery'; a.appendChild(gal); }
@@ -212,13 +259,65 @@
           </figure>`).join(''));
         bindZoom(gal); scrollDown();
       },
-      finish() {
+      appendToAnswer(el) { wrap.querySelector('.ai-answer').appendChild(el); },
+      summary() {
+        const done = turn.steps.filter(x => x.status === 'ok' && x.tool !== '_note');
+        const failed = turn.steps.filter(x => x.status === 'err');
+        const remainingPlan = turn.plan.slice(Math.min(done.length + failed.length, turn.plan.length));
+        const boxEl = wrap.querySelector('.ai-summary');
+        boxEl.hidden = false;
+        boxEl.innerHTML = `
+          ${turn.error ? `<p class="ai-err-line">${icon('triangle-alert', 16)}${esc(turn.error)}</p>` : ''}
+          ${done.length ? `<div class="ai-sum-block"><strong>Bajarildi:</strong><ul>${done.map(x => `<li>${esc(x.summary || x.label)}</li>`).join('')}</ul></div>` : ''}
+          ${(failed.length || remainingPlan.length) ? `<div class="ai-sum-block"><strong>Bajarilmadi:</strong><ul>${failed.map(x => `<li>${esc(x.summary || x.label)}</li>`).join('')}${remainingPlan.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+          ${turn.userText ? `<button type="button" class="ai-btn ai-btn-primary ai-continue">${icon('play', 15)} Davom ettirish</button>` : ''}`;
+        const btn = boxEl.querySelector('.ai-continue');
+        if (btn) btn.onclick = () => { if (api.onContinue) api.onContinue(turn); };
+        scrollDown();
+      },
+      finish(errorMsg) {
+        clearWait();
         act.querySelector('.ai-thinking').style.display = 'none';
+        // Tugallanmagan qadamlar "to'xtadi" bo'lib qoladi, yo'qolmaydi
+        turn.steps.forEach(x => { if (x.status === 'running') { x.status = 'err'; x.summary = x.summary || 'To\'xtab qoldi'; } });
         const secs = ((Date.now() - started) / 1000).toFixed(1);
-        act.querySelector('.ai-act-title').textContent = `Bajarildi · ${secs} soniya`;
-        if (planSteps.length) this.planProgress(planSteps.length);
+        if (errorMsg) {
+          turn.error = errorMsg; turn.interrupted = true;
+          act.querySelector('.ai-act-title').textContent = 'To\'xtadi — bajarilganlar saqlandi';
+          this.summary();
+        } else {
+          turn.interrupted = false;
+          act.querySelector('.ai-act-title').textContent = `Bajarildi · ${secs} soniya`;
+          if (turn.plan.length) this.planProgress(turn.plan.length);
+        }
+        persist();
       }
     };
+    return api;
+  }
+
+  // Saqlangan turnni qayta chizish (sahifa yangilanganda ham reja/qadamlar/natija tiklanadi)
+  function restoreTurn(turn, onContinue) {
+    const activity = newActivity(turn);
+    activity.onContinue = onContinue;
+    if (turn.plan?.length) activity.plan(turn.plan, true);
+    let done = 0;
+    for (const st of (turn.steps || [])) {
+      if (st.tool === '_note') { activity.note(st.label, true); continue; }
+      const el = activity.stepStart({ tool: st.tool, icon: st.icon, label: st.label, source: st.source, args: st.argHint ? { query: st.argHint } : {} }, true);
+      if (st.status === 'ok') done++;
+      activity.stepEnd({ tool: st.tool, ok: st.status === 'ok', summary: st.summary, durationMs: st.durationMs }, el, done, true);
+    }
+    if (turn.answer) activity.answer(md(turn.answer));
+    if (turn.images?.length) activity.images(turn.images, true);
+    for (const c of (turn.confirmations || [])) {
+      const div = document.createElement('div');
+      div.className = 'ai-confirm done';
+      div.innerHTML = `<h4>${icon(c.decision === 'tasdiqlandi' ? 'check' : 'x', 16)} ${esc(c.decision)}</h4>${(c.descriptions || []).map(d => `<p class="ai-confirm-item">${esc(d)}</p>`).join('')}`;
+      activity.appendToAnswer(div);
+    }
+    activity.finish(turn.interrupted ? (turn.error || 'To\'xtab qolgan') : null);
+    return activity;
   }
 
   async function streamRequest(path, body, activity, state) {
@@ -244,33 +343,39 @@
         if (!line) continue;
         let ev; try { ev = JSON.parse(line); } catch (e) { continue; }
         if (ev.type === 'thinking') activity.thinking(ev.label);
+        else if (ev.type === 'wait') activity.wait(ev.seconds);
+        else if (ev.type === 'model_fallback') activity.note(ev.message || ('Model almashdi: ' + ev.to));
         else if (ev.type === 'plan') activity.plan(ev.steps);
         else if (ev.type === 'tool_start') state.running = activity.stepStart(ev);
         else if (ev.type === 'tool_end') { state.doneCount++; activity.stepEnd(ev, state.running, state.doneCount); state.running = null; }
         else if (ev.type === 'images') activity.images(ev.images || []);
-        else if (ev.type === 'text') { answerText += ev.delta; activity.answer(md(answerText)); }
+        else if (ev.type === 'text') { answerText += ev.delta; activity.answer(md(answerText), answerText); }
         else if (ev.type === 'confirm_request') { state.confirm = ev; messages = ev.messages || messages; }
-        else if (ev.type === 'done') { messages = ev.messages || messages; }
-        else if (ev.type === 'error') throw new Error(ev.message);
+        else if (ev.type === 'done') { messages = ev.messages || messages; state.executed = ev.executed || state.executed; }
+        else if (ev.type === 'error') { const err = new Error(ev.message); err.executed = ev.executed || []; err.canContinue = ev.canContinue; throw err; }
       }
     }
     state.answerText = answerText;
     return state;
   }
 
-  async function send(text) {
+  async function send(text, displayText) {
     text = String(text || '').trim();
     const img = attached; attached = null; renderAttach();
     if ((!text && !img) || busy) return;
     if (!configured) { openSettings(); return; }
     if (!text) text = 'Bu rasmda nima bor? Tasvirlab ber.';
     busy = true; $('aiSend').disabled = true;
-    const bub = addBubble('user', text);
+    const bub = addBubble('user', displayText || text);
     if (img) bub.insertAdjacentHTML('afterbegin', `<img class="ai-md-img" src="${img.preview}" alt="Yuborilgan rasm">`);
-    display.push({ role: 'user', text });
+    display.push({ role: 'user', text: displayText || text });
     messages.push(img ? { role: 'user', content: text, images: [{ mime: img.mime, data: img.data }] } : { role: 'user', content: text });
-    const activity = newActivity();
-    const state = { doneCount: 0, answerText: '', confirm: null, running: null };
+    const turn = { role: 'assistant', plan: [], steps: [], answer: '', error: '', images: [], confirmations: [], interrupted: false, userText: text };
+    display.push(turn); persist();
+    const activity = newActivity(turn);
+    activity.onContinue = continueTurn;
+    const state = { doneCount: 0, answerText: '', confirm: null, running: null, executed: [] };
+    let errorMsg = null;
     try {
       await streamRequest('/api/ai/chat', { messages }, activity, state);
       while (state.confirm) {
@@ -279,15 +384,25 @@
         activity.thinking(approved ? 'Bajarayapman...' : 'Bekor qilindi, davom etyapman...');
         await streamRequest('/api/ai/confirm', { token: ev.token, approved, toolCallId: ev.toolCallId, messages }, activity, state);
       }
-      if (state.answerText) display.push({ role: 'assistant', text: state.answerText });
     } catch (e) {
-      activity.answer('<p class="ai-err-line">' + icon('triangle-alert', 16) + esc(e.message) + '</p>');
-      display.push({ role: 'assistant', text: e.message });
+      // Xato bo'lsa ham bajarilgan qadamlar va qisman javob joyida qoladi + xulosa chiqadi
+      errorMsg = e.message;
+      if (e.executed?.length && !turn.steps.length) {
+        e.executed.forEach(x => turn.steps.push({ tool: x.tool, icon: 'check', label: x.label, source: 'CRM', status: x.ok ? 'ok' : 'err', summary: x.summary, durationMs: 0 }));
+      }
     } finally {
-      activity.finish(); persist();
+      activity.finish(errorMsg); persist();
       busy = false; $('aiSend').disabled = false;
       $('aiInput').focus();
     }
+  }
+
+  // To'xtagan vazifani davom ettirish: bajarilganlar ro'yxati bilan, takrorlamasdan
+  function continueTurn(turn) {
+    if (busy) return;
+    const done = (turn.steps || []).filter(x => x.status === 'ok' && x.tool !== '_note').map(x => x.summary || x.label);
+    const text = `Davom ettir. Asl vazifa: ${turn.userText}\nAllaqachon bajarildi (QAYTA bajarmaslik): ${done.length ? done.join('; ') : 'hech narsa'}\nFaqat qolgan ishni tugat.`;
+    send(text, 'Davom ettirish');
   }
 
   function renderAttach() {
@@ -392,7 +507,10 @@
     $('aiSend').innerHTML = icon('arrow-up', 19);
     $('aiNewChat').insertAdjacentHTML('afterbegin', icon('plus', 15) + ' ');
     await loadSettings();
-    if (display.length) display.forEach(m => addBubble(m.role, m.text));
+    if (display.length) display.forEach(m => {
+      if (m.role === 'assistant' && (m.steps || m.plan)) restoreTurn(m, continueTurn);
+      else addBubble(m.role, m.text || '');
+    });
     else renderEmpty();
     const input = $('aiInput');
     input.addEventListener('keydown', e => {
