@@ -430,3 +430,20 @@ h3.ai-h{font-size:1.02rem}h4.ai-h{font-size:.95rem}h5.ai-h{font-size:.9rem}
   .ai-chart-svg{max-height:270px}
   .ai-history{top:64px;bottom:84px;left:10px}
 }
+
+/* b68: rasm kartasi tugmalari ixcham, matn chiqib ketmaydi */
+.ai-gallery{grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:8px}
+.ai-img-card{min-width:0}
+.ai-img-card img{height:128px}
+.ai-img-card figcaption{padding:6px 8px;min-width:0}
+.ai-img-title{font-size:.8rem;max-width:100%}
+.ai-img-meta{font-size:.68rem;max-width:100%}
+.ai-img-btns{display:flex;align-items:center;gap:5px;margin-top:5px;flex-wrap:nowrap;min-width:0}
+.ai-img-btn{width:28px;height:28px;min-width:28px;flex:0 0 auto;padding:0}
+.ai-img-btn svg{width:13px;height:13px}
+.ai-img-save{width:auto;min-width:0;flex:0 1 auto;border-radius:999px;padding:0 9px;gap:4px;font-size:.74rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ai-img-saved{font-size:.74rem;white-space:nowrap}
+.ai-btn{min-height:32px;padding:6px 12px;font-size:.84rem}
+.ai-chip{min-height:30px;padding:5px 10px;font-size:.8rem}
+.ai-confirm-btns .ai-btn,.ai-summary .ai-btn{min-height:32px}
+@media(max-width:768px){.ai-btn{min-height:34px}.ai-chip{min-height:32px}.ai-gallery{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}}
