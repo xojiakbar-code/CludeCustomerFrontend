@@ -3,7 +3,7 @@
 // ============================================================
 
 const I18N = {
-    currentLanguage: localStorage.getItem('admin-language') || 'uz',
+    currentLanguage: (['uz','ru','en'].includes(localStorage.getItem('admin-language')) ? localStorage.getItem('admin-language') : 'uz'),
     _cache: {},
     _isUpdating: false,
 
@@ -451,7 +451,7 @@ const I18N = {
     },
 
     updateUI() {
-        requestAnimationFrame(() => {
+        (function () {
             document.querySelectorAll('[data-i18n]').forEach(el => {
                 const key = el.dataset.i18n;
                 const translation = this.t(key);
@@ -494,35 +494,55 @@ const I18N = {
 
             document.documentElement.lang = this.currentLanguage;
             if (window.I18NEngine) window.I18NEngine.apply();
-        });
+            document.documentElement.classList.remove('i18n-pending');
+        }).call(this);
     },
 
     async saveLanguageToServer(lang) {
         try {
             const token = localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken');
             if (!token) return;
-            await API.updateLanguage(lang);
+            // Keep cached profile in sync too
+            try {
+                ['localStorage','sessionStorage'].forEach(store => {
+                    const raw = window[store].getItem('customerUser');
+                    if (raw) { const u = JSON.parse(raw); u.language = lang; window[store].setItem('customerUser', JSON.stringify(u)); }
+                });
+            } catch (e) {}
+            const base = (typeof API !== 'undefined' && API.baseURL) || 'https://cloud-api-lb.xojiakbarxasanboyev28.workers.dev';
+            // keepalive: request completes even if user immediately navigates to another page
+            await fetch(base + '/api/auth/language', {
+                method: 'PUT', keepalive: true, credentials: 'include',
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                body: JSON.stringify({ language: lang })
+            });
         } catch (error) {
             console.error('❌ Til serverga saqlashda xatolik:', error);
         }
     },
 
     async loadLanguageFromServer() {
+        // b73: local choice is the single source of truth. Server value is
+        // adopted ONLY when no local choice exists; it must never overwrite
+        // a locally selected language (that caused RU/EN -> UZ revert).
+        const local = localStorage.getItem('admin-language');
         try {
             const token = localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken');
             if (!token) return;
             const data = await API.getProfile();
-            if (data.success && data.user?.language) {
-                const lang = data.user.language;
-                if (lang !== this.currentLanguage) {
-                    this.currentLanguage = lang;
-                    localStorage.setItem('admin-language', lang);
-                    this._cache = {};
-                    this.updateUI();
-                    document.dispatchEvent(new CustomEvent('i18n:language-changed', { 
-                        detail: { language: lang } 
-                    }));
-                }
+            const serverLang = data && data.success && data.user && data.user.language;
+            if (!serverLang || !this.languages[serverLang]) return;
+            if (!local) {
+                this.currentLanguage = serverLang;
+                localStorage.setItem('admin-language', serverLang);
+                this._cache = {};
+                this.updateUI();
+                document.dispatchEvent(new CustomEvent('i18n:language-changed', {
+                    detail: { language: serverLang }
+                }));
+            } else if (serverLang !== local) {
+                // Repair stale server value so other devices agree
+                this.saveLanguageToServer(local);
             }
         } catch (error) {
             console.error('❌ Til serverdan yuklashda xatolik:', error);
@@ -652,9 +672,10 @@ document.head.appendChild(style);
 // ============================================================
 // ⭐ SAHIFA YUKLANGANDA
 // ============================================================
-document.addEventListener('DOMContentLoaded', async () => {
-    await I18N.loadLanguageFromServer();
+document.addEventListener('DOMContentLoaded', () => {
+    // b73: apply local language immediately (no server wait -> no UZ flash/revert)
     I18N.updateUI();
+    I18N.loadLanguageFromServer();
     
     const container = document.getElementById('languageSelector');
     if (container && container.children.length === 0) {
@@ -894,6 +915,7 @@ console.log('✅ i18n.js yuklandi (To\'liq tarjimalar bilan)');
 
     function start() {
         apply();
+        document.documentElement.classList.remove('i18n-pending');
         if (document.body) observer.observe(document.body, {
             childList: true, subtree: true, characterData: true,
             attributes: true, attributeFilter: ['placeholder', 'title', 'aria-label', 'alt']

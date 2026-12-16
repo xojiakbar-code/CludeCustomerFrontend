@@ -208,7 +208,8 @@ const Auth = {
                 sessionStorage.removeItem('redirectUrl');
 
                 // ⭐ O'CHIRILDI: login da theme ni serverdan olib yozish — theme faqat theme.js da
-                if (data.user && data.user.language) {
+                // b73: local language wins; server fills only if absent
+                if (data.user && data.user.language && !localStorage.getItem('admin-language')) {
                     localStorage.setItem('admin-language', data.user.language);
                 }
 
@@ -238,7 +239,7 @@ const Auth = {
         localStorage.removeItem('customerLastAuth');
         localStorage.removeItem('authMessage');
         localStorage.removeItem('redirectUrl');
-        localStorage.removeItem('admin-language');
+        // b73: keep language preference across logout
         
         sessionStorage.removeItem('customerToken');
         sessionStorage.removeItem('customerUser');
@@ -348,7 +349,7 @@ const Auth = {
                     status: serverUser.status,
                     subscription: serverUser.subscription,
                     schoolName: serverUser.schoolName || '',
-                    language: serverUser.language || 'uz',
+                    language: localStorage.getItem('admin-language') || serverUser.language || 'uz',
                     // ⭐ O'CHIRILDI: theme: serverUser.theme || 'auto' — endi 'auto' hech qayerda yozilmaydi
                     brandName: serverUser.brandName || 'CludeCRM',
                     logo: serverUser.logo || null
@@ -363,15 +364,13 @@ const Auth = {
 
                 // ⭐ O'CHIRILDI: updatedUser.theme ni data-theme ga qo'llash — theme faqat theme.js da
 
-                if (updatedUser.language && typeof I18N !== 'undefined') {
-                    // Yaqinda lokal tanlangan tilni server sync bosib ketmasin
-                    const localAt = parseInt(localStorage.getItem('admin-language-at') || '0', 10);
-                    if (Date.now() - localAt > 60000 && I18N.currentLanguage !== updatedUser.language) {
-                        localStorage.setItem('admin-language', updatedUser.language);
-                        I18N.currentLanguage = updatedUser.language;
-                        I18N._cache = {};
-                        I18N.updateUI();
-                    }
+                // b73: profile sync never overwrites the local language choice.
+                // Server language is adopted only when no local choice exists.
+                if (serverUser.language && typeof I18N !== 'undefined' && !localStorage.getItem('admin-language')) {
+                    localStorage.setItem('admin-language', serverUser.language);
+                    I18N.currentLanguage = serverUser.language;
+                    I18N._cache = {};
+                    I18N.updateUI();
                 }
 
                 document.dispatchEvent(new CustomEvent('profileUpdated', { detail: { user: updatedUser } }));

@@ -132,7 +132,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     document.documentElement.setAttribute('data-theme', result.user.theme);
                     localStorage.setItem('theme', result.user.theme);
                 }
-                if (result.user && result.user.language) {
+                // b73: local language wins; server fills only if absent
+                if (result.user && result.user.language && !localStorage.getItem('admin-language')) {
                     localStorage.setItem('admin-language', result.user.language);
                     if (typeof I18N !== 'undefined') {
                         I18N.currentLanguage = result.user.language;
