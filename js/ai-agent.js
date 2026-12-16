@@ -667,8 +667,10 @@
     };
     // Sarlavha (chevron ^/v bilan) bosilsa qadamlar ochiladi/yopiladi
     act.querySelector('.ai-activity-head').onclick = () => setCollapsed(act.classList.contains('open'), true);
-    let started = Date.now(), waitTimer = null;
-    const showAct = () => { act.hidden = false; };
+    let started = Date.now(), waitTimer = null, elapsedTimer = null;
+    const startElapsed = () => { if (elapsedTimer) return; const tick = () => { const t = act.querySelector('.ai-act-title'); if (t && !act.hidden) t.textContent = 'Ishlayapman... ' + Math.floor((Date.now() - started) / 1000) + 's'; }; tick(); elapsedTimer = setInterval(tick, 1000); };
+    const stopElapsed = () => { if (elapsedTimer) { clearInterval(elapsedTimer); elapsedTimer = null; } };
+    const showAct = () => { act.hidden = false; act.classList.add('open'); startElapsed(); };
     const clearWait = () => { if (waitTimer) { clearInterval(waitTimer); waitTimer = null; } };
     // Yagona tozalash nuqtasi: nuqtalar/Thinking/Reja indikatorlari bir joydan o'chadi.
     // (CSS display:flex [hidden]ni bosib ketgani uchun inline display ham aniq qo'yiladi.)
@@ -683,9 +685,18 @@
       onContinue: null,
       startPending(simple) {
         const pend = wrap.querySelector('.ai-pending'); if (!pend) return;
+        if (!simple) {
+          // Vazifa: jarayon DARHOL ko'rinadi — ochiq faoliyat kartasi + jonli taymer,
+          // reja/qadamlar kelishi bilan shu kartaga qo'shilib boradi (tayyor bo'lgach emas).
+          pend.hidden = true; pend.style.display = 'none';
+          showAct();
+          const t = act.querySelector('.ai-thinking'); t.style.display = '';
+          t.querySelector('.ai-think-label').textContent = 'Reja tuzayapman...';
+          scrollDown(); return;
+        }
         pend.hidden = false; pend.style.display = '';
-        pend.classList.toggle('simple', !!simple);
-        pend.querySelector('.ai-pending-label').textContent = simple ? '' : 'Thinking...';
+        pend.classList.add('simple');
+        pend.querySelector('.ai-pending-label').textContent = '';
         scrollDown();
       },
       hidePending() { clearLoading(); },
@@ -879,6 +890,7 @@
         scrollDown();
       },
       finish(errorMsg, opts) {
+        stopElapsed();
         clearLoading();
         if (turn.answer) this.answer(md(turn.answer, true));
         if (turn.sources?.length) this.sources(turn.sources, true);
