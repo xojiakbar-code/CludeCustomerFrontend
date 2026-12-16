@@ -1321,7 +1321,7 @@ function setupStatDetails() {
                 iconFa: 'fa-money-bill-trend-up',
                 label: 'Jami xarajatlar',
                 value,
-                sub: "To'langan o'qituvchi va xodim maoshlari"
+                sub: "Xodim + o'quvchi + o'qituvchi + boshqa to'lovlar (to'langan)"
             });
         });
     }
@@ -1570,18 +1570,15 @@ function renderStats() {
         paymentsData.filter(p => paymentTypeOf(p) === 'student_fee' && isPaidPayment(p)).map(p => p.amount)
     );
 
-    // Jami xarajatlar: faqat to'langan o'qituvchi + xodim maoshlari.
-    // O'quvchi to'lovi (student_fee) va Hisobotlardan qo'shilgan pul
-    // (other_income) daromad — xarajatga kirmaydi. Xodim maoshi
-    // payments jadvalida staff_salary bo'lib yozilgan bo'lsa ham hisoblanadi,
-    // lekin staffpayments dagi o'sha yozuv bilan ikki marta sanalmaydi (id bo'yicha).
-    const staffPaymentIds = new Set(staffPaymentsData.map(p => String(p._id || p.id || '')).filter(Boolean));
+    // Jami xarajatlar (foydalanuvchi talabi): HAMMASI hisoblanadi —
+    // xodim (staff) + o'quvchi (student) + o'qituvchi (teacher) + boshqa (other),
+    // faqat to'langanlar. Xodim maoshi ikkala jadvalda bo'lsa id bo'yicha
+    // bir marta sanaladi. (Hisobotlardagi Zarar/Sof foyda ta'rifi o'zgarmaydi.)
+    const paymentIds = new Set(paymentsData.map(p => String(p._id || p.id || '')).filter(Boolean));
     const totalExpenseAmount = sumMoney([
-        ...paymentsData.filter(p => isPaidPayment(p) &&
-            (paymentTypeOf(p) === 'teacher_salary' ||
-             (paymentTypeOf(p) === 'staff_salary' && !staffPaymentIds.has(String(p._id || p.id || '')))))
-            .map(p => p.amount),
-        ...staffPaymentsData.filter(isPaidPayment).map(p => p.amount)
+        ...paymentsData.filter(isPaidPayment).map(p => p.amount),
+        ...staffPaymentsData.filter(p => isPaidPayment(p) && !paymentIds.has(String(p._id || p.id || '')))
+            .map(p => p.amount)
     ]);
 
     const el1 = document.getElementById('totalPaymentsCount');

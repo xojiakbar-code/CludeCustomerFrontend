@@ -10,6 +10,7 @@ let methodsChartInstance = null;
 let currentData = { students: [], payments: [], groups: [], attendances: [], staffPayments: [] };
 // Sana filtri holati. Default "all" — avvalgi xatti-harakat (KPI jami) saqlanadi.
 let reportFilter = { preset: 'all', from: '', to: '' };
+let goalDraft = { amount: '', type: 'foyda' };
 
 function reportPaymentType(p) {
     const t = String(p?.paymentType || p?.paymenttype || p?.type || '').trim().toLowerCase();
@@ -226,6 +227,38 @@ function expectedIncome(students, payments, now) {
     };
 }
 
+
+// ===== Maqsad (foyda/zarar yig'ish muddati) =====
+// Sur'at: oxirgi 30 kun. Foyda = daromad - zarar (sof), Zarar = maoshlar.
+function goalEstimate(goal, data, now) {
+    const n = now || new Date();
+    const amount = Number(goal?.amount) || 0;
+    const type = goal?.type === 'zarar' ? 'zarar' : 'foyda';
+    const range30 = { from: startOfDay(new Date(n.getTime() - 29 * DAY_MS)), to: endOfDay(n) };
+    const income30 = sumRows(incomeRows(range30, data));
+    const zarar30 = sumRows(zararRows(range30, data));
+    const current = type === 'zarar' ? zarar30 : income30 - zarar30;
+    const dailyRate = current / 30;
+    const remaining = Math.max(amount - Math.max(current, 0), 0);
+    const reached = amount > 0 && current >= amount;
+    let days = null, projectedDate = null;
+    if (amount > 0 && !reached && dailyRate > 0) {
+        days = Math.ceil(remaining / dailyRate);
+        projectedDate = new Date(startOfDay(n).getTime() + days * DAY_MS);
+    }
+    return {
+        amount, type, income30, zarar30, current, dailyRate, remaining, reached, days,
+        projectedDate,
+        pct: amount > 0 ? Math.max(0, Math.min(100, Math.round(Math.max(current, 0) / amount * 100))) : 0
+    };
+}
+function goalDurationText(days) {
+    if (days == null) return '';
+    if (days < 30) return days + ' kun';
+    const months = Math.round(days / 30.44 * 10) / 10;
+    return days + ' kun (~' + String(months).replace('.', ',') + ' oy)';
+}
+
 // ===== Grafik seriyasi (kunlik yoki oylik) =====
 function chartSeries(range, income, zarar, now) {
     const n = now || new Date();
@@ -322,7 +355,7 @@ if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
         reportPaymentType, isIncome, isZarar, rangeFor, inRange, incomeRows, zararRows,
         profitFor, pctChange, debtorsList, methodBreakdown, groupBreakdown, subjectBreakdown,
-        expectedIncome, chartSeries, buildCsv, transactionRows, studentPlanAmount, normalizeMethodId
+        expectedIncome, goalEstimate, goalDurationText, chartSeries, buildCsv, transactionRows, studentPlanAmount, normalizeMethodId
     };
 }
 
@@ -492,6 +525,85 @@ function setCustomRange(which, value) {
     reportFilter.preset = 'custom';
     if (reportFilter.from && reportFilter.to) renderDashboard();
 }
+
+// ===== Maqsad kartasi (localStorage) =====
+const GOAL_KEY = 'cludeReportsGoal';
+function getGoal() {
+    try {
+        const g = JSON.parse(localStorage.getItem(GOAL_KEY) || 'null');
+        if (g && Number(g.amount) > 0) return { amount: Number(g.amount), type: g.type === 'zarar' ? 'zarar' : 'foyda' };
+    } catch (e) {}
+    return null;
+}
+function setGoalType(type) {
+    goalDraft.type = type === 'zarar' ? 'zarar' : 'foyda';
+    document.querySelectorAll('.goal-type-btn').forEach(b =>
+        b.classList.toggle('active', b.dataset.type === goalDraft.type));
+}
+function onGoalAmountInput(el) {
+    const digits = String(el.value || '').replace(/\D/g, '').slice(0, 15);
+    goalDraft.amount = digits;
+    el.value = digits ? Number(digits).toLocaleString('uz-UZ') : '';
+}
+function saveGoal() {
+    const amount = Number(String(goalDraft.amount || '').replace(/\D/g, '')) || 0;
+    if (!(amount > 0)) { showGlassToast('Maqsad summasini kiriting!'); return; }
+    try { localStorage.setItem(GOAL_KEY, JSON.stringify({ amount, type: goalDraft.type, savedAt: new Date().toISOString() })); } catch (e) {}
+    renderDashboard();
+    showGlassToast('Maqsad saqlandi 🎯');
+}
+function clearGoal() {
+    try { localStorage.removeItem(GOAL_KEY); } catch (e) {}
+    goalDraft = { amount: '', type: 'foyda' };
+    renderDashboard();
+    showGlassToast('Maqsad o\'chirildi');
+}
+function goalCardHtml(now) {
+    const goal = getGoal();
+    if (goal && !goalDraft.amount) goalDraft = { amount: String(goal.amount), type: goal.type };
+    const est = goal ? goalEstimate(goal, currentData, now) : null;
+    const typeName = goal && goal.type === 'zarar' ? 'Zarar' : 'Foyda';
+    let result = '<p class="goal-hint">Summani yozing, Foyda yoki Zarar tanlang — hozirgi sur\'atda (oxirgi 30 kun) qancha vaqtda yig\'ilishini hisoblab beraman.</p>';
+    if (est) {
+        const rateText = fmtMoney(Math.round(est.dailyRate)) + ' so\'m/kun';
+        let eta;
+        if (est.reached) eta = '<strong style="color:#34c759;">Maqsadga yetilgan ✅</strong>';
+        else if (est.days == null) eta = '<strong style="color:#ff3b30;">Hozirgi sur\'atda yig\'ilmaydi</strong> — kunlik o\'rtacha ' + typeName.toLowerCase() + ' ' + rateText + '.';
+        else eta = 'Taxminan <strong>' + goalDurationText(est.days) + '</strong> ichida yig\'iladi — <strong>' + fmtDay(est.projectedDate) + '</strong> gacha.';
+        result = `
+            <div class="goal-progress-head">
+                <span>${typeName} maqsadi: <strong>${fmtMoney(est.amount)} so'm</strong></span>
+                <strong>${est.pct}%</strong>
+            </div>
+            <div class="goal-bar-bg"><div class="goal-bar-fill ${est.type}" style="width:${est.pct}%;"></div></div>
+            <div class="goal-stats">
+                <span>Oxirgi 30 kunda: <strong>${fmtMoney(est.current)} so'm</strong></span>
+                <span>Qoldi: <strong>${fmtMoney(est.remaining)} so'm</strong></span>
+                <span>Kunlik o'rtacha: <strong>${rateText}</strong></span>
+            </div>
+            <p class="goal-eta">${eta}</p>`;
+    }
+    return `
+        <div class="chart-card goal-card no-print">
+            <div class="chart-header goal-head">
+                <div class="chart-title"><i class="fas fa-crosshairs" style="color:#af52de;"></i> Maqsad</div>
+                ${goal ? '<button type="button" class="goal-clear" onclick="clearGoal()">O\'chirish</button>' : ''}
+            </div>
+            <div class="goal-form">
+                <input id="goalAmount" class="goal-amount" type="text" inputmode="numeric" autocomplete="off"
+                    placeholder="Summa (masalan 10 000 000)"
+                    value="${goalDraft.amount ? esc(Number(goalDraft.amount).toLocaleString('uz-UZ')) : ''}"
+                    oninput="onGoalAmountInput(this)" aria-label="Maqsad summasi">
+                <div class="goal-types" role="group" aria-label="Maqsad turi">
+                    <button type="button" class="goal-type-btn${goalDraft.type === 'foyda' ? ' active' : ''}" data-type="foyda" onclick="setGoalType('foyda')">Foyda</button>
+                    <button type="button" class="goal-type-btn${goalDraft.type === 'zarar' ? ' active' : ''}" data-type="zarar" onclick="setGoalType('zarar')">Zarar</button>
+                </div>
+                <button type="button" class="goal-save" onclick="saveGoal()">${goal ? 'Yangilash' : 'Saqlash'}</button>
+            </div>
+            ${result}
+        </div>`;
+}
+
 function toolbarHtml() {
     const presets = [['today', 'Bugun'], ['week', 'Hafta'], ['month', 'Oy'], ['all', 'Barchasi'], ['custom', 'Oraliq']];
     const custom = reportFilter.preset === 'custom' ? `
@@ -538,7 +650,12 @@ function showSkeleton() {
     container.innerHTML = `
         ${toolbarHtml()}
         <div class="kpi-grid">${kpiSkeleton}</div>
-        <div class="chart-card" style="height:118px;">
+        <div class="chart-card" style="height:150px;">
+            <div class="skeleton-box" style="width:30%; height:20px;"></div>
+            <div class="skeleton-box" style="width:100%; height:42px; margin-top:16px; border-radius:10px;"></div>
+            <div class="skeleton-box" style="width:70%; height:14px; margin-top:14px;"></div>
+        </div>
+        <div class="chart-card" style="height:150px;">
             <div class="skeleton-box" style="width:40%; height:20px;"></div>
             <div class="skeleton-box" style="width:100%; height:12px; margin-top:18px; border-radius:6px;"></div>
             <div class="skeleton-box" style="width:60%; height:14px; margin-top:14px;"></div>
@@ -687,16 +804,27 @@ function renderDashboard() {
             </div>
         </div>
 
+        ${goalCardHtml(now)}
+
         <div class="chart-card expected-card">
-            <div class="chart-header" style="margin-bottom:10px;">
+            <div class="expected-head">
                 <div class="chart-title"><i class="fas fa-bullseye" style="color:#007aff;"></i> Kutilayotgan tushum</div>
-                <strong style="color:var(--text-primary);">${expected.pct}% yig'ildi</strong>
+                <span class="expected-pct">${expected.pct}% yig'ildi</span>
             </div>
             <div class="expected-bar-bg"><div class="expected-bar-fill" style="width:${expected.pct}%;"></div></div>
             <div class="expected-stats">
-                <span>Kutilayotgan: <strong>${fmtMoney(expected.expected)} so'm</strong></span>
-                <span>Yig'ilgan: <strong style="color:#34c759;">${fmtMoney(expected.collected)} so'm</strong></span>
-                <span>Qolgan: <strong style="color:#ff9500;">${fmtMoney(expected.remaining)} so'm</strong></span>
+                <div class="expected-stat">
+                    <span class="expected-stat-label">Kutilayotgan</span>
+                    <strong class="expected-stat-value">${fmtMoney(expected.expected)} so'm</strong>
+                </div>
+                <div class="expected-stat">
+                    <span class="expected-stat-label">Yig'ilgan</span>
+                    <strong class="expected-stat-value" style="color:#34c759;">${fmtMoney(expected.collected)} so'm</strong>
+                </div>
+                <div class="expected-stat">
+                    <span class="expected-stat-label">Qolgan</span>
+                    <strong class="expected-stat-value" style="color:#ff9500;">${fmtMoney(expected.remaining)} so'm</strong>
+                </div>
             </div>
             <p class="expected-note">Faol o'quvchilarning oylik to'lovlari yig'indisi; yig'ilgan — joriy oyda to'langan o'quvchi to'lovlari (Boshqa daromad kirmaydi).</p>
         </div>
@@ -829,12 +957,11 @@ function renderRevenueChart() {
                 x: {
                     grid: { display: true, color: grid, drawBorder: false },
                     ticks: {
-                        color: text, autoSkip: series.labels.length > 31, maxRotation: 0,
-                        callback: function (value, index, values) {
-                            if (series.monthly || series.labels.length <= 14) return this.getLabelForValue(value);
-                            if (index === values.length - 1) return this.getLabelForValue(value);
-                            return index % 2 === 0 ? this.getLabelForValue(value) : '';
-                        }
+                        // Har bir kun/oy ko'rinadi: 30, 1, 2, 3 ... (autoSkip o'chiq)
+                        color: text, autoSkip: false,
+                        maxRotation: series.labels.length > 14 ? 45 : 0,
+                        minRotation: series.labels.length > 14 ? 45 : 0,
+                        font: { size: (canvas.clientWidth && canvas.clientWidth < 560) ? 9 : 11 }
                     }
                 }
             }
