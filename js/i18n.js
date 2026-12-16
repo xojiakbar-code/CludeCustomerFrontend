@@ -1593,7 +1593,32 @@ console.log('✅ i18n.js yuklandi (To\'liq tarjimalar bilan)');
         "Yig'ilgan (joriy oy)": ["Собрано (текущий месяц)", "Collected (current month)"], "Tranzaksiyalar": ["Транзакции", "Transactions"],
         "Kim / izoh": ["Кто / комментарий", "Who / note"], "To'lov usuli": ["Способ оплаты", "Payment method"],
         "Kechikkan kun": ["Дней просрочки", "Days overdue"], "Qarz (so'm)": ["Долг (сум)", "Debt (UZS)"],
-        "O'quvchi to'lovi": ["Платёж ученика", "Student payment"], "O'qituvchi maoshi": ["Зарплата учителя", "Teacher salary"], "Xodim maoshi": ["Зарплата сотрудника", "Staff salary"]
+        "O'quvchi to'lovi": ["Платёж ученика", "Student payment"], "O'qituvchi maoshi": ["Зарплата учителя", "Teacher salary"], "Xodim maoshi": ["Зарплата сотрудника", "Staff salary"],
+        "Xarita": ["Карта", "Map"], "CludeCRM - Xarita": ["CludeCRM - Карта", "CludeCRM - Map"],
+        "O'quv markaz va o'qituvchilar uyi yo'llari": ["Учебный центр и маршруты от домов учителей", "Education center and routes from teachers' homes"],
+        "O'quv markaz joylashuvi": ["Расположение учебного центра", "Education center location"],
+        "Manzil qidirish": ["Поиск адреса", "Search address"],
+        "Masalan: Andijon, Bobur bog'i": ["Например: Андижан, парк Бабура", "Example: Andijan, Babur park"],
+        "Xaritani bosing yoki belgini suring — markaz joyi belgilanadi.": ["Нажмите на карту или перетащите метку — место центра будет отмечено.", "Click the map or drag the marker to set the center location."],
+        "Radius (metr)": ["Радиус (метры)", "Radius (meters)"],
+        "Uy joyi belgilanmagan o'qituvchida \"Belgilash\"ni bosib, xaritada uyini bosing.": ["У учителя без дома нажмите «Отметить» и укажите его дом на карте.", "For a teacher without a home location, press \"Mark\" and click their home on the map."],
+        "O'quv markaz": ["Учебный центр", "Education center"],
+        "Markaz belgilandi — saqlashni bosing": ["Центр отмечен — нажмите «Сохранить»", "Center marked — press Save"],
+        "Yo'l topilmadi — to'g'ri chiziq": ["Маршрут не найден — прямая линия", "No route found — straight line"],
+        "Joyi belgilangan": ["Место отмечено", "Location set"],
+        "Uy joyi belgilanmagan": ["Дом не отмечен", "Home not set"],
+        "Belgilash": ["Отметить", "Mark"],
+        "Xaritada o'qituvchi uyini bosing": ["Укажите дом учителя на карте", "Click the teacher's home on the map"],
+        "O'qituvchi uyi saqlandi — markazni saqlashni unutmang": ["Дом учителя сохранён — не забудьте сохранить центр", "Teacher's home saved — don't forget to save the center"],
+        "Avval xaritada markaz joyini belgilang": ["Сначала отметьте место центра на карте", "First mark the center location on the map"],
+        "Yo'llar chizilyapti...": ["Маршруты строятся...", "Drawing routes..."],
+        "Manzil topilmadi": ["Адрес не найден", "Address not found"],
+        "Qidiruv xatosi": ["Ошибка поиска", "Search error"],
+        "Xaritani bosib o'quv markaz joyini belgilang": ["Нажмите на карту и отметьте место учебного центра", "Click the map to mark the education center location"],
+        "{} soat {} daqiqa": ["{} ч {} мин", "{} h {} min"], "{} daqiqa": ["{} мин", "{} min"],
+        "Saqlanyapti...": ["Сохраняется...", "Saving..."], "Qidirilyapti...": ["Идёт поиск...", "Searching..."],
+        "O'zgartirish": ["Изменить", "Change"], "Xato: {}": ["Ошибка: {}", "Error: {}"],
+        "Yuklash xatosi: {}": ["Ошибка загрузки: {}", "Loading error: {}"]
     });
     Object.keys(EXTRA).forEach(k => { byNorm.set(norm(k), { ru: EXTRA[k][0], en: EXTRA[k][1] }); });
 

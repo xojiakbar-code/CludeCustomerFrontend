@@ -375,6 +375,14 @@ const API = {
         return this.put(`/api/teachers/${id}/location`, data);
     },
 
+    async getMapCenter() {
+        return this.get('/api/settings/map-center', {}, false);
+    },
+
+    async saveMapCenter(data) {
+        return this.put('/api/settings/map-center', data);
+    },
+
     // ============================================================
     // TEACHER LESSONS
     // ============================================================
