@@ -720,6 +720,18 @@ console.log('✅ i18n.js yuklandi (To\'liq tarjimalar bilan)');
         "oldin": ["назад", "ago"], "keyin": ["через", "in"], "hozir": ["сейчас", "now"],
         "Bugun": ["Сегодня", "Today"], "Kecha": ["Вчера", "Yesterday"], "Ertaga": ["Завтра", "Tomorrow"],
         "Hozir faol": ["Активно сейчас", "Active now"], "Joriy": ["Текущее", "Current"],
+        "Ulangan qurilmalar": ["Подключённые устройства", "Connected devices"],
+        "Nusxalandi": ["Скопировано", "Copied"],
+        "Birinchi kirish": ["Первый вход", "First login"],
+        "Oxirgi kirish": ["Последний вход", "Last login"],
+        "Oxirgi faollik": ["Последняя активность", "Last activity"],
+        "Joylashuv noma'lum": ["Местоположение неизвестно", "Location unknown"],
+        "IP manzilni nusxalash": ["Скопировать IP-адрес", "Copy IP address"],
+        "Qurilmalar topilmadi": ["Устройства не найдены", "No devices found"],
+        "Qurilmalarni yuklab bo'lmadi": ["Не удалось загрузить устройства", "Could not load devices"],
+        "Qurilma nomini o'zgartirish": ["Переименовать устройство", "Rename device"],
+        "Sessiyani tugatish": ["Завершить сессию", "End session"],
+        "Mahalliy tarmoq": ["Локальная сеть", "Local network"],
         "Qurilmalar": ["Устройства", "Devices"], "Barchasini tugatish": ["Завершить все", "End all sessions"],
         "Tugatish": ["Завершить", "End session"], "Boshqa qurilmalar": ["Другие устройства", "Other devices"],
         "Boshqa qurilmalar mavjud emas": ["Других устройств нет", "No other devices"],
@@ -1664,6 +1676,10 @@ console.log('✅ i18n.js yuklandi (To\'liq tarjimalar bilan)');
             return lead + when + (wm[2] === 'dars' ? ' is not a class day.' : ' is not a work day.') + trail;
         }
 
+
+        // b83: "Ulangan qurilmalar: 1 ta"
+        let um = s.match(/^Ulangan qurilmalar:\s*(\d+)\s*ta$/);
+        if (um) return lead + (lang === 'ru' ? 'Подключённые устройства: ' + um[1] + ' шт.' : 'Connected devices: ' + um[1]) + trail;
 
         // b82 patterns
         let bm = s.match(/^Ishlayapman\.\.\.\s*(\d+)s$/);

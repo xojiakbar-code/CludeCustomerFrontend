@@ -1079,6 +1079,7 @@ function renderDevices(sessions, currentId) {
             <div class="device-footer">
                 <span class="device-time"><i class="far fa-clock"></i> ${isCurrent ? 'Hozir faol' : escDevice(relativeTimeUz(device.lastActive))}</span>
                 <span class="device-ip"><i class="fas fa-network-wired"></i> IP: <button type="button" class="device-ip-value" onclick="copyDeviceIp(this)" title="IP manzilni nusxalash">${escDevice(device.ip || "Noma'lum")}</button></span>
+                ${(device.lastSeen || device.lastActive) ? `<span class="device-last"><i class="fas fa-sign-in-alt"></i> Oxirgi kirish: ${escDevice(formatDate(device.lastSeen || device.lastActive))}</span>` : ''}
                 ${device.firstSeen ? `<span class="device-first"><i class="fas fa-calendar-alt"></i> Birinchi kirish: ${escDevice(formatDate(device.firstSeen))}</span>` : ''}
             </div>
         </div>`;
@@ -1092,12 +1093,13 @@ function getDeviceIcon(type) {
 }
 
 async function copyDeviceIp(btn) {
+    if (btn.dataset.copying) return;
     const ip = btn.textContent.trim();
     try {
         await navigator.clipboard.writeText(ip);
-        const old = btn.textContent;
-        btn.textContent = 'Nusxalandi';
-        setTimeout(() => { btn.textContent = old; }, 1200);
+        btn.dataset.copying = '1';
+        btn.textContent = 'Nusxalandi'; // i18n: Copied / Скопировано
+        setTimeout(() => { btn.textContent = ip; delete btn.dataset.copying; }, 1200);
     } catch (e) { /* clipboard ruxsati bo'lmasa jim */ }
 }
 
