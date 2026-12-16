@@ -310,6 +310,11 @@ function setupListeners() {
         });
     }
 
+    const changePasswordForm = document.getElementById('changePasswordForm');
+    if (changePasswordForm) {
+        changePasswordForm.addEventListener('submit', changeOwnPassword);
+    }
+
     const deleteBtn = document.getElementById('deleteAccountBtn');
     if (deleteBtn) {
         const newBtn = deleteBtn.cloneNode(true);
@@ -1191,6 +1196,56 @@ async function deleteAccount() {
         showDeleteMessage('❌ Server xatosi! Qayta urinib ko\'ring.', 'error');
         if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-trash"></i> Hisobni o\'chirish'; }
         deleteAccountInProgress = false;
+    }
+}
+
+function showChangePasswordMessage(msg, type) {
+    const div = document.getElementById('changePasswordMessage');
+    if (!div) { if (type === 'success') showSuccess(msg); else showError(msg); return; }
+    div.textContent = msg;
+    div.className = 'form-message ' + type;
+    div.style.display = 'flex';
+    setTimeout(() => { div.style.display = 'none'; }, 6000);
+}
+
+async function changeOwnPassword(event) {
+    event.preventDefault();
+    const current = document.getElementById('currentPasswordInput');
+    const next = document.getElementById('newPasswordInput');
+    const confirm = document.getElementById('confirmPasswordInput');
+    const btn = document.getElementById('changePasswordBtn');
+    const currentPassword = current ? current.value : '';
+    const newPassword = next ? next.value : '';
+    const confirmPassword = confirm ? confirm.value : '';
+
+    if (!currentPassword || !newPassword || !confirmPassword) {
+        showChangePasswordMessage('❌ Barcha maydonlarni to\'ldiring!', 'error'); return;
+    }
+    if (newPassword.length < 8) {
+        showChangePasswordMessage('❌ Yangi parol kamida 8 ta belgidan iborat bo\'lishi kerak!', 'error'); return;
+    }
+    if (newPassword !== confirmPassword) {
+        showChangePasswordMessage('❌ Yangi parollar bir xil emas!', 'error'); return;
+    }
+    if (newPassword === currentPassword) {
+        showChangePasswordMessage('❌ Yangi parol joriy paroldan farq qilishi kerak!', 'error'); return;
+    }
+
+    if (btn) btn.disabled = true;
+    try {
+        const result = await API.put('/api/auth/change-password', { currentPassword, newPassword });
+        if (result && result.success) {
+            if (current) current.value = '';
+            if (next) next.value = '';
+            if (confirm) confirm.value = '';
+            showChangePasswordMessage('✅ Parol almashtirildi! Boshqa qurilmalardagi sessiyalar tugatildi.', 'success');
+        } else {
+            showChangePasswordMessage('❌ ' + ((result && result.message) || 'Parol almashtirilmadi!'), 'error');
+        }
+    } catch (error) {
+        showChangePasswordMessage('❌ ' + ((error && error.message) || 'Server xatosi! Qayta urinib ko\'ring.'), 'error');
+    } finally {
+        if (btn) btn.disabled = false;
     }
 }
 
