@@ -22,8 +22,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
-    <link rel="stylesheet" href="css/sidebar.css?v=20261215b45" />
-    <link rel="stylesheet" href="css/style.css?v=20261215b45" />
+    <link rel="stylesheet" href="css/sidebar.css?v=20261216b46" />
+    <link rel="stylesheet" href="css/style.css?v=20261216b46" />
 
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
@@ -67,7 +67,7 @@
         /* ⭐ KPI KARTALAR (4 ustun) */
         .kpi-grid {
             display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-template-columns: repeat(4, minmax(0, 1fr));
             gap: 16px;
             width: 100%;
             margin: 0 !important;
@@ -183,6 +183,60 @@
         input[type="month"] { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-hover); color: var(--text-primary); font-family: inherit; font-size: 0.85rem; outline: none; cursor: pointer; }
         input[type="month"]:focus { border-color: var(--text-primary); }
 
+
+        .kpi-sub { font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+        /* ⭐ Filtr paneli */
+        .reports-toolbar { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+        .filter-presets { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+        .preset-btn { padding:8px 14px; border-radius:9px; border:1px solid var(--border-color); background:var(--bg-card); color:var(--text-primary); font:inherit; font-size:.85rem; font-weight:600; cursor:pointer; }
+        .preset-btn:hover { background:var(--bg-hover); }
+        .preset-btn.active { background:var(--text-primary); color:var(--bg-card); border-color:var(--text-primary); }
+        .filter-range { display:inline-flex; align-items:center; gap:6px; color:var(--text-muted); }
+        .filter-range input[type="date"] { padding:7px 10px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-hover); color:var(--text-primary); font:inherit; font-size:.85rem; outline:none; }
+        .toolbar-actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+        .btn-pdf { background:linear-gradient(180deg,#ff6b61,#d92d20); color:#fff; border-color:#b42318; padding:8px 16px; }
+        .filter-note { font-size:.78rem; color:var(--text-muted); margin:-12px 0 0 !important; }
+        .chart-period { font-size:.85rem; color:var(--text-muted); font-weight:600; }
+        /* ⭐ Kutilayotgan tushum */
+        .expected-card { height:auto; }
+        .expected-bar-bg { height:12px; background:var(--bg-hover); border:1px solid var(--border-color); border-radius:6px; overflow:hidden; }
+        .expected-bar-fill { height:100%; background:linear-gradient(90deg,#007aff,#34c759); border-radius:6px; transition:width .4s ease; }
+        .expected-stats { display:flex; gap:18px; flex-wrap:wrap; margin-top:12px; font-size:.88rem; color:var(--text-primary); }
+        .expected-note { font-size:.78rem; color:var(--text-muted); margin:8px 0 0; }
+        /* ⭐ Kesimlar */
+        .breakdown-grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:16px; width:100%; }
+        .breakdown-card { height:341px; max-height:341px; }
+        .breakdown-list { display:flex; flex-direction:column; gap:14px; overflow-y:auto; overflow-x:hidden; padding-right:4px; min-height:0; }
+        .breakdown-name { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:55%; }
+        .breakdown-subject { color:var(--text-muted); font-weight:500; }
+        .breakdown-amount { white-space:nowrap; }
+        .breakdown-pct { color:var(--text-muted); font-weight:500; }
+        .breakdown-empty { color:var(--text-muted); font-size:.85rem; text-align:center; padding:20px; }
+        .methods-wrap { display:flex; gap:16px; align-items:center; flex:1; min-height:0; }
+        .methods-chart { width:170px; height:170px; flex-shrink:0; position:relative; }
+        .methods-wrap .breakdown-list { flex:1; max-height:250px; }
+        .subject-block { margin-top:14px; padding-top:12px; border-top:1px dashed var(--border-color); display:flex; flex-direction:column; gap:12px; overflow-y:auto; min-height:0; }
+        .subject-title { font-size:.8rem; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted); }
+        /* ⭐ Qarzdorlar */
+        .debtors-scroll { max-height:360px; overflow-y:auto; }
+        .debtors-scroll thead th { position:sticky; top:0; background:var(--bg-card); z-index:1; }
+        .debtor-link { color:var(--text-primary); text-decoration:none; }
+        .debtor-link:hover { text-decoration:underline; }
+        .debtor-phone { color:#007aff; text-decoration:none; white-space:nowrap; }
+        .overdue-badge { background:rgba(255,59,48,.14); color:#ff3b30; border:1px solid rgba(255,59,48,.35); padding:3px 9px; border-radius:20px; font-size:.78rem; font-weight:700; white-space:nowrap; }
+        @media (max-width: 1024px) { .breakdown-grid { grid-template-columns:minmax(0,1fr); } .breakdown-card { height:auto; max-height:none; } .breakdown-list { max-height:280px; } }
+        @media (max-width: 560px) { .methods-wrap { flex-direction:column; } .methods-chart { width:150px; height:150px; } .toolbar-actions { width:100%; } }
+        /* ⭐ PDF / chop etish */
+        @media print {
+            .sidebar, .sidebar-overlay, .top-header, .no-print, .modal-overlay, .glass-toast { display:none !important; }
+            body, .main-content, .reports-container { background:#fff !important; color:#000 !important; padding:0 !important; margin:0 !important; }
+            .kpi-card, .chart-card, .table-card { border:1px solid #ccc !important; background:#fff !important; box-shadow:none !important; break-inside:avoid; }
+            .kpi-value, .kpi-title, .chart-title, td, th, .expected-stats, .occupancy-header { color:#000 !important; }
+            .debtors-scroll { max-height:none; overflow:visible; }
+            .breakdown-card, .occupancy-card { height:auto; max-height:none; }
+            .breakdown-list, .occupancy-list { max-height:none; overflow:visible; }
+        }
+
         /* ⭐ MOSLASHUV (Responsive) */
         @media (max-width: 1200px) {
             .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -198,8 +252,8 @@
             .reports-container { padding: 16px; }
         }
     </style>
-    <link rel="stylesheet" href="css/skeleton.css?v=20261215b45" />
-    <link rel="stylesheet" href="css/calculator.css?v=20261215b45" />
+    <link rel="stylesheet" href="css/skeleton.css?v=20261216b46" />
+    <link rel="stylesheet" href="css/calculator.css?v=20261216b46" />
 </head>
 <body>
     <div class="app-container">
@@ -261,6 +315,20 @@
 
             <div class="reports-container" id="reportsContainer">
                 <!-- Boshlang'ich skeleton: js/reports.js showSkeleton() bilan bir xil -->
+                                <div class="reports-toolbar">
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                        <div class="skeleton-box" style="width:64px;height:36px;border-radius:9px;"></div>
+                        <div class="skeleton-box" style="width:64px;height:36px;border-radius:9px;"></div>
+                        <div class="skeleton-box" style="width:52px;height:36px;border-radius:9px;"></div>
+                        <div class="skeleton-box" style="width:84px;height:36px;border-radius:9px;"></div>
+                        <div class="skeleton-box" style="width:70px;height:36px;border-radius:9px;"></div>
+                    </div>
+                    <div style="display:flex;gap:8px;">
+                        <div class="skeleton-box" style="width:92px;height:36px;border-radius:9px;"></div>
+                        <div class="skeleton-box" style="width:80px;height:36px;border-radius:9px;"></div>
+                        <div class="skeleton-box" style="width:140px;height:38px;border-radius:10px;"></div>
+                    </div>
+                </div>
                 <div class="kpi-grid">
                 <div class="kpi-card" style="pointer-events:none;">
                     <div class="skeleton-box" style="width:48px; height:48px; border-radius:12px; flex-shrink:0;"></div>
@@ -304,8 +372,20 @@
                         <div class="skeleton-box" style="width:40%; height:22px;"></div>
                     </div>
                 </div>
+                                    <div class="kpi-card" style="pointer-events:none;">
+                    <div class="skeleton-box" style="width:48px; height:48px; border-radius:12px; flex-shrink:0;"></div>
+                    <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:4px;">
+                        <div class="skeleton-box" style="width:60%; height:14px;"></div>
+                        <div class="skeleton-box" style="width:40%; height:22px;"></div>
+                    </div>
                 </div>
-                <div class="charts-grid">
+</div>
+                                <div class="chart-card" style="height:118px;">
+                    <div class="skeleton-box" style="width:40%; height:20px;"></div>
+                    <div class="skeleton-box" style="width:100%; height:12px; margin-top:18px; border-radius:6px;"></div>
+                    <div class="skeleton-box" style="width:60%; height:14px; margin-top:14px;"></div>
+                </div>
+<div class="charts-grid">
                     <div class="chart-card" style="height:341px;">
                         <div class="chart-header">
                             <div class="skeleton-box" style="flex:1; min-width:0; max-width:280px; height:20px;"></div>
@@ -468,12 +548,12 @@
     <script>
         window.__API_BASE_URL__ = 'https://cloud-api-lb.xojiakbarxasanboyev28.workers.dev';
     </script>
-    <script src="js/theme.js?v=20261215b45"></script>
+    <script src="js/theme.js?v=20261216b46"></script>
     <script src="js/api.js"></script>
-    <script src="js/auth.js?v=20261215b45"></script>
+    <script src="js/auth.js?v=20261216b46"></script>
     <script src="js/i18n.js"></script>
-    <script src="js/utils.js?v=20261215b45"></script>
-    <script src="js/reports.js?v=20261215b45"></script>
-    <script src="js/calculator.js?v=20261215b45"></script>
+    <script src="js/utils.js?v=20261216b46"></script>
+    <script src="js/reports.js?v=20261216b46"></script>
+    <script src="js/calculator.js?v=20261216b46"></script>
 </body>
 </html>
