@@ -277,8 +277,16 @@ h3.ai-h{font-size:1.12rem}h4.ai-h{font-size:1.02rem}h5.ai-h{font-size:.95rem}
 /* Manbalar kartasi + iqtibos chiplari (Google AI uslubi, binafsha yo'q) */
 .ai-cite{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 4px;margin:0 1px;border-radius:999px;border:1px solid var(--border-color);background:var(--bg-hover);color:var(--text-primary);font:inherit;font-size:.68rem;font-weight:700;cursor:pointer;vertical-align:super;line-height:1}
 .ai-cite:hover{background:var(--text-primary);color:var(--bg-card)}
-.ai-sources{margin:14px 0 4px;border:1px solid var(--border-color);border-radius:16px;background:var(--bg-card);overflow:hidden;max-width:100%;box-sizing:border-box}
-.ai-sources-head{display:flex;align-items:center;gap:7px;padding:10px 14px;font-weight:700;font-size:.88rem;color:var(--text-primary);border-bottom:1px solid var(--border-color)}
+.ai-sources{margin:14px 0 4px;border:1px solid var(--border-color);border-radius:999px;background:var(--bg-card);overflow:hidden;max-width:100%;box-sizing:border-box;width:fit-content}
+.ai-sources.open{border-radius:16px;width:auto}
+.ai-sources-head{display:flex;align-items:center;gap:7px;padding:8px 14px;font:inherit;font-weight:700;font-size:.88rem;color:var(--text-primary);background:none;border:none;cursor:pointer;width:100%;text-align:left;box-sizing:border-box}
+.ai-sources.open .ai-sources-head{border-bottom:1px solid var(--border-color);padding:10px 14px}
+.ai-sources-head .chev{display:inline-flex;margin-left:auto;transition:transform .2s;color:var(--text-muted)}
+.ai-sources.open .ai-sources-head .chev{transform:rotate(180deg)}
+.ai-sources-avas{display:inline-flex;margin-left:2px}
+.ai-source-ava.mini{width:20px;height:20px;font-size:.65rem;border:2px solid var(--bg-card);margin-left:-6px}
+.ai-source-ava.mini:first-child{margin-left:0}
+.ai-sources-body[hidden]{display:none!important}
 .ai-source{display:flex;gap:11px;padding:10px 14px;text-decoration:none;border-bottom:1px solid var(--border-color);transition:background .15s}
 .ai-source:last-child{border-bottom:none}
 .ai-source:hover{background:var(--bg-hover)}

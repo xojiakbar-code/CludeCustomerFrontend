@@ -570,7 +570,7 @@
   function renderEmpty() {
     box().innerHTML = `
     <div class="ai-empty">
-      <div class="ai-luna-hero"><img class="luna-logo-img" src="assets/luna-logo.png?v=20261216b62" alt="Luna"></div>
+      <div class="ai-luna-hero"><img class="luna-logo-img" src="assets/luna-logo.png?v=20261216b63" alt="Luna"></div>
       <p>CRM bo'yicha savol bering yoki buyruq yozing — Luna reja tuzib, qadam-baqadam bajaradi va har bir qadamni ko'rsatib turadi.</p>
       ${configured ? `<div class="ai-chips">
         ${[['triangle-alert', "Qarzdorlarni ko'rsat"], ['calendar-check', 'Bugungi davomat qanday?'], ['chart-column', 'Shu oy daromad qancha?'], ['chart-pie', "To'lov usullari ulushini grafik qil"], ['image-search', 'Toshkent rasmini topib ber'], ['image-plus', "O'quv markazi uchun rasm generatsiya qil"]].map(([ic, c]) => `<button class="ai-chip" data-chip="${esc(c)}">${icon(ic, 15)}${esc(c)}</button>`).join('')}
@@ -588,21 +588,41 @@
     const s = $('aiOpenSettings2'); if (s) s.onclick = openSettings;
   }
 
-  // Manbalar kartasi (Google AI uslubi): favicon o'rniga domen harfi, sarlavha, snippet
-  function sourcesCardHtml(sources) {
+  // Manbalar: bitta ixcham pill, yopiq turadi — bosilsa ochiladi (hammasi birdan ochilmaydi)
+  function sourcesCardHtml(sources, open) {
     if (!sources?.length) return '';
-    return `<div class="ai-sources"><div class="ai-sources-head">${icon('globe', 15)} Manbalar · ${sources.length} ta</div>` +
+    const avas = [...new Set(sources.map(s => s.domain || '?'))].slice(0, 4)
+      .map(d => `<span class="ai-source-ava mini">${esc(d.charAt(0).toUpperCase())}</span>`).join('');
+    return `<div class="ai-sources${open ? ' open' : ''}">
+      <button type="button" class="ai-sources-head" aria-expanded="${open ? 'true' : 'false'}">${icon('globe', 15)}<span>Manbalar · ${sources.length} ta</span><span class="ai-sources-avas">${avas}</span><span class="chev">${icon('chevron-down', 15)}</span></button>
+      <div class="ai-sources-body"${open ? '' : ' hidden'}>` +
       sources.map(src => `<a class="ai-source" data-source-n="${src.n}" href="${esc(src.url)}" target="_blank" rel="noopener">
         <span class="ai-source-ava">${esc((src.domain || '?').charAt(0).toUpperCase())}</span>
         <span class="ai-source-body"><span class="ai-source-top"><b>[${src.n}]</b> ${esc(src.domain || '')}${src.source ? ' · ' + esc(src.source) : ''}</span>
         <span class="ai-source-title">${esc(src.title || src.url)}</span>
         ${src.snippet ? `<span class="ai-source-snip">${esc(src.snippet)}</span>` : ''}</span>
-      </a>`).join('') + '</div>';
+      </a>`).join('') + '</div></div>';
+  }
+  function bindSources(root, onToggle) {
+    root.querySelectorAll('.ai-sources-head').forEach(head => {
+      head.onclick = () => {
+        const box = head.closest('.ai-sources');
+        const open = !box.classList.contains('open');
+        box.classList.toggle('open', open);
+        head.setAttribute('aria-expanded', open ? 'true' : 'false');
+        const body = box.querySelector('.ai-sources-body');
+        if (body) body.hidden = !open;
+        if (onToggle) onToggle(open);
+      };
+    });
   }
   function bindCites(root) {
     root.querySelectorAll('[data-cite]').forEach(btn => {
       btn.onclick = () => {
-        const card = root.closest('.ai-bubble')?.querySelector(`[data-source-n="${btn.dataset.cite}"]`);
+        const bubble = root.closest('.ai-bubble') || root;
+        const box = bubble.querySelector('.ai-sources');
+        if (box && !box.classList.contains('open')) box.querySelector('.ai-sources-head')?.click();
+        const card = bubble.querySelector(`[data-source-n="${btn.dataset.cite}"]`);
         if (card) { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); card.classList.add('flash'); setTimeout(() => card.classList.remove('flash'), 1400); }
       };
     });
@@ -612,7 +632,7 @@
     const empty = box().querySelector('.ai-empty'); if (empty) empty.remove();
     const wrap = document.createElement('div');
     wrap.className = 'ai-msg ' + role;
-    wrap.innerHTML = `<div class="ai-avatar ${role === 'user' ? '' : 'luna'}">${role === 'user' ? icon('user-round', 17) : '<img src="assets/luna-sparkle.png?v=20261216b62" alt="Luna">'}</div><div class="ai-bubble"></div>`;
+    wrap.innerHTML = `<div class="ai-avatar ${role === 'user' ? '' : 'luna'}">${role === 'user' ? icon('user-round', 17) : '<img src="assets/luna-sparkle.png?v=20261216b63" alt="Luna">'}</div><div class="ai-bubble"></div>`;
     const bubEl = wrap.querySelector('.ai-bubble');
     bubEl.innerHTML = role === 'user' ? esc(text).replace(/\n/g, '<br>') : md(text, true);
     if (role !== 'user') { bindCode(bubEl); bindCites(bubEl); }
@@ -628,7 +648,7 @@
     const empty = box().querySelector('.ai-empty'); if (empty) empty.remove();
     const wrap = document.createElement('div');
     wrap.className = 'ai-msg assistant';
-    wrap.innerHTML = `<div class="ai-avatar luna"><img src="assets/luna-sparkle.png?v=20261216b62" alt="Luna"></div>
+    wrap.innerHTML = `<div class="ai-avatar luna"><img src="assets/luna-sparkle.png?v=20261216b63" alt="Luna"></div>
       <div class="ai-bubble" style="flex:1;min-width:0">
         <div class="ai-activity open" hidden>
           <button class="ai-activity-head" type="button">${icon('list-checks', 16)}<span class="ai-act-title">Ishlayapman...</span><span class="chev">${icon('chevron-down', 16)}</span></button>
@@ -793,8 +813,9 @@
         }
         const a = wrap.querySelector('.ai-answer');
         let el = a.querySelector(':scope > .ai-sources');
-        const html = sourcesCardHtml(turn.sources);
+        const html = sourcesCardHtml(turn.sources, !!turn.sourcesOpen);
         if (el) el.outerHTML = html; else a.insertAdjacentHTML('beforeend', html);
+        bindSources(a, open => { turn.sourcesOpen = open; persist(); });
         bindCites(a); scrollDown();
       },
       chart(rawChart, replay) {
