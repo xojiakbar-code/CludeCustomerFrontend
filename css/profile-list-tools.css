@@ -189,3 +189,33 @@
 }
 .profile-scroll-list { overscroll-behavior: auto !important; }
 #studentsList > .empty-state { cursor: auto; }
+
+/* b79: karta sarlavhasi bosilsa ochiladi/yopiladi; cursor/scroll qopqoni yo'q */
+.plt-card-header { cursor: pointer; }
+.plt-chevron {
+    margin-left: auto; flex-shrink: 0;
+    width: 30px; height: 30px; padding: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 1px solid var(--border-color); border-radius: 8px;
+    background: var(--bg-hover); color: var(--text-muted);
+    font-size: .75rem; cursor: pointer;
+}
+.plt-chevron i { transition: transform .2s ease; }
+#paymentsSection.plt-collapsed .plt-chevron i,
+#debtsSection.plt-collapsed .plt-chevron i { transform: rotate(-90deg); }
+#paymentsSection.plt-collapsed > *:not(.plt-card-header),
+#debtsSection.plt-collapsed > *:not(.plt-card-header) { display: none !important; }
+#paymentsSection.plt-collapsed, #debtsSection.plt-collapsed {
+    height: auto !important; max-height: none !important;
+}
+/* To'lovlar/Qarzlar kartasi ustida kursor va g'ildirak ishlasin:
+   bo'sh/qisqa ro'yxat sahifa scrollini qamab qo'ymaydi, matn belgilanadi */
+#paymentsSection, #debtsSection,
+#paymentsSection .payments-list, #debtsSection .debts-list,
+#teacherDebtsList, #studentPaymentsHistoryList, #studentDebtsList {
+    cursor: auto;
+    user-select: text;
+    -webkit-user-select: text;
+    pointer-events: auto;
+    overscroll-behavior: auto !important;
+}

@@ -923,6 +923,25 @@ console.log('✅ i18n.js yuklandi (To\'liq tarjimalar bilan)');
             return lead + att + (who ? who[lang === 'ru' ? 0 : 1] + ' ' : '') + dm[3] + ' ' + what + trail;
         }
 
+        // b79: "(0 ta dars, 0:00 soat)" / "(2 ta)" / "2026-12 to'lovi"
+        let pm = s.match(/^\(?(\d+)\s+ta\s+dars,\s*(\d+):(\d{2})\s+soat\)?$/);
+        if (pm) {
+            const n = parseInt(pm[1], 10);
+            const open = s.startsWith('(') ? '(' : '', close = s.endsWith(')') ? ')' : '';
+            if (lang === 'ru') {
+                const w = (n % 10 === 1 && n % 100 !== 11) ? 'урок' : ((n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 'урока' : 'уроков');
+                return lead + open + n + ' ' + w + ', ' + pm[2] + ':' + pm[3] + ' часов' + close + trail;
+            }
+            return lead + open + n + (n === 1 ? ' lesson, ' : ' lessons, ') + pm[2] + ':' + pm[3] + ' hours' + close + trail;
+        }
+        pm = s.match(/^\(?(\d+)\s+ta\)?$/);
+        if (pm) {
+            const open = s.startsWith('(') ? '(' : '', close = s.endsWith(')') ? ')' : '';
+            return lead + open + pm[1] + (lang === 'ru' ? ' шт.' : '') + close + trail;
+        }
+        pm = s.match(/^(\d{4}-\d{2})\s+to'lovi$/);
+        if (pm) return lead + (lang === 'ru' ? 'Платёж за ' + pm[1] : 'Payment for ' + pm[1]) + trail;
+
         // Weekday sequence in one node: "DUSH SESH CHOR ..." / full names
         if (/^(DUSH|SESH|CHOR|PAY|JUMA|SHAN|YAK|Dushanba|Seshanba|Chorshanba|Payshanba|Juma|Shanba|Yakshanba)(\s+(DUSH|SESH|CHOR|PAY|JUMA|SHAN|YAK|Dushanba|Seshanba|Chorshanba|Payshanba|Juma|Shanba|Yakshanba))+$/.test(s)) {
             return lead + s.split(/\s+/).map(w => trExact(w, lang) || w).join(' ') + trail;
