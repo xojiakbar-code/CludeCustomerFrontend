@@ -102,14 +102,146 @@
     'presentation': '<rect x="3" y="4" width="18" height="12" rx="1"/><path d="M12 16v3M8 21l4-2 4 2M8 12l3-3 2 2 3-4"/>',
     'refresh': '<path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/>',
     'play': '<path d="M6 4l14 8-14 8z"/>',
+    'copy': '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
     'paperclip': '<path d="M21 12.5l-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8L13 5a3.7 3.7 0 0 1 5.2 5.2l-8.2 8.2a1.8 1.8 0 0 1-2.6-2.6L15 8.2"/>'
   };
   const icon = (name, size) => `<svg class="ai-ic" width="${size || 18}" height="${size || 18}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ICONS.sparkles}</svg>`;
   window.__aiIcon = icon;
 
+  // ── Kod kartasi: qora karta, syntax ranglari, copy, 60+ qatorda fayl ──
+  const codeStore = new Map(); // hash -> {code, filename, lang}
+  const codeHash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return 'c' + h.toString(36) + '_' + s.length; };
+  const LANG_EXT = { jsx: 'jsx', tsx: 'tsx', js: 'js', javascript: 'js', ts: 'ts', typescript: 'ts', css: 'css', html: 'html', json: 'json', py: 'py', python: 'py', sql: 'sql', sh: 'sh', bash: 'sh', md: 'md', txt: 'txt' };
+  const LANG_LABEL = { jsx: 'JSX', tsx: 'TSX', js: 'JavaScript', javascript: 'JavaScript', ts: 'TypeScript', typescript: 'TypeScript', css: 'CSS', html: 'HTML', json: 'JSON', py: 'Python', python: 'Python', sql: 'SQL', sh: 'Shell', bash: 'Shell', md: 'Markdown' };
+  function inferFilename(lang, code, hint) {
+    if (hint) return hint.split('/').pop();
+    const ext = LANG_EXT[lang] || 'txt';
+    if (/export default function App|function App\s*\(|const App\s*=/.test(code)) return 'App.' + (ext === 'txt' ? 'jsx' : ext);
+    if (lang === 'css') return 'App.css';
+    if (lang === 'html' || /<!doctype html/i.test(code)) return 'index.html';
+    if (lang === 'py' || lang === 'python') return 'main.py';
+    if (lang === 'json') return 'data.json';
+    if (/import .* from ['"]react['"]/.test(code)) return 'App.jsx';
+    return 'kod.' + ext;
+  }
+  // Yengil syntax tokenizer (xavfsiz: har token escape qilinadi)
+  function highlight(code, lang) {
+    const kw = {
+      js: 'const let var function return if else for while import from export default new class extends async await try catch throw switch case break continue typeof null undefined true false this',
+      css: '', html: '', py: 'def return if elif else for while import from class try except with as pass None True False lambda print in not and or is',
+      json: 'true false null'
+    };
+    const keywords = new Set(((kw[lang] || kw.js) + ' ' + (['jsx','tsx','ts','typescript'].includes(lang) ? kw.js + ' interface type enum' : '')).split(' '));
+    const re = /(\/\*[\s\S]*?\*\/|\/\/[^\n]*|#[^\n]*|<!--[\s\S]*?-->)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|(<\/?[A-Za-z][\w.-]*|\/?>)|([A-Za-z_$][\w$-]*)(?=\s*:)|([A-Za-z_$][\w$]*)(?=\s*\()|\b(\d[\d_]*(?:\.\d+)?(?:px|rem|em|%|vh|vw|s|ms)?)\b|([A-Za-z_$][\w$-]*)|([\s\S])/g;
+    let out = '', m;
+    while ((m = re.exec(code))) {
+      const [full, comment, str, tag, prop, fn, num, word] = m;
+      if (comment && (lang !== 'css' || comment.startsWith('/*')) && !(comment.startsWith('#') && !['py','python','sh','bash'].includes(lang))) out += `<span class="tk-com">${esc(comment)}</span>`;
+      else if (str) out += `<span class="tk-str">${esc(str)}</span>`;
+      else if (tag && ['html','jsx','tsx'].includes(lang)) out += `<span class="tk-tag">${esc(tag)}</span>`;
+      else if (prop && ['css','json'].includes(lang)) out += `<span class="tk-prop">${esc(prop)}</span>`;
+      else if (fn) out += `<span class="tk-fn">${esc(fn)}</span>`;
+      else if (num) out += `<span class="tk-num">${esc(num)}</span>`;
+      else if (word && keywords.has(word)) out += `<span class="tk-kw">${esc(word)}</span>`;
+      else out += esc(full);
+    }
+    return out;
+  }
+  function codeCardHtml(lang, hint, code, streaming, idx) {
+    code = code.replace(/\n+$/, '');
+    const lines = code ? code.split('\n').length : 0;
+    const filename = inferFilename(lang, code, hint);
+    const id = codeHash(filename + '\n' + code);
+    codeStore.set(id, { code, filename, lang });
+    const sizeKb = Math.max(1, Math.round(new Blob([code]).size / 102.4) / 10);
+    const gutter = Array.from({ length: lines }, (_, i) => i + 1).join('\n');
+    const card = `<div class="ai-code-card" data-code-idx="${idx}">
+      <div class="ai-code-head"><span class="ai-code-name">${icon('file', 14)} ${esc(filename)}</span>
+      <span class="ai-code-meta">${esc(LANG_LABEL[lang] || lang || 'Kod')} · ${lines} qator</span>
+      <span class="ai-code-btns">
+        ${lines > 18 ? `<button type="button" class="ai-code-btn ai-code-expand" data-code-expand="${idx}">Barchasini ko'rsatish</button>` : ''}
+        <button type="button" class="ai-code-btn" data-code-copy="${id}" aria-label="Nusxalash">${icon('copy', 14)}<span>Copy</span></button>
+      </span></div>
+      <div class="ai-code-scroll${streaming ? ' streaming' : ''}"><pre class="ai-code-gutter" aria-hidden="true">${gutter}</pre><pre class="ai-code-pre"><code>${highlight(code, lang)}</code></pre></div>
+    </div>`;
+    // 60 qatordan ortiq tayyor kod — avtomatik fayl ko'rinishida
+    if (!streaming && lines > 60) {
+      const first = (code.split('\n').find(l => l.trim()) || '').trim().slice(0, 60);
+      return `<div class="ai-code-file" data-code-idx="${idx}">
+        <div class="ai-code-file-main">${icon('file', 22)}
+          <div class="ai-code-file-info"><div class="ai-code-file-name">${esc(filename)}</div>
+          <div class="ai-code-file-meta">${esc(first)}<br>${lines} qator · ${sizeKb} KB</div></div>
+          <span class="ai-code-btns">
+            <button type="button" class="ai-code-btn" data-code-preview="${idx}">Ko'rish</button>
+            <button type="button" class="ai-code-btn" data-code-copy="${id}">${icon('copy', 14)}<span>Copy</span></button>
+            <button type="button" class="ai-code-btn ai-code-dl" data-code-download="${id}">${icon('download', 14)}<span>Yuklab olish</span></button>
+          </span></div>
+        <div class="ai-code-preview" hidden>${card}</div>
+      </div>`;
+    }
+    return card;
+  }
+  function bindCode(root) {
+    if (!root) return;
+    root._codeState = root._codeState || {};
+    const applyState = () => {
+      root.querySelectorAll('[data-code-idx]').forEach(el => {
+        const st = root._codeState[el.dataset.codeIdx] || {};
+        const card = el.classList.contains('ai-code-card') ? el : el.querySelector('.ai-code-card');
+        if (card) card.classList.toggle('expanded', !!st.expanded);
+        const expBtn = el.querySelector('[data-code-expand]');
+        if (expBtn) expBtn.textContent = st.expanded ? "Yig'ish" : "Barchasini ko'rsatish";
+        const prev = el.querySelector('.ai-code-preview');
+        if (prev) prev.hidden = !st.preview;
+        const prevBtn = el.querySelector('[data-code-preview]');
+        if (prevBtn) prevBtn.textContent = st.preview ? 'Yopish' : "Ko'rish";
+      });
+      // Stream paytida scroll faqat kod kartasi ichida pastga tushadi
+      root.querySelectorAll('.ai-code-scroll.streaming').forEach(sc => { sc.scrollTop = sc.scrollHeight; });
+    };
+    applyState();
+    root.querySelectorAll('[data-code-copy]').forEach(btn => {
+      btn.onclick = async () => {
+        const rec = codeStore.get(btn.dataset.codeCopy); if (!rec) return;
+        try { await navigator.clipboard.writeText(rec.code); }
+        catch (e) {
+          const ta = document.createElement('textarea'); ta.value = rec.code; document.body.appendChild(ta);
+          ta.select(); try { document.execCommand('copy'); } catch (e2) {} ta.remove();
+        }
+        const span = btn.querySelector('span'); const old = span ? span.textContent : '';
+        if (span) span.textContent = 'Nusxalandi';
+        btn.classList.add('done');
+        setTimeout(() => { if (span) span.textContent = old; btn.classList.remove('done'); }, 1600);
+      };
+    });
+    root.querySelectorAll('[data-code-download]').forEach(btn => {
+      btn.onclick = () => {
+        const rec = codeStore.get(btn.dataset.codeDownload); if (!rec) return;
+        const url = URL.createObjectURL(new Blob([rec.code], { type: 'text/plain;charset=utf-8' }));
+        const a = document.createElement('a'); a.href = url; a.download = rec.filename;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+      };
+    });
+    root.querySelectorAll('[data-code-expand]').forEach(btn => {
+      btn.onclick = () => {
+        const idx = btn.dataset.codeExpand;
+        root._codeState[idx] = { ...(root._codeState[idx] || {}), expanded: !(root._codeState[idx] || {}).expanded };
+        applyState();
+      };
+    });
+    root.querySelectorAll('[data-code-preview]').forEach(btn => {
+      btn.onclick = () => {
+        const idx = btn.dataset.codePreview;
+        root._codeState[idx] = { ...(root._codeState[idx] || {}), preview: !(root._codeState[idx] || {}).preview };
+        applyState();
+      };
+    });
+  }
+
   // Markdown (xavfsiz: avval escape) — sarlavha, ro'yxat, jadval, summa uzilmaydi
   function md(text) {
-    const lines = esc(text).split('\n'); let html = '', inList = null, inTable = false, tableRow = 0, inCode = false;
+    const lines = String(text ?? '').split('\n'); let html = '', inList = null, inTable = false, tableRow = 0, codeIdx = 0;
     const inline = s => s
       .replace(/!\[([^\]]*)\]\((https:\/\/[^)\s]+|data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+)\)/g, (m, alt, url) => `<img class="ai-md-img" src="${url}" alt="${alt}" loading="lazy" data-zoom="${url}">`)
       .replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
@@ -120,9 +252,22 @@
       .replace(/(\+998[\d ]{9,})/g, '<span class="ai-amount">$1</span>');
     const closeTable = () => { if (inTable) { html += '</tbody></table></div>'; inTable = false; } };
     const closeList = () => { if (inList) { html += `</${inList}>`; inList = null; } };
-    for (const line of lines) {
-      if (/^\s*```/.test(line)) { closeList(); closeTable(); html += inCode ? '</code></pre>' : '<pre class="ai-code"><code>'; inCode = !inCode; continue; }
-      if (inCode) { html += line + '\n'; continue; }
+    for (let li2 = 0; li2 < lines.length; li2++) {
+      const rawLine = lines[li2];
+      const fence = rawLine.match(/^\s*```\s*([A-Za-z0-9+#-]+)?\s*(?::\s*(\S+)|\s+(\S+))?\s*$/);
+      if (fence) {
+        closeList(); closeTable();
+        const lang = (fence[1] || '').toLowerCase();
+        const hint = fence[2] || fence[3] || '';
+        const buf = []; let closed = false;
+        while (++li2 < lines.length) {
+          if (/^\s*```\s*$/.test(lines[li2])) { closed = true; break; }
+          buf.push(lines[li2]);
+        }
+        html += codeCardHtml(lang, hint, buf.join('\n'), !closed, codeIdx++);
+        continue;
+      }
+      const line = esc(rawLine);
       if (/^\s*\|.*\|\s*$/.test(line)) {
         closeList();
         const cells = line.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
@@ -147,7 +292,6 @@
       if (line.trim()) html += `<p>${inline(line)}</p>`;
     }
     closeList(); closeTable();
-    if (inCode) html += '</code></pre>';
     return html;
   }
 
@@ -182,7 +326,7 @@
   function renderEmpty() {
     box().innerHTML = `
     <div class="ai-empty">
-      <div class="ai-luna-hero"><img class="luna-logo-img" src="assets/luna-logo.png?v=20261216b59" alt="Luna"></div>
+      <div class="ai-luna-hero"><img class="luna-logo-img" src="assets/luna-logo.png?v=20261216b60" alt="Luna"></div>
       <p>CRM bo'yicha savol bering yoki buyruq yozing — Luna reja tuzib, qadam-baqadam bajaradi va har bir qadamni ko'rsatib turadi.</p>
       ${configured ? `<div class="ai-chips">
         ${[['triangle-alert', "Qarzdorlarni ko'rsat"], ['calendar-check', 'Bugungi davomat qanday?'], ['chart-column', 'Shu oy daromad qancha?'], ['image-search', 'Toshkent rasmini topib ber'], ['image-plus', "O'quv markazi uchun rasm generatsiya qil"]].map(([ic, c]) => `<button class="ai-chip" data-chip="${esc(c)}">${icon(ic, 15)}${esc(c)}</button>`).join('')}
@@ -204,8 +348,10 @@
     const empty = box().querySelector('.ai-empty'); if (empty) empty.remove();
     const wrap = document.createElement('div');
     wrap.className = 'ai-msg ' + role;
-    wrap.innerHTML = `<div class="ai-avatar ${role === 'user' ? '' : 'luna'}">${role === 'user' ? icon('user-round', 17) : '<img src="assets/luna-sparkle.png?v=20261216b59" alt="Luna">'}</div><div class="ai-bubble"></div>`;
-    wrap.querySelector('.ai-bubble').innerHTML = role === 'user' ? esc(text).replace(/\n/g, '<br>') : md(text);
+    wrap.innerHTML = `<div class="ai-avatar ${role === 'user' ? '' : 'luna'}">${role === 'user' ? icon('user-round', 17) : '<img src="assets/luna-sparkle.png?v=20261216b60" alt="Luna">'}</div><div class="ai-bubble"></div>`;
+    const bubEl = wrap.querySelector('.ai-bubble');
+    bubEl.innerHTML = role === 'user' ? esc(text).replace(/\n/g, '<br>') : md(text);
+    if (role !== 'user') bindCode(bubEl);
     box().appendChild(wrap); scrollDown();
     return wrap.querySelector('.ai-bubble');
   }
@@ -218,7 +364,7 @@
     const empty = box().querySelector('.ai-empty'); if (empty) empty.remove();
     const wrap = document.createElement('div');
     wrap.className = 'ai-msg assistant';
-    wrap.innerHTML = `<div class="ai-avatar luna"><img src="assets/luna-sparkle.png?v=20261216b59" alt="Luna"></div>
+    wrap.innerHTML = `<div class="ai-avatar luna"><img src="assets/luna-sparkle.png?v=20261216b60" alt="Luna"></div>
       <div class="ai-bubble" style="flex:1;min-width:0">
         <div class="ai-activity open" hidden>
           <button class="ai-activity-head" type="button">${icon('list-checks', 16)}<span class="ai-act-title">Ishlayapman...</span><span class="chev">${icon('chevron-down', 16)}</span></button>
@@ -366,7 +512,7 @@
         clearLoading(); // birinchi javob matni kelishi bilan nuqtalar/Thinking yo'qoladi
         if (rawText !== undefined) { turn.answer = rawText; persist(); }
         const a = wrap.querySelector('.ai-answer'); const gal = a.querySelector('.ai-gallery'); const conf = a.querySelector('.ai-confirm');
-        a.innerHTML = html; if (gal) a.appendChild(gal); if (conf) a.appendChild(conf); bindZoom(a); scrollDown();
+        a.innerHTML = html; if (gal) a.appendChild(gal); if (conf) a.appendChild(conf); bindZoom(a); bindCode(a); scrollDown();
       },
       images(imgs, replay) {
         this.hidePending();

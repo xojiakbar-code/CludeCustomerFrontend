@@ -224,3 +224,30 @@ h3.ai-h{font-size:1.12rem}h4.ai-h{font-size:1.02rem}h5.ai-h{font-size:.95rem}
 /* AI javobi cardsiz: fon/border yo'q (ChatGPT uslubi), foydalanuvchi pufagi o'z fonida qoladi */
 .ai-msg.assistant .ai-bubble{flex:1;min-width:0;max-width:none;background:transparent;border:none;box-shadow:none;padding:6px 2px}
 @media(max-width:768px){.ai-msg.assistant .ai-bubble{max-width:none}}
+
+/* Kod kartasi: har ikki temada qora, ichida scroll, tashqariga chiqmaydi */
+.ai-code-card{background:#0d1117;border:1px solid #30363d;border-radius:14px;margin:10px 0;max-width:100%;box-sizing:border-box;overflow:hidden;color:#e6edf3}
+.ai-code-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;background:#161b22;border-bottom:1px solid #30363d;font-size:.82rem}
+.ai-code-name{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:#e6edf3;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ai-code-meta{color:#8b949e;white-space:nowrap}
+.ai-code-btns{margin-left:auto;display:inline-flex;gap:6px;flex-wrap:wrap}
+.ai-code-btn{display:inline-flex;align-items:center;gap:5px;background:#21262d;color:#e6edf3;border:1px solid #30363d;border-radius:999px;padding:4px 11px;font:inherit;font-size:.78rem;font-weight:600;cursor:pointer;white-space:nowrap}
+.ai-code-btn:hover{background:#30363d}
+.ai-code-btn.done{color:#3fb950;border-color:#3fb950}
+.ai-code-scroll{display:flex;max-height:420px;overflow:auto;max-width:100%}
+.ai-code-card.expanded .ai-code-scroll{max-height:none}
+.ai-code-gutter{margin:0;padding:12px 10px 12px 14px;text-align:right;color:#6e7681;font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;user-select:none;border-right:1px solid #21262d;flex-shrink:0}
+.ai-code-pre{margin:0;padding:12px 16px;font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;flex:1}
+.ai-code-pre code{background:none;padding:0;color:#e6edf3;font:inherit}
+.tk-kw{color:#ff7b72}.tk-str{color:#a5d6ff}.tk-com{color:#8b949e;font-style:italic}.tk-num{color:#79c0ff}
+.tk-fn{color:#ffa657}.tk-tag{color:#7ee787}.tk-prop{color:#79c0ff}
+/* 60+ qator kod: fayl kartasi */
+.ai-code-file{background:#0d1117;border:1px solid #30363d;border-radius:14px;margin:10px 0;max-width:100%;box-sizing:border-box;overflow:hidden;color:#e6edf3}
+.ai-code-file-main{display:flex;align-items:center;gap:12px;padding:12px 14px;flex-wrap:wrap}
+.ai-code-file-info{flex:1;min-width:160px}
+.ai-code-file-name{font-weight:700;color:#e6edf3}
+.ai-code-file-meta{color:#8b949e;font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:420px}
+.ai-code-preview{border-top:1px solid #30363d}
+.ai-code-preview .ai-code-card{margin:0;border:none;border-radius:0}
+.ai-code-preview[hidden]{display:none!important}
+@media(max-width:768px){.ai-code-scroll{max-height:340px}.ai-code-file-meta{max-width:200px}}
