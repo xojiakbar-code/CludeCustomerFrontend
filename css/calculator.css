@@ -32,7 +32,7 @@
 .calc-history-check,.calc-history-selectall input{width:15px;height:15px;accent-color:#de2c2c;cursor:pointer;flex-shrink:0}
 .calc-history-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin-top:8px}
 .calc-hist-del{background:linear-gradient(180deg,#f04438,#de2c2c);color:#fff;border:1px solid #c81e1e;border-radius:6px;padding:6px 10px;font-size:calc(.72rem * var(--calc-u));font-weight:600;font-family:inherit;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 1px 3px rgba(0,0,0,.3);transition:filter .15s ease,transform .15s ease}
-.calc-hist-del:hover:not(:disabled){filter:brightness(1.1);transform:translateY(-1px)}
+.calc-hist-del:hover:not(:disabled){filter:brightness(1.1);}
 .calc-hist-del:disabled{opacity:.45;cursor:not-allowed}
 .calc-history-item{display:flex;align-items:center;gap:8px;padding:calc(5px * var(--calc-u)) calc(6px * var(--calc-u));border-radius:6px;cursor:pointer;font-size:calc(.85rem * var(--calc-u));font-variant-numeric:tabular-nums}
 .calc-history-text{flex:1;min-width:0;text-align:right;overflow-wrap:anywhere}

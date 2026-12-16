@@ -430,7 +430,6 @@ const I18N = {
 
     setLanguage(lang) {
         if (!this.languages[lang] || this._isUpdating) return;
-        if (lang === this.currentLanguage) return;
         
         this._isUpdating = true;
         this.currentLanguage = lang;
@@ -494,6 +493,7 @@ const I18N = {
             });
 
             document.documentElement.lang = this.currentLanguage;
+            if (window.I18NEngine) window.I18NEngine.apply();
         });
     },
 
@@ -583,7 +583,7 @@ style.textContent = `
         color: var(--text-primary);
         cursor: pointer;
         font-size: 0.85rem;
-        transition: all 0.3s ease;
+        transition: border-color .2s ease, background-color .2s ease;
         font-weight: 500;
     }
     
@@ -610,11 +610,6 @@ style.textContent = `
         font-weight: 500;
     }
     
-    .lang-option:hover {
-        border-color: var(--text-muted);
-        transform: translateY(-2px);
-        box-shadow: 0 4px 12px rgba(0,0,0,0.08);
-    }
     
     .lang-option.active {
         border-color: var(--text-primary);
@@ -627,10 +622,19 @@ style.textContent = `
         border-color: var(--text-primary);
     }
     
-    [data-theme="dark"] .lang-option:hover {
-        box-shadow: 0 4px 12px rgba(255,255,255,0.05);
-    }
     
+
+    /* b72: hover never moves anything (color/shadow only); language buttons have no hover at all */
+    .lang-option:hover { border-color: var(--border-color); background: var(--bg-card); box-shadow: none; transform: none; }
+    .lang-option.active:hover { border-color: var(--text-primary); background: var(--bg-active); }
+    button:hover, .btn:hover, a:hover, .nav-link:hover, .card:hover, .stat-card:hover,
+    .ai-btn:hover, .ai-chip:hover, .ai-img-btn:hover, .btn-glossy:hover, .btn-apple-glossy:hover,
+    .btn-add-money:hover, .btn-excel:hover, .btn-pdf:hover, .theme-toggle:hover,
+    .theme-toggle-btn:hover, .theme-toggle-header:hover, .back-button:hover,
+    .salary-item:hover, .lesson-remove:hover, .calc-hist-del:hover, .notification-link:hover {
+        transform: none !important;
+    }
+
     @media (max-width: 480px) {
         .lang-option {
             padding: 6px 12px;
@@ -662,3 +666,241 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 console.log('✅ i18n.js yuklandi (To\'liq tarjimalar bilan)');
+
+// ============================================================
+// ⭐ TO'LIQ SAHIFA TARJIMASI (b72)
+// Exact UI phrases + dynamic patterns; user data is not translated
+// because only known Uzbek UI strings are replaced.
+// ============================================================
+(function () {
+    const PHRASES = window.I18N_PHRASES || {};
+    const norm = s => String(s).replace(/[‘’ʻʼ`´]/g, "'").replace(/\s+/g, ' ').trim();
+    const byNorm = new Map();
+    Object.keys(PHRASES).forEach(k => byNorm.set(norm(k), PHRASES[k]));
+
+    // Extra core vocabulary / dynamic fragments not always present as full strings
+    const EXTRA = {
+        "Dushanba": ["Понедельник", "Monday"], "Seshanba": ["Вторник", "Tuesday"],
+        "Chorshanba": ["Среда", "Wednesday"], "Payshanba": ["Четверг", "Thursday"],
+        "Juma": ["Пятница", "Friday"], "Shanba": ["Суббота", "Saturday"], "Yakshanba": ["Воскресенье", "Sunday"],
+        "DUSH": ["ПН", "MON"], "SESH": ["ВТ", "TUE"], "CHOR": ["СР", "WED"], "PAY": ["ЧТ", "THU"],
+        "JUMA": ["ПТ", "FRI"], "SHAN": ["СБ", "SAT"], "YAK": ["ВС", "SUN"],
+        "Yanvar": ["Январь", "January"], "Fevral": ["Февраль", "February"], "Mart": ["Март", "March"],
+        "Aprel": ["Апрель", "April"], "May": ["Май", "May"], "Iyun": ["Июнь", "June"],
+        "Iyul": ["Июль", "July"], "Avgust": ["Август", "August"], "Sentabr": ["Сентябрь", "September"],
+        "Oktabr": ["Октябрь", "October"], "Noyabr": ["Ноябрь", "November"], "Dekabr": ["Декабрь", "December"],
+        "yanvar": ["января", "January"], "fevral": ["февраля", "February"], "mart": ["марта", "March"],
+        "aprel": ["апреля", "April"], "may": ["мая", "May"], "iyun": ["июня", "June"],
+        "iyul": ["июля", "July"], "avgust": ["августа", "August"], "sentabr": ["сентября", "September"],
+        "oktabr": ["октября", "October"], "noyabr": ["ноября", "November"], "dekabr": ["декабря", "December"],
+        "ta": ["шт.", "pcs"], "so'm": ["сум", "UZS"], "kun": ["дней", "days"], "oy": ["мес.", "mo."],
+        "yil": ["лет", "years"], "soat": ["часов", "hours"], "daqiqa": ["минут", "minutes"], "soniya": ["секунд", "seconds"],
+        "oldin": ["назад", "ago"], "keyin": ["через", "in"], "hozir": ["сейчас", "now"],
+        "Bugun": ["Сегодня", "Today"], "Kecha": ["Вчера", "Yesterday"], "Ertaga": ["Завтра", "Tomorrow"],
+        "Hozir faol": ["Активно сейчас", "Active now"], "Joriy": ["Текущее", "Current"],
+        "Qurilmalar": ["Устройства", "Devices"], "Barchasini tugatish": ["Завершить все", "End all sessions"],
+        "Tugatish": ["Завершить", "End session"], "Boshqa qurilmalar": ["Другие устройства", "Other devices"],
+        "Boshqa qurilmalar mavjud emas": ["Других устройств нет", "No other devices"],
+        "Sizning hisobingizga ulangan qurilmalar": ["Устройства, подключённые к вашему аккаунту", "Devices connected to your account"],
+        "Kirish": ["Войти", "Log in"], "Chiqish": ["Выйти", "Log out"],
+        "Tasdiqlash": ["Подтвердить", "Confirm"], "Davom ettirish": ["Продолжить", "Continue"],
+        "Manbalar": ["Источники", "Sources"], "Bajarildi": ["Выполнено", "Done"],
+        "Ishlayapman...": ["Работаю...", "Working..."], "Reja tuzayapman...": ["Составляю план...", "Making a plan..."],
+        "Thinking...": ["Thinking...", "Thinking..."],
+        "Yangi chat": ["Новый чат", "New chat"], "Eski chatlar": ["Старые чаты", "Old chats"],
+        "Xabar yozing...": ["Напишите сообщение...", "Type a message..."],
+        "daqiqa oldin": ["минут назад", "minutes ago"], "soat oldin": ["часов назад", "hours ago"],
+        "kun oldin": ["дней назад", "days ago"], "soniya oldin": ["секунд назад", "seconds ago"],
+        "Xatolik": ["Ошибка", "Error"], "Muvaffaqiyatli": ["Успешно", "Successful"],
+        "kun qoldi": ["дней осталось", "days left"], "oy qoldi": ["мес. осталось", "months left"],
+        "ta o'quvchi": ["учеников", "students"], "ta o'qituvchi": ["учителей", "teachers"],
+        "ta xodim": ["сотрудников", "staff"], "ta guruh": ["групп", "groups"], "ta fan": ["предметов", "subjects"],
+        "ta to'lov": ["платежей", "payments"], "ta xabar": ["сообщений", "messages"],
+        "Toggle theme": ["Сменить тему", "Toggle theme"], "Menu": ["Меню", "Menu"]
+    };
+    Object.keys(EXTRA).forEach(k => { if (!byNorm.has(norm(k))) byNorm.set(norm(k), { ru: EXTRA[k][0], en: EXTRA[k][1] }); });
+
+    // Template phrases containing {} -> regex
+    const templates = [];
+    byNorm.forEach((v, k) => {
+        if (k.includes('{}')) {
+            const rx = new RegExp('^' + k.split('{}').map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+?)') + '$');
+            templates.push({ rx, v });
+        }
+    });
+
+    function trExact(s, lang) {
+        const hit = byNorm.get(norm(s));
+        return hit ? (hit[lang] || s) : null;
+    }
+
+    function translate(raw, lang) {
+        if (!raw || lang === 'uz') return raw;
+        const lead = (raw.match(/^\s*/) || [''])[0];
+        const trail = (raw.match(/\s*$/) || [''])[0];
+        const s = norm(raw);
+        if (!s || !/[A-Za-z']/.test(s)) return raw;
+        let hit = trExact(s, lang);
+        if (hit !== null) return lead + hit + trail;
+
+        for (const t of templates) {
+            const m = s.match(t.rx);
+            if (m) {
+                let out = t.v[lang] || s, i = 1;
+                out = out.replace(/\{\}/g, () => translate(m[i++] || '', lang).trim());
+                return lead + out + trail;
+            }
+        }
+        // "Label: value" / "Label — value": translate known label, keep value (names/data)
+        let m = s.match(/^([^:—–-]{2,60})([:—–-])\s+(.+)$/);
+        if (m) {
+            const label = trExact(m[1], lang);
+            if (label !== null) return lead + label + m[2] + ' ' + translate(m[3], lang).trim() + trail;
+        }
+        // Parenthesised suffix/prefix
+        m = s.match(/^(.+?)\s*\((.+)\)$/);
+        if (m) {
+            const a = trExact(m[1], lang), b = translate(m[2], lang).trim();
+            if (a !== null) return lead + a + ' (' + b + ')' + trail;
+        }
+        // Number + known phrase, e.g. "12 ta", "5 daqiqa oldin", "3 kun qoldi"
+        m = s.match(/^([\d][\d\s.,%]*)\s+(.+)$/);
+        if (m) {
+            const rest = translate(m[2], lang).trim();
+            if (rest !== m[2]) return lead + m[1].trim() + ' ' + rest + trail;
+        }
+        // Known phrase + number / amount
+        m = s.match(/^(.+?)\s+([\d][\d\s.,%]*\s*(?:so'm|ta|kun|oy|yil|%)?)$/i);
+        if (m) {
+            const head = trExact(m[1], lang);
+            if (head !== null) return lead + head + ' ' + translate(m[2], lang).trim() + trail;
+        }
+        // Date with Uzbek month: "16 dekabr 2026" / "16-dekabr"
+        m = s.match(/^(\d{1,2})[-\s]+([A-Za-z']+)(?:\s+(\d{4}))?(.*)$/);
+        if (m) {
+            const mon = trExact(m[2], lang);
+            if (mon !== null && /^(yanvar|fevral|mart|aprel|may|iyun|iyul|avgust|sentabr|oktabr|noyabr|dekabr)$/i.test(m[2])) {
+                return lead + m[1] + ' ' + mon + (m[3] ? ' ' + m[3] : '') + (m[4] || '') + trail;
+            }
+        }
+        // Slash / bullet separated UI fragments, each exact
+        if (/[•|/]/.test(s) && s.length < 120) {
+            const parts = s.split(/\s*([•|/])\s*/);
+            let changed = false;
+            const out = parts.map(p => {
+                if (/^[•|/]$/.test(p)) return ' ' + p + ' ';
+                const h = trExact(p, lang) || translate(p, lang).trim();
+                if (h !== p) changed = true;
+                return h;
+            }).join('').replace(/\s+/g, ' ').trim();
+            if (changed) return lead + out + trail;
+        }
+        // Emoji/symbol prefix + known phrase
+        m = s.match(/^([^\p{L}\p{N}]{1,4})\s*(.+)$/u);
+        if (m && m[2].length > 1) {
+            const rest = trExact(m[2], lang);
+            if (rest !== null) return lead + m[1].trim() + ' ' + rest + trail;
+        }
+        return raw;
+    }
+
+    const originals = new WeakMap();   // text node -> original Uzbek
+    const attrOriginals = new WeakMap(); // element -> {attr: original}
+    let applying = false;
+    const SKIP = 'script,style,code,pre,textarea,.ai-answer-text,.ai-msg.user,.ai-code-card,[data-no-i18n]';
+
+    function translateTextNode(node, lang) {
+        const parent = node.parentElement;
+        if (!parent || parent.closest(SKIP)) return;
+        if (!originals.has(node)) {
+            const key = parent.dataset && parent.dataset.i18n;
+            const uzText = key && window.I18N && I18N.languages.uz.translations[key];
+            originals.set(node, uzText || node.nodeValue);
+        }
+        const orig = originals.get(node);
+        const next = lang === 'uz' ? orig : translate(orig, lang);
+        if (node.nodeValue !== next) node.nodeValue = next;
+    }
+    function translateAttrs(el, lang) {
+        if (el.closest && el.closest(SKIP)) return;
+        let store = attrOriginals.get(el);
+        if (!store) { store = {}; attrOriginals.set(el, store); }
+        ['placeholder', 'title', 'aria-label', 'alt'].forEach(attr => {
+            if (!el.hasAttribute || !el.hasAttribute(attr)) return;
+            if (!(attr in store)) store[attr] = el.getAttribute(attr);
+            const orig = store[attr];
+            const next = lang === 'uz' ? orig : translate(orig, lang);
+            if (el.getAttribute(attr) !== next) el.setAttribute(attr, next);
+        });
+        if ((el.tagName === 'INPUT') && /^(button|submit|reset)$/i.test(el.type || '') && el.value) {
+            if (!('value' in store)) store.value = el.value;
+            el.value = lang === 'uz' ? store.value : translate(store.value, lang);
+        }
+    }
+    function walk(root, lang) {
+        if (!root) return;
+        if (root.nodeType === 3) { translateTextNode(root, lang); return; }
+        if (root.nodeType !== 1 && root.nodeType !== 9 && root.nodeType !== 11) return;
+        const el = root.nodeType === 1 ? root : document.body;
+        if (!el) return;
+        if (el.closest && el.closest(SKIP) && el !== document.body) return;
+        translateAttrs(el, lang);
+        el.querySelectorAll && el.querySelectorAll('[placeholder],[title],[aria-label],[alt],input[type="button"],input[type="submit"]').forEach(n => translateAttrs(n, lang));
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
+            acceptNode(n) {
+                const p = n.parentElement;
+                if (!p || p.closest(SKIP)) return NodeFilter.FILTER_REJECT;
+                return /\S/.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+            }
+        });
+        const nodes = [];
+        while (walker.nextNode()) nodes.push(walker.currentNode);
+        nodes.forEach(n => translateTextNode(n, lang));
+    }
+
+    let origTitle = null;
+    function apply() {
+        const lang = (window.I18N && I18N.currentLanguage) || localStorage.getItem('admin-language') || 'uz';
+        if (applying) return;
+        applying = true;
+        try {
+            if (origTitle === null) origTitle = document.title;
+            document.title = lang === 'uz' ? origTitle : translate(origTitle, lang);
+            document.documentElement.lang = lang;
+            walk(document.body, lang);
+        } finally { applying = false; }
+    }
+
+    const observer = new MutationObserver(muts => {
+        if (applying) return;
+        const lang = (window.I18N && I18N.currentLanguage) || 'uz';
+        applying = true;
+        try {
+            muts.forEach(mu => {
+                if (mu.type === 'characterData') {
+                    // External change: new original unless it equals our translation
+                    const node = mu.target;
+                    const orig = originals.get(node);
+                    const expected = orig !== undefined && lang !== 'uz' ? translate(orig, lang) : orig;
+                    if (node.nodeValue !== expected && node.nodeValue !== orig) originals.set(node, node.nodeValue);
+                    translateTextNode(node, lang);
+                } else {
+                    mu.addedNodes.forEach(n => walk(n, lang));
+                    if (mu.type === 'attributes') translateAttrs(mu.target, lang);
+                }
+            });
+        } finally { applying = false; }
+    });
+
+    function start() {
+        apply();
+        if (document.body) observer.observe(document.body, {
+            childList: true, subtree: true, characterData: true,
+            attributes: true, attributeFilter: ['placeholder', 'title', 'aria-label', 'alt']
+        });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+    else start();
+
+    window.I18NEngine = { apply, translate, phrases: byNorm.size };
+})();

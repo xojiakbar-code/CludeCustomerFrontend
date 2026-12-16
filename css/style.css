@@ -2945,7 +2945,7 @@ body {
 
 .notification-link:hover {
     background: var(--bg-hover) !important;
-    transform: scale(1.05);
+    
 }
 
 /* Sidebar badge */
