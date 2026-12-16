@@ -8,6 +8,7 @@
   let messages = [];       // backend formati
   let display = [];        // {role, text}
   let configured = false, busy = false, defaults = {}, attached = null;
+  let pastedFiles = []; // uzun paste -> fayl chip + R2 upload
   let abortCtl = null, stopRequested = false, confirmResolve = null; // {mime,data,preview,url,name,isImage,textExcerpt}
   let currentChatId = localStorage.getItem('cludeLunaChatId') || null;
   let savedKeys = {}; // provider -> {keyMasked, model} (har provayder kaliti alohida)
@@ -984,17 +985,30 @@
 
   async function send(text, displayText) {
     text = String(text || '').trim();
-    const img = attached; attached = null; renderAttach();
-    if ((!text && !img) || busy) return;
+    const img = attached;
+    const pasted = pastedFiles.slice();
+    if ((!text && !img && !pasted.length) || busy) return;
     if (!configured) { openSettings(); return; }
-    if (!text) text = 'Bu rasmda nima bor? Tasvirlab ber.';
+    busy = true; setSendState(true);
+    // Yuklanish tugashini kutamiz — fayl R2'ga chiqib, havola bilan ketadi
+    if (pasted.some(a => a.state === 'uploading')) await Promise.allSettled(pasted.map(a => a.upload));
+    attached = null; pastedFiles = []; renderAttach();
+    if (!text) text = pasted.length ? "Shu kod ishlamayapti — sababini topib, tuzatilgan variantini ber." : 'Bu rasmda nima bor? Tasvirlab ber.';
     busy = true; stopRequested = false; setSendState(true);
-    const bub = addBubble('user', displayText || text);
+    const bub = addBubble('user', displayText || (pasted.length && !String(displayText || '').trim() && text.startsWith('Shu kod') ? '' : text));
+    pasted.forEach(a => bub.insertAdjacentHTML('beforeend', pasteChipHtml(a, false)));
+    bindPasteChips(bub);
     if (img?.isImage) bub.insertAdjacentHTML('afterbegin', `<img class="ai-md-img" src="${img.preview}" alt="Yuborilgan rasm">`);
     if (img && !img.isImage) bub.insertAdjacentHTML('beforeend', `<a class="ai-file-chip" href="${esc(img.url || '#')}" target="_blank" rel="noopener">${icon('file', 15)} ${esc(img.name || 'Fayl')}</a>`);
-    const attachments = img ? [{ name: img.name || 'rasm', url: img.url || '', mime: img.mime, isImage: !!img.isImage }] : [];
-    display.push({ role: 'user', text: displayText || text, attachments });
+    const attachments = [
+      ...pasted.map(a => ({ name: a.name, fileName: a.fileName, url: a.url || '', mime: a.mime, isImage: false, pasted: true, lang: a.lang, lines: a.lines, size: a.size, content: a.content, truncated: !!a.truncated, state: a.url ? 'uploaded' : 'error' })),
+      ...(img ? [{ name: img.name || 'rasm', url: img.url || '', mime: img.mime, isImage: !!img.isImage }] : [])
+    ];
+    display.push({ role: 'user', text: displayText || (pasted.length && text.startsWith('Shu kod') ? '' : text), attachments });
     let content = text;
+    pasted.forEach(a => {
+      content += `\n\n[Qo'yilgan fayl: ${a.fileName} · ${a.lines} qator${a.url ? ' · ' + a.url : ''}]\n\`\`\`${a.lang}:${a.fileName}\n${a.content}\n\`\`\`${a.truncated ? '\n[Izoh: fayl 200KB dan oshgani uchun qisqartirilgan]' : ''}`;
+    });
     if (img?.url) content += `\n[Biriktirilgan fayl: ${img.name || 'fayl'}](${img.url})`;
     if (img?.textExcerpt) content += `\nFayl mazmuni (boshi):\n${img.textExcerpt}`;
     messages.push(img?.isImage ? { role: 'user', content, images: [{ mime: img.mime, data: img.data }] } : { role: 'user', content });
@@ -1036,12 +1050,81 @@
     send(text, 'Davom ettirish');
   }
 
+
+  // ── Uzun paste -> haqiqiy fayl (ChatGPT uslubi): chip + Cloudflare R2 upload ──
+  const PASTE_MAX_CHARS = 200000; // saqlash/yuborish cap (~200KB), oshsa qisqartiriladi
+  const isLongPaste = t => { const x = String(t || ''); return x.length > 3000 || x.split('\n').length > 40; };
+  const fmtSize = n => n < 1024 ? n + ' B' : n < 1048576 ? (Math.round(n / 102.4) / 10) + ' KB' : (Math.round(n / 104857.6) / 10) + ' MB';
+  function detectPaste(text) {
+    const t = String(text || '');
+    const lines = t.split('\n').length;
+    const size = new Blob([t]).size;
+    let name = '', lang = 'txt', mime = 'text/plain';
+    const head = t.slice(0, 600);
+    const fileHint = head.match(/(?:\/\/|#|<!--|\/\*)\s*(?:src\/)?([A-Za-z0-9_.-]+\.(jsx|tsx|js|ts|css|html|json|py|sql|md))\b/) || head.match(/\b(src\/[A-Za-z0-9_\/.-]+\.(jsx|tsx|js|ts|css|html))\b/);
+    const hasJsx = /<[A-Za-z][\w.-]*(\s[^>]*)?>/.test(t) && /(import|export|function|const|return)/.test(t);
+    if (fileHint) { name = fileHint[1].split('/').pop(); lang = fileHint[2]; }
+    else if (/^\s*<!doctype html/i.test(t) || /<html[\s>]/i.test(head)) { name = 'index.html'; lang = 'html'; }
+    else if (/(export\s+default\s+(function\s+)?App\b|function\s+App\s*\(|const\s+App\s*=)/.test(t) && (hasJsx || /from\s+['"]react['"]/.test(t))) { name = 'App.jsx'; lang = 'jsx'; }
+    else if (/from\s+['"]react['"]/.test(t) || hasJsx) { const m = t.match(/export\s+default\s+(?:function\s+)?([A-Z][A-Za-z0-9_]*)/); name = (m ? m[1] : 'komponent') + '.jsx'; lang = 'jsx'; }
+    else if (/^\s*[{[]/.test(t) && /"\w+"\s*:/.test(head)) { name = 'data.json'; lang = 'json'; }
+    else if (/(^|\n)\s*[.#]?[A-Za-z][\w-]*\s*\{[^}]*:[^}]*\}/.test(t) && !/(function|const|import|export)\s/.test(head)) { name = 'style.css'; lang = 'css'; }
+    else if (/(^|\n)\s*(def\s+\w+\(|import\s+\w+|from\s+\w+\s+import)/.test(t)) { name = 'main.py'; lang = 'py'; }
+    else if (/(^|\n)\s*(const|let|var|function|import|export|class)\s/.test(t)) { name = 'kod.js'; lang = 'js'; }
+    const MIME = { jsx: 'text/jsx', tsx: 'text/tsx', js: 'text/javascript', ts: 'text/typescript', css: 'text/css', html: 'text/html', json: 'application/json', py: 'text/x-python', sql: 'application/sql', md: 'text/markdown', txt: 'text/plain' };
+    mime = MIME[lang] || 'text/plain';
+    if (!name) name = "Qo'yilgan kod · " + lines + ' qator';
+    const fileName = /\.[a-z0-9]+$/i.test(name) ? name : 'qoyilgan-kod.txt';
+    return { name, fileName, lang, mime, lines, size };
+  }
+  const b64Utf8 = str => { const bytes = new TextEncoder().encode(str); let bin = ''; for (let i = 0; i < bytes.length; i += 32768) bin += String.fromCharCode(...bytes.subarray(i, i + 32768)); return btoa(bin); };
+  function addPastedFile(text) {
+    let content = String(text || '');
+    const truncated = content.length > PASTE_MAX_CHARS;
+    if (truncated) content = content.slice(0, PASTE_MAX_CHARS);
+    const meta = detectPaste(content);
+    const rec = { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), ...meta, content, truncated, state: 'uploading', url: '', open: false };
+    pastedFiles.push(rec);
+    renderAttach();
+    rec.upload = (async () => {
+      rec.url = await uploadToCloud(rec.fileName, rec.mime, b64Utf8(rec.content));
+      rec.state = rec.url ? 'uploaded' : 'error';
+      renderAttach();
+      return rec.url;
+    })();
+    return rec;
+  }
+  function pasteChipHtml(a, removable) {
+    const state = a.state === 'uploading' ? '<span class="ai-paste-state"><span class="ai-spin"></span> Yuklanyapman...</span>'
+      : a.state === 'error' ? '<span class="ai-paste-state err">Yuklanmadi — matn sifatida yuboriladi</span>'
+      : a.url ? `<span class="ai-paste-state ok">${icon('check', 13)} Cloudflare'ga yuklandi</span>` : '';
+    const dl = a.url ? `<a class="ai-paste-btn" href="${esc(a.url)}" target="_blank" rel="noopener" download="${esc(a.fileName || a.name)}" title="Yuklab olish">${icon('download', 14)}</a>` : '';
+    return `<span class="ai-paste-chip" data-paste-id="${esc(a.id || '')}">
+      <button type="button" class="ai-paste-main" data-paste-toggle title="Ko'rish">${icon('file', 17)}<span class="ai-paste-info"><strong>${esc(a.name)}</strong><small>${a.lines} qator · ${fmtSize(a.size || new Blob([a.content || '']).size)}${a.truncated ? ' · qisqartirilgan' : ''}</small>${state}</span>${icon('chevron-down', 15)}</button>
+      ${dl}${removable ? `<button type="button" class="ai-paste-btn danger" data-paste-remove aria-label="Olib tashlash">${icon('x', 14)}</button>` : ''}
+      <pre class="ai-paste-preview" ${a.open ? '' : 'hidden'}>${esc(a.content || '')}</pre></span>`;
+  }
+  function bindPasteChips(root) {
+    root.querySelectorAll('[data-paste-toggle]').forEach(btn => btn.onclick = () => {
+      const chip = btn.closest('.ai-paste-chip'); const pre = chip.querySelector('.ai-paste-preview');
+      if (pre) pre.hidden = !pre.hidden;
+      const rec = pastedFiles.find(x => x.id === chip.dataset.pasteId); if (rec) rec.open = pre ? !pre.hidden : false;
+    });
+    root.querySelectorAll('[data-paste-remove]').forEach(btn => btn.onclick = () => {
+      const id = btn.closest('.ai-paste-chip').dataset.pasteId;
+      pastedFiles = pastedFiles.filter(x => x.id !== id); renderAttach();
+    });
+  }
+
+  window.__lunaPaste = { isLongPaste, detectPaste, fmtSize };
   function renderAttach() {
     const row = $('aiAttachRow'); if (!row) return;
-    row.innerHTML = attached ? (attached.isImage
+    const one = attached ? (attached.isImage
       ? `<span class="ai-attach-chip"><img src="${attached.preview}" alt=""><button type="button" id="aiAttachRemove" aria-label="Olib tashlash">${icon('x', 13)}</button></span>`
       : `<span class="ai-attach-chip ai-attach-file">${icon('file', 16)} ${esc(attached.name || 'Fayl')}<button type="button" id="aiAttachRemove" aria-label="Olib tashlash">${icon('x', 13)}</button></span>`) : '';
+    row.innerHTML = pastedFiles.map(a => pasteChipHtml(a, true)).join('') + one;
     const rm = $('aiAttachRemove'); if (rm) rm.onclick = () => { attached = null; renderAttach(); };
+    bindPasteChips(row);
   }
   async function uploadToCloud(name, mime, base64) {
     try {
@@ -1171,9 +1254,11 @@
       else {
         const bub = addBubble(m.role, m.text || '');
         (m.attachments || []).forEach(a => {
-          if (a.isImage && a.url) bub.insertAdjacentHTML('afterbegin', `<img class="ai-md-img" src="${esc(a.url)}" alt="Rasm" data-zoom="${esc(a.url)}">`);
+          if (a.pasted) bub.insertAdjacentHTML('beforeend', pasteChipHtml(a, false));
+          else if (a.isImage && a.url) bub.insertAdjacentHTML('afterbegin', `<img class="ai-md-img" src="${esc(a.url)}" alt="Rasm" data-zoom="${esc(a.url)}">`);
           else if (a.url) bub.insertAdjacentHTML('beforeend', `<a class="ai-file-chip" href="${esc(a.url)}" target="_blank" rel="noopener">${icon('file', 15)} ${esc(a.name || 'Fayl')}</a>`);
         });
+        bindPasteChips(bub);
         bindZoom(bub);
       }
     });
@@ -1229,7 +1314,7 @@
     } catch (e) {}
   }
   function newChat() {
-    messages = []; display = []; currentChatId = null;
+    messages = []; display = []; currentChatId = null; pastedFiles = []; attached = null; renderAttach();
     localStorage.removeItem('cludeLunaChatId');
     try { localStorage.setItem(LS_KEY, JSON.stringify({ messages: [], display: [] })); } catch (e) {}
     renderEmpty(); loadHistory();
@@ -1268,7 +1353,12 @@
     $('aiAttachBtn').innerHTML = icon('paperclip', 19);
     $('aiAttachBtn').onclick = () => $('aiFile').click();
     $('aiFile').onchange = e => { attachFile(e.target.files[0]); e.target.value = ''; };
-    input.addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith('image/')); if (f) attachFile(f); });
+    input.addEventListener('paste', e => {
+      const f = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith('image/'));
+      if (f) attachFile(f);
+      const txt = e.clipboardData?.getData('text/plain') || '';
+      if (isLongPaste(txt)) { e.preventDefault(); addPastedFile(txt); input.focus(); }
+    });
     $('aiNewChat').onclick = () => { if (!busy) newChat(); };
     $('aiOpenSettings').onclick = openSettings;
     $('aiSettingsClose').onclick = closeSettings;

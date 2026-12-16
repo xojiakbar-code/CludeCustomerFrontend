@@ -296,3 +296,20 @@ h3.ai-h{font-size:1.12rem}h4.ai-h{font-size:1.02rem}h5.ai-h{font-size:.95rem}
 .ai-source-top{font-size:.76rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ai-source-title{font-size:.92rem;font-weight:600;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ai-source-snip{font-size:.82rem;color:var(--text-secondary);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+/* Uzun paste -> fayl chip (R2 upload holati bilan) */
+.ai-composer textarea{max-height:140px!important;overflow-y:auto!important;overscroll-behavior:contain}
+.ai-attach-row{flex-wrap:wrap}
+.ai-paste-chip{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px;max-width:100%;box-sizing:border-box;border:1px solid var(--border-color);border-radius:14px;background:var(--bg-card);color:var(--text-primary);padding:6px 8px 6px 6px}
+.ai-msg.user .ai-paste-chip{display:flex;margin-top:8px;background:var(--bg-card)}
+.ai-paste-main{display:inline-flex;align-items:center;gap:9px;background:none;border:none;color:inherit;font:inherit;cursor:pointer;text-align:left;padding:2px 4px;min-width:0}
+.ai-paste-info{display:flex;flex-direction:column;gap:0;min-width:0}
+.ai-paste-info strong{font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+.ai-paste-info small{font-size:.74rem;color:var(--text-muted);white-space:nowrap}
+.ai-paste-state{display:inline-flex;align-items:center;gap:5px;font-size:.72rem;color:#0a84ff;font-weight:600}
+.ai-paste-state.ok{color:#30d158}.ai-paste-state.err{color:#ff9f0a}
+.ai-paste-state .ai-spin{width:11px;height:11px;border-color:rgba(10,132,255,.25);border-top-color:#0a84ff}
+.ai-paste-btn{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;border:1px solid var(--border-color);background:var(--bg-hover);color:var(--text-primary);cursor:pointer;text-decoration:none;flex-shrink:0}
+.ai-paste-btn.danger{color:#ff453a}
+.ai-paste-preview{flex-basis:100%;margin:4px 0 2px;max-height:260px;overflow:auto;background:#0d1117;color:#e6edf3;border-radius:10px;padding:12px;font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;max-width:100%;box-sizing:border-box}
+.ai-paste-preview[hidden]{display:none!important}
