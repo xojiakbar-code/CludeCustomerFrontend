@@ -309,36 +309,76 @@
 
   // Sozlamalar
 
-  const MODEL_DEFAULTS = { groq: 'llama-3.3-70b-versatile', gemini: 'gemini-2.5-flash', openai: 'gpt-4o-mini', anthropic: 'claude-sonnet-4-5' };
-  const MODEL_OWNER = [
-    [/^gemini[-.]/i, 'gemini', 'Google Gemini'],
-    [/^(gpt[-.]|o[134][-.])/i, 'openai', 'OpenAI'],
-    [/^claude[-.]/i, 'anthropic', 'Anthropic (Claude)'],
-    [/^(llama[-.]|meta-llama\/|mixtral[-.]|gemma2?[-.]|qwen[-.]|deepseek[-.]|moonshotai\/)/i, 'groq', 'Groq']
-  ];
+  const MODEL_DEFAULTS = { groq: 'openai/gpt-oss-120b', gemini: 'gemini-2.5-flash', openai: 'gpt-4o-mini', anthropic: 'claude-sonnet-4-5' };
+  const CURATED_MODELS = {
+    groq: [
+      { id: 'openai/gpt-oss-120b', label: 'GPT-OSS 120B (tavsiya)' },
+      { id: 'openai/gpt-oss-20b', label: 'GPT-OSS 20B (tez)' },
+      { id: 'qwen/qwen3.8-27b', label: 'Qwen3.8 27B' },
+      { id: 'openai/gpt-oss-safeguard-20b', label: 'GPT-OSS Safeguard 20B' }
+    ],
+    gemini: [
+      { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash (tavsiya)' },
+      { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro (kuchli)' },
+      { id: 'gemini-2.0-flash', label: 'Gemini 2.0 Flash' }
+    ],
+    openai: [
+      { id: 'gpt-4o-mini', label: 'GPT-4o mini (tavsiya)' },
+      { id: 'gpt-4o', label: 'GPT-4o' },
+      { id: 'gpt-4.1-mini', label: 'GPT-4.1 mini' }
+    ],
+    anthropic: [
+      { id: 'claude-sonnet-4-5', label: 'Claude Sonnet 4.5 (tavsiya)' },
+      { id: 'claude-haiku-4-5', label: 'Claude Haiku 4.5 (tez)' },
+      { id: 'claude-opus-4-5', label: 'Claude Opus 4.5 (kuchli)' }
+    ]
+  };
+  let curatedFromServer = null;
+  const liveModels = {}; // provider -> [{id,label}]
   function modelDefault(provider) { return (defaults && defaults[provider]) || MODEL_DEFAULTS[provider] || ''; }
-  function updateModelHint() {
-    const providerEl = $('aiProvider'), modelEl = $('aiModel'), hintEl = $('aiModelHint');
-    if (!providerEl || !modelEl) return;
-    const provider = providerEl.value, def = modelDefault(provider), value = modelEl.value.trim();
-    modelEl.placeholder = def;
-    if (!hintEl) return;
-    const owner = value ? MODEL_OWNER.find(([re]) => re.test(value)) : null;
-    if (owner && owner[1] !== provider) {
-      hintEl.textContent = 'Diqqat: "' + value + '" — ' + owner[2] + ' modeli, tanlangan provayderda ishlamaydi. Bo\u2018sh qoldirsangiz: ' + def + ' ishlatiladi.';
-      hintEl.classList.add('warn');
-    } else {
-      hintEl.textContent = value ? '' : 'Bo\u2018sh qoldirsangiz: ' + def + ' ishlatiladi';
-      hintEl.classList.remove('warn');
+  function curatedFor(provider) { return (curatedFromServer && curatedFromServer[provider]) || CURATED_MODELS[provider] || []; }
+  function selectedModel() {
+    const sel = $('aiModel');
+    if (!sel) return '';
+    if (sel.value === '__custom') return $('aiModelCustom').value.trim();
+    return sel.value;
+  }
+  function populateModels(provider, keepValue) {
+    const sel = $('aiModel'); if (!sel) return;
+    const list = liveModels[provider] || curatedFor(provider);
+    const want = keepValue || sel.value || modelDefault(provider);
+    sel.innerHTML = '';
+    list.forEach(m => { const o = document.createElement('option'); o.value = m.id; o.textContent = m.label || m.id; sel.appendChild(o); });
+    const custom = document.createElement('option'); custom.value = '__custom'; custom.textContent = 'Boshqa (qo‘lda yozish)'; sel.appendChild(custom);
+    if (want && want !== '__custom' && ![...sel.options].some(o => o.value === want)) {
+      // Saqlangan model ro'yxatda bo'lmasa ham ko'rinsin
+      const o = document.createElement('option'); o.value = want; o.textContent = want; sel.insertBefore(o, custom);
     }
+    sel.value = want && [...sel.options].some(o => o.value === want) ? want : modelDefault(provider);
+    syncCustomVisibility();
+  }
+  function syncCustomVisibility() {
+    const sel = $('aiModel'), custom = $('aiModelCustom');
+    if (sel && custom) custom.style.display = sel.value === '__custom' ? '' : 'none';
+  }
+  function setModelValue(provider, value) {
+    populateModels(provider, value || modelDefault(provider));
+  }
+  function updateModelHint() {
+    const providerEl = $('aiProvider'), hintEl = $('aiModelHint');
+    if (!providerEl || !hintEl) return;
+    hintEl.classList.remove('warn');
+    hintEl.textContent = liveModels[providerEl.value]
+      ? 'Ro‘yxat kalitingiz bilan provayderdan olindi (' + liveModels[providerEl.value].length + ' ta model).'
+      : 'Kalitni kiritib "Modellarni yangilash" bossangiz, mavjud modellar provayderdan olinadi.';
   }
   async function loadSettings() {
     try {
       const res = await fetch(apiBase() + '/api/ai/settings', { headers: { Authorization: 'Bearer ' + token() } });
       const d = await res.json();
-      configured = !!d.configured; defaults = d.defaults || {};
+      configured = !!d.configured; defaults = d.defaults || {}; curatedFromServer = d.curated || null;
       $('aiStatus').textContent = configured ? `${d.provider} · ${d.model}` : 'Ulanmagan';
-      if (configured) { $('aiProvider').value = d.provider; $('aiModel').value = d.model; $('aiKey').placeholder = d.keyMasked; }
+      if (configured) { $('aiProvider').value = d.provider; setModelValue(d.provider, d.model); $('aiKey').placeholder = d.keyMasked; } else populateModels($('aiProvider').value);
       $('aiDisconnect').style.display = configured ? '' : 'none';
       updateModelHint();
     } catch (e) { $('aiStatus').textContent = 'Serverga ulanib bo\'lmadi'; }
@@ -370,8 +410,27 @@
     $('aiSettingsModal').addEventListener('click', e => { if (e.target.id === 'aiSettingsModal') closeSettings(); });
     const hints = { groq: "Bepul Groq kalit: console.groq.com → API Keys → Create API Key. Juda tez ishlaydi.", gemini: 'Bepul Gemini kalit: aistudio.google.com → Get API key. Rasm generatsiya ham ishlaydi.', openai: 'OpenAI kalit: platform.openai.com → API keys. Rasm generatsiya ham ishlaydi.', anthropic: 'Claude kalit: console.anthropic.com → API Keys.' };
     const setHint = () => { const h = $('aiKeyHint'); if (h) h.textContent = 'Kalit serverda shifrlangan saqlanadi, hech kimga ko\'rinmaydi. ' + (hints[$('aiProvider').value] || ''); };
-    $('aiProvider').onchange = e => { const cur = $('aiModel').value.trim(); const known = Object.keys(MODEL_DEFAULTS).map(modelDefault); if (!cur || known.includes(cur)) $('aiModel').value = ''; setHint(); updateModelHint(); };
-    $('aiModel').addEventListener('input', updateModelHint);
+    $('aiProvider').onchange = () => { populateModels($('aiProvider').value, modelDefault($('aiProvider').value)); setHint(); updateModelHint(); };
+    $('aiModel').addEventListener('change', () => { $('aiModel').classList.remove('ai-attn'); syncCustomVisibility(); });
+    $('aiRefreshModels').onclick = async () => {
+      const btn = $('aiRefreshModels'); btn.disabled = true; btn.textContent = 'Olyapman...';
+      $('aiSettingsErr').textContent = '';
+      try {
+        const provider = $('aiProvider').value;
+        const res = await fetch(apiBase() + '/api/ai/models', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() },
+          body: JSON.stringify({ provider, apiKey: $('aiKey').value.trim() })
+        });
+        const d = await res.json();
+        if (!d.success) throw new Error(d.message || 'Xato');
+        liveModels[provider] = d.models || [];
+        const cur = selectedModel();
+        populateModels(provider, liveModels[provider].some(m => m.id === cur) ? cur : modelDefault(provider));
+        updateModelHint();
+        $('aiSettingsOk').textContent = liveModels[provider].length + ' ta model topildi, ro‘yxatdan tanlang.';
+      } catch (e) { $('aiSettingsErr').textContent = e.message; }
+      finally { btn.disabled = false; btn.textContent = 'Modellarni yangilash'; }
+    };
     setHint(); updateModelHint();
     $('aiKeyEye').innerHTML = icon('eye', 17);
     $('aiKeyEye').onclick = () => { const k = $('aiKey'); k.type = k.type === 'password' ? 'text' : 'password'; $('aiKeyEye').innerHTML = icon(k.type === 'password' ? 'eye' : 'eye-off', 17); };
@@ -381,7 +440,7 @@
       try {
         const res = await fetch(apiBase() + '/api/ai/settings', {
           method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() },
-          body: JSON.stringify({ provider: $('aiProvider').value, model: $('aiModel').value.trim(), apiKey: $('aiKey').value.trim() })
+          body: JSON.stringify({ provider: $('aiProvider').value, model: selectedModel(), apiKey: $('aiKey').value.trim() })
         });
         const d = await res.json();
         if (!d.success) throw new Error(d.message || 'Xato');
@@ -390,7 +449,7 @@
         await loadSettings();
         if (!display.length) renderEmpty();
         setTimeout(closeSettings, 700);
-      } catch (e) { $('aiSettingsErr').textContent = e.message; }
+      } catch (e) { $('aiSettingsErr').textContent = e.message; if (/404/.test(e.message)) { $('aiModel').classList.add('ai-attn'); $('aiModel').focus(); } }
       finally { btn.disabled = false; btn.textContent = 'Saqlash va tekshirish'; }
     };
     $('aiDisconnect').onclick = async () => {

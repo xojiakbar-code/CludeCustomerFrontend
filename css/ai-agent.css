@@ -113,3 +113,7 @@
 
 .ai-model-hint{font-size:.8rem;color:var(--text-muted);margin-top:6px;line-height:1.45}
 .ai-model-hint.warn{color:#ff9f0a;font-weight:600}
+
+.ai-model-row{display:flex;gap:8px}.ai-model-row select{flex:1;min-width:0}.ai-model-row .ai-btn{white-space:nowrap}
+.ai-field select.ai-attn{border-color:#ff453a;box-shadow:0 0 0 3px rgba(255,69,58,.25)}
+@media(max-width:560px){.ai-model-row{flex-direction:column}}
