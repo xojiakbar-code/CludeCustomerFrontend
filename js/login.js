@@ -58,13 +58,20 @@ document.addEventListener('DOMContentLoaded', () => {
     passwordInput.classList.remove('success', 'error');
 
     let blockTimer = null, blockLeft = 0;
-    function startBlockCountdown(sec, msg) {
+    const BLOCK_TPL = {
+        uz: "{attempts} ta xato urinish! IP va qurilma {minutes} daqiqaga bloklandi. {minutes} daqiqadan keyin qayta urining.",
+        ru: "{attempts} неверные попытки! IP и устройство заблокированы на {minutes} мин. Попробуйте через {minutes} мин.",
+        en: "{attempts} failed attempts! IP and device blocked for {minutes} minutes. Try again in {minutes} minutes."
+    };
+    function startBlockCountdown(sec, tpl, attempts) {
         blockLeft = sec; btn.disabled = true;
         clearInterval(blockTimer);
-        const initMin = Math.max(1, Math.ceil(sec / 60)); const base = (msg || '').replace(new RegExp('\\b' + initMin + '\\b', 'g'), '{m}');
+        const lang = (localStorage.getItem('admin-language') || 'uz').slice(0, 2);
+        const base = (tpl && tpl.includes('{minutes}')) ? tpl : (BLOCK_TPL[lang] || BLOCK_TPL.uz);
+        const att = attempts || 3;
         const tick = () => {
             const mm = String(Math.floor(blockLeft / 60)).padStart(2, '0'), ss = String(blockLeft % 60).padStart(2, '0');
-            errorText.textContent = base.replace(/\{m\}/g, Math.max(1, Math.ceil(blockLeft / 60))) + ' (' + mm + ':' + ss + ')';
+            errorText.textContent = base.replace(/\{attempts\}/g, att).replace(/\{minutes\}/g, Math.max(1, Math.ceil(blockLeft / 60))) + ' (' + mm + ':' + ss + ')';
             errorDiv.classList.add('show');
             if (blockLeft-- <= 0) { clearInterval(blockTimer); btn.disabled = false; errorDiv.classList.remove('show'); }
         };
@@ -172,7 +179,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else {
                     errorText.textContent = result.message || I18N.t('error');
                     errorDiv.classList.add('show');
-                    if (result.blocked && result.retryAfterSeconds) startBlockCountdown(result.retryAfterSeconds, result.message);
+                    if (result.blocked && result.retryAfterSeconds) startBlockCountdown(result.retryAfterSeconds, result.messageTemplate, result.attempts);
                 }
                 
                 btn.innerHTML = '<i class="fas fa-sign-in-alt"></i> ' + I18N.t('login_btn');
