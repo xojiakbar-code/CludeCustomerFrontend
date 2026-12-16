@@ -22,8 +22,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
-    <link rel="stylesheet" href="css/sidebar.css?v=20261216b47" />
-    <link rel="stylesheet" href="css/style.css?v=20261216b47" />
+    <link rel="stylesheet" href="css/sidebar.css?v=20261216b48" />
+    <link rel="stylesheet" href="css/style.css?v=20261216b48" />
 
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
@@ -67,7 +67,7 @@
         /* ⭐ KPI KARTALAR (4 ustun) */
         .kpi-grid {
             display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
+            grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 16px;
             width: 100%;
             margin: 0 !important;
@@ -125,8 +125,17 @@
         .chart-body { position: relative; flex: 1; min-height: 250px; width: 100%; min-width: 0; }
 
         .occupancy-list { display: flex; flex-direction: column; gap: 16px; height: 250px; max-height: 250px; overflow-y: auto; overflow-x: hidden; padding-right: 4px; box-sizing: border-box; width: 100%; }
-        .occupancy-card { height: 341px; max-height: 341px; }
-        .btn-add-money { background: linear-gradient(180deg,#46d783,#1ba34f); color:#fff; border:1px solid #14883f; padding:10px 18px; border-radius:10px; font-weight:700; cursor:pointer; font-family:inherit; }
+        .occupancy-card { height: 341px; max-height: 341px; min-width:0; max-width:100%; box-sizing:border-box; }
+        .occupancy-empty { color:var(--text-muted); font-size:.85rem; text-align:center; margin:auto; padding:20px; }
+        .btn-add-money { background: linear-gradient(180deg,#46d783,#1ba34f); color:#fff; border:1px solid #14883f; padding:10px 18px; border-radius:10px; font-weight:700; cursor:pointer; font-family:inherit; box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 2px 8px rgba(0,0,0,.25); transition: transform .15s ease, filter .15s ease, box-shadow .15s ease; }
+        .btn-add-money:hover { filter:brightness(1.08); transform:translateY(-1px); }
+        /* Apple uslubi: oq/qora + Cloudflare yaltiroq (glossy) tugma */
+        .btn-apple-glossy { background:linear-gradient(180deg,#ffffff 0%,#e8e8ed 55%,#d1d1d6 100%); color:#000; border:1px solid rgba(0,0,0,.25); box-shadow: inset 0 1px 0 rgba(255,255,255,.9), inset 0 -1px 0 rgba(0,0,0,.12), 0 2px 10px rgba(0,0,0,.35); transition: transform .15s ease, filter .15s ease, box-shadow .15s ease; }
+        .btn-apple-glossy:hover { filter:brightness(1.05); transform:translateY(-1px); box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 6px 16px rgba(0,0,0,.35); }
+        .btn-apple-glossy:active { transform:translateY(0); filter:brightness(.96); }
+        [data-theme="light"] .btn-apple-glossy { background:linear-gradient(180deg,#3a3a3c 0%,#1c1c1e 55%,#000000 100%); color:#fff; border-color:#000; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -1px 0 rgba(0,0,0,.6), 0 2px 10px rgba(0,0,0,.3); }
+        .btn-glossy { box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 2px 8px rgba(0,0,0,.25); transition: transform .15s ease, filter .15s ease; }
+        .btn-glossy:hover { filter:brightness(1.08); transform:translateY(-1px); }
         .add-money-form label{display:block;font-size:.8rem;font-weight:600;margin:12px 0 6px;color:var(--text-primary)}
         .add-money-form input,.add-money-form select,.add-money-form textarea{width:100%;box-sizing:border-box;padding:11px 12px;border-radius:9px;border:1px solid var(--border-color);background:var(--bg-hover);color:var(--text-primary);font:inherit;outline:none}
         .occupancy-item { display: flex; flex-direction: column; gap: 6px; }
@@ -145,25 +154,9 @@
 
         /* ⭐ TUGMALAR */
         .btn-action { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 12px; border-radius: 8px; font-size: 0.75rem; font-weight: 600; cursor: pointer; border: 1px solid transparent; transition: all 0.2s; }
-        .btn-excel { background: linear-gradient(180deg, #21a366 0%, #107c41 100%); color: #fff; border-color: #0c5f31; padding: 8px 16px; }
+        .btn-excel { background: linear-gradient(180deg, #21a366 0%, #107c41 100%); color: #fff; border-color: #0c5f31; padding: 8px 16px; box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 2px 8px rgba(0,0,0,.25); transition: transform .15s ease, filter .15s ease; }
+        .btn-excel:hover { filter:brightness(1.08); transform:translateY(-1px); }
         .btn-red { background: linear-gradient(180deg, #ff6b61 0%, #d92d20 100%); color: #fff; border-color: #b42318; }
-        /* Tarix (kalkulyator) — Cloudflare uslubidagi qizil tugmalar */
-        .btn-cf-red { background:#de2c2c; color:#fff; border:1px solid #c81e1e; border-radius:6px; padding:9px 16px; font-size:.85rem; font-weight:600; font-family:inherit; cursor:pointer; box-shadow:0 1px 2px rgba(0,0,0,.18); transition:background .15s ease; }
-        .btn-cf-red:hover:not(:disabled) { background:#b42318; }
-        .btn-cf-red:active:not(:disabled) { background:#912018; }
-        .btn-cf-red:disabled { opacity:.45; cursor:not-allowed; }
-        .calc-hist-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
-        .calc-hist-toolbar label { display:inline-flex; align-items:center; gap:8px; font-size:.85rem; font-weight:600; color:var(--text-primary); cursor:pointer; }
-        .calc-hist-list { max-height:46vh; overflow-y:auto; border:1px solid var(--border-color); border-radius:12px; }
-        .calc-hist-row { display:flex; align-items:center; gap:12px; padding:11px 14px; border-bottom:1px solid var(--border-color); cursor:pointer; }
-        .calc-hist-row:last-child { border-bottom:none; }
-        .calc-hist-row:hover { background:var(--bg-hover); }
-        .calc-hist-row input[type="checkbox"], .calc-hist-toolbar input[type="checkbox"] { width:17px; height:17px; accent-color:#de2c2c; cursor:pointer; flex-shrink:0; }
-        .calc-hist-main { flex:1; min-width:0; text-align:right; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; color:var(--text-primary); font-weight:600; }
-        .calc-hist-date { font-size:.75rem; color:var(--text-muted); white-space:nowrap; }
-        .calc-hist-empty { text-align:center; color:var(--text-muted); padding:28px 16px; font-size:.9rem; }
-        .calc-hist-footer { display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end; margin-top:16px; }
-
         /* ⭐ MODAL */
         .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(5px); display: none; align-items: center; justify-content: center; z-index: 99999; padding: 20px; }
         .modal-overlay.active { display: flex; }
@@ -190,11 +183,13 @@
         .filter-presets { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
         .preset-btn { padding:8px 14px; border-radius:9px; border:1px solid var(--border-color); background:var(--bg-card); color:var(--text-primary); font:inherit; font-size:.85rem; font-weight:600; cursor:pointer; }
         .preset-btn:hover { background:var(--bg-hover); }
-        .preset-btn.active { background:var(--text-primary); color:var(--bg-card); border-color:var(--text-primary); }
+        .preset-btn.active { background:linear-gradient(180deg,#ffffff 0%,#e8e8ed 55%,#d1d1d6 100%); color:#000; border-color:rgba(0,0,0,.25); box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 2px 8px rgba(0,0,0,.3); }
+        [data-theme="light"] .preset-btn.active { background:linear-gradient(180deg,#3a3a3c 0%,#1c1c1e 55%,#000 100%); color:#fff; border-color:#000; }
         .filter-range { display:inline-flex; align-items:center; gap:6px; color:var(--text-muted); }
         .filter-range input[type="date"] { padding:7px 10px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-hover); color:var(--text-primary); font:inherit; font-size:.85rem; outline:none; }
         .toolbar-actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-        .btn-pdf { background:linear-gradient(180deg,#ff6b61,#d92d20); color:#fff; border-color:#b42318; padding:8px 16px; }
+        .btn-pdf { background:linear-gradient(180deg,#ff6b61,#d92d20); color:#fff; border-color:#b42318; padding:8px 16px; box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 2px 8px rgba(0,0,0,.25); transition: transform .15s ease, filter .15s ease; }
+        .btn-pdf:hover { filter:brightness(1.08); transform:translateY(-1px); }
         .filter-note { font-size:.78rem; color:var(--text-muted); margin:-12px 0 0 !important; }
         .chart-period { font-size:.85rem; color:var(--text-muted); font-weight:600; }
         /* ⭐ Maqsad */
@@ -204,12 +199,12 @@
         .goal-clear:hover { background:rgba(255,59,48,.1); }
         .goal-form { display:flex; gap:10px; flex-wrap:wrap; align-items:stretch; }
         .goal-amount { flex:1 1 220px; min-width:0; box-sizing:border-box; padding:11px 14px; border-radius:10px; border:1px solid var(--border-color); background:var(--bg-hover); color:var(--text-primary); font:inherit; font-weight:600; outline:none; }
-        .goal-amount:focus { border-color:#af52de; }
+        .goal-amount:focus { border-color:var(--text-primary); box-shadow:0 0 0 3px rgba(128,128,128,.25); }
         .goal-types { display:inline-flex; border:1px solid var(--border-color); border-radius:10px; overflow:hidden; }
         .goal-type-btn { padding:11px 18px; background:var(--bg-card); color:var(--text-muted); border:none; font:inherit; font-weight:700; cursor:pointer; }
-        .goal-type-btn.active[data-type="foyda"] { background:#34c759; color:#fff; }
-        .goal-type-btn.active[data-type="zarar"] { background:#ff9500; color:#fff; }
-        .goal-save { padding:11px 22px; border-radius:10px; border:1px solid #8e44ad; background:linear-gradient(180deg,#bf5af2,#af52de); color:#fff; font:inherit; font-weight:700; cursor:pointer; }
+        .goal-type-btn.active[data-type="foyda"] { background:linear-gradient(180deg,#46d783,#1ba34f); color:#fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.45); }
+        .goal-type-btn.active[data-type="zarar"] { background:linear-gradient(180deg,#ffb340,#f07d00); color:#fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.45); }
+        .goal-save { padding:11px 22px; border-radius:10px; font:inherit; font-weight:700; cursor:pointer; }
         .goal-hint { font-size:.82rem; color:var(--text-muted); margin:14px 0 0; overflow-wrap:anywhere; }
         .goal-progress-head { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-top:16px; font-size:.9rem; color:var(--text-primary); }
         .goal-bar-bg { height:16px; margin-top:8px; background:var(--bg-hover); border:1px solid var(--border-color); border-radius:8px; overflow:hidden; }
@@ -217,6 +212,10 @@
         .goal-bar-fill.zarar { background:linear-gradient(90deg,#ff9500,#ffcc00); }
         .goal-stats { display:flex; gap:8px 22px; flex-wrap:wrap; margin-top:12px; font-size:.88rem; color:var(--text-primary); }
         .goal-eta { font-size:.92rem; color:var(--text-primary); margin:10px 0 0; overflow-wrap:anywhere; }
+        .goal-alert { display:flex; gap:12px; align-items:flex-start; margin-top:16px; padding:14px 16px; border-radius:12px; background:linear-gradient(180deg,rgba(255,59,48,.22),rgba(255,59,48,.12)); border:1px solid rgba(255,59,48,.55); color:var(--text-primary); box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 4px 14px rgba(255,59,48,.18); }
+        .goal-alert i { color:#ff3b30; font-size:1.25rem; margin-top:1px; flex-shrink:0; }
+        .goal-alert strong { color:#ff3b30; }
+        .goal-alert p { margin:2px 0 0; font-size:.88rem; overflow-wrap:anywhere; }
         @media (max-width:560px) { .goal-form { flex-direction:column; } .goal-types { width:100%; } .goal-type-btn { flex:1; } .goal-save { width:100%; } }
         /* ⭐ Kutilayotgan tushum */
         .expected-card { height:auto; padding:20px !important; box-sizing:border-box; }
@@ -233,17 +232,17 @@
         @media (max-width:560px) { .expected-stats { grid-template-columns:minmax(0,1fr); } }
         /* ⭐ Kesimlar */
         .breakdown-grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:16px; width:100%; }
-        .breakdown-card { height:341px; max-height:341px; }
-        .breakdown-list { display:flex; flex-direction:column; gap:14px; overflow-y:auto; overflow-x:hidden; padding-right:4px; min-height:0; }
+        .breakdown-card { height:341px; max-height:341px; min-width:0; max-width:100%; box-sizing:border-box; }
+        .breakdown-list { display:flex; flex-direction:column; gap:14px; overflow-y:auto; overflow-x:hidden; padding-right:4px; min-height:0; flex:1; }
         .breakdown-name { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:55%; }
         .breakdown-subject { color:var(--text-muted); font-weight:500; }
         .breakdown-amount { white-space:nowrap; }
         .breakdown-pct { color:var(--text-muted); font-weight:500; }
-        .breakdown-empty { color:var(--text-muted); font-size:.85rem; text-align:center; padding:20px; }
+        .breakdown-empty { color:var(--text-muted); font-size:.85rem; text-align:center; padding:20px; margin:auto; }
         .methods-wrap { display:flex; gap:16px; align-items:center; flex:1; min-height:0; }
         .methods-chart { width:170px; height:170px; flex-shrink:0; position:relative; }
         .methods-wrap .breakdown-list { flex:1; max-height:250px; }
-        .subject-block { margin-top:14px; padding-top:12px; border-top:1px dashed var(--border-color); display:flex; flex-direction:column; gap:12px; overflow-y:auto; min-height:0; }
+        .subject-block { margin-top:14px; padding-top:12px; border-top:1px dashed var(--border-color); display:flex; flex-direction:column; gap:12px; overflow-y:auto; overflow-x:hidden; min-height:0; flex:0 1 42%; }
         .subject-title { font-size:.8rem; font-weight:700; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted); }
         /* ⭐ Qarzdorlar */
         .debtors-scroll { max-height:360px; overflow-y:auto; }
@@ -252,7 +251,7 @@
         .debtor-link:hover { text-decoration:underline; }
         .debtor-phone { color:#007aff; text-decoration:none; white-space:nowrap; }
         .overdue-badge { background:rgba(255,59,48,.14); color:#ff3b30; border:1px solid rgba(255,59,48,.35); padding:3px 9px; border-radius:20px; font-size:.78rem; font-weight:700; white-space:nowrap; }
-        @media (max-width: 1024px) { .breakdown-grid { grid-template-columns:minmax(0,1fr); } .breakdown-card { height:auto; max-height:none; } .breakdown-list { max-height:280px; } }
+        @media (max-width: 1024px) { .breakdown-grid { grid-template-columns:minmax(0,1fr); } .breakdown-card { height:341px; max-height:341px; } }
         @media (max-width: 560px) { .methods-wrap { flex-direction:column; } .methods-chart { width:150px; height:150px; } .toolbar-actions { width:100%; } }
         /* ⭐ PDF / chop etish */
         @media print {
@@ -280,8 +279,8 @@
             .reports-container { padding: 16px; }
         }
     </style>
-    <link rel="stylesheet" href="css/skeleton.css?v=20261216b47" />
-    <link rel="stylesheet" href="css/calculator.css?v=20261216b47" />
+    <link rel="stylesheet" href="css/skeleton.css?v=20261216b48" />
+    <link rel="stylesheet" href="css/calculator.css?v=20261216b48" />
 </head>
 <body>
     <div class="app-container">
@@ -394,13 +393,6 @@
                     </div>
                 </div>
                     <div class="kpi-card" style="pointer-events:none;">
-                    <div class="skeleton-box" style="width:48px; height:48px; border-radius:12px; flex-shrink:0;"></div>
-                    <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:4px;">
-                        <div class="skeleton-box" style="width:60%; height:14px;"></div>
-                        <div class="skeleton-box" style="width:40%; height:22px;"></div>
-                    </div>
-                </div>
-                                    <div class="kpi-card" style="pointer-events:none;">
                     <div class="skeleton-box" style="width:48px; height:48px; border-radius:12px; flex-shrink:0;"></div>
                     <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:4px;">
                         <div class="skeleton-box" style="width:60%; height:14px;"></div>
@@ -527,24 +519,6 @@
 
 
 
-    <div class="modal-overlay" id="calcHistoryModal">
-        <div class="modal-content" style="max-width:560px;">
-            <div class="modal-header">
-                <h3><i class="fas fa-history" style="color:#af52de;"></i> Kalkulyator tarixi</h3>
-                <button class="modal-close" id="calcHistoryClose" type="button" style="background:none;border:none;font-size:1.5rem;cursor:pointer;color:var(--text-muted);">×</button>
-            </div>
-            <div class="calc-hist-toolbar">
-                <label><input type="checkbox" id="calcHistSelectAll"> Barchasini belgilash</label>
-                <span id="calcHistCount" style="font-size:.82rem;color:var(--text-muted);"></span>
-            </div>
-            <div class="calc-hist-list" id="calcHistList"></div>
-            <div class="calc-hist-footer">
-                <button type="button" class="btn-cf-red" id="calcHistDeleteSelected"><i class="fas fa-trash-alt"></i> Belgilanganlarni o'chirish</button>
-                <button type="button" class="btn-cf-red" id="calcHistDeleteAll"><i class="fas fa-trash"></i> Barchasini o'chirish</button>
-            </div>
-        </div>
-    </div>
-
     <div class="modal-overlay" id="addMoneyModal">
         <div class="modal-content" style="max-width:440px;">
             <div class="modal-header">
@@ -581,12 +555,12 @@
     <script>
         window.__API_BASE_URL__ = 'https://cloud-api-lb.xojiakbarxasanboyev28.workers.dev';
     </script>
-    <script src="js/theme.js?v=20261216b47"></script>
-    <script src="js/api.js"></script>
-    <script src="js/auth.js?v=20261216b47"></script>
+    <script src="js/theme.js?v=20261216b48"></script>
+    <script src="js/api.js?v=20261216b48"></script>
+    <script src="js/auth.js?v=20261216b48"></script>
     <script src="js/i18n.js"></script>
-    <script src="js/utils.js?v=20261216b47"></script>
-    <script src="js/reports.js?v=20261216b47"></script>
-    <script src="js/calculator.js?v=20261216b47"></script>
+    <script src="js/utils.js?v=20261216b48"></script>
+    <script src="js/reports.js?v=20261216b48"></script>
+    <script src="js/calculator.js?v=20261216b48"></script>
 </body>
 </html>

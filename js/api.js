@@ -663,6 +663,10 @@ const API = {
         return this.post('/api/notifications/mark-all-read');
     },
 
+    async createGoalAlert(data) {
+        return this.post('/api/notifications/goal-alert', data);
+    },
+
     // ============================================================
     // SESSIONS
     // ============================================================

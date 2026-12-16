@@ -14,7 +14,7 @@
         try { localStorage.setItem(HIST_KEY, JSON.stringify(h.slice(0, 200))); } catch (e) {}
         try { window.dispatchEvent(new CustomEvent('clude-calc-history-changed')); } catch (e) {}
     }
-    // Shared history API (Hisobotlar "Tarix" card uses the same storage)
+    // Shared history API (tarix faqat kalkulyator ichida ko'rinadi)
     window.CludeCalcHistory = {
         list: loadHistory,
         set: function (h) { saveHistory(Array.isArray(h) ? h : []); },
@@ -74,7 +74,13 @@
             '<div class="calc-body">' +
             '<div class="calc-display"><div class="calc-expr" id="calcExpr"></div><div class="calc-value" id="calcValue">0</div></div>' +
             '<div class="calc-keys" id="calcKeys"></div>' +
-            '<div class="calc-history" id="calcHistory"><h4>Tarix <button type="button" id="calcHistClear">Tozalash</button></h4><div id="calcHistoryList"></div></div>' +
+            '<div class="calc-history" id="calcHistory"><h4>Tarix</h4>' +
+            '<div class="calc-history-tools"><label class="calc-history-selectall"><input type="checkbox" id="calcHistSelectAll"> Barchasini belgilash</label></div>' +
+            '<div id="calcHistoryList"></div>' +
+            '<div class="calc-history-actions">' +
+            '<button type="button" class="calc-hist-del" id="calcHistDeleteSelected" disabled>Belgilanganlarni o\'chirish</button>' +
+            '<button type="button" class="calc-hist-del" id="calcHistDeleteAll">Barchasini o\'chirish</button>' +
+            '</div></div>' +
             '</div><div class="calc-resize" id="calcResize"></div>';
         document.body.appendChild(win);
 
@@ -101,18 +107,37 @@
             }
             win.querySelector('#calcValue').textContent = val;
         }
+        function updateHistoryButtons() {
+            var h = loadHistory();
+            var checked = win.querySelectorAll('.calc-history-check:checked').length;
+            var delSel = win.querySelector('#calcHistDeleteSelected');
+            var delAll = win.querySelector('#calcHistDeleteAll');
+            var all = win.querySelector('#calcHistSelectAll');
+            if (delSel) delSel.disabled = checked === 0;
+            if (delAll) delAll.disabled = h.length === 0;
+            if (all) { all.disabled = h.length === 0; all.checked = h.length > 0 && checked === h.length; }
+        }
         function renderHistory() {
             var list = win.querySelector('#calcHistoryList');
             var h = loadHistory();
             list.innerHTML = h.length ? '' : '<div class="calc-history-empty">Tarix bo\'sh</div>';
-            h.forEach(function (item) {
+            h.forEach(function (item, idx) {
                 var d = document.createElement('div');
                 d.className = 'calc-history-item';
-                d.textContent = pretty(item.expr) + ' = ' + item.result;
+                var cb = document.createElement('input');
+                cb.type = 'checkbox'; cb.className = 'calc-history-check'; cb.dataset.index = idx;
+                cb.title = 'Belgilash';
+                cb.addEventListener('click', function (e) { e.stopPropagation(); });
+                cb.addEventListener('change', updateHistoryButtons);
+                var span = document.createElement('span');
+                span.className = 'calc-history-text';
+                span.textContent = pretty(item.expr) + ' = ' + item.result;
+                d.appendChild(cb); d.appendChild(span);
                 d.title = 'Bosilsa natija olinadi';
                 d.addEventListener('click', function () { expr = String(item.result); justEvaluated = false; render(); });
                 list.appendChild(d);
             });
+            updateHistoryButtons();
         }
         function press(k) {
             if (k === 'C') { expr = ''; justEvaluated = false; }
@@ -233,7 +258,25 @@
         win.querySelector('#calcHistBtn').addEventListener('click', function () {
             win.querySelector('#calcHistory').classList.toggle('show'); renderHistory();
         });
-        win.querySelector('#calcHistClear').addEventListener('click', function () { saveHistory([]); renderHistory(); });
+        win.querySelector('#calcHistSelectAll').addEventListener('change', function (e) {
+            win.querySelectorAll('.calc-history-check').forEach(function (c) { c.checked = e.target.checked; });
+            updateHistoryButtons();
+        });
+        win.querySelector('#calcHistDeleteSelected').addEventListener('click', function () {
+            var idx = {};
+            win.querySelectorAll('.calc-history-check:checked').forEach(function (c) { idx[Number(c.dataset.index)] = true; });
+            if (!Object.keys(idx).length) return;
+            saveHistory(loadHistory().filter(function (_, i) { return !idx[i]; }));
+            renderHistory();
+        });
+        win.querySelector('#calcHistDeleteAll').addEventListener('click', function () {
+            if (!loadHistory().length) return;
+            if (typeof window.appConfirm === 'function') {
+                window.appConfirm('Kalkulyator tarixining barchasi o\'chirilsinmi?').then(function (ok) {
+                    if (ok) { saveHistory([]); renderHistory(); }
+                });
+            } else { saveHistory([]); renderHistory(); }
+        });
         window.addEventListener('clude-calc-history-changed', renderHistory);
         window.addEventListener('resize', function () {
             if (fabState) { clampFab(); saveFab(); }

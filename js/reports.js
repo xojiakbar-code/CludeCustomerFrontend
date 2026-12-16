@@ -104,10 +104,29 @@ function pctChange(current, previous) {
 
 // ===== O'quvchi yordamchilari =====
 const studentIdOf = s => String(s?._id || s?.id || '');
+function parseMoneyValue(v) {
+    if (v === undefined || v === null || v === '') return 0;
+    if (typeof v === 'number') return isNaN(v) ? 0 : Math.max(0, v);
+    const num = parseFloat(String(v).replace(/[^\d.-]/g, ''));
+    return isNaN(num) ? 0 : Math.max(0, num);
+}
 function studentPlanAmount(s) {
-    const explicit = Number(s?.paymentAmount ?? s?.paymentamount) || 0;
+    const explicit = parseMoneyValue(s?.paymentAmount ?? s?.paymentamount);
     if (explicit > 0) return explicit;
-    return Number(s?.monthlyPayment ?? s?.monthlypayment ?? s?.monthly_payment ?? s?.monthlyFee) || 0;
+    return parseMoneyValue(s?.monthlyPayment ?? s?.monthlypayment ?? s?.monthly_payment ?? s?.monthlyFee);
+}
+// Oylik ekvivalent: kunlik to'lov x30, yillik /12 (paymentType bo'yicha)
+function studentMonthlyAmount(s) {
+    const amount = studentPlanAmount(s);
+    if (!(amount > 0)) return 0;
+    const t = String(s?.paymentType || s?.paymenttype || '').trim().toLowerCase();
+    if (t.includes('daily') || t.includes('kunlik')) return amount * 30;
+    if (t.includes('year') || t.includes('yillik')) return amount / 12;
+    return amount;
+}
+function isActiveStudent(s) {
+    const st = String(s?.status || 'active').trim().toLowerCase();
+    return st === 'active' || st === 'faol' || st === '';
 }
 function groupOfStudent(s, groups) {
     const direct = String(s?.group || '').trim();
@@ -129,7 +148,7 @@ function debtorsList(students, groups, now) {
         const dueRaw = s.nextPaymentDate || s.nextpaymentdate || '';
         const due = dueRaw ? new Date(dueRaw) : null;
         const dueValid = due && !isNaN(due);
-        if (!(debt > 0) && (s.status || 'active') === 'active' && studentPlanAmount(s) > 0
+        if (!(debt > 0) && isActiveStudent(s) && studentPlanAmount(s) > 0
             && dueValid && due <= n && !(Number(s.unpaidDebtCount) > 0)) {
             debt = studentPlanAmount(s);
         }
@@ -214,16 +233,18 @@ function subjectBreakdown(groupRows) {
 // ===== Kutilayotgan tushum (joriy oy) =====
 function expectedIncome(students, payments, now) {
     const n = now || new Date();
-    const expected = (students || [])
-        .filter(s => (s.status || 'active') === 'active')
-        .reduce((sum, s) => sum + studentPlanAmount(s), 0);
+    const active = (students || []).filter(s => isActiveStudent(s));
+    const withAmount = active.filter(s => studentMonthlyAmount(s) > 0);
+    const expected = withAmount.reduce((sum, s) => sum + studentMonthlyAmount(s), 0);
     const monthRange = rangeFor({ preset: 'month' }, n);
     const collected = sumRows((payments || []).filter(p =>
         isPaidRow(p) && reportPaymentType(p) === 'student_fee' && inRange(p, monthRange)));
     return {
         expected, collected,
         remaining: Math.max(expected - collected, 0),
-        pct: expected > 0 ? Math.min(100, Math.round(collected / expected * 100)) : 0
+        pct: expected > 0 ? Math.min(100, Math.round(collected / expected * 100)) : 0,
+        activeCount: active.length,
+        withAmountCount: withAmount.length
     };
 }
 
@@ -355,7 +376,7 @@ if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
         reportPaymentType, isIncome, isZarar, rangeFor, inRange, incomeRows, zararRows,
         profitFor, pctChange, debtorsList, methodBreakdown, groupBreakdown, subjectBreakdown,
-        expectedIncome, goalEstimate, goalDurationText, chartSeries, buildCsv, transactionRows, studentPlanAmount, normalizeMethodId
+        expectedIncome, goalEstimate, goalDurationText, chartSeries, buildCsv, transactionRows, studentPlanAmount, studentMonthlyAmount, isActiveStudent, parseMoneyValue, normalizeMethodId
     };
 }
 
@@ -422,88 +443,8 @@ if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded
         } finally { btn.disabled = false; }
     });
 
-    const histModal = document.getElementById('calcHistoryModal');
-    document.getElementById('calcHistoryClose')?.addEventListener('click', closeCalcHistory);
-    if (histModal) histModal.addEventListener('click', e => { if (e.target === histModal) closeCalcHistory(); });
-    document.getElementById('calcHistSelectAll')?.addEventListener('change', e => {
-        document.querySelectorAll('.calc-hist-check').forEach(c => { c.checked = e.target.checked; });
-        updateCalcHistButtons();
-    });
-    document.getElementById('calcHistDeleteSelected')?.addEventListener('click', deleteSelectedCalcHistory);
-    document.getElementById('calcHistDeleteAll')?.addEventListener('click', deleteAllCalcHistory);
-    window.addEventListener('clude-calc-history-changed', () => {
-        updateTarixCount();
-        if (histModal && histModal.classList.contains('active')) renderCalcHistoryModal();
-    });
-
     await loadAllData();
 });
-
-// ===== Kalkulyator tarixi (calculator.js bilan bir xil localStorage) =====
-function getCalcHistory() {
-    if (typeof window !== 'undefined' && window.CludeCalcHistory) return window.CludeCalcHistory.list();
-    try { const h = JSON.parse(localStorage.getItem('cludeCalcHistory') || '[]'); return Array.isArray(h) ? h : []; }
-    catch (e) { return []; }
-}
-function setCalcHistory(h) {
-    if (window.CludeCalcHistory) { window.CludeCalcHistory.set(h); return; }
-    try { localStorage.setItem('cludeCalcHistory', JSON.stringify(h)); } catch (e) {}
-    window.dispatchEvent(new CustomEvent('clude-calc-history-changed'));
-}
-function updateTarixCount() {
-    const el = document.getElementById('calcHistoryCount');
-    if (el) el.textContent = getCalcHistory().length + ' ta';
-}
-function openCalcHistory() {
-    renderCalcHistoryModal();
-    document.getElementById('calcHistoryModal')?.classList.add('active');
-}
-function closeCalcHistory() { document.getElementById('calcHistoryModal')?.classList.remove('active'); }
-function renderCalcHistoryModal() {
-    const list = document.getElementById('calcHistList');
-    if (!list) return;
-    const h = getCalcHistory();
-    const pretty = v => esc(String(v == null ? '' : v).replace(/\*/g, '×').replace(/\//g, '÷').replace(/-/g, '−'));
-    list.innerHTML = h.length ? h.map((item, i) => {
-        const d = item.at ? new Date(item.at) : null;
-        const dateStr = d && !isNaN(d) ? d.toLocaleString('uz-UZ', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
-        return `<label class="calc-hist-row">
-            <input type="checkbox" class="calc-hist-check" data-index="${i}">
-            <span class="calc-hist-date">${esc(dateStr)}</span>
-            <span class="calc-hist-main">${pretty(item.expr)} = ${esc(item.result)}</span>
-        </label>`;
-    }).join('') : '<div class="calc-hist-empty">Tarix bo\'sh — kalkulyatorda hisob qiling, natijalar shu yerda chiqadi.</div>';
-    list.querySelectorAll('.calc-hist-check').forEach(c => c.addEventListener('change', updateCalcHistButtons));
-    const all = document.getElementById('calcHistSelectAll');
-    if (all) { all.checked = false; all.disabled = !h.length; }
-    updateCalcHistButtons();
-}
-function updateCalcHistButtons() {
-    const h = getCalcHistory();
-    const checked = document.querySelectorAll('.calc-hist-check:checked').length;
-    const delSel = document.getElementById('calcHistDeleteSelected');
-    const delAll = document.getElementById('calcHistDeleteAll');
-    const count = document.getElementById('calcHistCount');
-    if (delSel) delSel.disabled = checked === 0;
-    if (delAll) delAll.disabled = h.length === 0;
-    if (count) count.textContent = h.length ? (checked ? checked + ' ta belgilandi / jami ' + h.length + ' ta' : 'Jami ' + h.length + ' ta') : '';
-    const all = document.getElementById('calcHistSelectAll');
-    if (all && h.length) all.checked = checked === h.length;
-}
-function deleteSelectedCalcHistory() {
-    const idx = new Set([...document.querySelectorAll('.calc-hist-check:checked')].map(c => Number(c.dataset.index)));
-    if (!idx.size) return;
-    setCalcHistory(getCalcHistory().filter((_, i) => !idx.has(i)));
-    renderCalcHistoryModal(); updateTarixCount();
-    showGlassToast('Belgilanganlar o\'chirildi');
-}
-async function deleteAllCalcHistory() {
-    if (!getCalcHistory().length) return;
-    if (typeof appConfirm === 'function' && !(await appConfirm('Kalkulyator tarixining barchasi o\'chirilsinmi?'))) return;
-    setCalcHistory([]);
-    renderCalcHistoryModal(); updateTarixCount();
-    showGlassToast('Tarix tozalandi');
-}
 
 function openAddMoney() {
     const m = document.getElementById('addMoneyModal');
@@ -531,7 +472,7 @@ const GOAL_KEY = 'cludeReportsGoal';
 function getGoal() {
     try {
         const g = JSON.parse(localStorage.getItem(GOAL_KEY) || 'null');
-        if (g && Number(g.amount) > 0) return { amount: Number(g.amount), type: g.type === 'zarar' ? 'zarar' : 'foyda' };
+        if (g && Number(g.amount) > 0) return { amount: Number(g.amount), type: g.type === 'zarar' ? 'zarar' : 'foyda', savedAt: g.savedAt || '' };
     } catch (e) {}
     return null;
 }
@@ -558,6 +499,23 @@ function clearGoal() {
     renderDashboard();
     showGlassToast('Maqsad o\'chirildi');
 }
+// Zarar maqsadga yetsa: Bildirishnomalarga 1 marta xabar (backend dedup qiladi).
+// Kalit: tur+summa+saqlangan vaqt — maqsad o'zgarsa yangi xabar boradi.
+const zararGoalNotified = new Set();
+function notifyZararGoalReached(goal, est) {
+    const key = 'zarar:' + est.amount + ':' + (goal.savedAt || '');
+    if (zararGoalNotified.has(key)) return;
+    zararGoalNotified.add(key);
+    try {
+        const doneKey = 'cludeZararGoalNotified';
+        if (localStorage.getItem(doneKey) === key) return;
+        if (typeof API !== 'undefined' && typeof API.createGoalAlert === 'function') {
+            API.createGoalAlert({ type: 'zarar', amount: est.amount, current: Math.round(est.current), goalKey: key })
+                .then(res => { if (res && res.success !== false) { try { localStorage.setItem(doneKey, key); } catch (e) {} } })
+                .catch(() => { zararGoalNotified.delete(key); });
+        }
+    } catch (e) { /* bildirishnoma xatosi sahifani buzmasin */ }
+}
 function goalCardHtml(now) {
     const goal = getGoal();
     if (goal && !goalDraft.amount) goalDraft = { amount: String(goal.amount), type: goal.type };
@@ -570,7 +528,16 @@ function goalCardHtml(now) {
         if (est.reached) eta = '<strong style="color:#34c759;">Maqsadga yetilgan ✅</strong>';
         else if (est.days == null) eta = '<strong style="color:#ff3b30;">Hozirgi sur\'atda yig\'ilmaydi</strong> — kunlik o\'rtacha ' + typeName.toLowerCase() + ' ' + rateText + '.';
         else eta = 'Taxminan <strong>' + goalDurationText(est.days) + '</strong> ichida yig\'iladi — <strong>' + fmtDay(est.projectedDate) + '</strong> gacha.';
-        result = `
+        const alertHtml = (est.type === 'zarar' && est.reached) ? `
+            <div class="goal-alert" role="alert">
+                <i class="fas fa-triangle-exclamation"></i>
+                <div>
+                    <strong>Diqqat! Zarar maqsad summasiga yetdi!</strong>
+                    <p>Oxirgi 30 kunda zarar ${fmtMoney(est.current)} so'm bo'ldi — belgilangan chegara ${fmtMoney(est.amount)} so'm. Bildirishnomalar bo'limiga ham xabar yuborildi.</p>
+                </div>
+            </div>` : '';
+        if (est.type === 'zarar' && est.reached) notifyZararGoalReached(goal, est);
+        result = alertHtml + `
             <div class="goal-progress-head">
                 <span>${typeName} maqsadi: <strong>${fmtMoney(est.amount)} so'm</strong></span>
                 <strong>${est.pct}%</strong>
@@ -586,7 +553,7 @@ function goalCardHtml(now) {
     return `
         <div class="chart-card goal-card no-print">
             <div class="chart-header goal-head">
-                <div class="chart-title"><i class="fas fa-crosshairs" style="color:#af52de;"></i> Maqsad</div>
+                <div class="chart-title"><i class="fas fa-crosshairs"></i> Maqsad</div>
                 ${goal ? '<button type="button" class="goal-clear" onclick="clearGoal()">O\'chirish</button>' : ''}
             </div>
             <div class="goal-form">
@@ -598,7 +565,7 @@ function goalCardHtml(now) {
                     <button type="button" class="goal-type-btn${goalDraft.type === 'foyda' ? ' active' : ''}" data-type="foyda" onclick="setGoalType('foyda')">Foyda</button>
                     <button type="button" class="goal-type-btn${goalDraft.type === 'zarar' ? ' active' : ''}" data-type="zarar" onclick="setGoalType('zarar')">Zarar</button>
                 </div>
-                <button type="button" class="goal-save" onclick="saveGoal()">${goal ? 'Yangilash' : 'Saqlash'}</button>
+                <button type="button" class="goal-save btn-apple-glossy" onclick="saveGoal()">${goal ? 'Yangilash' : 'Saqlash'}</button>
             </div>
             ${result}
         </div>`;
@@ -630,7 +597,7 @@ function toolbarHtml() {
 function showSkeleton() {
     const container = document.getElementById('reportsContainer');
     if (!container) return;
-    const kpiSkeleton = [1,2,3,4,5,6,7].map(() => `
+    const kpiSkeleton = [1,2,3,4,5,6].map(() => `
         <div class="kpi-card" style="pointer-events:none;">
             <div class="skeleton-box" style="width:48px; height:48px; border-radius:12px; flex-shrink:0;"></div>
             <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:4px;">
@@ -749,7 +716,7 @@ function renderDashboard() {
         profitSub = 'barcha davr uchun';
     }
 
-    const activeStudentsCount = currentData.students.filter(s => (s.status || 'active') === 'active').length;
+    const activeStudentsCount = currentData.students.filter(s => isActiveStudent(s)).length;
     const debtors = debtorsList(currentData.students, currentData.groups, now);
     const totalDebt = debtors.reduce((s, d) => s + d.debt, 0);
     const expected = expectedIncome(currentData.students, currentData.payments, now);
@@ -798,10 +765,6 @@ function renderDashboard() {
                 <div class="kpi-icon" style="color:#ff3b30;"><i class="fas fa-exclamation-circle"></i></div>
                 <div class="kpi-info"><span class="kpi-title">Umumiy Qarzdorlik</span><span class="kpi-value" style="color:${totalDebt > 0 ? '#ff3b30' : 'inherit'}">${fmtMoney(totalDebt)}</span><span class="kpi-sub">joriy holat</span></div>
             </div>
-            <div class="kpi-card" onclick="openCalcHistory()" title="Kalkulyator tarixini ochish">
-                <div class="kpi-icon" style="color:#af52de;"><i class="fas fa-history"></i></div>
-                <div class="kpi-info"><span class="kpi-title">Tarix</span><span class="kpi-value" id="calcHistoryCount">${getCalcHistory().length} ta</span><span class="kpi-sub">kalkulyator</span></div>
-            </div>
         </div>
 
         ${goalCardHtml(now)}
@@ -826,7 +789,11 @@ function renderDashboard() {
                     <strong class="expected-stat-value" style="color:#ff9500;">${fmtMoney(expected.remaining)} so'm</strong>
                 </div>
             </div>
-            <p class="expected-note">Faol o'quvchilarning oylik to'lovlari yig'indisi; yig'ilgan — joriy oyda to'langan o'quvchi to'lovlari (Boshqa daromad kirmaydi).</p>
+            <p class="expected-note">${expected.expected > 0
+                ? `Faol o'quvchilarning oylik to'lovlari yig'indisi (${expected.withAmountCount} ta o'quvchi); yig'ilgan — joriy oyda to'langan o'quvchi to'lovlari (Boshqa daromad kirmaydi).`
+                : (expected.activeCount > 0
+                    ? `Faol o'quvchi bor (${expected.activeCount} ta), lekin oylik to'lov summasi belgilanmagan — o'quvchi profilida summani kiriting, shunda kutilayotgan tushum hisoblanadi.`
+                    : `Faol o'quvchi yo'q yoki oylik to'lov belgilanmagan — o'quvchi qo'shib, oylik to'lov summasini kiriting, shunda kutilayotgan tushum hisoblanadi.`)}</p>
         </div>
 
         <div class="charts-grid">
@@ -888,7 +855,7 @@ function renderDashboard() {
 }
 
 function renderOccupancy() {
-    if (currentData.groups.length === 0) return '<p style="color:var(--text-muted);font-size:0.85rem; text-align:center; padding:20px;">Guruhlar yo\'q</p>';
+    if (currentData.groups.length === 0) return '<p class="occupancy-empty">Guruhlar yo\'q</p>';
     return currentData.groups.map(g => {
         const count = g.studentCount || (Array.isArray(g.students) ? g.students.length : 0);
         const max = 15;
@@ -969,8 +936,8 @@ function renderRevenueChart() {
     });
 }
 
-const METHOD_COLORS = ['#34c759', '#007aff', '#ff9500', '#af52de', '#ff3b30', '#5ac8fa',
-    '#ffcc00', '#ff6482', '#64d2ff', '#30d158', '#bf5af2', '#8e8e93'];
+const METHOD_COLORS = ['#34c759', '#007aff', '#ff9500', '#00c7be', '#ff3b30', '#5ac8fa',
+    '#ffcc00', '#ff6482', '#64d2ff', '#30d158', '#a2845e', '#8e8e93'];
 function renderMethodsChart() {
     const canvas = document.getElementById('methodsChart');
     if (!canvas || typeof Chart === 'undefined') return;
@@ -1076,7 +1043,7 @@ function showDetails(type) {
     else if (type === 'students') {
         title.innerHTML = '<i class="fas fa-users" style="color:#007aff;"></i> Faol O\'quvchilar';
         let html = '<h4 style="margin-bottom:12px;font-size:0.9rem;">Oxirgi qo\'shilganlar:</h4>';
-        const recent = currentData.students.filter(s => (s.status || 'active') === 'active')
+        const recent = currentData.students.filter(s => isActiveStudent(s))
             .sort((a, b) => new Date(b.createdAt || b.createdat || 0) - new Date(a.createdAt || a.createdat || 0)).slice(0, 5);
         if (!recent.length) html += '<p style="text-align:center; color:var(--text-muted);">O\'quvchilar yo\'q</p>';
         recent.forEach(s => {
