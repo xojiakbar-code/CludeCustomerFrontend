@@ -31,41 +31,31 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // ⭐ b84: Kirish tugmasi — email+parol to'ldirilsa yashil, aks holda kulrang/disabled
-    let submitting = false;
-    function updateLoginBtn() {
-        const ready = emailInput.value.trim().length > 0 && passwordInput.value.length > 0;
-        btn.classList.toggle('is-ready', ready);
-        if (!submitting) btn.disabled = !ready;
+    // ⭐ b86: Kirish tugmasi eski oq/qora glossy holatida qoladi.
+    // Rangli holat faqat email maydonida: to'g'ri format yashil, xato format qizil.
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    function isValidEmail(value) {
+        return emailPattern.test(value.trim());
     }
-    [emailInput, passwordInput].forEach(inp => {
-        inp.addEventListener('input', updateLoginBtn);
-        inp.addEventListener('change', updateLoginBtn);
-        // Brauzer avtoto'ldirishi (autofill) input hodisasini bermasligi mumkin
-        inp.addEventListener('animationstart', updateLoginBtn);
-    });
-    updateLoginBtn();
-    [100, 500, 1000, 2000].forEach(ms => setTimeout(updateLoginBtn, ms));
-
-    // ⭐ Email validation
-    emailInput.addEventListener('blur', function() {
-        const value = this.value.trim();
-        const isValid = value.includes('@') && value.includes('.');
-        this.classList.remove('success', 'error');
+    function updateEmailValidation() {
+        const value = emailInput.value.trim();
+        emailInput.classList.remove('success', 'error');
+        emailInput.removeAttribute('aria-invalid');
         if (value.length > 0) {
-            this.classList.add(isValid ? 'success' : 'error');
+            const valid = isValidEmail(value);
+            emailInput.classList.add(valid ? 'success' : 'error');
+            emailInput.setAttribute('aria-invalid', valid ? 'false' : 'true');
         }
+    }
+    ['input', 'change', 'blur', 'animationstart'].forEach(eventName => {
+        emailInput.addEventListener(eventName, updateEmailValidation);
     });
+    updateEmailValidation();
+    // Brauzer avtoto'ldirishi (autofill) input hodisasini bermasligi mumkin
+    [100, 500, 1000, 2000].forEach(ms => setTimeout(updateEmailValidation, ms));
 
-    // ⭐ Password validation
-    passwordInput.addEventListener('blur', function() {
-        const value = this.value;
-        const isValid = value.length >= 6;
-        this.classList.remove('success', 'error');
-        if (value.length > 0) {
-            this.classList.add(isValid ? 'success' : 'error');
-        }
-    });
+    // Parol maydoni neytral qoladi; eski success/error klasslari bo'lsa tozalanadi.
+    passwordInput.classList.remove('success', 'error');
 
     // ⭐ Form submit
     form.addEventListener('submit', async (e) => {
@@ -74,25 +64,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const email = emailInput.value.trim();
         const password = passwordInput.value;
 
-        // ⭐ Validatsiya
-        let isValid = true;
-        if (!email || !email.includes('@') || !email.includes('.')) {
-            emailInput.classList.add('error');
-            emailInput.classList.remove('success');
-            isValid = false;
-        } else {
-            emailInput.classList.add('success');
-            emailInput.classList.remove('error');
-        }
-        
-        if (!password || password.length < 6) {
-            passwordInput.classList.add('error');
-            passwordInput.classList.remove('success');
-            isValid = false;
-        } else {
-            passwordInput.classList.add('success');
-            passwordInput.classList.remove('error');
-        }
+        // ⭐ Validatsiya: email yashil/qizil, parol maydoni neytral
+        updateEmailValidation();
+        passwordInput.classList.remove('success', 'error');
+        const isValid = isValidEmail(email) && password.length >= 6;
 
         if (!isValid) {
             errorText.textContent = I18N.t('all_fields_required');
@@ -100,8 +75,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        // ⭐ Button loading holati
-        submitting = true;
+        // ⭐ Button loading holati (faqat yuklanayotganda disabled)
         btn.disabled = true;
         btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> ' + I18N.t('loading');
         errorDiv.classList.remove('show');
@@ -187,8 +161,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 
                 btn.innerHTML = '<i class="fas fa-sign-in-alt"></i> ' + I18N.t('login_btn');
-                submitting = false;
-                updateLoginBtn();
+                btn.disabled = false;
             }
             
         } catch (error) {
@@ -207,8 +180,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             
             btn.innerHTML = '<i class="fas fa-sign-in-alt"></i> ' + I18N.t('login_btn');
-            submitting = false;
-            updateLoginBtn();
+            btn.disabled = false;
         }
     });
 
