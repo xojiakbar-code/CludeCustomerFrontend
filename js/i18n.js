@@ -857,9 +857,30 @@ console.log('✅ i18n.js yuklandi (To\'liq tarjimalar bilan)');
         "Yuborilgan va muzlatilgan": ["Отправлено и заморожено", "Sent and frozen"],
         "Davomat modali yuklanmagan! Sahifani yangilang.": ["Модальное окно посещаемости не загружено! Обновите страницу.", "Attendance modal not loaded! Refresh the page."],
         "Sahifani yangilang": ["Обновите страницу", "Refresh the page"],
+        "Email": ["Эл. почта", "Email"], "Email *": ["Эл. почта *", "Email *"],
+        "Elektron pochta": ["Эл. почта", "Email"],
+        "dushanba": ["понедельник", "Monday"], "seshanba": ["вторник", "Tuesday"],
+        "chorshanba": ["среда", "Wednesday"], "payshanba": ["четверг", "Thursday"],
+        "juma": ["пятница", "Friday"], "shanba": ["суббота", "Saturday"], "yakshanba": ["воскресенье", "Sunday"],
+        "Dush": ["Пн", "Mon"], "Sesh": ["Вт", "Tue"], "Chor": ["Ср", "Wed"], "Pay": ["Чт", "Thu"],
+        "Shan": ["Сб", "Sat"], "Yak": ["Вс", "Sun"],
+        "Du": ["Пн", "Mo"], "Se": ["Вт", "Tu"], "Ch": ["Ср", "We"], "Pa": ["Чт", "Th"],
+        "Ju": ["Пт", "Fr"], "Sh": ["Сб", "Sa"], "Ya": ["Вс", "Su"],
+        "Hafta kunlari": ["Дни недели", "Weekdays"], "Ish kunlari": ["Рабочие дни", "Work days"],
+        "Dars kunlari": ["Учебные дни", "Class days"],
+        "Davomat qulflangan": ["Посещаемость заблокирована", "Attendance locked"],
+        "Qulfni ochish": ["Разблокировать", "Unlock"], "Qulflangan": ["Заблокировано", "Locked"],
+        "Bugun dars yo'q": ["Сегодня нет урока", "No lesson today"],
+        "Bugun ish yo'q": ["Сегодня нет работы", "No work today"],
+        "Dars yo'q": ["Нет урока", "No lesson"], "Ish yo'q": ["Нет работы", "No work"],
+        "Dam olish kuni": ["Выходной день", "Day off"],
+        "Bugun dars kuni emas": ["Сегодня не учебный день", "Today is not a class day"],
+        "Bugun ish kuni emas": ["Сегодня не рабочий день", "Today is not a work day"],
+        "dars kuni emas": ["не учебный день", "not a class day"],
+        "ish kuni emas": ["не рабочий день", "not a work day"],
         "Toggle theme": ["Сменить тему", "Toggle theme"], "Menu": ["Меню", "Menu"]
     };
-    Object.keys(EXTRA).forEach(k => { if (!byNorm.has(norm(k))) byNorm.set(norm(k), { ru: EXTRA[k][0], en: EXTRA[k][1] }); });
+    Object.keys(EXTRA).forEach(k => { byNorm.set(norm(k), { ru: EXTRA[k][0], en: EXTRA[k][1] }); });
 
     // Template phrases containing {} -> regex
     const templates = [];
@@ -902,6 +923,37 @@ console.log('✅ i18n.js yuklandi (To\'liq tarjimalar bilan)');
             return lead + att + (who ? who[lang === 'ru' ? 0 : 1] + ' ' : '') + dm[3] + ' ' + what + trail;
         }
 
+        // Weekday sequence in one node: "DUSH SESH CHOR ..." / full names
+        if (/^(DUSH|SESH|CHOR|PAY|JUMA|SHAN|YAK|Dushanba|Seshanba|Chorshanba|Payshanba|Juma|Shanba|Yakshanba)(\s+(DUSH|SESH|CHOR|PAY|JUMA|SHAN|YAK|Dushanba|Seshanba|Chorshanba|Payshanba|Juma|Shanba|Yakshanba))+$/.test(s)) {
+            return lead + s.split(/\s+/).map(w => trExact(w, lang) || w).join(' ') + trail;
+        }
+
+        // Weekday lock sentences: "16 dekabr, 2026 kuni dars yo'q (Chorshanba)."
+        let wm = s.match(/^(.+?)\s+kuni\s+(dars|ish)\s+yo'q\s*\(([^)]+)\)\.?$/);
+        if (wm) {
+            const wd = translate(wm[3], lang).trim();
+            const datePart = translate(wm[1], lang).trim();
+            if (lang === 'ru') return lead + datePart + (wm[2] === 'dars' ? ' нет урока (' : ' нет работы (') + wd + ').' + trail;
+            return lead + 'No ' + (wm[2] === 'dars' ? 'lesson' : 'work') + ' on ' + datePart + ' (' + wd + ').' + trail;
+        }
+        wm = s.match(/^(.+?)\s+kuni\s+(dars|ish)\s+yo'q\.?$/);
+        if (wm) {
+            const datePart = translate(wm[1], lang).trim();
+            if (lang === 'ru') return lead + datePart + (wm[2] === 'dars' ? ' нет урока.' : ' нет работы.') + trail;
+            return lead + 'No ' + (wm[2] === 'dars' ? 'lesson' : 'work') + ' on ' + datePart + '.' + trail;
+        }
+        wm = s.match(/^(.+?)\s+kuni\s+davomat\s+mavjud\s+emas\.?$/);
+        if (wm) {
+            const datePart = translate(wm[1], lang).trim();
+            return lead + (lang === 'ru' ? 'Нет посещаемости за ' + datePart + '.' : 'No attendance for ' + datePart + '.') + trail;
+        }
+        wm = s.match(/^(Bugun|.+?)\s+(dars|ish)\s+kuni\s+emas\.?$/);
+        if (wm) {
+            const when = translate(wm[1], lang).trim();
+            if (lang === 'ru') return lead + when + (wm[2] === 'dars' ? ' — не учебный день.' : ' — не рабочий день.') + trail;
+            return lead + when + (wm[2] === 'dars' ? ' is not a class day.' : ' is not a work day.') + trail;
+        }
+
         for (const t of templates) {
             const m = s.match(t.rx);
             if (m) {
@@ -935,11 +987,12 @@ console.log('✅ i18n.js yuklandi (To\'liq tarjimalar bilan)');
             if (head !== null) return lead + head + ' ' + translate(m[2], lang).trim() + trail;
         }
         // Date with Uzbek month: "16 dekabr 2026" / "16-dekabr"
-        m = s.match(/^(\d{1,2})[-\s]+([A-Za-z']+)(?:\s+(\d{4}))?(.*)$/);
+        m = s.match(/^(\d{1,2})[-\s]+([A-Za-z']+)(?:,?\s+(\d{4}))?(.*)$/);
         if (m) {
             const mon = trExact(m[2], lang);
             if (mon !== null && /^(yanvar|fevral|mart|aprel|may|iyun|iyul|avgust|sentabr|oktabr|noyabr|dekabr)$/i.test(m[2])) {
-                return lead + m[1] + ' ' + mon + (m[3] ? ' ' + m[3] : '') + (m[4] || '') + trail;
+                const rest = m[4] ? translate(m[4].trim(), lang).trim() : '';
+                return lead + m[1] + ' ' + mon + (m[3] ? ', ' + m[3] : '') + (rest ? ' ' + rest : '') + trail;
             }
         }
         // Slash / bullet separated UI fragments, each exact

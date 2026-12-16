@@ -178,3 +178,14 @@
     #studentDebtsList,
     .profile-scroll-list { height: 300px !important; max-height: 300px !important; }
 }
+
+/* b77: kursor/scroll — bo'sh yoki qisqa ro'yxat ustida g'ildirak sahifani
+   siljitishda davom etsin (overscroll qopqoni yo'q), matn belgilanadi */
+.profile-scroll-list, #teacherStudentsSection, #studentsList {
+    cursor: auto;
+    user-select: text;
+    -webkit-user-select: text;
+    pointer-events: auto;
+}
+.profile-scroll-list { overscroll-behavior: auto !important; }
+#studentsList > .empty-state { cursor: auto; }

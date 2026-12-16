@@ -671,7 +671,7 @@ function renderTeachers(teachers) {
                         </a>
                     </div>
                 </td>
-                <td>${escapeHtml(teacher.email || '-')}</td>
+                <td class="teacher-email-cell" title="${escapeHtml(teacher.email || '')}">${teacher.email ? `<a class="teacher-email-link" href="mailto:${escapeHtml(teacher.email)}">${escapeHtml(teacher.email)}</a>` : '-'}</td>
                 <td>${escapeHtml(teacher.phone || '-')}</td>
                 <td>${escapeHtml(teacher.subject || '-')}</td>
                 <td>${getGenderBadge(teacher.gender)}</td>
