@@ -437,7 +437,7 @@ if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded
             if (!res || res.success === false) throw new Error((res && res.message) || 'Saqlanmadi');
             closeAdd(); e.target.reset();
             await loadAllData();
-            showGlassToast("Pul qo'shildi — foydaga hisoblandi ✅");
+            showGlassToast("Pul qo'shildi — foydaga hisoblandi");
         } catch (err) {
             showGlassToast('Xatolik: ' + (err.message || err));
         } finally { btn.disabled = false; }
@@ -491,7 +491,7 @@ function saveGoal() {
     if (!(amount > 0)) { showGlassToast('Maqsad summasini kiriting!'); return; }
     try { localStorage.setItem(GOAL_KEY, JSON.stringify({ amount, type: goalDraft.type, savedAt: new Date().toISOString() })); } catch (e) {}
     renderDashboard();
-    showGlassToast('Maqsad saqlandi 🎯');
+    showGlassToast('Maqsad saqlandi');
 }
 function clearGoal() {
     try { localStorage.removeItem(GOAL_KEY); } catch (e) {}
@@ -525,7 +525,7 @@ function goalCardHtml(now) {
     if (est) {
         const rateText = fmtMoney(Math.round(est.dailyRate)) + ' so\'m/kun';
         let eta;
-        if (est.reached) eta = '<strong style="color:#34c759;">Maqsadga yetilgan ✅</strong>';
+        if (est.reached) eta = '<strong style="color:#34c759;">Maqsadga yetilgan</strong>';
         else if (est.days == null) eta = '<strong style="color:#ff3b30;">Hozirgi sur\'atda yig\'ilmaydi</strong> — kunlik o\'rtacha ' + typeName.toLowerCase() + ' ' + rateText + '.';
         else eta = 'Taxminan <strong>' + goalDurationText(est.days) + '</strong> ichida yig\'iladi — <strong>' + fmtDay(est.projectedDate) + '</strong> gacha.';
         const alertHtml = (est.type === 'zarar' && est.reached) ? `
@@ -836,7 +836,7 @@ function renderDashboard() {
                 <table>
                     <thead><tr><th>O'quvchi</th><th>Guruh</th><th>Telefon</th><th>Kechikkan kun</th><th>Qarz Miqdori</th></tr></thead>
                     <tbody>
-                        ${debtors.length === 0 ? '<tr><td colspan="5" style="text-align:center; padding:20px;">Qarzdorlar yo\'q ✅</td></tr>' :
+                        ${debtors.length === 0 ? '<tr><td colspan="5" style="text-align:center; padding:20px;">Qarzdorlar yo\'q</td></tr>' :
                         debtors.map(d => `
                             <tr>
                                 <td>${d.id ? `<a class="debtor-link" href="student-profile.html?id=${encodeURIComponent(d.id)}"><strong>${esc(d.name)}</strong></a>` : `<strong>${esc(d.name)}</strong>`}</td>
@@ -997,7 +997,7 @@ function exportReportsCsv() {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showGlassToast('Excel (CSV) fayl yuklandi ✅');
+    showGlassToast('Excel (CSV) fayl yuklandi');
 }
 function printReports() {
     const prevTitle = document.title;
@@ -1056,7 +1056,7 @@ function showDetails(type) {
     else if (type === 'debt') {
         title.innerHTML = '<i class="fas fa-exclamation-circle" style="color:#ff3b30;"></i> Eng Katta Qarzdorlar';
         const debtors = debtorsList(currentData.students, currentData.groups).slice(0, 5);
-        let html = debtors.length ? '' : '<p style="text-align:center;color:var(--color-success); padding:20px;">Barcha to\'lovlar qilingan! ✅</p>';
+        let html = debtors.length ? '' : '<p style="text-align:center;color:var(--color-success); padding:20px;">Barcha to\'lovlar qilingan!</p>';
         debtors.forEach(d => {
             html += `<div class="modal-list-item"><span>${esc(d.name)}${d.daysOverdue != null ? ` <span style="color:var(--text-muted);font-size:.8rem;">(${d.daysOverdue} kun)</span>` : ''}</span> <strong style="color:#ff3b30;">${fmtMoney(d.debt)} so'm</strong></div>`;
         });
@@ -1075,9 +1075,9 @@ function showDetails(type) {
         const reason = currentMonthAtt.filter(a => a.attendance === 'absent_reason' || a.status === 'sababli').length;
         body.innerHTML = `
             <h4 style="margin-bottom:16px; text-align:center;">Shu oy uchun ma'lumotlar</h4>
-            <div class="modal-list-item"><span>✅ Keldi</span> <strong>${present} ta</strong></div>
-            <div class="modal-list-item"><span>❌ Kelmadi</span> <strong>${absent} ta</strong></div>
-            <div class="modal-list-item"><span>⚠️ Sababli</span> <strong>${reason} ta</strong></div>
+            <div class="modal-list-item"><span><i class="fas fa-check" style="color:#34c759"></i> Keldi</span> <strong>${present} ta</strong></div>
+            <div class="modal-list-item"><span><i class="fas fa-xmark" style="color:#ff3b30"></i> Kelmadi</span> <strong>${absent} ta</strong></div>
+            <div class="modal-list-item"><span><i class="fas fa-triangle-exclamation" style="color:#ff9500"></i> Sababli</span> <strong>${reason} ta</strong></div>
             <div class="modal-list-item" style="border-top:2px solid var(--border-color); margin-top:8px; padding-top:12px;">
                 <span><strong>Jami belgilangan:</strong></span> <strong>${currentMonthAtt.length} ta</strong>
             </div>`;
@@ -1098,4 +1098,4 @@ function showGlassToast(message) {
     setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 400); }, 3000);
 }
 
-if (typeof console !== 'undefined') console.log('✅ reports.js yuklandi');
+if (typeof console !== 'undefined') console.log('reports.js yuklandi');
