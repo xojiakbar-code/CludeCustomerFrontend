@@ -318,6 +318,9 @@ function chartSeries(range, income, zarar, now) {
     return { labels, inc, zar, monthly, from, to };
 }
 
+// b82: canvas/eksport matnlari UI tilida
+const tr82 = (txt) => { try { const l=(window.I18N&&I18N.currentLanguage)||localStorage.getItem('admin-language')||'uz'; return window.I18NEngine ? I18NEngine.translate(txt,l) : txt; } catch(e){ return txt; } };
+const cur82 = () => { const l=(window.I18N&&I18N.currentLanguage)||localStorage.getItem('admin-language')||'uz'; return l==='ru'?'сум':l==='en'?'UZS':"so'm"; };
 // ===== CSV eksport (Excel ochadi: UTF-8 BOM + ';') =====
 function csvCell(v) {
     const s = String(v == null ? '' : v);
@@ -348,7 +351,7 @@ function buildCsv(summary, transactions, debtors) {
         lines.push([d.name, d.group || '', d.phone || '',
             d.daysOverdue == null ? '' : d.daysOverdue, d.debt].map(csvCell).join(';'));
     });
-    return '\uFEFF' + lines.join('\r\n');
+    return '\uFEFF' + lines.map(l=>l.split(';').map(c=>tr82(c)).join(';')).join('\r\n');
 }
 function transactionRows(range, data) {
     const d = data || currentData;
@@ -890,11 +893,11 @@ function renderRevenueChart() {
         data: {
             labels: series.labels,
             datasets: [{
-                label: 'Daromad', data: series.inc,
+                label: tr82('Daromad'), data: series.inc,
                 borderColor: '#34c759', backgroundColor: '#ffffff', pointBorderColor: '#34c759',
                 pointBorderWidth: 2, pointRadius: 3, pointHoverRadius: 5, borderWidth: 2, fill: false, tension: 0
             }, {
-                label: 'Zarar', data: series.zar,
+                label: tr82('Zarar'), data: series.zar,
                 borderColor: '#ff3b30', backgroundColor: '#ffffff', pointBorderColor: '#ff3b30',
                 pointBorderWidth: 2, pointRadius: 3, pointHoverRadius: 5, borderWidth: 2, fill: false, tension: 0
             }]
@@ -908,8 +911,8 @@ function renderRevenueChart() {
                     backgroundColor: isDark ? 'rgba(30,30,35,0.9)' : 'rgba(255,255,255,0.9)',
                     titleColor: isDark ? '#fff' : '#000', bodyColor: isDark ? '#fff' : '#000',
                     callbacks: {
-                        title: ctx => series.monthly ? ctx[0].label : ctx[0].label + '-kun',
-                        label: ctx => ctx.dataset.label + ': ' + ctx.parsed.y.toLocaleString('uz-UZ') + ' so\'m'
+                        title: ctx => series.monthly ? ctx[0].label : ctx[0].label + tr82('-kun'),
+                        label: ctx => ctx.dataset.label + ': ' + ctx.parsed.y.toLocaleString('uz-UZ') + ' ' + cur82()
                     }
                 }
             },
@@ -918,7 +921,7 @@ function renderRevenueChart() {
                     beginAtZero: true, grid: { color: grid, drawBorder: false },
                     ticks: {
                         color: text,
-                        callback: v => v >= 1000000 ? (v / 1000000) + ' mln' : v >= 1000 ? (v / 1000) + ' ming' : v
+                        callback: v => tr82(v >= 1000000 ? (v / 1000000) + ' mln' : v >= 1000 ? (v / 1000) + ' ming' : String(v))
                     }
                 },
                 x: {
@@ -947,7 +950,7 @@ function renderMethodsChart() {
     methodsChartInstance = new Chart(canvas.getContext('2d'), {
         type: 'doughnut',
         data: {
-            labels: methods.map(m => m.name),
+            labels: methods.map(m => tr82(m.name)),
             datasets: [{
                 data: methods.map(m => m.amount),
                 backgroundColor: methods.map((_, i) => METHOD_COLORS[i % METHOD_COLORS.length]),
@@ -964,7 +967,7 @@ function renderMethodsChart() {
                     callbacks: {
                         label: ctx => {
                             const m = methods[ctx.dataIndex];
-                            return ' ' + fmtMoney(m.amount) + ' so\'m (' + m.pct + '%)';
+                            return ' ' + fmtMoney(m.amount) + ' ' + cur82() + ' (' + m.pct + '%)';
                         }
                     }
                 }
@@ -992,7 +995,7 @@ function exportReportsCsv() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'hisobot-' + now.toISOString().slice(0, 10) + '.csv';
+    a.download = tr82('hisobot') + '-' + now.toISOString().slice(0, 10) + '.csv';
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -1001,7 +1004,7 @@ function exportReportsCsv() {
 }
 function printReports() {
     const prevTitle = document.title;
-    document.title = 'CludeCRM — Hisobot (' + rangeFor(reportFilter).label + ')';
+    document.title = 'CludeCRM — ' + tr82('Hisobot') + ' (' + rangeFor(reportFilter).label + ')';
     window.print();
     setTimeout(() => { document.title = prevTitle; }, 500);
 }

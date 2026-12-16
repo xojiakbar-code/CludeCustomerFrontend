@@ -728,7 +728,7 @@ console.log('✅ i18n.js yuklandi (To\'liq tarjimalar bilan)');
         "Tasdiqlash": ["Подтвердить", "Confirm"], "Davom ettirish": ["Продолжить", "Continue"],
         "Manbalar": ["Источники", "Sources"], "Bajarildi": ["Выполнено", "Done"],
         "Ishlayapman...": ["Работаю...", "Working..."], "Reja tuzayapman...": ["Составляю план...", "Making a plan..."],
-        "Thinking...": ["Thinking...", "Thinking..."],
+        "Thinking...": ["Думаю...", "Thinking..."],
         "Yangi chat": ["Новый чат", "New chat"], "Eski chatlar": ["Старые чаты", "Old chats"],
         "Xabar yozing...": ["Напишите сообщение...", "Type a message..."],
         "daqiqa oldin": ["минут назад", "minutes ago"], "soat oldin": ["часов назад", "hours ago"],
@@ -883,7 +883,7 @@ console.log('✅ i18n.js yuklandi (To\'liq tarjimalar bilan)');
         "\"{}\" davomatini Telegramga yuborishni tasdiqlaysizmi?": ["Подтверждаете отправку посещаемости «{}» в Telegram?", "Confirm sending attendance for \"{}\" to Telegram?"],
         "\"{}\" guruhi muvaffaqiyatli o'chirildi": ["Группа \"{}\" успешно удалена", "Group \"{}\" deleted successfully"],
         "\"{}\" guruhiga \"{}\" xabarini qayta yuborishni tasdiqlaysizmi?": ["Повторно отправить в группу \"{}\" сообщение \"{}\"?\n\n", "Resend the message to the group \"{}\": \"{}\"?\n\n"],
-        "\"{}\" guruhiga \"{}\" xabarini qayta yuborishni tasdiqlaysizmi?nn": ["Повторно отправить в группу \"{}\" сообщение \"{}\"?nn", "Resend the message to the group \"{}\": \"{}\"?nn"],
+        "\"{}\" guruhiga \"{}\" xabarini qayta yuborishni tasdiqlaysizmi?": ["Повторно отправить в группу \"{}\" сообщение \"{}\"?", "Resend the message to the group \"{}\": \"{}\"?"],
         "(Profil narxi: {}) {}": ["(Цена в профиле: {}) {}", "(Profile price: {}) {}"],
         "(Profil: {}) {}": ["(Профиль: {}) {}", "(Profile: {}) {}"],
         "(kamida bitta dars majburiy)": ["(нужен хотя бы один урок)", "(at least one lesson is required)"],
@@ -947,7 +947,7 @@ console.log('✅ i18n.js yuklandi (To\'liq tarjimalar bilan)');
         "Bugungi davomat": ["Посещаемость за сегодня", "Today's attendance"],
         "Claude Haiku 4.5 (tez)": ["Claude Haiku 4.5 (быстрая)", "Claude Haiku 4.5 (fast)"],
         "Claude Opus 4.5 (kuchli)": ["Claude Opus 4.5 (мощная)", "Claude Opus 4.5 (powerful)"],
-        "Claude So et 4.5 (tavsiya)": ["Claude So\n\net 4.5 (рекомендуется)", "Claude So\n\net 4.5 (recommended)"],
+        "Claude Sonnet 4.5 (tavsiya)": ["Claude Sonnet 4.5 (рекомендуется)", "Claude Sonnet 4.5 (recommended)"],
         "Claude Sonnet 4.5 (tavsiya)": ["Claude Sonnet 4.5 (рекомендуется)", "Claude Sonnet 4.5 (recommended)"],
         "Claude kalit: console.anthropic.com → API Keys. Rasm generatsiya bepul Pollinations orqali ishlaydi.": ["Ключ Claude: console.anthropic.com → API Keys. Генерация изображений работает бесплатно через Pollinations.", "Claude key: console.anthropic.com → API Keys. Image generation works for free via Pollinations."],
         "Dars": ["Урок", "Lesson"],
@@ -959,7 +959,7 @@ console.log('✅ i18n.js yuklandi (To\'liq tarjimalar bilan)');
         "Dars tugash": ["Конец урока", "Lesson end"],
         "Dars vaqtlari kelganda xabarlar avtomatik yuboriladi.": ["Когда наступит время урока, сообщения отправятся автоматически.", "When lesson times arrive, messages are sent automatically."],
         "Dars xabarini o'chirishni tasdiqlaysizmi?": ["Подтверждаете удаление сообщения об уроке?\n\n", "Do you confirm deleting the lesson message?\n\n"],
-        "Dars xabarini o'chirishni tasdiqlaysizmi?nn": ["Подтверждаете удаление сообщения об уроке?nn", "Do you confirm deleting the lesson message?nn"],
+        "Dars xabarini o'chirishni tasdiqlaysizmi?": ["Подтверждаете удаление сообщения об уроке?", "Do you confirm deleting the lesson message?"],
         "Dars xabarlari": ["Сообщения об уроках", "Lesson messages"],
         "Darsni o'chirish": ["Удалить урок", "Delete lesson"],
         "Dashboard": ["Панель управления", "Dashboard"],
@@ -1389,6 +1389,187 @@ console.log('✅ i18n.js yuklandi (To\'liq tarjimalar bilan)');
         "❌ Saqlash xatosi:": ["❌ Ошибка сохранения:", "❌ Save error:"],
         "Bot:": ["Бот:", "Bot:"]
     };
+
+    // ===== b82 final batch (audit 110 + screenshots) =====
+    Object.assign(EXTRA, {
+        "Ulangan {}": ["Подключено {}", "Connected {}"],
+        "Kanal (Channel)": ["Канал", "Channel"], "Guruh (Group)": ["Группа", "Group"],
+        "Gruppa (Group)": ["Группа", "Group"], "Kanal": ["Канал", "Channel"],
+        "Oraliq": ["Период", "Range"], "Dan": ["С", "From"], "Gacha": ["До", "To"],
+        "Qolgan": ["Осталось", "Remaining"], "QOLGAN": ["ОСТАЛОСЬ", "REMAINING"],
+        "Qoldi": ["Осталось", "Remaining"],
+        "Guruh / Fan Bo'yicha Daromad": ["Доход по группам / предметам", "Income by Group / Subject"],
+        "Gruppa / Fan Bo'yicha Daromad": ["Доход по группам / предметам", "Income by Group / Subject"],
+        "Guruh/Fan bo'yicha daromad": ["Доход по группам / предметам", "Income by Group / Subject"],
+        "Qarzdorlar Ro'yxati ({} ta)": ["Список должников ({})", "Debtors List ({})"],
+        "Qarzdorlar ro'yxati": ["Список должников", "Debtors list"],
+        "Zarar maqsadi": ["Цель по убытку", "Loss goal"], "Foyda maqsadi": ["Цель по прибыли", "Profit goal"],
+        "Maqsadga yetilgan": ["Цель достигнута", "Goal reached"],
+        "Summa (masalan 10 000 000)": ["Сумма (например 10 000 000)", "Amount (e.g. 10 000 000)"],
+        "Summani yozing, Foyda yoki Zarar tanlang — hozirgi sur'atda (oxirgi 30 kun) qancha vaqtda yig'ilishini hisoblab beraman.":
+            ["Введите сумму, выберите «Прибыль» или «Убыток» — рассчитаю, за какое время соберётся при текущем темпе (последние 30 дней).",
+             "Enter an amount and choose Profit or Loss — I will estimate how long it takes at the current rate (last 30 days)."],
+        "Diqqat! Zarar maqsad summasiga yetdi!": ["Внимание! Убыток достиг целевой суммы!", "Attention! Loss has reached the goal amount!"],
+        "Oxirgi chiqimlar ({}):": ["Последние расходы ({}):", "Recent expenses ({}):"],
+        "Excel (CSV) fayl yuklandi": ["Файл Excel (CSV) загружен", "Excel (CSV) file downloaded"],
+        "Masalan: Fizika": ["Например: Физика", "Example: Physics"],
+        "Masalan": ["Например", "Example"],
+        "Toshkent rasmini topib ber": ["Найди фото Ташкента", "Find a photo of Tashkent"],
+        "Kompyuter": ["Компьютер", "Computer"], "Telefon": ["Телефон", "Phone"], "Planshet": ["Планшет", "Tablet"],
+        "Chrome (Kompyuter)": ["Chrome (Компьютер)", "Chrome (Computer)"],
+        "Obuna tugashiga oz qoldi!": ["Подписка скоро истекает!", "Subscription expiring soon!"],
+        "⚠ Obuna tugashiga oz qoldi!": ["⚠ Подписка скоро истекает!", "⚠ Subscription expiring soon!"],
+        "Obuna muddati tugagan!": ["Срок подписки истёк!", "Subscription expired!"],
+        "⚠ Obuna muddati tugagan!": ["⚠ Срок подписки истёк!", "⚠ Subscription expired!"],
+        "Obuna muddati tugagan. Uzaytirish uchun Sozlamalarga kiring yoki qo'llab-quvvatlash bilan bog'laning.":
+            ["Срок подписки истёк. Для продления зайдите в Настройки или свяжитесь с поддержкой.",
+             "Subscription expired. Go to Settings to renew or contact support."],
+        "Yuborgan: {}": ["Отправил: {}", "Sent by: {}"], "Yuborgan": ["Отправил", "Sent by"],
+        "Tasdiqlaysizmi? ({} ta amal)": ["Подтверждаете? ({} действия)", "Confirm? ({} actions)"],
+        "tasdiqlandi": ["подтверждено", "confirmed"], "bekor qilindi": ["отменено", "cancelled"],
+        "To'xtatildi — bajarilganlar saqlandi": ["Остановлено — выполненное сохранено", "Stopped — completed work saved"],
+        "To'xtadi — bajarilganlar saqlandi": ["Остановилось — выполненное сохранено", "Stopped — completed work saved"],
+        "Server xatosi ({})": ["Ошибка сервера ({})", "Server error ({})"],
+        "Model almashdi: {}": ["Модель сменилась: {}", "Model switched: {}"],
+        "Chiziqli grafik": ["Линейный график", "Line chart"], "Ustunli grafik": ["Столбчатый график", "Bar chart"],
+        "Doiraviy grafik": ["Круговой график", "Pie chart"], "Halqa grafik": ["Кольцевой график", "Donut chart"],
+        "jami": ["всего", "total"], "Jami": ["Всего", "Total"],
+        "Gemini 2.5 Pro (kuchli)": ["Gemini 2.5 Pro (мощная)", "Gemini 2.5 Pro (powerful)"],
+        "Ro'yxat kalitingiz bilan provayderdan olindi ({} ta model).":
+            ["Список получен от провайдера по вашему ключу ({} моделей).", "List fetched from the provider with your key ({} models)."],
+        "Qo'yilgan kod · {} qator": ["Вставленный код · {} строк", "Pasted code · {} lines"],
+        "{} qator · {} KB · qisqartirilgan": ["{} строк · {} KB · сокращено", "{} lines · {} KB · truncated"],
+        "{} qator · {} KB": ["{} строк · {} KB", "{} lines · {} KB"],
+        "Kod · {} qator": ["Код · {} строк", "Code · {} lines"],
+        "{} qator": ["{} строк", "{} lines"],
+        "Manba {}": ["Источник {}", "Source {}"], "Qator {}": ["Ряд {}", "Series {}"], "Nusxalash": ["Копировать", "Copy"], "Kod": ["Код", "Code"], "Manba": ["Источник", "Source"],
+        "Barchasini ko'rsatish": ["Показать всё", "Show all"],
+        "Yig'ish": ["Свернуть", "Collapse"],
+        "Sabab yozilishi shart!": ["Причина обязательна!", "Reason is required!"],
+        "{}: Sabab yozilishi shart!": ["{}: Причина обязательна!", "{}: Reason is required!"],
+        "Saqlanmadi: {}": ["Не сохранено: {}", "Not saved: {}"],
+        "O'quvchilar: {} yuborildi": ["Ученики: отправлено {}", "Students: {} sent"],
+        "{} xato": ["{} ошибок", "{} failed"],
+        "{} o'tkazildi (botga ulanmagan)": ["{} пропущено (не подключены к боту)", "{} skipped (not connected to bot)"],
+        "{} o'tkazildi": ["{} пропущено", "{} skipped"],
+        "O'qituvchi: {}": ["Учитель: {}", "Teacher: {}"],
+        "Davomat muzlatildi.": ["Посещаемость заморожена.", "Attendance frozen."],
+        "Keyingi darsgacha tahrirlash mumkin.": ["Редактировать можно до следующего урока.", "Editable until the next lesson."],
+        "Yuborilgan va muzlatilgan · {}": ["Отправлено и заморожено · {}", "Sent and frozen · {}"],
+        "To'liq muzlagan (keyingi dars vaqti o'tgan)": ["Полностью заморожено (время следующего урока прошло)", "Fully frozen (next lesson time has passed)"],
+        "{} ulandi!": ["{} подключён!", "{} connected!"],
+        "Masalan: Matematika, Mental arifmetika...": ["Например: Математика, Ментальная арифметика...", "Example: Mathematics, Mental arithmetic..."],
+        "Guruh ID odatda": ["ID группы обычно начинается с", "Group ID usually starts with"],
+        "Kanal ID": ["ID канала", "Channel ID"],
+        "bilan boshlanadi. Bot'ni kanalga": ["Сделайте бота в канале", "Make the bot in the channel"],
+        "O'quvchilarga shaxsiy xabar yuboriladi": ["Ученикам будет отправлено личное сообщение", "Students will receive a personal message"],
+        "O'qituvchiga shaxsiy xabar yuboriladi": ["Учителю будет отправлено личное сообщение", "The teacher will receive a personal message"],
+        "Yuborilgach davomat muzlaydi. Tahrirlash faqat keyingi darsgacha mumkin, keyin to'liq muzlaydi.":
+            ["После отправки посещаемость заморозится. Редактировать можно только до следующего урока, затем заморозка полная.",
+             "After sending, attendance freezes. Editing is possible only until the next lesson, then it fully freezes."],
+        "{} xabari": ["Сообщение {}", "{} message"],
+        "O'quvchilarning shaxsiy xabarlari": ["Личные сообщения учеников", "Students' personal messages"],
+        "Qolgan vaqt: {}.": ["Осталось времени: {}.", "Time left: {}."],
+        "{} xabari o'chirildi": ["Сообщение {} удалено", "{} message deleted"],
+        "Tekshirildi! Bot: @{}": ["Проверено! Бот: @{}", "Verified! Bot: @{}"],
+        "Chat: {} (bot admin)": ["Чат: {} (бот — администратор)", "Chat: {} (bot is admin)"],
+        "Guruhni saqlasangiz bot avtomatik ulanadi.": ["При сохранении группы бот подключится автоматически.", "When you save the group, the bot connects automatically."],
+        "Muvaffaqiyatli ulandi!": ["Успешно подключено!", "Connected successfully!"],
+        "Webhook o'rnatildi!": ["Вебхук установлен!", "Webhook set!"],
+        "Telegram sozlamalari saqlandi!": ["Настройки Telegram сохранены!", "Telegram settings saved!"],
+        "Guruh saqlandi, lekin bot ulanmadi: {}": ["Группа сохранена, но бот не подключился: {}", "Group saved, but the bot did not connect: {}"],
+        "({} ta fan)": ["({} предметов)", "({} subjects)"],
+        "Jami qarzdorlik: {}. Sahifa pastidagi \"Qarzlar\" bo'limidan to'lashingiz mumkin.":
+            ["Общая задолженность: {}. Оплатить можно в разделе «Долги» внизу страницы.",
+             "Total debt: {}. You can pay in the \"Debts\" section at the bottom of the page."],
+        "Jami to'lanishi kerak: {}. Pastdagi \"Qarzlar\" bo'limidan to'lashingiz mumkin.":
+            ["Всего к оплате: {}. Оплатить можно в разделе «Долги» ниже.",
+             "Total to pay: {}. You can pay in the \"Debts\" section below."],
+        "Kunlik: boshlanish vaqtidan 24 soat o'tgach 1-qarz yoziladi, keyin har 24 soatda":
+            ["Ежедневно: через 24 часа после начала записывается 1-й долг, затем каждые 24 часа",
+             "Daily: the 1st debt is recorded 24 hours after the start, then every 24 hours"],
+        "Oylik (oldindan): boshlanish vaqti kelishi bilan darhol 1-qarz yoziladi, keyin har oy o'sha kun va soatda":
+            ["Ежемесячно (заранее): как только наступает время начала, сразу записывается 1-й долг, затем каждый месяц в тот же день и час",
+             "Monthly (in advance): as soon as the start time arrives, the 1st debt is recorded immediately, then every month on the same day and time"],
+        "Oylik (oy oxirida): boshlanish vaqtidan 1 oy o'tgach 1-qarz yoziladi, keyin har oy o'sha kun va soatda":
+            ["Ежемесячно (в конце месяца): через 1 месяц после начала записывается 1-й долг, затем каждый месяц в тот же день и час",
+             "Monthly (at month end): the 1st debt is recorded 1 month after the start, then every month on the same day and time"],
+        "Davr:": ["Период:", "Period:"], "Davr": ["Период", "Period"],
+        "{} kam": ["на {} меньше", "{} less"], "{} ko'p": ["на {} больше", "{} more"],
+        "Qarzlarni to'lash ({})": ["Оплатить долги ({})", "Pay debts ({})"],
+        "To'liq summa!": ["Полная сумма!", "Full amount!"],
+        "Qoldiqni qo'yish ({})": ["Внести остаток ({})", "Apply remaining ({})"],
+        "To'liq summa qo'yildi: {}": ["Внесена полная сумма: {}", "Full amount applied: {}"],
+        "Xush kelibsiz, {}!": ["Добро пожаловать, {}!", "Welcome, {}!"],
+        "Fayl juda katta (maks 8 MB)": ["Файл слишком большой (макс. 8 MB)", "File too large (max 8 MB)"],
+        "Bu fayl turi qo'llanmaydi (rasm, PDF, TXT, CSV, DOC, XLS)":
+            ["Этот тип файла не поддерживается (изображение, PDF, TXT, CSV, DOC, XLS)",
+             "This file type is not supported (image, PDF, TXT, CSV, DOC, XLS)"],
+        "Bu chat o'chirilsinmi?": ["Удалить этот чат?", "Delete this chat?"],
+        "Chat nomi:": ["Название чата:", "Chat name:"],
+        "Sababni yozing:": ["Напишите причину:", "Write the reason:"],
+        "O'quvchi ID topilmadi!": ["ID ученика не найден!", "Student ID not found!"],
+        "O'quvchi topilmadi!": ["Ученик не найден!", "Student not found!"],
+        "Joylashuvingizni xodim manzili sifatida belgilaysizmi?":
+            ["Установить ваше местоположение как адрес сотрудника?", "Set your location as the staff address?"],
+        "Joylashuvingizni o'quvchi manzili sifatida belgilashni xohlaysizmi?":
+            ["Хотите установить ваше местоположение как адрес ученика?", "Do you want to set your location as the student address?"],
+        "Joylashuvingizni o'qituvchi manzili sifatida belgilashni xohlaysizmi?":
+            ["Хотите установить ваше местоположение как адрес учителя?", "Do you want to set your location as the teacher address?"],
+        "Raqamga qo'ng'iroq qilmoqchimisiz? {}": ["Позвонить на номер? {}", "Call this number? {}"],
+        "Sozlamalar saqlandi, lekin:": ["Настройки сохранены, но:", "Settings saved, but:"],
+        "Faol o'quvchilarning oylik to'lovlari yig'indisi ({} ta o'quvchi); yig'ilgan — joriy oyda to'langan o'quvchi to'lovlari (Boshqa daromad kirmaydi).":
+            ["Сумма ежемесячных платежей активных учеников ({} учеников); собрано — платежи учеников за текущий месяц (прочий доход не входит).",
+             "Sum of active students' monthly payments ({} students); collected — student payments paid this month (other income excluded)."],
+        "Faol o'quvchi bor ({} ta), lekin oylik to'lov summasi belgilanmagan — o'quvchi profilida summani kiriting, shunda kutilayotgan tushum hisoblanadi.":
+            ["Есть активные ученики ({}), но сумма ежемесячного платежа не указана — введите сумму в профиле ученика, тогда ожидаемый доход будет рассчитан.",
+             "There are active students ({}), but the monthly payment amount is not set — enter it in the student profile so expected income can be calculated."],
+        "Faol o'quvchi yo'q yoki oylik to'lov belgilanmagan — o'quvchi qo'shib, oylik to'lov summasini kiriting, shunda kutilayotgan tushum hisoblanadi.":
+            ["Нет активных учеников или не указан ежемесячный платёж — добавьте ученика и введите сумму ежемесячного платежа, тогда ожидаемый доход будет рассчитан.",
+             "No active students or monthly payment not set — add a student and enter the monthly payment amount so expected income can be calculated."],
+        "(Bugun)": ["(Сегодня)", "(Today)"], "(Hafta)": ["(Неделя)", "(Week)"],
+        "(Oy)": ["(Месяц)", "(Month)"], "(Barchasi)": ["(Все)", "(All)"], "(Oraliq)": ["(Период)", "(Range)"],
+        "Daromad Dinamikasi": ["Динамика дохода", "Income Dynamics"],
+        "Guruhlar To'lishi": ["Заполненность групп", "Group Fill"],
+        "To'lov Usullari Kesimi": ["Разбивка по способам оплаты", "Payment Methods Breakdown"],
+        "Kutilayotgan tushum": ["Ожидаемый доход", "Expected income"],
+        "Kutilayotgan": ["Ожидается", "Expected"], "Yig'ilgan": ["Собрано", "Collected"],
+        "oldingi davrga nisbatan: —": ["по сравнению с предыдущим периодом: —", "vs previous period: —"],
+        "barcha davr uchun": ["за весь период", "for all time"],
+        "joriy holat": ["текущее состояние", "current state"], "joriy oy": ["текущий месяц", "current month"],
+        "Hozirgi sur'atda yig'ilmaydi": ["При текущем темпе не соберётся", "Will not collect at the current rate"],
+        "Taxminan": ["Примерно", "Approximately"],
+        "ichida yig'iladi —": ["соберётся за —", "will collect within —"],
+        "gacha.": ["до.", "by."],
+        "Oxirgi 30 kunda:": ["За последние 30 дней:", "Last 30 days:"],
+        "Kunlik o'rtacha:": ["Среднее за день:", "Daily average:"],
+        "Maqsad": ["Цель", "Goal"], "Maqsad summasi": ["Сумма цели", "Goal amount"], "Maqsad turi": ["Тип цели", "Goal type"],
+        "Sana filtri": ["Фильтр по дате", "Date filter"],
+        "Sana filtri pul kartalari, grafik va kesimlarga ta'sir qiladi. Faol o'quvchilar, davomat va qarzdorlik — joriy holat.":
+            ["Фильтр по дате влияет на денежные карточки, график и срезы. Активные ученики, посещаемость и задолженность — текущее состояние.",
+             "The date filter affects money cards, the chart and breakdowns. Active students, attendance and debt are current state."],
+        "Bu davrda daromad yo'q": ["В этом периоде нет дохода", "No income in this period"],
+        "Noma'lum": ["Неизвестно", "Unknown"],
+        "IP manzilni nusxalash": ["Скопировать IP-адрес", "Copy IP address"],
+        "Mahalliy tarmoq": ["Локальная сеть", "Local network"],
+        "City of London, United Kingdom": ["Лондон, Великобритания", "London, United Kingdom"],
+        "United Kingdom": ["Великобритания", "United Kingdom"],
+        "O'zbekiston": ["Узбекистан", "Uzbekistan"],
+        "Tashkent": ["Ташкент", "Tashkent"], "Toshkent": ["Ташкент", "Tashkent"],
+        "-kun": ["-й день", ""], "hisobot": ["отчёт", "report"], "xodimlar": ["сотрудники", "staff"],
+        "{} (Kompyuter)": ["{} (Компьютер)", "{} (Computer)"], "{} (Telefon)": ["{} (Телефон)", "{} (Phone)"], "{} (Planshet)": ["{} (Планшет)", "{} (Tablet)"],
+        "F.I.SH": ["Ф.И.О.", "Full name"], "Lavozimi": ["Должность", "Position"], "Telefon": ["Телефон", "Phone"],
+        "Summa (so'm)": ["Сумма (сум)", "Amount (UZS)"], "To'lov turi": ["Тип оплаты", "Payment type"],
+        "To'lanmagan qarzlar soni": ["Количество неоплаченных долгов", "Unpaid debts count"],
+        "Qarz summasi (so'm)": ["Сумма долга (сум)", "Debt amount (UZS)"], "Qo'shilgan sana": ["Дата добавления", "Date added"],
+        "Maosh": ["Зарплата", "Salary"], "Qarzlar soni": ["Количество долгов", "Debts count"], "Qarz summasi": ["Сумма долга", "Debt amount"],
+        "Ko'rsatkich": ["Показатель", "Metric"], "Summa": ["Сумма", "Amount"], "Umumiy daromad": ["Общий доход", "Total income"],
+        "Zarar (maoshlar)": ["Убыток (зарплаты)", "Loss (salaries)"], "Kutilayotgan tushum (joriy oy)": ["Ожидаемый доход (текущий месяц)", "Expected income (current month)"],
+        "Yig'ilgan (joriy oy)": ["Собрано (текущий месяц)", "Collected (current month)"], "Tranzaksiyalar": ["Транзакции", "Transactions"],
+        "Kim / izoh": ["Кто / комментарий", "Who / note"], "To'lov usuli": ["Способ оплаты", "Payment method"],
+        "Kechikkan kun": ["Дней просрочки", "Days overdue"], "Qarz (so'm)": ["Долг (сум)", "Debt (UZS)"],
+        "O'quvchi to'lovi": ["Платёж ученика", "Student payment"], "O'qituvchi maoshi": ["Зарплата учителя", "Teacher salary"], "Xodim maoshi": ["Зарплата сотрудника", "Staff salary"]
+    });
     Object.keys(EXTRA).forEach(k => { byNorm.set(norm(k), { ru: EXTRA[k][0], en: EXTRA[k][1] }); });
 
     // Template phrases containing {} -> regex
@@ -1400,6 +1581,7 @@ console.log('✅ i18n.js yuklandi (To\'liq tarjimalar bilan)');
         }
     });
 
+    templates.sort((a, b) => b.rx.source.length - a.rx.source.length);
     function trExact(s, lang) {
         const hit = byNorm.get(norm(s));
         return hit ? (hit[lang] || s) : null;
@@ -1482,6 +1664,50 @@ console.log('✅ i18n.js yuklandi (To\'liq tarjimalar bilan)');
             return lead + when + (wm[2] === 'dars' ? ' is not a class day.' : ' is not a work day.') + trail;
         }
 
+
+        // b82 patterns
+        let bm = s.match(/^Ishlayapman\.\.\.\s*(\d+)s$/);
+        if (bm) return lead + (lang === 'ru' ? 'Работаю... ' : 'Working... ') + bm[1] + (lang === 'ru' ? 'с' : 's') + trail;
+        bm = s.match(/^Obuna tugashiga\s+(.+?)\s+qoldi\.\s+Uzaytirish uchun Sozlamalarga kiring\.$/);
+        if (bm) {
+            const left = translate(bm[1], lang).trim();
+            return lead + (lang === 'ru'
+                ? 'До истечения подписки осталось ' + left + '. Для продления зайдите в Настройки.'
+                : left + ' left until the subscription expires. Go to Settings to renew.') + trail;
+        }
+        bm = s.match(/^Obuna tugashiga\s+(.+?)\s+qoldi!.*Uzaytirish.*$/);
+        if (bm) {
+            const left = translate(bm[1], lang).trim();
+            return lead + (lang === 'ru'
+                ? 'До истечения подписки осталось ' + left + '! Продлите заранее, чтобы не было перерыва.'
+                : left + ' left until the subscription expires! Renew in advance to avoid interruption.') + trail;
+        }
+        bm = s.match(/^kunlik o'rtacha\s+(zarar|foyda)\s+(.+?)\/kun\.$/i);
+        if (bm) {
+            const amt = translate(bm[2], lang).trim();
+            return lead + (lang === 'ru'
+                ? 'средний ' + (bm[1].toLowerCase() === 'zarar' ? 'убыток' : 'прибыль') + ' за день ' + amt + '/день.'
+                : 'average daily ' + (bm[1].toLowerCase() === 'zarar' ? 'loss' : 'profit') + ' ' + amt + '/day.') + trail;
+        }
+        bm = s.match(/^([\d][\d\s.,]*)\s+so'm\/kun$/);
+        if (bm) return lead + bm[1].trim() + (lang === 'ru' ? ' сум/день' : ' UZS/day') + trail;
+        bm = s.match(/^([\d][\d.,]*)\s+(ming|mln|mlrd)$/);
+        if (bm) {
+            const u = { ming: ['тыс.', 'K'], mln: ['млн', 'M'], mlrd: ['млрд', 'B'] }[bm[2]];
+            return lead + bm[1] + ' ' + u[lang === 'ru' ? 0 : 1] + trail;
+        }
+        bm = s.match(/^Bugun\s+(dars|ish)\s+kuni emas\.\s+Avval qulfni oching\.$/);
+        if (bm) return lead + (lang === 'ru'
+            ? 'Сегодня не ' + (bm[1] === 'dars' ? 'учебный' : 'рабочий') + ' день. Сначала разблокируйте.'
+            : 'Today is not a ' + (bm[1] === 'dars' ? 'class' : 'work') + ' day. Unlock first.') + trail;
+        bm = s.match(/^Davomatni tahrirlab qayta yuborish faqat keyingi darsgacha(.*) mumkin\.\s+Keyingi dars boshlangach davomat to'liq muzlaydi va Tahrirlash tugmasi yo'qoladi\.(.*)$/);
+        if (bm) return lead + (lang === 'ru'
+            ? 'Редактировать и повторно отправить посещаемость можно только до следующего урока' + translate(bm[1], lang).trim() + '. Когда начнётся следующий урок, посещаемость полностью заморозится и кнопка «Редактировать» исчезнет.' + translate(bm[2], lang).trim()
+            : 'Attendance can be edited and resent only until the next lesson' + translate(bm[1], lang).trim() + '. Once the next lesson starts, attendance fully freezes and the Edit button disappears.' + translate(bm[2], lang).trim()) + trail;
+        bm = s.match(/^(.+?)\s+(kam|ko'p)$/);
+        if (bm) { const amt = translate(bm[1], lang).trim(); return lead + (lang === 'ru' ? 'на ' + amt + (bm[2] === 'kam' ? ' меньше' : ' больше') : amt + (bm[2] === 'kam' ? ' less' : ' more')) + trail; }
+        if (s === 'Davom etasizmi?') return lead + (lang === 'ru' ? 'Продолжить?' : 'Continue?') + trail;
+
         for (const t of templates) {
             const m = s.match(t.rx);
             if (m) {
@@ -1490,6 +1716,8 @@ console.log('✅ i18n.js yuklandi (To\'liq tarjimalar bilan)');
                 return lead + out + trail;
             }
         }
+        let cm = s.match(/^(.{2,60}):$/);
+        if (cm) { const l = trExact(cm[1], lang); if (l !== null) return lead + l + ':' + trail; }
         // "Label: value" / "Label — value": translate known label, keep value (names/data)
         let m = s.match(/^([^:—–-]{2,60})([:—–-])\s+(.+)$/);
         if (m) {
@@ -1524,11 +1752,11 @@ console.log('✅ i18n.js yuklandi (To\'liq tarjimalar bilan)');
             }
         }
         // Slash / bullet separated UI fragments, each exact
-        if (/[•|/]/.test(s) && s.length < 120) {
-            const parts = s.split(/\s*([•|/])\s*/);
+        if (/[•·|/]/.test(s) && s.length < 160) {
+            const parts = s.split(/\s*([•·|/])\s*/);
             let changed = false;
             const out = parts.map(p => {
-                if (/^[•|/]$/.test(p)) return ' ' + p + ' ';
+                if (/^[•·|/]$/.test(p)) return ' ' + p + ' ';
                 const h = trExact(p, lang) || translate(p, lang).trim();
                 if (h !== p) changed = true;
                 return h;
@@ -1543,6 +1771,17 @@ console.log('✅ i18n.js yuklandi (To\'liq tarjimalar bilan)');
         }
         return raw;
     }
+
+
+    // b82: native confirm/alert/prompt messages in UI language
+    try {
+        const curLang = () => (window.I18N && I18N.currentLanguage) || localStorage.getItem('admin-language') || 'uz';
+        const trMsg = m => { const l = curLang(); return (m == null || l === 'uz') ? m : String(m).split('\n').map(line => translate(line, l)).join('\n'); };
+        const _confirm = window.confirm.bind(window), _alert = window.alert.bind(window), _prompt = window.prompt.bind(window);
+        window.confirm = m => _confirm(trMsg(m));
+        window.alert = m => _alert(trMsg(m));
+        window.prompt = (m, d) => _prompt(trMsg(m), d);
+    } catch (e) { /* dialogs must keep working */ }
 
     const originals = new WeakMap();   // text node -> original Uzbek
     const attrOriginals = new WeakMap(); // element -> {attr: original}

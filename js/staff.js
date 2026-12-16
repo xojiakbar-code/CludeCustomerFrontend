@@ -610,11 +610,12 @@ async function deleteStaff(id) {
     }
 }
 
+const tr82 = (txt) => { try { const l=(window.I18N&&I18N.currentLanguage)||localStorage.getItem('admin-language')||'uz'; return window.I18NEngine ? I18NEngine.translate(String(txt),l) : txt; } catch(e){ return txt; } };
 function exportToExcel() {
     if (!staffData || staffData.length === 0) { showError('Eksport qilish uchun xodimlar mavjud emas!'); return; }
     try {
         if (typeof XLSX === 'undefined') { exportToCSV(); return; }
-        const rows = staffData.map((s, i) => ({
+        const rows = staffData.map((s, i) => Object.fromEntries(Object.entries({
             '№': i + 1,
             'ID': s._id || '',
             'F.I.SH': s.fullName || '',
@@ -626,11 +627,11 @@ function exportToExcel() {
             'Qarz summasi (so\'m)': s.unpaidDebtAmount || 0,
             'Holati': s.status === 'active' ? 'Faol' : s.status === 'frozen' ? 'Muzlatilgan' : 'Faol emas',
             'Qo\'shilgan sana': s.createdAt ? formatUzDateNumeric(s.createdAt) : ''
-        }));
+        }).map(([k,v]) => [tr82(k), typeof v==='string' ? tr82(v) : v])));
         const ws = XLSX.utils.json_to_sheet(rows);
         const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, 'Xodimlar');
-        XLSX.writeFile(wb, 'xodimlar_' + new Date().toISOString().split('T')[0] + '.xlsx');
+        XLSX.utils.book_append_sheet(wb, ws, tr82('Xodimlar'));
+        XLSX.writeFile(wb, tr82('xodimlar') + '_' + new Date().toISOString().split('T')[0] + '.xlsx');
         showSuccess('Excel fayl yuklandi!');
     } catch (e) {
         exportToCSV();
@@ -639,7 +640,7 @@ function exportToExcel() {
 
 function exportToCSV() {
     if (!staffData || staffData.length === 0) return;
-    const headers = ['№', 'ID', 'F.I.SH', 'Lavozimi', 'Telefon', 'Maosh', 'Qarzlar soni', 'Qarz summasi', 'Holati'];
+    const headers = ['№', 'ID', 'F.I.SH', 'Lavozimi', 'Telefon', 'Maosh', 'Qarzlar soni', 'Qarz summasi', 'Holati'].map(tr82);
     const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
     let csv = headers.map(esc).join(',') + '\n';
     staffData.forEach((s, i) => {
@@ -648,7 +649,7 @@ function exportToCSV() {
     const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = 'xodimlar_' + new Date().toISOString().split('T')[0] + '.csv';
+    link.download = tr82('xodimlar') + '_' + new Date().toISOString().split('T')[0] + '.csv';
     link.click();
     URL.revokeObjectURL(link.href);
 }

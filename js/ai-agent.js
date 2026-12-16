@@ -2,6 +2,8 @@
 (function () {
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const uiLang82 = () => (window.I18N && I18N.currentLanguage) || localStorage.getItem('admin-language') || 'uz';
+  const t82 = (txt) => { try { return window.I18NEngine ? I18NEngine.translate(String(txt), uiLang82()) : txt; } catch(e){ return txt; } };
   const token = () => localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken');
   const apiBase = () => (window.__API_BASE_URL__ || 'https://cloud-api-lb.xojiakbarxasanboyev28.workers.dev').replace(/\/$/, '');
   const LS_KEY = 'cludeAiChat';
@@ -164,10 +166,10 @@
     const gutter = Array.from({ length: lines }, (_, i) => i + 1).join('\n');
     const card = `<div class="ai-code-card" data-code-idx="${idx}">
       <div class="ai-code-head"><span class="ai-code-name">${icon('file', 14)} ${esc(filename)}</span>
-      <span class="ai-code-meta">${esc(LANG_LABEL[lang] || lang || 'Kod')} · ${lines} qator</span>
+      <span class="ai-code-meta">${esc(LANG_LABEL[lang] || lang || t82('Kod'))} · ${t82(lines + ' qator')}</span>
       <span class="ai-code-btns">
-        ${lines > 18 ? `<button type="button" class="ai-code-btn ai-code-expand" data-code-expand="${idx}">Barchasini ko'rsatish</button>` : ''}
-        <button type="button" class="ai-code-btn" data-code-copy="${id}" aria-label="Nusxalash">${icon('copy', 14)}<span>Copy</span></button>
+        ${lines > 18 ? `<button type="button" class="ai-code-btn ai-code-expand" data-code-expand="${idx}">${t82("Barchasini ko'rsatish")}</button>` : ''}
+        <button type="button" class="ai-code-btn" data-code-copy="${id}" aria-label="${t82('Nusxalash')}">${icon('copy', 14)}<span>Copy</span></button>
       </span></div>
       <div class="ai-code-scroll${streaming ? ' streaming' : ''}"><pre class="ai-code-gutter" aria-hidden="true">${gutter}</pre><pre class="ai-code-pre"><code>${highlight(code, lang)}</code></pre></div>
     </div>`;
@@ -177,11 +179,11 @@
       return `<div class="ai-code-file" data-code-idx="${idx}">
         <div class="ai-code-file-main">${icon('file', 22)}
           <div class="ai-code-file-info"><div class="ai-code-file-name">${esc(filename)}</div>
-          <div class="ai-code-file-meta">${esc(first)}<br>${lines} qator · ${sizeKb} KB</div></div>
+          <div class="ai-code-file-meta">${esc(first)}<br>${t82(lines + ' qator · ' + sizeKb + ' KB')}</div></div>
           <span class="ai-code-btns">
-            <button type="button" class="ai-code-btn" data-code-preview="${idx}">Ko'rish</button>
+            <button type="button" class="ai-code-btn" data-code-preview="${idx}">${t82("Ko'rish")}</button>
             <button type="button" class="ai-code-btn" data-code-copy="${id}">${icon('copy', 14)}<span>Copy</span></button>
-            <button type="button" class="ai-code-btn ai-code-dl" data-code-download="${id}">${icon('download', 14)}<span>Yuklab olish</span></button>
+            <button type="button" class="ai-code-btn ai-code-dl" data-code-download="${id}">${icon('download', 14)}<span>${t82('Yuklab olish')}</span></button>
           </span></div>
         <div class="ai-code-preview" hidden>${card}</div>
       </div>`;
@@ -286,9 +288,9 @@
   const fmtAxis = v => {
     const a = Math.abs(v);
     const trim = x => String(Math.round(x * 100) / 100).replace('.', ',');
-    if (a >= 1e9) return trim(v / 1e9) + ' mlrd';
-    if (a >= 1e6) return trim(v / 1e6) + ' mln';
-    if (a >= 1e4) return trim(v / 1e3) + ' ming';
+    if (a >= 1e9) return trim(v / 1e9) + ' ' + ({ru:'млрд',en:'B'}[uiLang82()] || 'mlrd');
+    if (a >= 1e6) return trim(v / 1e6) + ' ' + ({ru:'млн',en:'M'}[uiLang82()] || 'mln');
+    if (a >= 1e4) return trim(v / 1e3) + ' ' + ({ru:'тыс.',en:'K'}[uiLang82()] || 'ming');
     return trim(v);
   };
   function niceTicks(min, max, count) {
@@ -338,7 +340,7 @@
         const y = 56 + i * 30;
         return `<g data-tip="${tip(chart.labels[i], '', v)} (${pct}%)"><circle cx="452" cy="${y - 4}" r="6" fill="${CHART_COLORS[i % CHART_COLORS.length]}"/><text x="466" y="${y}" class="ai-chart-legend">${esc(chart.labels[i])}: ${pct}%</text></g>`;
       }).join('');
-      const center = r ? `<text x="${cx}" y="${cy - 2}" text-anchor="middle" class="ai-chart-center">${esc(fmtAxis(total))}</text><text x="${cx}" y="${cy + 18}" text-anchor="middle" class="ai-chart-axis">${esc(chart.unit || 'jami')}</text>` : '';
+      const center = r ? `<text x="${cx}" y="${cy - 2}" text-anchor="middle" class="ai-chart-center">${esc(fmtAxis(total))}</text><text x="${cx}" y="${cy + 18}" text-anchor="middle" class="ai-chart-axis">${esc(chart.unit ? t82(chart.unit) : t82('jami'))}</text>` : '';
       return `<svg class="ai-chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(chart.title)}">${paths}${labelsSvg}${center}${legend}</svg>`;
     }
     // line / bar
@@ -393,7 +395,7 @@
     });
     const unitLabel = chart.unit ? `<text x="${padL}" y="16" class="ai-chart-axis">${esc(chart.unit)}</text>` : '';
     const legend = chart.series.length > 1 ? chart.series.map((s, si) =>
-      `<g transform="translate(${padL + 90 + si * 170},8)"><circle cx="6" cy="6" r="6" fill="${CHART_COLORS[si % CHART_COLORS.length]}"/><text x="18" y="11" class="ai-chart-legend">${esc(s.name || ('Qator ' + (si + 1)))}</text></g>`).join('') : '';
+      `<g transform="translate(${padL + 90 + si * 170},8)"><circle cx="6" cy="6" r="6" fill="${CHART_COLORS[si % CHART_COLORS.length]}"/><text x="18" y="11" class="ai-chart-legend">${esc(s.name ? t82(s.name) : t82('Qator ' + (si + 1)))}</text></g>`).join('') : '';
     return `<svg class="ai-chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(chart.title)}">${grid}${yLabels}${unitLabel}${legend}${body}${xLabels}<line x1="${padL}" y1="${y(Math.max(lo, Math.min(0, hi))).toFixed(1)}" x2="${W - padR}" y2="${y(Math.max(lo, Math.min(0, hi))).toFixed(1)}" class="ai-chart-zero"/></svg>`;
   }
   function chartCardHtml(rawChart) {
@@ -404,7 +406,7 @@
     const typeUz = { line: 'Chiziqli', bar: 'Ustunli', pie: 'Doiraviy', donut: 'Halqa' }[chart.type];
     return `<div class="ai-chart-card" data-chart-id="${id}">
       <div class="ai-chart-head"><span class="ai-chart-title">${icon('chart-pie', 15)} ${esc(chart.title)}</span>
-      <span class="ai-chart-meta">${typeUz} grafik</span>
+      <span class="ai-chart-meta">${t82(typeUz + ' grafik')}</span>
       <span class="ai-code-btns">
         <button type="button" class="ai-chart-btn" data-chart-png="${id}">${icon('download', 13)}<span>PNG</span></button>
         <button type="button" class="ai-chart-btn" data-chart-svg="${id}">${icon('download', 13)}<span>SVG</span></button>
@@ -481,7 +483,7 @@
     const inline = s => s
       .replace(/!\[([^\]]*)\]\((https:\/\/[^)\s]+|data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+)\)/g, (m, alt, url) => `<img class="ai-md-img" src="${url}" alt="${alt}" loading="lazy" data-zoom="${url}">`)
       .replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
-      .replace(/\[(\d{1,2})\]/g, '<button type="button" class="ai-cite" data-cite="$1" title="Manba $1">$1</button>')
+      .replace(/\[(\d{1,2})\]/g, (m, n) => '<button type="button" class="ai-cite" data-cite="' + n + '" title="' + t82('Manba ' + n) + '">' + n + '</button>')
       .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
       .replace(/(^|[^*])\*([^\n*]+)\*/g, '$1<em>$2</em>')
       .replace(/`([^`]+)`/g, '<code>$1</code>')
@@ -574,7 +576,7 @@
       <div class="ai-luna-hero"><img class="luna-logo-img" src="assets/luna-logo.png?v=20261216b63" alt="Luna"></div>
       <p>CRM bo'yicha savol bering yoki buyruq yozing — Luna reja tuzib, qadam-baqadam bajaradi va har bir qadamni ko'rsatib turadi.</p>
       ${configured ? `<div class="ai-chips">
-        ${[['triangle-alert', "Qarzdorlarni ko'rsat"], ['calendar-check', 'Bugungi davomat qanday?'], ['chart-column', 'Shu oy daromad qancha?'], ['chart-pie', "To'lov usullari ulushini grafik qil"], ['image-search', 'Toshkent rasmini topib ber'], ['image-plus', "O'quv markazi uchun rasm generatsiya qil"]].map(([ic, c]) => `<button class="ai-chip" data-chip="${esc(c)}">${icon(ic, 15)}${esc(c)}</button>`).join('')}
+        ${[['triangle-alert', "Qarzdorlarni ko'rsat"], ['calendar-check', 'Bugungi davomat qanday?'], ['chart-column', 'Shu oy daromad qancha?'], ['chart-pie', "To'lov usullari ulushini grafik qil"], ['image-search', 'Toshkent rasmini topib ber'], ['image-plus', "O'quv markazi uchun rasm generatsiya qil"]].map(([ic, c]) => `<button class="ai-chip" data-chip="${esc(t82(c))}">${icon(ic, 15)}${esc(t82(c))}</button>`).join('')}
       </div>` : `<div class="ai-setup">
         <strong>Avval AI ni ulang (bepul):</strong>
         <ol>
@@ -652,10 +654,10 @@
     wrap.innerHTML = `<div class="ai-avatar luna"><img src="assets/luna-sparkle.png?v=20261216b63" alt="Luna"></div>
       <div class="ai-bubble" style="flex:1;min-width:0">
         <div class="ai-activity open" hidden>
-          <button class="ai-activity-head" type="button">${icon('list-checks', 16)}<span class="ai-act-title">Ishlayapman...</span><span class="chev">${icon('chevron-down', 16)}</span></button>
+          <button class="ai-activity-head" type="button">${icon('list-checks', 16)}<span class="ai-act-title">${t82('Ishlayapman...')}</span><span class="chev">${icon('chevron-down', 16)}</span></button>
           <div class="ai-act-body"><div class="ai-plan" hidden></div><div class="ai-timeline"></div><div class="ai-thinking"><span class="ai-spin"></span><span class="ai-think-label">Reja tuzayapman...</span></div></div>
         </div>
-        <div class="ai-pending" hidden><span class="ai-spin"></span><span class="ai-pending-label">Thinking...</span><span class="ai-dots"><i></i><i></i><i></i></span></div>
+        <div class="ai-pending" hidden><span class="ai-spin"></span><span class="ai-pending-label">${t82('Thinking...')}</span><span class="ai-dots"><i></i><i></i><i></i></span></div>
         <div class="ai-answer"></div>
         <div class="ai-summary" hidden></div>
       </div>`;
@@ -668,7 +670,7 @@
     // Sarlavha (chevron ^/v bilan) bosilsa qadamlar ochiladi/yopiladi
     act.querySelector('.ai-activity-head').onclick = () => setCollapsed(act.classList.contains('open'), true);
     let started = Date.now(), waitTimer = null, elapsedTimer = null;
-    const startElapsed = () => { if (elapsedTimer) return; const tick = () => { const t = act.querySelector('.ai-act-title'); if (t && !act.hidden) t.textContent = 'Ishlayapman... ' + Math.floor((Date.now() - started) / 1000) + 's'; }; tick(); elapsedTimer = setInterval(tick, 1000); };
+    const startElapsed = () => { if (elapsedTimer) return; const tick = () => { const t = act.querySelector('.ai-act-title'); if (t && !act.hidden) t.textContent = t82('Ishlayapman... ' + Math.floor((Date.now() - started) / 1000) + 's'); }; tick(); elapsedTimer = setInterval(tick, 1000); };
     const stopElapsed = () => { if (elapsedTimer) { clearInterval(elapsedTimer); elapsedTimer = null; } };
     const showAct = () => { act.hidden = false; act.classList.add('open'); startElapsed(); };
     const clearWait = () => { if (waitTimer) { clearInterval(waitTimer); waitTimer = null; } };
@@ -723,7 +725,7 @@
         if (act.hidden) {
           const pend = wrap.querySelector('.ai-pending'); if (!pend) return;
           if (pend.hidden) this.startPending(false);
-          if (!pend.classList.contains('simple')) pend.querySelector('.ai-pending-label').textContent = label || 'Thinking...';
+          if (!pend.classList.contains('simple')) pend.querySelector('.ai-pending-label').textContent = t82(label || 'Thinking...');
           scrollDown(); return;
         }
         clearWait(); const t = act.querySelector('.ai-thinking'); t.style.display = ''; t.querySelector('.ai-think-label').textContent = label; scrollDown();
@@ -943,7 +945,7 @@
     for (const c of (turn.confirmations || [])) {
       const div = document.createElement('div');
       div.className = 'ai-confirm done';
-      div.innerHTML = `<h4>${icon(c.decision === 'tasdiqlandi' ? 'check' : 'x', 16)} ${esc(c.decision)}</h4>${(c.descriptions || []).map(d => `<p class="ai-confirm-item">${esc(d)}</p>`).join('')}`;
+      div.innerHTML = `<h4>${icon(c.decision === 'tasdiqlandi' ? 'check' : 'x', 16)} ${esc(t82(c.decision))}</h4>${(c.descriptions || []).map(d => `<p class="ai-confirm-item">${esc(d)}</p>`).join('')}`;
       activity.appendToAnswer(div);
     }
     activity.finish(turn.interrupted ? (turn.error || 'To\'xtab qolgan') : null, { restore: true });
@@ -1036,13 +1038,13 @@
     const state = { doneCount: 0, answerText: '', confirm: null, running: null, executed: [] };
     let errorMsg = null;
     try {
-      await streamRequest('/api/ai/chat', { messages }, activity, state);
+      await streamRequest('/api/ai/chat', { messages, lang: uiLang82() }, activity, state);
       while (state.confirm) {
         const ev = state.confirm; state.confirm = null;
         const approved = await new Promise(rs => activity.confirm(ev, rs));
         if (stopRequested) { const e = new Error('To\'xtatildi'); e.name = 'AbortError'; throw e; }
         activity.thinking(approved ? 'Bajarayapman...' : 'Bekor qilindi, davom etyapman...');
-        await streamRequest('/api/ai/confirm', { token: ev.token, approved, toolCallId: ev.toolCallId, messages }, activity, state);
+        await streamRequest('/api/ai/confirm', { token: ev.token, approved, toolCallId: ev.toolCallId, messages, lang: uiLang82() }, activity, state);
       }
     } catch (e) {
       // Xato/Stop bo'lsa ham bajarilgan qadamlar va qisman javob joyida qoladi + xulosa chiqadi

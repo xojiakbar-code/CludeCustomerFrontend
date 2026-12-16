@@ -1050,8 +1050,8 @@ function teacherBotSectionHtml() {
                                 <label for="addTeacherBotChatType"><i class="fas fa-comments"></i> Kanal / Guruh</label>
                                 <div class="staff-bot-input-wrap has-actions">
                                     <select id="addTeacherBotChatType">
-                                        <option value="channel">Kanal (Channel)</option>
-                                        <option value="group">Guruh (Group)</option>
+                                        <option value="channel">Kanal</option>
+                                        <option value="group">Guruh</option>
                                     </select>
                                     <span class="staff-bot-field-actions">
                                         <button type="button" class="staff-bot-icon-btn" id="addTeacherBotChatTypeEdit" title="Tahrirlash" style="display:none;"><i class="fas fa-pen"></i></button>
