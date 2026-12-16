@@ -61,10 +61,10 @@ document.addEventListener('DOMContentLoaded', () => {
     function startBlockCountdown(sec, msg) {
         blockLeft = sec; btn.disabled = true;
         clearInterval(blockTimer);
-        const base = (msg || '').replace(/\d+/, '{m}');
+        const initMin = Math.max(1, Math.ceil(sec / 60)); const base = (msg || '').replace(new RegExp('\\b' + initMin + '\\b', 'g'), '{m}');
         const tick = () => {
             const mm = String(Math.floor(blockLeft / 60)).padStart(2, '0'), ss = String(blockLeft % 60).padStart(2, '0');
-            errorText.textContent = base.replace('{m}', Math.max(1, Math.ceil(blockLeft / 60))) + ' (' + mm + ':' + ss + ')';
+            errorText.textContent = base.replace(/\{m\}/g, Math.max(1, Math.ceil(blockLeft / 60))) + ' (' + mm + ':' + ss + ')';
             errorDiv.classList.add('show');
             if (blockLeft-- <= 0) { clearInterval(blockTimer); btn.disabled = false; errorDiv.classList.remove('show'); }
         };
