@@ -22,8 +22,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
-    <link rel="stylesheet" href="css/sidebar.css?v=20261216b49" />
-    <link rel="stylesheet" href="css/style.css?v=20261216b49" />
+    <link rel="stylesheet" href="css/sidebar.css?v=20261216b50" />
+    <link rel="stylesheet" href="css/style.css?v=20261216b50" />
+    <link rel="stylesheet" href="css/ai-agent.css?v=20261216b50" />
     <style>
         /* ⭐ ASOSIY LAYOUT (reports.html bilan bir xil) */
         * { box-sizing: border-box; }
@@ -115,8 +116,8 @@
                 <div class="header-left">
                     <button id="menuToggle" class="menu-toggle"><i class="fas fa-bars"></i></button>
                     <div>
-                        <h2><i class="fas fa-th-list"></i> <span data-i18n="all">Barchasi</span></h2>
-                        <p class="text-muted">Barcha ma'lumotlar</p>
+                        <h2><i class="fas fa-wand-magic-sparkles"></i> AI agent</h2>
+                        <p class="text-muted">CRM yordamchingiz</p>
                     </div>
                 </div>
                 <div class="header-right">
@@ -136,18 +137,66 @@
                 </div>
             </header>
 
-            <!-- ⭐ O'rta qism to'liq tozalangan — yangi kontent shu yerga qo'shiladi -->
+
+            <!-- ⭐ AI agent chat -->
+            <div class="ai-wrap">
+                <div class="ai-toolbar">
+                    <h3>🤖 AI agent</h3>
+                    <span class="ai-status" id="aiStatus">Tekshiryapman...</span>
+                    <button class="ai-btn" id="aiNewChat" type="button"><i class="fas fa-plus"></i> Yangi chat</button>
+                    <button class="ai-btn ai-icon-btn" id="aiOpenSettings" type="button" aria-label="AI sozlamalari"><i class="fas fa-gear"></i></button>
+                </div>
+                <div class="ai-messages" id="aiMessages"></div>
+                <div class="ai-composer">
+                    <div class="ai-composer-box">
+                        <textarea id="aiInput" rows="1" placeholder="Savol yoki buyruq yozing... Masalan: Qarzdorlarni ko'rsat"></textarea>
+                        <button class="ai-btn ai-btn-primary ai-send" id="aiSend" type="button" aria-label="Yuborish"><i class="fas fa-arrow-up"></i></button>
+                    </div>
+                    <div class="ai-hint">Enter — yuborish · Shift+Enter — yangi qator · Yozish amallari tasdiqlash bilan bajariladi</div>
+                </div>
+            </div>
+
+            <!-- AI sozlamalari -->
+            <div class="ai-modal-bg" id="aiSettingsModal">
+                <div class="ai-modal">
+                    <h3>⚙️ AI sozlamalari</h3>
+                    <div class="ai-field"><label>Provayder</label>
+                        <select id="aiProvider">
+                            <option value="gemini">Google Gemini (bepul tarif bor — tavsiya)</option>
+                            <option value="openai">OpenAI (ChatGPT)</option>
+                            <option value="anthropic">Anthropic (Claude)</option>
+                        </select></div>
+                    <div class="ai-field"><label>Model</label>
+                        <input id="aiModel" type="text" placeholder="gemini-2.5-flash" /></div>
+                    <div class="ai-field"><label>API kalit</label>
+                        <div class="ai-key-row">
+                            <input id="aiKey" type="password" placeholder="Kalitni shu yerga joylashtiring" autocomplete="off" />
+                            <button class="ai-btn ai-icon-btn" id="aiKeyEye" type="button" aria-label="Ko'rsatish"><i class="fas fa-eye"></i></button>
+                        </div>
+                        <div style="font-size:.8rem;color:var(--text-muted);margin-top:6px">Kalit serverda shifrlangan saqlanadi, hech kimga ko'rinmaydi. Bepul Gemini kalit: aistudio.google.com → Get API key.</div>
+                    </div>
+                    <div class="ai-err" id="aiSettingsErr"></div>
+                    <div class="ai-ok" id="aiSettingsOk"></div>
+                    <div class="ai-modal-btns">
+                        <button class="ai-btn ai-btn-primary" id="aiSaveSettings" type="button">Saqlash va tekshirish</button>
+                        <button class="ai-btn ai-btn-danger" id="aiDisconnect" type="button" style="display:none">Uzish</button>
+                        <button class="ai-btn" id="aiSettingsClose" type="button">Yopish</button>
+                    </div>
+                </div>
+            </div>
+
         </main>
     </div>
 
     <script>
         window.__API_BASE_URL__ = 'https://cloud-api-lb.xojiakbarxasanboyev28.workers.dev';
     </script>
-    <script src="js/api.js?v=20261216b49"></script>
-    <script src="js/auth.js?v=20261216b49"></script>
-    <script src="js/theme.js?v=20261216b49"></script>
-    <script src="js/i18n.js?v=20261216b49"></script>
-    <script src="js/utils.js?v=20261216b49"></script>
-    <script src="js/all.js?v=20261216b49"></script>
+    <script src="js/api.js?v=20261216b50"></script>
+    <script src="js/auth.js?v=20261216b50"></script>
+    <script src="js/theme.js?v=20261216b50"></script>
+    <script src="js/i18n.js?v=20261216b50"></script>
+    <script src="js/utils.js?v=20261216b50"></script>
+    <script src="js/all.js?v=20261216b50"></script>
+    <script src="js/ai-agent.js?v=20261216b50"></script>
 </body>
 </html>
