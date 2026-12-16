@@ -315,3 +315,118 @@ h3.ai-h{font-size:1.12rem}h4.ai-h{font-size:1.02rem}h5.ai-h{font-size:.95rem}
 .ai-paste-btn.danger{color:#ff453a}
 .ai-paste-preview{flex-basis:100%;margin:4px 0 2px;max-height:260px;overflow:auto;background:#0d1117;color:#e6edf3;border-radius:10px;padding:12px;font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;max-width:100%;box-sizing:border-box}
 .ai-paste-preview[hidden]{display:none!important}
+
+/* ── Luna ixcham ko'rinish (faqat shu sahifa; ai-agent.css faqat all.html'da) ── */
+.ai-wrap{font-size:14px;padding:0 16px;height:calc(100dvh - 57px)}
+.top-header{padding:8px 16px}
+.luna-head-logo{height:24px}
+.header-right{gap:9px}
+.theme-toggle-btn{width:36px;height:36px;min-width:36px;min-height:36px}
+.user-profile{gap:8px}
+.user-avatar{width:30px;height:30px;font-size:.75rem}
+.user-info .user-name{font-size:.78rem}
+.user-info .user-role{font-size:.62rem}
+.ai-toolbar{gap:8px;padding:8px 2px 6px}
+.luna-toolbar-logo{height:20px}
+.ai-toolbar .ai-status{font-size:.74rem}
+.ai-btn{padding:6px 11px;border-radius:9px;font-size:.85rem;min-height:34px;gap:6px}
+.ai-icon-btn{width:34px;height:34px;min-width:34px;min-height:34px}
+.ai-messages{padding:4px 2px 10px}
+.ai-msg{gap:8px;margin:10px 0}
+.ai-avatar{width:28px;height:28px;font-size:.78rem}
+.ai-avatar.luna img{width:16px;height:16px}
+.ai-bubble{font-size:.92rem;line-height:1.55;padding:9px 13px;border-radius:15px}
+.ai-msg.assistant .ai-bubble{padding:4px 2px}
+.ai-bubble p{margin:0 0 6px}
+h3.ai-h{font-size:1.02rem}h4.ai-h{font-size:.95rem}h5.ai-h{font-size:.9rem}
+.ai-h{margin:9px 0 5px}
+.ai-list{margin:5px 0 8px;padding-left:18px}
+.ai-list li{margin:2px 0}
+.ai-bubble .ai-table-wrap th,.ai-bubble .ai-table-wrap td{padding:6px 9px}
+.ai-empty{padding:30px 14px}
+.ai-empty .ai-orb{width:48px;height:48px;margin-bottom:12px;font-size:1.25rem}
+.luna-logo-img{height:56px}
+.ai-luna-hero{margin-bottom:10px}
+.ai-setup{padding:14px 16px;border-radius:14px;line-height:1.55}
+.ai-chips{gap:6px;margin-top:14px}
+.ai-chip{padding:6px 11px;font-size:.82rem;min-height:34px;gap:6px}
+.ai-activity{margin-bottom:8px;border-radius:12px}
+.ai-activity-head{padding:7px 11px;font-size:.8rem}
+.ai-plan{padding:2px 11px 8px}
+.ai-plan-step{font-size:.85rem;padding:2px 0;gap:7px}
+.ai-plan-step .box{width:16px;height:16px;border-radius:5px}
+.ai-timeline{padding:3px 11px 9px}
+.ai-timeline:before{left:20px}
+.ai-step{gap:8px;padding:4px 0}
+.ai-step .dot{width:18px;height:18px}
+.ai-step-label{font-size:.85rem}
+.ai-step-summary{font-size:.8rem}
+.ai-thinking{font-size:.84rem;padding:6px 11px}
+.ai-pending{font-size:.86rem;padding:4px 2px}
+.ai-confirm{padding:12px;border-radius:14px;margin:8px 0}
+.ai-confirm p{margin-bottom:9px}
+.ai-confirm-btns{gap:8px}
+.ai-summary{padding:11px;border-radius:14px;margin-top:8px}
+.ai-composer{padding:6px 0 12px}
+.ai-composer-box{gap:7px;padding:7px;border-radius:16px}
+.ai-composer textarea{font-size:14px;line-height:1.45;padding:5px 6px}
+.ai-composer .ai-icon-btn{width:36px;height:36px;min-width:36px;min-height:36px}
+.ai-send{width:36px;height:36px;min-width:36px;min-height:36px;font-size:.92rem}
+.ai-send.stop{border-radius:10px}
+.ai-hint{font-size:.7rem;margin-top:6px}
+.ai-attach-row{gap:6px}
+.ai-attach-chip img{width:52px;height:52px;border-radius:10px}
+.ai-attach-chip{margin-bottom:6px}
+.ai-attach-file{padding:6px 26px 6px 10px;font-size:.82rem}
+.ai-paste-chip{padding:5px 7px 5px 5px;border-radius:12px;margin-bottom:6px}
+.ai-paste-info strong{font-size:.84rem}
+.ai-paste-btn{width:28px;height:28px}
+.ai-paste-preview{padding:9px;max-height:220px}
+.ai-gallery{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px;margin:8px 0}
+.ai-img-card{border-radius:13px}
+.ai-img-card img{height:140px}
+.ai-img-card figcaption{padding:7px 9px}
+.ai-md-img{max-height:360px;border-radius:12px;margin:6px 0}
+.ai-history{width:240px;border-radius:14px;margin:4px 0 10px}
+.ai-history-head{padding:9px 11px}
+.ai-history-list{padding:6px}
+.ai-history-open{padding:6px;font-size:.85rem}
+.ai-body{gap:10px}
+.ai-modal{padding:18px;border-radius:16px}
+.ai-modal h3{margin-bottom:12px;font-size:1rem}
+.ai-field{margin-bottom:11px}
+.ai-field select,.ai-field input{padding:9px 11px;border-radius:10px}
+.ai-code-card,.ai-code-file{border-radius:12px;margin:8px 0}
+.ai-code-head{padding:6px 10px;font-size:.78rem;gap:8px}
+.ai-code-btn{padding:3px 9px;font-size:.74rem}
+.ai-code-scroll{max-height:320px!important}
+.ai-code-gutter{padding:9px 8px 9px 11px;font-size:12px}
+.ai-code-pre{padding:9px 13px;font-size:12px}
+.ai-code-file-main{gap:9px;padding:9px 11px}
+.ai-chart-card{border-radius:14px;margin:8px 0}
+.ai-chart-head{padding:8px 11px;font-size:.82rem;gap:8px}
+.ai-chart-btn{padding:3px 9px;font-size:.74rem}
+.ai-chart-body{padding:6px 8px 2px}
+.ai-chart-svg{max-height:330px}
+.ai-sources{margin:10px 0 3px}
+.ai-sources-head{padding:6px 11px;font-size:.84rem;min-height:34px}
+.ai-sources.open .ai-sources-head{padding:8px 11px}
+.ai-source{gap:9px;padding:8px 11px}
+.ai-source-ava{width:26px;height:26px;font-size:.78rem}
+.ai-source-title{font-size:.88rem}
+.ai-source-snip{font-size:.79rem}
+.ai-file-chip{padding:5px 10px;font-size:.82rem;margin-top:6px}
+@media(max-width:768px){
+  .ai-wrap{padding:0 10px;height:calc(100dvh - 57px)}
+  .top-header{padding:8px 12px}
+  .ai-icon-btn,.ai-send,.ai-composer .ai-icon-btn{width:36px;height:36px;min-width:36px;min-height:36px}
+  .ai-btn{min-height:36px}
+  .ai-chip{min-height:36px}
+  .ai-bubble{max-width:88%}
+  .ai-msg.assistant .ai-bubble{max-width:none}
+  .luna-logo-img{height:46px}
+  .ai-toolbar .ai-status{font-size:.7rem}
+  .ai-code-scroll{max-height:270px!important}
+  .ai-chart-svg{max-height:270px}
+  .ai-history{top:64px;bottom:84px;left:10px}
+}
