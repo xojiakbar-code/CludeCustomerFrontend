@@ -31,6 +31,22 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // ⭐ b84: Kirish tugmasi — email+parol to'ldirilsa yashil, aks holda kulrang/disabled
+    let submitting = false;
+    function updateLoginBtn() {
+        const ready = emailInput.value.trim().length > 0 && passwordInput.value.length > 0;
+        btn.classList.toggle('is-ready', ready);
+        if (!submitting) btn.disabled = !ready;
+    }
+    [emailInput, passwordInput].forEach(inp => {
+        inp.addEventListener('input', updateLoginBtn);
+        inp.addEventListener('change', updateLoginBtn);
+        // Brauzer avtoto'ldirishi (autofill) input hodisasini bermasligi mumkin
+        inp.addEventListener('animationstart', updateLoginBtn);
+    });
+    updateLoginBtn();
+    [100, 500, 1000, 2000].forEach(ms => setTimeout(updateLoginBtn, ms));
+
     // ⭐ Email validation
     emailInput.addEventListener('blur', function() {
         const value = this.value.trim();
@@ -85,6 +101,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         // ⭐ Button loading holati
+        submitting = true;
         btn.disabled = true;
         btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> ' + I18N.t('loading');
         errorDiv.classList.remove('show');
@@ -170,7 +187,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 
                 btn.innerHTML = '<i class="fas fa-sign-in-alt"></i> ' + I18N.t('login_btn');
-                btn.disabled = false;
+                submitting = false;
+                updateLoginBtn();
             }
             
         } catch (error) {
@@ -189,7 +207,8 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             
             btn.innerHTML = '<i class="fas fa-sign-in-alt"></i> ' + I18N.t('login_btn');
-            btn.disabled = false;
+            submitting = false;
+            updateLoginBtn();
         }
     });
 
