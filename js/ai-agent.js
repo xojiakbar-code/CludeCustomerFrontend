@@ -1,4 +1,4 @@
-// AI agent chat — reja + jonli qadamlar lentasi + tasdiqlash kartalari
+// Luna — reja + jonli qadamlar lentasi (faqat vazifada) + tasdiqlash + chat tarixi (Supabase)
 (function () {
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -7,14 +7,36 @@
   const LS_KEY = 'cludeAiChat';
   let messages = [];       // backend formati
   let display = [];        // {role, text}
-  let configured = false, busy = false, defaults = {}, attached = null; // {mime,data,preview}
+  let configured = false, busy = false, defaults = {}, attached = null; // {mime,data,preview,url,name,isImage,textExcerpt}
+  let currentChatId = localStorage.getItem('cludeLunaChatId') || null;
+  let savedKeyMasked = '', savedProvider = '', syncTimer = null;
 
   try { const saved = JSON.parse(localStorage.getItem(LS_KEY) || '{}'); messages = saved.messages || []; display = saved.display || []; } catch (e) {}
   const persist = () => { try {
     const clean = messages.slice(-40).map(m => m.images ? { ...m, images: undefined, content: m.content + ' [rasm yuborildi]' } : m);
     const cleanDisplay = display.slice(-60).map(d => d.images ? { ...d, images: d.images.filter(im => !(String(im.url || '').startsWith('data:') && im.url.length > 600000)) } : d);
     localStorage.setItem(LS_KEY, JSON.stringify({ messages: clean, display: cleanDisplay }));
-  } catch (e) {} };
+  } catch (e) {}
+  scheduleSync();
+  };
+  // Chatni Supabase'ga sinxronlash (debounce) — eski chatlar panelida ko'rinadi
+  function scheduleSync() {
+    if (!display.some(m => m.role === 'user')) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(syncChat, 1200);
+  }
+  async function syncChat() {
+    try {
+      const cleanMessages = messages.slice(-40).map(m => m.images ? { ...m, images: undefined } : m);
+      const cleanDisplay = display.slice(-80).map(d => d.images ? { ...d, images: d.images.filter(im => !String(im.url || '').startsWith('data:')) } : d);
+      const res = await fetch(apiBase() + '/api/ai/chats', {
+        method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() },
+        body: JSON.stringify({ id: currentChatId, display: cleanDisplay, messages: cleanMessages })
+      });
+      const d = await res.json();
+      if (d.success && d.id) { currentChatId = d.id; localStorage.setItem('cludeLunaChatId', d.id); }
+    } catch (e) { /* localStorage nusxasi qoladi */ }
+  }
 
 
   // SVG iconlar (Lucide uslubi, currentColor) — emoji ishlatilmaydi
@@ -23,7 +45,11 @@
     'user-round': '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>',
     'user-plus': '<circle cx="10" cy="8" r="4"/><path d="M2 21c0-4 3.6-6 8-6 1.5 0 2.9.3 4.1.8"/><path d="M19 14v6M16 17h6"/>',
     'sparkles': '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
-    'settings': '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/>',
+    'settings': '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+    'history': '<path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3.5 2"/>',
+    'message-square': '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+    'pencil': '<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/>',
+    'file': '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>',
     'search': '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
     'wallet': '<path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v2"/><path d="M3 7v10a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="14" r="1" fill="currentColor"/>',
     'pen-line': '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
@@ -61,31 +87,47 @@
   const icon = (name, size) => `<svg class="ai-ic" width="${size || 18}" height="${size || 18}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ICONS.sparkles}</svg>`;
   window.__aiIcon = icon;
 
-  // Markdown-lite (xavfsiz: avval escape)
+  // Markdown (xavfsiz: avval escape) — sarlavha, ro'yxat, jadval, summa uzilmaydi
   function md(text) {
-    const lines = esc(text).split('\n'); let html = '', inList = null, inTable = false;
+    const lines = esc(text).split('\n'); let html = '', inList = null, inTable = false, tableRow = 0, inCode = false;
     const inline = s => s
       .replace(/!\[([^\]]*)\]\((https:\/\/[^)\s]+|data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+)\)/g, (m, alt, url) => `<img class="ai-md-img" src="${url}" alt="${alt}" loading="lazy" data-zoom="${url}">`)
-      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/`([^`]+)`/g, '<code>$1</code>');
+      .replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/(^|[^*])\*([^\n*]+)\*/g, '$1<em>$2</em>')
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/(\d[\d ]*\d|\d+)\s*(so(?:'|&#39;)m|som|%)/gi, '<span class="ai-amount">$1 $2</span>')
+      .replace(/(\+998[\d ]{9,})/g, '<span class="ai-amount">$1</span>');
+    const closeTable = () => { if (inTable) { html += '</tbody></table></div>'; inTable = false; } };
+    const closeList = () => { if (inList) { html += `</${inList}>`; inList = null; } };
     for (const line of lines) {
+      if (/^\s*```/.test(line)) { closeList(); closeTable(); html += inCode ? '</code></pre>' : '<pre class="ai-code"><code>'; inCode = !inCode; continue; }
+      if (inCode) { html += line + '\n'; continue; }
       if (/^\s*\|.*\|\s*$/.test(line)) {
+        closeList();
         const cells = line.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
         if (cells.every(c => /^[-: ]+$/.test(c))) continue;
-        if (!inTable) { html += '<table>'; inTable = true; }
-        html += '<tr>' + cells.map(c => `<td>${inline(c)}</td>`).join('') + '</tr>'; continue;
+        if (!inTable) { html += '<div class="ai-table-wrap"><table><tbody>'; inTable = true; tableRow = 0; }
+        const tag = tableRow === 0 ? 'th' : 'td'; tableRow++;
+        html += '<tr>' + cells.map(c => `<${tag}>${inline(c)}</${tag}>`).join('') + '</tr>'; continue;
       }
-      if (inTable) { html += '</table>'; inTable = false; }
+      closeTable();
+      const h = line.match(/^\s*(#{1,3})\s+(.*)/);
+      if (h) { closeList(); const lv = h[1].length + 2; html += `<h${lv} class="ai-h">${inline(h[2])}</h${lv}>`; continue; }
+      if (/^\s*(-{3,}|\*{3,})\s*$/.test(line)) { closeList(); html += '<hr class="ai-hr">'; continue; }
+      const q = line.match(/^\s*&gt;\s?(.*)/);
+      if (q) { closeList(); html += `<blockquote class="ai-quote">${inline(q[1])}</blockquote>`; continue; }
       const li = line.match(/^\s*[-•]\s+(.*)/), oli = line.match(/^\s*\d+[.)]\s+(.*)/);
       if (li || oli) {
         const tag = li ? 'ul' : 'ol';
-        if (inList !== tag) { if (inList) html += `</${inList}>`; html += `<${tag}>`; inList = tag; }
+        if (inList !== tag) { closeList(); html += `<${tag} class="ai-list">`; inList = tag; }
         html += `<li>${inline((li || oli)[1])}</li>`; continue;
       }
-      if (inList) { html += `</${inList}>`; inList = null; }
+      closeList();
       if (line.trim()) html += `<p>${inline(line)}</p>`;
     }
-    if (inList) html += `</${inList}>`;
-    if (inTable) html += '</table>';
+    closeList(); closeTable();
+    if (inCode) html += '</code></pre>';
     return html;
   }
 
@@ -105,9 +147,8 @@
   function renderEmpty() {
     box().innerHTML = `
     <div class="ai-empty">
-      <div class="ai-orb">${icon('bot', 30)}</div>
-      <h2>AI agent</h2>
-      <p>CRM bo'yicha savol bering yoki buyruq yozing — reja tuzib, qadam-baqadam bajaradi va har bir qadamni ko'rsatib turadi.</p>
+      <div class="ai-luna-hero"><img class="luna-logo-img" src="assets/luna-logo.png" alt="Luna"></div>
+      <p>CRM bo'yicha savol bering yoki buyruq yozing — Luna reja tuzib, qadam-baqadam bajaradi va har bir qadamni ko'rsatib turadi.</p>
       ${configured ? `<div class="ai-chips">
         ${[['triangle-alert', "Qarzdorlarni ko'rsat"], ['calendar-check', 'Bugungi davomat qanday?'], ['chart-column', 'Shu oy daromad qancha?'], ['image-search', 'Toshkent rasmini topib ber'], ['image-plus', "O'quv markazi uchun rasm generatsiya qil"]].map(([ic, c]) => `<button class="ai-chip" data-chip="${esc(c)}">${icon(ic, 15)}${esc(c)}</button>`).join('')}
       </div>` : `<div class="ai-setup">
@@ -128,7 +169,7 @@
     const empty = box().querySelector('.ai-empty'); if (empty) empty.remove();
     const wrap = document.createElement('div');
     wrap.className = 'ai-msg ' + role;
-    wrap.innerHTML = `<div class="ai-avatar">${icon(role === 'user' ? 'user-round' : 'bot', 17)}</div><div class="ai-bubble"></div>`;
+    wrap.innerHTML = `<div class="ai-avatar ${role === 'user' ? '' : 'luna'}">${role === 'user' ? icon('user-round', 17) : '<img src="assets/luna-sparkle.png" alt="Luna">'}</div><div class="ai-bubble"></div>`;
     wrap.querySelector('.ai-bubble').innerHTML = role === 'user' ? esc(text).replace(/\n/g, '<br>') : md(text);
     box().appendChild(wrap); scrollDown();
     return wrap.querySelector('.ai-bubble');
@@ -142,9 +183,9 @@
     const empty = box().querySelector('.ai-empty'); if (empty) empty.remove();
     const wrap = document.createElement('div');
     wrap.className = 'ai-msg assistant';
-    wrap.innerHTML = `<div class="ai-avatar">${icon('bot', 17)}</div>
+    wrap.innerHTML = `<div class="ai-avatar luna"><img src="assets/luna-sparkle.png" alt="Luna"></div>
       <div class="ai-bubble" style="flex:1;min-width:0">
-        <div class="ai-activity open">
+        <div class="ai-activity open" hidden>
           <button class="ai-activity-head" type="button">${icon('list-checks', 16)}<span class="ai-act-title">Ishlayapman...</span><span class="chev">${icon('chevron-down', 16)}</span></button>
           <div class="ai-act-body"><div class="ai-plan" hidden></div><div class="ai-timeline"></div><div class="ai-thinking"><span class="ai-spin"></span><span class="ai-think-label">Reja tuzayapman...</span></div></div>
         </div>
@@ -158,11 +199,13 @@
       act.querySelector('.ai-act-body').style.display = act.classList.contains('open') ? '' : 'none';
     };
     let started = Date.now(), waitTimer = null;
+    const showAct = () => { act.hidden = false; };
     const clearWait = () => { if (waitTimer) { clearInterval(waitTimer); waitTimer = null; } };
     const api = {
       turn,
       onContinue: null,
       plan(steps, replay) {
+        showAct();
         turn.plan = steps;
         const p = act.querySelector('.ai-plan'); p.hidden = false;
         p.innerHTML = steps.map((x, i) => `<div class="ai-plan-step" data-i="${i}"><span class="box"></span><span>${esc(x)}</span></div>`).join('');
@@ -176,8 +219,9 @@
           el.querySelector('.box').innerHTML = i < doneCount ? icon('check', 11) : '';
         });
       },
-      thinking(label) { clearWait(); const t = act.querySelector('.ai-thinking'); t.style.display = ''; t.querySelector('.ai-think-label').textContent = label; scrollDown(); },
+      thinking(label) { if (act.hidden) return; clearWait(); const t = act.querySelector('.ai-thinking'); t.style.display = ''; t.querySelector('.ai-think-label').textContent = label; scrollDown(); },
       wait(seconds) {
+        showAct();
         clearWait();
         let left = Math.max(1, Math.round(seconds || 20));
         const t = act.querySelector('.ai-thinking'); t.style.display = '';
@@ -193,6 +237,7 @@
         this.stepEnd({ tool: '_note', ok: true, summary: '', durationMs: 0 }, el, turn.steps.filter(x => x.status === 'ok').length, true);
       },
       stepStart(ev, replay) {
+        showAct();
         clearWait();
         const argHint = ev.args && (ev.args.query || ev.args.prompt || ev.args.idOrName || ev.args.personIdOrName || ev.args.fullName || ev.args.name);
         if (!replay) { turn.steps.push({ tool: ev.tool, icon: ev.icon || 'sparkles', label: ev.label, source: ev.source || 'CRM', argHint: argHint ? String(argHint).slice(0, 70) : '', status: 'running', summary: '', durationMs: 0 }); persist(); }
@@ -223,6 +268,7 @@
         scrollDown();
       },
       confirm(ev, onDecide) {
+        showAct();
         const actions = ev.actions?.length ? ev.actions : [{ description: ev.description, icon: ev.icon, danger: ev.danger }];
         const div = document.createElement('div');
         div.className = 'ai-confirm' + (ev.danger ? ' danger' : '');
@@ -277,6 +323,7 @@
       },
       finish(errorMsg) {
         clearWait();
+        if (!turn.steps.length && !turn.plan.length && !errorMsg) act.hidden = true;
         act.querySelector('.ai-thinking').style.display = 'none';
         // Tugallanmagan qadamlar "to'xtadi" bo'lib qoladi, yo'qolmaydi
         turn.steps.forEach(x => { if (x.status === 'running') { x.status = 'err'; x.summary = x.summary || 'To\'xtab qoldi'; } });
@@ -298,6 +345,10 @@
 
   // Saqlangan turnni qayta chizish (sahifa yangilanganda ham reja/qadamlar/natija tiklanadi)
   function restoreTurn(turn, onContinue) {
+    if (!turn.steps?.length && !turn.plan?.length && !turn.images?.length && !turn.confirmations?.length && !turn.interrupted) {
+      if (turn.answer) addBubble('assistant', turn.answer);
+      return null;
+    }
     const activity = newActivity(turn);
     activity.onContinue = onContinue;
     if (turn.plan?.length) activity.plan(turn.plan, true);
@@ -367,9 +418,14 @@
     if (!text) text = 'Bu rasmda nima bor? Tasvirlab ber.';
     busy = true; $('aiSend').disabled = true;
     const bub = addBubble('user', displayText || text);
-    if (img) bub.insertAdjacentHTML('afterbegin', `<img class="ai-md-img" src="${img.preview}" alt="Yuborilgan rasm">`);
-    display.push({ role: 'user', text: displayText || text });
-    messages.push(img ? { role: 'user', content: text, images: [{ mime: img.mime, data: img.data }] } : { role: 'user', content: text });
+    if (img?.isImage) bub.insertAdjacentHTML('afterbegin', `<img class="ai-md-img" src="${img.preview}" alt="Yuborilgan rasm">`);
+    if (img && !img.isImage) bub.insertAdjacentHTML('beforeend', `<a class="ai-file-chip" href="${esc(img.url || '#')}" target="_blank" rel="noopener">${icon('file', 15)} ${esc(img.name || 'Fayl')}</a>`);
+    const attachments = img ? [{ name: img.name || 'rasm', url: img.url || '', mime: img.mime, isImage: !!img.isImage }] : [];
+    display.push({ role: 'user', text: displayText || text, attachments });
+    let content = text;
+    if (img?.url) content += `\n[Biriktirilgan fayl: ${img.name || 'fayl'}](${img.url})`;
+    if (img?.textExcerpt) content += `\nFayl mazmuni (boshi):\n${img.textExcerpt}`;
+    messages.push(img?.isImage ? { role: 'user', content, images: [{ mime: img.mime, data: img.data }] } : { role: 'user', content });
     const turn = { role: 'assistant', plan: [], steps: [], answer: '', error: '', images: [], confirmations: [], interrupted: false, userText: text };
     display.push(turn); persist();
     const activity = newActivity(turn);
@@ -407,19 +463,48 @@
 
   function renderAttach() {
     const row = $('aiAttachRow'); if (!row) return;
-    row.innerHTML = attached ? `<span class="ai-attach-chip"><img src="${attached.preview}" alt=""><button type="button" id="aiAttachRemove" aria-label="Olib tashlash">${icon('x', 13)}</button></span>` : '';
+    row.innerHTML = attached ? (attached.isImage
+      ? `<span class="ai-attach-chip"><img src="${attached.preview}" alt=""><button type="button" id="aiAttachRemove" aria-label="Olib tashlash">${icon('x', 13)}</button></span>`
+      : `<span class="ai-attach-chip ai-attach-file">${icon('file', 16)} ${esc(attached.name || 'Fayl')}<button type="button" id="aiAttachRemove" aria-label="Olib tashlash">${icon('x', 13)}</button></span>`) : '';
     const rm = $('aiAttachRemove'); if (rm) rm.onclick = () => { attached = null; renderAttach(); };
   }
+  async function uploadToCloud(name, mime, base64) {
+    try {
+      const res = await fetch(apiBase() + '/api/ai/upload', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() },
+        body: JSON.stringify({ name, mime, data: base64 })
+      });
+      const d = await res.json();
+      return d.success ? d.url : '';
+    } catch (e) { return ''; }
+  }
+  const readAsDataUrl = file => new Promise(rs => { const r = new FileReader(); r.onload = () => rs(r.result); r.readAsDataURL(file); });
   async function attachFile(file) {
-    if (!file || !file.type.startsWith('image/')) return;
-    const bmp = await createImageBitmap(file).catch(() => null);
-    const cv = document.createElement('canvas');
-    const scale = bmp ? Math.min(1, 1280 / Math.max(bmp.width, bmp.height)) : 1;
-    cv.width = bmp ? Math.round(bmp.width * scale) : 0; cv.height = bmp ? Math.round(bmp.height * scale) : 0;
-    if (bmp) cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
-    const dataUrl = bmp ? cv.toDataURL('image/jpeg', 0.85) : await new Promise(rs => { const r = new FileReader(); r.onload = () => rs(r.result); r.readAsDataURL(file); });
-    attached = { mime: 'image/jpeg', data: String(dataUrl).split(',')[1] || '', preview: dataUrl };
+    if (!file) return;
+    if (file.size > 8 * 1024 * 1024) { alert('Fayl juda katta (maks 8 MB)'); return; }
+    if (file.type.startsWith('image/')) {
+      const bmp = await createImageBitmap(file).catch(() => null);
+      const cv = document.createElement('canvas');
+      const scale = bmp ? Math.min(1, 1280 / Math.max(bmp.width, bmp.height)) : 1;
+      cv.width = bmp ? Math.round(bmp.width * scale) : 0; cv.height = bmp ? Math.round(bmp.height * scale) : 0;
+      if (bmp) cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+      const dataUrl = bmp ? cv.toDataURL('image/jpeg', 0.85) : await readAsDataUrl(file);
+      const data = String(dataUrl).split(',')[1] || '';
+      attached = { mime: 'image/jpeg', data, preview: dataUrl, name: file.name, isImage: true, url: '' };
+      renderAttach(); $('aiInput').focus();
+      attached.url = await uploadToCloud(file.name.replace(/\.[^.]+$/, '') + '.jpg', 'image/jpeg', data);
+      return;
+    }
+    const allowed = ['application/pdf', 'text/plain', 'text/csv', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'];
+    if (!allowed.includes(file.type)) { alert('Bu fayl turi qo\'llanmaydi (rasm, PDF, TXT, CSV, DOC, XLS)'); return; }
+    const dataUrl = await readAsDataUrl(file);
+    const data = String(dataUrl).split(',')[1] || '';
+    let textExcerpt = '';
+    if (file.type === 'text/plain' || file.type === 'text/csv') textExcerpt = (await file.text().catch(() => '')).slice(0, 4000);
+    attached = { mime: file.type, data: '', preview: '', name: file.name, isImage: false, url: '', textExcerpt };
     renderAttach(); $('aiInput').focus();
+    attached.url = await uploadToCloud(file.name, file.type, data);
+    renderAttach();
   }
 
   // Sozlamalar
@@ -493,10 +578,87 @@
       const d = await res.json();
       configured = !!d.configured; defaults = d.defaults || {}; curatedFromServer = d.curated || null;
       $('aiStatus').textContent = configured ? `${d.provider} · ${d.model}` : 'Ulanmagan';
-      if (configured) { $('aiProvider').value = d.provider; setModelValue(d.provider, d.model); $('aiKey').placeholder = d.keyMasked; } else populateModels($('aiProvider').value);
+      if (configured) {
+        $('aiProvider').value = d.provider; setModelValue(d.provider, d.model);
+        savedKeyMasked = d.keyMasked || ''; savedProvider = d.provider;
+        const k = $('aiKey'); k.type = 'text'; k.value = savedKeyMasked; k.placeholder = 'Kalitni shu yerga joylashtiring';
+        $('aiKeyEye').innerHTML = icon('eye', 17);
+      } else { savedKeyMasked = ''; savedProvider = ''; populateModels($('aiProvider').value); }
       $('aiDisconnect').style.display = configured ? '' : 'none';
       updateModelHint();
     } catch (e) { $('aiStatus').textContent = 'Serverga ulanib bo\'lmadi'; }
+  }
+  // ── Eski chatlar paneli ──
+  function renderDisplay() {
+    box().innerHTML = '';
+    if (!display.length) { renderEmpty(); return; }
+    display.forEach(m => {
+      if (m.role === 'assistant' && (m.steps || m.plan)) restoreTurn(m, continueTurn);
+      else {
+        const bub = addBubble(m.role, m.text || '');
+        (m.attachments || []).forEach(a => {
+          if (a.isImage && a.url) bub.insertAdjacentHTML('afterbegin', `<img class="ai-md-img" src="${esc(a.url)}" alt="Rasm" data-zoom="${esc(a.url)}">`);
+          else if (a.url) bub.insertAdjacentHTML('beforeend', `<a class="ai-file-chip" href="${esc(a.url)}" target="_blank" rel="noopener">${icon('file', 15)} ${esc(a.name || 'Fayl')}</a>`);
+        });
+        bindZoom(bub);
+      }
+    });
+    scrollDown();
+  }
+  async function loadHistory() {
+    const list = $('aiHistoryList');
+    list.innerHTML = '<p class="ai-history-empty">Yuklanyapman...</p>';
+    try {
+      const res = await fetch(apiBase() + '/api/ai/chats', { headers: { Authorization: 'Bearer ' + token() } });
+      const d = await res.json();
+      const chats = d.chats || [];
+      if (!chats.length) { list.innerHTML = '<p class="ai-history-empty">Hali chatlar yo\'q</p>'; return; }
+      list.innerHTML = chats.map(c => `
+        <div class="ai-history-item ${c.id === currentChatId ? 'active' : ''}" data-id="${esc(c.id)}">
+          <button type="button" class="ai-history-open">${icon('message-square', 15)}<span class="ai-history-title">${esc(c.title || 'Chat')}</span>
+          <span class="ai-history-date">${c.updatedAt ? new Date(c.updatedAt).toLocaleDateString('uz-UZ') : ''}</span></button>
+          <button type="button" class="ai-history-act" data-rename="${esc(c.id)}" aria-label="Nomini o'zgartirish">${icon('pencil', 14)}</button>
+          <button type="button" class="ai-history-act danger" data-del="${esc(c.id)}" aria-label="O'chirish">${icon('trash-2', 14)}</button>
+        </div>`).join('');
+      list.querySelectorAll('.ai-history-open').forEach(btn => btn.onclick = () => openChat(btn.closest('.ai-history-item').dataset.id));
+      list.querySelectorAll('[data-del]').forEach(btn => btn.onclick = async e => {
+        e.stopPropagation();
+        if (!confirm('Bu chat o\'chirilsinmi?')) return;
+        await fetch(apiBase() + '/api/ai/chats/' + btn.dataset.del, { method: 'DELETE', headers: { Authorization: 'Bearer ' + token() } });
+        if (btn.dataset.del === currentChatId) newChat();
+        loadHistory();
+      });
+      list.querySelectorAll('[data-rename]').forEach(btn => btn.onclick = async e => {
+        e.stopPropagation();
+        const item = btn.closest('.ai-history-item');
+        const cur = item.querySelector('.ai-history-title').textContent;
+        const name = prompt('Chat nomi:', cur);
+        if (!name || name === cur) return;
+        await fetch(apiBase() + '/api/ai/chats/' + btn.dataset.rename, {
+          method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() },
+          body: JSON.stringify({ title: name })
+        });
+        loadHistory();
+      });
+    } catch (e) { list.innerHTML = '<p class="ai-history-empty">Yuklab bo\'lmadi</p>'; }
+  }
+  async function openChat(id) {
+    if (busy) return;
+    try {
+      const res = await fetch(apiBase() + '/api/ai/chats/' + id, { headers: { Authorization: 'Bearer ' + token() } });
+      const d = await res.json();
+      if (!d.success) return;
+      currentChatId = d.chat.id; localStorage.setItem('cludeLunaChatId', currentChatId);
+      display = d.chat.display || []; messages = d.chat.messages || [];
+      persist(); renderDisplay(); loadHistory();
+      if (window.innerWidth <= 768) $('aiHistory').hidden = true;
+    } catch (e) {}
+  }
+  function newChat() {
+    messages = []; display = []; currentChatId = null;
+    localStorage.removeItem('cludeLunaChatId');
+    try { localStorage.setItem(LS_KEY, JSON.stringify({ messages: [], display: [] })); } catch (e) {}
+    renderEmpty(); loadHistory();
   }
   function openSettings() { updateModelHint(); $('aiSettingsModal').classList.add('open'); $('aiSettingsErr').textContent = ''; $('aiSettingsOk').textContent = ''; }
   function closeSettings() { $('aiSettingsModal').classList.remove('open'); }
@@ -504,31 +666,47 @@
   document.addEventListener('DOMContentLoaded', async () => {
     if (!token()) return;
     $('aiOpenSettings').innerHTML = icon('settings', 18);
+    $('aiHistoryBtn').innerHTML = icon('history', 18);
+    $('aiHistoryClose').innerHTML = icon('x', 16);
+    $('aiHistoryBtn').onclick = () => { const h = $('aiHistory'); h.hidden = !h.hidden; if (!h.hidden) loadHistory(); };
+    $('aiHistoryClose').onclick = () => { $('aiHistory').hidden = true; };
     $('aiSend').innerHTML = icon('arrow-up', 19);
     $('aiNewChat').insertAdjacentHTML('afterbegin', icon('plus', 15) + ' ');
     await loadSettings();
-    if (display.length) display.forEach(m => {
-      if (m.role === 'assistant' && (m.steps || m.plan)) restoreTurn(m, continueTurn);
-      else addBubble(m.role, m.text || '');
-    });
-    else renderEmpty();
+    // Serverdagi (Supabase) chat ustuvor; bo'lmasa localStorage migratsiya qilinadi
+    let loadedFromServer = false;
+    if (currentChatId) {
+      try {
+        const res = await fetch(apiBase() + '/api/ai/chats/' + currentChatId, { headers: { Authorization: 'Bearer ' + token() } });
+        const d = await res.json();
+        if (d.success && d.chat) { display = d.chat.display || []; messages = d.chat.messages || []; loadedFromServer = true; }
+      } catch (e) {}
+    }
+    renderDisplay();
+    if (!loadedFromServer && display.length) scheduleSync(); // eski local chat Supabase'ga ko'chadi
+    loadHistory();
     const input = $('aiInput');
     input.addEventListener('keydown', e => {
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); const v = input.value; input.value = ''; input.style.height = 'auto'; send(v); }
     });
     input.addEventListener('input', () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 140) + 'px'; });
     $('aiSend').onclick = () => { const v = input.value; input.value = ''; input.style.height = 'auto'; send(v); };
-    $('aiAttachBtn').innerHTML = icon('image-plus', 19);
+    $('aiAttachBtn').innerHTML = icon('paperclip', 19);
     $('aiAttachBtn').onclick = () => $('aiFile').click();
     $('aiFile').onchange = e => { attachFile(e.target.files[0]); e.target.value = ''; };
     input.addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith('image/')); if (f) attachFile(f); });
-    $('aiNewChat').onclick = () => { messages = []; display = []; persist(); renderEmpty(); };
+    $('aiNewChat').onclick = () => { if (!busy) newChat(); };
     $('aiOpenSettings').onclick = openSettings;
     $('aiSettingsClose').onclick = closeSettings;
     $('aiSettingsModal').addEventListener('click', e => { if (e.target.id === 'aiSettingsModal') closeSettings(); });
     const hints = { groq: "Bepul Groq kalit: console.groq.com → API Keys → Create API Key. Juda tez ishlaydi.", gemini: 'Bepul Gemini kalit: aistudio.google.com → Get API key. Rasm generatsiya ham ishlaydi.', openai: 'OpenAI kalit: platform.openai.com → API keys. Rasm generatsiya ham ishlaydi.', anthropic: 'Claude kalit: console.anthropic.com → API Keys.' };
     const setHint = () => { const h = $('aiKeyHint'); if (h) h.textContent = 'Kalit serverda shifrlangan saqlanadi, hech kimga ko\'rinmaydi. ' + (hints[$('aiProvider').value] || ''); };
-    $('aiProvider').onchange = () => { populateModels($('aiProvider').value, modelDefault($('aiProvider').value)); setHint(); updateModelHint(); };
+    $('aiProvider').onchange = () => {
+      populateModels($('aiProvider').value, modelDefault($('aiProvider').value)); setHint(); updateModelHint();
+      const k = $('aiKey');
+      if ($('aiProvider').value === savedProvider && savedKeyMasked) { k.type = 'text'; k.value = savedKeyMasked; }
+      else if (k.value === savedKeyMasked) { k.value = ''; k.type = 'password'; }
+    };
     $('aiModel').addEventListener('change', () => { $('aiModel').classList.remove('ai-attn'); syncCustomVisibility(); });
     $('aiRefreshModels').onclick = async () => {
       const btn = $('aiRefreshModels'); btn.disabled = true; btn.textContent = 'Olyapman...';
@@ -537,7 +715,7 @@
         const provider = $('aiProvider').value;
         const res = await fetch(apiBase() + '/api/ai/models', {
           method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() },
-          body: JSON.stringify({ provider, apiKey: $('aiKey').value.trim() })
+          body: JSON.stringify({ provider, apiKey: ($('aiKey').value.trim() === savedKeyMasked ? '' : $('aiKey').value.trim()) })
         });
         const d = await res.json();
         if (!d.success) throw new Error(d.message || 'Xato');
@@ -551,19 +729,34 @@
     };
     setHint(); updateModelHint();
     $('aiKeyEye').innerHTML = icon('eye', 17);
-    $('aiKeyEye').onclick = () => { const k = $('aiKey'); k.type = k.type === 'password' ? 'text' : 'password'; $('aiKeyEye').innerHTML = icon(k.type === 'password' ? 'eye' : 'eye-off', 17); };
+    $('aiKeyEye').onclick = async () => {
+      const k = $('aiKey');
+      if (savedKeyMasked && k.value === savedKeyMasked) {
+        // Eski tokenni ochib ko'rsatish (autentifikatsiya bilan)
+        try {
+          const res = await fetch(apiBase() + '/api/ai/settings/reveal', { method: 'POST', headers: { Authorization: 'Bearer ' + token() } });
+          const d = await res.json();
+          if (d.success) { k.value = d.apiKey; k.type = 'text'; $('aiKeyEye').innerHTML = icon('eye-off', 17); return; }
+        } catch (e) {}
+        return;
+      }
+      if (savedKeyMasked && k.type === 'text' && k.value && !k.value.includes('...')) {
+        k.value = savedKeyMasked; $('aiKeyEye').innerHTML = icon('eye', 17); return;
+      }
+      k.type = k.type === 'password' ? 'text' : 'password';
+      $('aiKeyEye').innerHTML = icon(k.type === 'password' ? 'eye' : 'eye-off', 17);
+    };
     $('aiSaveSettings').onclick = async () => {
       const btn = $('aiSaveSettings'); btn.disabled = true; btn.textContent = 'Tekshiryapman...';
       $('aiSettingsErr').textContent = ''; $('aiSettingsOk').textContent = '';
       try {
         const res = await fetch(apiBase() + '/api/ai/settings', {
           method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() },
-          body: JSON.stringify({ provider: $('aiProvider').value, model: selectedModel(), apiKey: $('aiKey').value.trim() })
+          body: JSON.stringify({ provider: $('aiProvider').value, model: selectedModel(), apiKey: ($('aiKey').value.trim() === savedKeyMasked ? '' : $('aiKey').value.trim()) })
         });
         const d = await res.json();
         if (!d.success) throw new Error(d.message || 'Xato');
         $('aiSettingsOk').textContent = d.message + ' (' + d.keyMasked + ')';
-        $('aiKey').value = '';
         await loadSettings();
         if (!display.length) renderEmpty();
         setTimeout(closeSettings, 700);

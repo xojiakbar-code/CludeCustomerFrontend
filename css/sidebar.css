@@ -261,3 +261,8 @@ html body .app-container .main-content .top-header {
         padding: 0 16px !important;
     }
 }
+
+/* Luna paneli (sidebar) */
+.luna-nav-logo{height:21px;width:auto;max-width:64px;object-fit:contain;flex-shrink:0}
+html[data-theme="light"] .luna-nav-logo{filter:invert(1)}
+.sidebar .nav-link:has(.luna-nav-logo){gap:10px}
