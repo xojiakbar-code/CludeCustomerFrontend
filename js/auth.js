@@ -108,7 +108,8 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 
 let _appConfirmChain = Promise.resolve();
-function appConfirm(message) {
+function appConfirm(message, opts) {
+    opts = opts || {};
     const run = () => new Promise((resolve) => {
         const overlay = document.createElement('div');
         overlay.id = 'appConfirmOverlay';
@@ -120,11 +121,13 @@ function appConfirm(message) {
             <div style="background:var(--card-bg,#1e293b);color:var(--text,#f1f5f9);border-radius:14px;max-width:420px;width:100%;margin:auto;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.4);box-sizing:border-box;max-height:calc(100dvh - 32px);display:flex;flex-direction:column;">
                 <div data-role="msg" style="font-size:15px;line-height:1.55;white-space:pre-line;margin-bottom:20px;overflow-y:auto;min-height:0;"></div>
                 <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;flex-shrink:0;position:sticky;bottom:0;">
-                    <button type="button" data-act="cancel" style="padding:10px 18px;border-radius:9px;border:1px solid rgba(148,163,184,.4);background:transparent;color:inherit;cursor:pointer;font-size:14px;">Bekor qilish</button>
-                    <button type="button" data-act="ok" style="padding:10px 18px;border-radius:9px;border:none;background:#dc2626;color:#fff;cursor:pointer;font-size:14px;font-weight:600;">Ha, davom etish</button>
+                    <button type="button" data-act="cancel" style="padding:10px 18px;border-radius:9px;border:1px solid rgba(148,163,184,.4);background:transparent;color:inherit;cursor:pointer;font-size:14px;"></button>
+                    <button type="button" data-act="ok" style="padding:10px 18px;border-radius:9px;border:none;background:#dc2626;color:#fff;cursor:pointer;font-size:14px;font-weight:600;"></button>
                 </div>
             </div>`;
         overlay.querySelector('[data-role="msg"]').textContent = message;
+        overlay.querySelector('[data-act="cancel"]').textContent = opts.cancelText || 'Bekor qilish';
+        overlay.querySelector('[data-act="ok"]').textContent = opts.okText || 'Ha, davom etish';
         let settled = false;
         const done = (val) => {
             if (settled) return;
@@ -153,7 +156,8 @@ function appConfirm(message) {
 window.appConfirm = appConfirm;
 
 // Native prompt() o'rniga sahifa ichidagi kiritish modali
-function appPrompt(message, defaultValue) {
+function appPrompt(message, defaultValue, opts) {
+    opts = opts || {};
     return new Promise((resolve) => {
         const overlay = document.createElement('div');
         overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:10000000;display:flex;padding:16px;box-sizing:border-box;';
@@ -168,6 +172,10 @@ function appPrompt(message, defaultValue) {
             </div>`;
         overlay.querySelector('[data-role="msg"]').textContent = message;
         const input = overlay.querySelector('[data-role="input"]');
+        input.type = opts.type || 'text';
+        if (opts.placeholder) input.placeholder = opts.placeholder;
+        if (opts.autocomplete) input.autocomplete = opts.autocomplete;
+        overlay.querySelector('[data-act="ok"]').textContent = opts.okText || 'Saqlash';
         input.value = defaultValue || '';
         let settled = false;
         const done = (val) => { if (settled) return; settled = true; overlay.remove(); document.removeEventListener('keydown', onKey); resolve(val); };

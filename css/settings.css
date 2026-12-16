@@ -421,3 +421,22 @@
 [data-theme="dark"] .device-card.current {
     background: var(--bg-active);
 }
+
+/* b71: IP to'liq ko'rinadi (IPv6 ham), bosilsa nusxalanadi */
+.device-footer .device-ip { flex-wrap: wrap; }
+.device-ip-value {
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    word-break: break-all;
+    text-align: left;
+}
+.device-ip-value:hover { text-decoration: underline; }
+.btn-terminate span { margin-left: 5px; font-size: 0.75rem; font-weight: 600; }
+@media (max-width: 480px) {
+    .btn-terminate span { display: none; }
+    .device-footer { font-size: 0.68rem; }
+}

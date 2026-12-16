@@ -476,7 +476,7 @@ function setupListeners() {
 // LOGO YUKLASH JARAYONI
 // ═══════════════════════════════════════════════════════════
 async function uploadLogoFile(file) {
-    const useWhiteBg = confirm("🖼️ Logo orqa foni qanday bo'lishi kerak?\n\n✅ OK = Oq fon\n❌ Bekor qilish = Shaffof (Transparent)");
+    const useWhiteBg = await appConfirm("Logo orqa foni qanday bo'lishi kerak?", { okText: 'Oq fon', cancelText: 'Shaffof' });
     const bgPref = useWhiteBg ? 'white' : 'transparent';
     localStorage.setItem('logoBgPreference', bgPref);
 
@@ -887,7 +887,7 @@ async function loadTelegramUsers() {
 
         const roleLabels = {
             teacher: { label: 'O\'qituvchilar', icon: 'fa-chalkboard-teacher', color: '#34c759' },
-            student: { label: 'O\'quvchilar', icon: 'fa-graduation-cap', color: '#7c3aed' },
+            student: { label: 'O\'quvchilar', icon: 'fa-graduation-cap', color: '#8e8e93' },
             staff: { label: 'Botga ulangan xodimlar', icon: 'fa-users', color: '#007aff' }
         };
 
@@ -1013,108 +1013,142 @@ function showProfileMessage(msg, type) {
 // ============================================================
 // QURILMALAR
 // ============================================================
+let _devicesCache = [];
+
 async function loadDevices() {
+    const container = document.getElementById('devicesList');
     try {
         const response = await API.get('/api/auth/sessions');
-        if (response.success) renderDevices(response.data, response.currentSessionId);
-    } catch (error) {}
+        if (response.success) renderDevices(response.data || [], response.currentSessionId);
+        else if (container) container.innerHTML = `<div class="devices-empty"><p>Qurilmalarni yuklab bo'lmadi</p></div>`;
+    } catch (error) {
+        if (container) container.innerHTML = `<div class="devices-empty"><p>Qurilmalarni yuklab bo'lmadi</p></div>`;
+    }
+}
+
+function escDevice(v) {
+    return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function relativeTimeUz(date) {
+    if (!date) return "Noma'lum vaqt";
+    const diff = Date.now() - new Date(date).getTime();
+    if (isNaN(diff)) return "Noma'lum vaqt";
+    const min = Math.floor(diff / 60000);
+    if (min < 1) return 'Hozir faol';
+    if (min < 60) return min + ' daqiqa oldin';
+    const hours = Math.floor(min / 60);
+    if (hours < 24) return hours + ' soat oldin';
+    const days = Math.floor(hours / 24);
+    if (days < 30) return days + ' kun oldin';
+    return formatDate(date);
 }
 
 function renderDevices(sessions, currentId) {
     const container = document.getElementById('devicesList');
     if (!container) return;
-    if (!sessions || sessions.length === 0) {
-        container.innerHTML = `<div class="devices-empty"><i class="fas fa-devices"></i><p>Boshqa qurilmalar mavjud emas</p></div>`;
+    _devicesCache = sessions || [];
+    const countEl = document.getElementById('devicesCount');
+    if (countEl) countEl.textContent = _devicesCache.length ? `Ulangan qurilmalar: ${_devicesCache.length} ta` : 'Ulangan qurilmalar';
+    const terminateAllBtn = document.getElementById('terminateAllBtn');
+    if (terminateAllBtn) terminateAllBtn.style.display = _devicesCache.some(d => !d.isCurrent && d.id !== currentId) ? '' : 'none';
+
+    if (!_devicesCache.length) {
+        container.innerHTML = `<div class="devices-empty"><i class="fas fa-mobile-alt"></i><p>Qurilmalar topilmadi</p></div>`;
         return;
     }
-    const current = sessions.find(s => s.id === currentId);
-    if (current) {
-        document.getElementById('currentDeviceName').textContent = current.deviceName || 'Bu qurilma';
-        document.getElementById('currentDeviceApp').textContent = current.appVersion || 'CludeCRM';
-        document.getElementById('currentDeviceLocation').textContent = '📍 ' + (current.location || 'Toshkent, O\'zbekiston');
-        document.getElementById('currentDeviceTime').textContent = current.lastActive ? 'Hozir faol' : 'Noma\'lum';
-        document.getElementById('currentDeviceIp').textContent = current.ip || '—';
-    }
-    const otherDevices = sessions.filter(s => s.id !== currentId);
-    if (otherDevices.length === 0) {
-        container.innerHTML = `<div class="devices-empty"><i class="fas fa-devices"></i><p>Boshqa qurilmalar mavjud emas</p></div>`;
-        return;
-    }
-    container.innerHTML = otherDevices.map(device => `
-        <div class="device-card">
+    container.innerHTML = _devicesCache.map(device => {
+        const isCurrent = device.isCurrent || device.id === currentId;
+        const meta = [device.browser, device.os].filter(Boolean).join(' · ') || 'CludeCRM';
+        return `
+        <div class="device-card${isCurrent ? ' current' : ''}">
             <div class="device-header">
                 <div class="device-icon">${getDeviceIcon(device.deviceType)}</div>
                 <div class="device-info">
-                    <div class="device-name">${device.deviceName || 'Noma\'lum qurilma'}</div>
+                    <div class="device-name">${escDevice(device.deviceName || 'Qurilma')}${isCurrent ? '<span class="badge-current">Joriy</span>' : ''}</div>
                     <div class="device-details">
-                        <span class="device-app"><i class="fas fa-code"></i> ${device.appVersion || 'CludeCRM'}</span>
-                        <span class="device-location"><i class="fas fa-map-marker-alt"></i> ${device.location || 'Noma\'lum'}</span>
+                        <span class="device-app"><i class="fas fa-globe"></i> ${escDevice(meta)}</span>
+                        <span class="device-location"><i class="fas fa-map-marker-alt"></i> ${escDevice(device.location || "Joylashuv noma'lum")}</span>
                     </div>
                 </div>
                 <div class="device-actions">
-                    <button class="btn-rename" onclick="renameDevice('${device.id}')" title="Qurilma nomini o'zgartirish"><i class="fas fa-pen"></i></button>
-                    <button class="btn-terminate" onclick="terminateSession('${device.id}')" title="Sessiyani tugatish"><i class="fas fa-times"></i></button>
+                    <button class="btn-rename" type="button" onclick="renameDevice('${escDevice(device.id)}')" title="Qurilma nomini o'zgartirish"><i class="fas fa-pen"></i></button>
+                    <button class="btn-terminate" type="button" onclick="terminateSession('${escDevice(device.id)}')" title="Sessiyani tugatish"><i class="fas fa-power-off"></i><span>Tugatish</span></button>
                 </div>
             </div>
             <div class="device-footer">
-                <span class="device-time"><i class="far fa-clock"></i> ${formatDate(device.lastActive)}</span>
-                <span class="device-ip"><i class="fas fa-network-wired"></i> ${device.ip || 'Noma\'lum'}</span>
-                ${device.mac ? `<span class="device-mac"><i class="fas fa-code"></i> ${device.mac}</span>` : ''}
+                <span class="device-time"><i class="far fa-clock"></i> ${isCurrent ? 'Hozir faol' : escDevice(relativeTimeUz(device.lastActive))}</span>
+                <span class="device-ip"><i class="fas fa-network-wired"></i> IP: <button type="button" class="device-ip-value" onclick="copyDeviceIp(this)" title="IP manzilni nusxalash">${escDevice(device.ip || "Noma'lum")}</button></span>
+                ${device.firstSeen ? `<span class="device-first"><i class="fas fa-calendar-alt"></i> Birinchi kirish: ${escDevice(formatDate(device.firstSeen))}</span>` : ''}
             </div>
-        </div>
-    `).join('');
+        </div>`;
+    }).join('');
 }
 
 function getDeviceIcon(type) {
-    if (!type) return '<i class="fas fa-device"></i>';
-    if (type.includes('Mobil') || type.includes('Android') || type.includes('iPhone')) return '<i class="fas fa-mobile-alt"></i>';
-    if (type.includes('Kompyuter') || type.includes('Windows') || type.includes('macOS') || type.includes('Linux')) return '<i class="fas fa-desktop"></i>';
-    return '<i class="fas fa-device"></i>';
+    if (type === 'phone') return '<i class="fas fa-mobile-alt"></i>';
+    if (type === 'tablet') return '<i class="fas fa-tablet-alt"></i>';
+    return '<i class="fas fa-desktop"></i>';
+}
+
+async function copyDeviceIp(btn) {
+    const ip = btn.textContent.trim();
+    try {
+        await navigator.clipboard.writeText(ip);
+        const old = btn.textContent;
+        btn.textContent = 'Nusxalandi';
+        setTimeout(() => { btn.textContent = old; }, 1200);
+    } catch (e) { /* clipboard ruxsati bo'lmasa jim */ }
 }
 
 async function renameDevice(deviceId) {
-    const currentName = deviceId === 'current'
-        ? document.getElementById('currentDeviceName').textContent
-        : document.querySelector(`.device-card .device-name`)?.textContent?.trim() || 'Qurilma';
-
-    const newName = prompt('Qurilma nomini kiriting:', currentName);
+    const device = _devicesCache.find(d => String(d.id) === String(deviceId));
+    const currentName = device ? (device.deviceName || 'Qurilma') : 'Qurilma';
+    const newName = await appPrompt('Qurilma nomini kiriting:', currentName, { okText: 'Saqlash' });
     if (newName === null) return;
     if (newName.trim() === '') { showError('Qurilma nomi kiritilishi kerak!'); return; }
-
     try {
-        const response = await API.put(`/api/auth/sessions/${deviceId}/rename`, { deviceName: newName.trim() });
+        const response = await API.put(`/api/auth/sessions/${encodeURIComponent(deviceId)}/rename`, { deviceName: newName.trim() });
         if (response.success) { showSuccess('Qurilma nomi yangilandi!'); loadDevices(); }
         else showError(response.message || 'Xatolik yuz berdi!');
     } catch (error) { showError('Server xatosi!'); }
 }
 
 async function terminateSession(deviceId) {
-    if (!(await appConfirm('Haqiqatan ham bu sessiyani tugatmoqchimisiz?'))) return;
+    const device = _devicesCache.find(d => String(d.id) === String(deviceId));
+    const isCurrent = !!(device && device.isCurrent);
+    const msg = isCurrent
+        ? "Bu joriy qurilma — sessiyani tugatsangiz tizimdan chiqib ketasiz. Davom etasizmi?"
+        : 'Haqiqatan ham bu qurilmadagi sessiyani tugatmoqchimisiz? U qayta kirishi kerak bo\'ladi.';
+    if (!(await appConfirm(msg))) return;
     try {
-        const response = await API.delete(`/api/auth/sessions/${deviceId}`);
-        if (response.success) { showSuccess('Sessiya tugatildi!'); loadDevices(); }
-        else showError(response.message || 'Xatolik yuz berdi!');
+        const response = await API.delete(`/api/auth/sessions/${encodeURIComponent(deviceId)}`);
+        if (response.success) {
+            if (isCurrent || response.isCurrent) { Auth.logout(); return; }
+            showSuccess('Sessiya tugatildi!');
+            loadDevices();
+        } else showError(response.message || 'Xatolik yuz berdi!');
     } catch (error) { showError('Server xatosi!'); }
 }
 
 async function terminateAllSessions() {
-    if (!(await appConfirm('Barcha boshqa qurilmalardagi sessiyalarni tugatmoqchimisiz? (Joriy qurilma qoladi)'))) return;
+    if (!(await appConfirm("Barcha boshqa qurilmalardagi sessiyalarni tugatmoqchimisiz? (Joriy qurilma qoladi)"))) return;
     try {
         const response = await API.delete('/api/auth/sessions/terminate-all');
-        if (response.success) { showSuccess('Barcha sessiyalar tugatildi!'); loadDevices(); }
+        if (response.success) { showSuccess('Barcha boshqa sessiyalar tugatildi!'); loadDevices(); }
         else showError(response.message || 'Xatolik yuz berdi!');
     } catch (error) { showError('Server xatosi!'); }
 }
 
 function formatDate(date) {
-    if (!date) return 'Noma\'lum vaqt';
+    if (!date) return "Noma'lum vaqt";
     try {
         const d = new Date(date);
         return d.toLocaleString('uz-UZ', {
             timeZone: 'Asia/Tashkent', year: 'numeric', month: '2-digit',
             day: '2-digit', hour: '2-digit', minute: '2-digit'
         });
-    } catch (error) { return 'Noma\'lum vaqt'; }
+    } catch (error) { return "Noma'lum vaqt"; }
 }
 
 // ============================================================
@@ -1125,7 +1159,7 @@ async function deleteAccount() {
     if (!(await appConfirm('⚠️ Haqiqatan ham hisobingizni o\'chirmoqchimisiz?'))) return;
     if (!(await appConfirm('⛔ Bu amal qaytarib bo\'lmaydi! Barcha ma\'lumotlaringiz o\'chib ketadi. Davom etmoqchimisiz?'))) return;
 
-    const password = prompt('🔐 Xavfsizlik uchun parolingizni kiriting:');
+    const password = await appPrompt('Xavfsizlik uchun parolingizni kiriting:', '', { type: 'password', okText: 'Davom etish', placeholder: 'Parol', autocomplete: 'current-password' });
     if (password === null) return;
     if (!password || password.trim() === '') { showDeleteMessage('❌ Parol kiritilmadi!', 'error'); return; }
 

@@ -28,7 +28,7 @@
     <link rel="stylesheet" href="css/modal.css" />
     <link rel="stylesheet" href="css/theme.css" />
     <link rel="stylesheet" href="css/responsive.css" />
-    <link rel="stylesheet" href="css/settings.css" />
+    <link rel="stylesheet" href="css/settings.css?v=20261216b71" />
     <link rel="stylesheet" href="css/sidebar.css?v=20261216b63" />
 
     <style>
@@ -722,53 +722,26 @@
 
                 <!-- 6. QURILMALAR -->
                 <div class="settings-card">
-                    <h3><i class="fas fa-devices"></i> <span data-i18n="devices">Qurilmalar</span></h3>
+                    <h3><i class="fas fa-mobile-alt"></i> <span>Qurilmalar</span></h3>
                     <p class="text-muted" style="font-size: 0.8rem; margin-bottom: 16px;">
-                        <i class="fas fa-info-circle"></i> Sizning hisobingizga ulangan qurilmalar
+                        <i class="fas fa-info-circle"></i> Sizning hisobingizga ulangan barcha qurilmalar — IP manzili va joylashuvi bilan
                     </p>
 
-                    <div id="currentDevice" class="device-card current">
-                        <div class="device-header">
-                            <div class="device-icon"><i class="fas fa-mobile-alt"></i></div>
-                            <div class="device-info">
-                                <div class="device-name">
-                                    <span id="currentDeviceName">Bu qurilma</span>
-                                    <span class="badge-current">🔵 Joriy</span>
-                                </div>
-                                <div class="device-details">
-                                    <span class="device-app" id="currentDeviceApp">CludeCRM</span>
-                                    <span class="device-location" id="currentDeviceLocation">📍 Toshkent, O'zbekiston</span>
-                                </div>
-                            </div>
-                            <div class="device-actions">
-                                <button class="btn-rename" type="button" onclick="renameDevice('current')">
-                                    <i class="fas fa-pen"></i>
-                                </button>
-                            </div>
-                        </div>
-                        <div class="device-footer">
-                            <span class="device-time"><i class="far fa-clock"></i> <span id="currentDeviceTime">Hozir faol</span></span>
-                            <span class="device-ip"><i class="fas fa-network-wired"></i> <span id="currentDeviceIp">—</span></span>
-                        </div>
+                    <div class="device-divider">
+                        <span id="devicesCount">Ulangan qurilmalar</span>
+                        <button id="terminateAllBtn" class="btn-terminate-all" type="button" onclick="terminateAllSessions()" style="display:none;">
+                            <i class="fas fa-power-off"></i> Barchasini tugatish
+                        </button>
                     </div>
-
-                    <div id="otherDevices">
-                        <div class="device-divider">
-                            <span>Boshqa qurilmalar</span>
-                            <button class="btn-terminate-all" type="button" onclick="terminateAllSessions()">
-                                <i class="fas fa-power-off"></i> Barchasini tugatish
-                            </button>
-                        </div>
-                        <div id="devicesList">
-                            <div class="text-muted" style="text-align:center; padding:20px 0;" data-i18n="loading">
-                                <i class="fas fa-spinner fa-spin"></i> Yuklanmoqda...
-                            </div>
+                    <div id="devicesList">
+                        <div class="text-muted" style="text-align:center; padding:20px 0;">
+                            <i class="fas fa-spinner fa-spin"></i> Yuklanmoqda...
                         </div>
                     </div>
 
                     <div class="device-footer-note">
                         <i class="fas fa-info-circle"></i>
-                        <span>Rasmiy ilova barcha qurilmalarda mavjud: Android, iPhone, iPad, Windows, macOS va Linux.</span>
+                        <span>Notanish qurilma ko'rsangiz, "Tugatish" tugmasi bilan uning sessiyasini yoping va parolingizni almashtiring.</span>
                     </div>
                 </div>
 
@@ -797,7 +770,7 @@
     </script>
 
     <script src="js/api.js"></script>
-    <script src="js/auth.js?v=20261215b45"></script>
+    <script src="js/auth.js?v=20261216b71"></script>
     <script src="js/theme.js?v=20261215b45"></script>
     <script src="js/i18n.js"></script>
     <script src="js/utils.js?v=20261215b45"></script>
@@ -806,7 +779,7 @@
     <script src="js/avatar-media.js"></script>
     <script src="js/avatar-upload.js?v=20261215b45"></script>
     
-    <script src="js/settings.js?v=20261215b45"></script>
+    <script src="js/settings.js?v=20261216b71"></script>
     <script>
         // Markaz/brend nomi maydonlari bo'sh qolmasligi uchun zaxira to'ldirish
         (function () {
