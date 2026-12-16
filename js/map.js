@@ -25,8 +25,8 @@
     function initMap(){
         map=L.map('map').setView(center?[center.lat,center.lng]:DEFAULT_CENTER,center?14:12);
         osmLayer=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
-        satLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics'});
-        labelLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'&copy; Esri'});
+        satLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics'});
+        labelLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:15,attribution:'&copy; Esri'});
         applyLayer(layerMode);
         map.on('click',function(e){
             if(pickKey){var p=people.find(function(x){return key(x)===pickKey;});if(p)setHome(p,e.latlng.lat,e.latlng.lng);return;}
@@ -41,6 +41,9 @@
         var mb=document.getElementById('layerMapBtn'),sb=document.getElementById('layerSatBtn');
         if(mb)mb.classList.toggle('active',layerMode==='map');
         if(sb)sb.classList.toggle('active',layerMode==='satellite');
+        var fmb=document.getElementById('layerMapBtnFs'),fsb=document.getElementById('layerSatBtnFs');
+        if(fmb)fmb.classList.toggle('active',layerMode==='map');
+        if(fsb)fsb.classList.toggle('active',layerMode==='satellite');
     }
     function pinIcon(role){
         if(role==='center')return L.divIcon({className:'',html:'<div class="map-pin pin-center"><i class="fas fa-school"></i></div>',iconSize:[32,32],iconAnchor:[16,32]});
@@ -165,13 +168,27 @@
         document.getElementById('layerSatBtn').addEventListener('click',function(){applyLayer('satellite');});
         document.getElementById('addressSearchBtn').addEventListener('click',searchAddress);
         document.getElementById('addressSearch').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();searchAddress();}});
+        function setFilter(f){
+            filter=f;
+            document.querySelectorAll('[data-filter]').forEach(function(b){b.classList.toggle('active',b.dataset.filter===f);});
+            drawRoutes(false);
+        }
         document.querySelectorAll('[data-filter]').forEach(function(btn){
-            btn.addEventListener('click',function(){
-                filter=btn.dataset.filter;
-                document.querySelectorAll('[data-filter]').forEach(function(b){b.classList.toggle('active',b===btn);});
-                drawRoutes(false);
-            });
+            btn.addEventListener('click',function(){setFilter(btn.dataset.filter);});
         });
+        var fsBtn=document.getElementById('mapFullscreenBtn'),fsExit=document.getElementById('mapFullscreenExit'),wrap=document.getElementById('mapWrap');
+        function toggleFullscreen(){
+            if(document.fullscreenElement){document.exitFullscreen();}
+            else if(wrap&&wrap.requestFullscreen){wrap.requestFullscreen();}
+        }
+        if(fsBtn)fsBtn.addEventListener('click',toggleFullscreen);
+        if(fsExit)fsExit.addEventListener('click',toggleFullscreen);
+        document.addEventListener('fullscreenchange',function(){
+            setTimeout(function(){if(map)map.invalidateSize();},120);
+        });
+        var lmf=document.getElementById('layerMapBtnFs'),lsf=document.getElementById('layerSatBtnFs');
+        if(lmf)lmf.addEventListener('click',function(){applyLayer('map');});
+        if(lsf)lsf.addEventListener('click',function(){applyLayer('satellite');});
         try{
             var results=await Promise.all([API.getMapCenter(),API.getTeachers(),API.getStaff(),API.getStudents()]);
             var mc=results[0]&&results[0].mapCenter;

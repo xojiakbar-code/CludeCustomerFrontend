@@ -1417,6 +1417,7 @@ console.log('✅ i18n.js yuklandi (To\'liq tarjimalar bilan)');
 
     // ===== b82 final batch (audit 110 + screenshots) =====
     Object.assign(EXTRA, {
+        "To'liq ekran": ["Во весь экран", "Fullscreen"],
         "Ulangan {}": ["Подключено {}", "Connected {}"],
         "Kanal (Channel)": ["Канал", "Channel"], "Guruh (Group)": ["Группа", "Group"],
         "Gruppa (Group)": ["Группа", "Group"], "Kanal": ["Канал", "Channel"],
