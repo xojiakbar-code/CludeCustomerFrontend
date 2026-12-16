@@ -884,6 +884,24 @@ console.log('✅ i18n.js yuklandi (To\'liq tarjimalar bilan)');
         let hit = trExact(s, lang);
         if (hit !== null) return lead + hit + trail;
 
+        // Countdown: "30 kun 20 soat 07 daqiqa 45 soniya" (+ optional "(Vaqti keldi)")
+        if (/^(?:\d+\s+(?:kun|soat|daqiqa|soniya|hafta|oy|yil)\s*)+(\(Vaqti keldi\))?$/.test(s)) {
+            const units = { kun: ['дней', 'days'], soat: ['часов', 'hours'], daqiqa: ['минут', 'minutes'], soniya: ['секунд', 'seconds'], hafta: ['недель', 'weeks'], oy: ['мес.', 'mo.'], yil: ['лет', 'years'] };
+            let out = s.replace(/\b(kun|soat|daqiqa|soniya|hafta|oy|yil)\b/g, u => units[u][lang === 'ru' ? 0 : 1]);
+            out = out.replace('(Vaqti keldi)', lang === 'ru' ? '(Время пришло)' : '(Due now)');
+            return lead + out + trail;
+        }
+        // "(0 ta to'lanmagan)" / "3 ta to'lanmagan qarz mavjud" / "Diqqat! Xodimda 2 ta to'lanmagan to'lov (qarz) mavjud"
+        let dm = s.match(/^\(?(\d+)\s+ta\s+to'lanmagan\)?$/);
+        if (dm) return lead + (s.startsWith('(') ? '(' : '') + dm[1] + (lang === 'ru' ? ' неоплачено' : ' unpaid') + (s.endsWith(')') ? ')' : '') + trail;
+        dm = s.match(/^(Diqqat!\s+)?(?:(Xodimda|O'qituvchida|O'quvchida)\s+)?(\d+)\s+ta\s+to'lanmagan\s+(qarz|to'lov \(qarz\)|maosh qarzi)\s+mavjud!?$/);
+        if (dm) {
+            const who = { Xodimda: ['У сотрудника', 'The staff member has'], "O'qituvchida": ['У учителя', 'The teacher has'], "O'quvchida": ['У ученика', 'The student has'] }[dm[2]];
+            const what = lang === 'ru' ? 'неоплаченных долгов' : 'unpaid debts';
+            const att = dm[1] ? (lang === 'ru' ? 'Внимание! ' : 'Attention! ') : '';
+            return lead + att + (who ? who[lang === 'ru' ? 0 : 1] + ' ' : '') + dm[3] + ' ' + what + trail;
+        }
+
         for (const t of templates) {
             const m = s.match(t.rx);
             if (m) {

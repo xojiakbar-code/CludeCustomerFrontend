@@ -128,3 +128,53 @@
 .profile-schedule-table .timetable-lesson{cursor:pointer}
 @media(max-width:640px){.profile-schedule-table{min-width:340px}.profile-schedule-table .sched-day{width:110px}}
 .profile-schedule-table .timetable-lesson{height:auto;min-height:0;max-height:none;flex-direction:row;align-items:center;flex-wrap:wrap;box-shadow:none;border:none;background:transparent;padding:6px 0 6px 10px;font-size:.88rem}
+
+/* b76: To'lovlar / to'lovlar tarixi / qarzlar — qat'iy balandlik,
+   ichida vertikal + gorizontal scroll, karta o'smaydi (3 profil) */
+#paymentsSection, #debtsSection {
+    height: auto !important; max-height: none !important;
+    overflow: visible !important;
+}
+#paymentsSection .payments-list,
+#debtsSection .debts-list,
+#teacherDebtsList,
+#studentPaymentsHistoryList,
+#studentDebtsList,
+.profile-scroll-list {
+    display: flex !important; flex-direction: column; gap: 10px;
+    height: 360px !important; max-height: 360px !important; min-height: 0;
+    overflow-y: auto !important; overflow-x: auto !important;
+    padding-right: 6px; padding-bottom: 6px;
+    overscroll-behavior: contain; scrollbar-gutter: stable;
+    scrollbar-width: thin; scrollbar-color: var(--border-color) transparent;
+}
+#paymentsSection .payments-list > *,
+#debtsSection .debts-list > *,
+#teacherDebtsList > *,
+#studentPaymentsHistoryList > *,
+#studentDebtsList > * {
+    flex-shrink: 0;
+    min-width: 480px;
+    box-sizing: border-box;
+}
+#paymentsSection .payments-list > .payments-empty,
+#debtsSection .debts-list > .payments-empty,
+#teacherDebtsList > .empty-state,
+#studentPaymentsHistoryList > .empty-state,
+#studentDebtsList > .empty-state,
+.profile-scroll-list > .empty-state {
+    min-width: 0; flex: 1;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+}
+#teacherDebtsList::-webkit-scrollbar { width: 6px; height: 6px; }
+#teacherDebtsList::-webkit-scrollbar-track { background: transparent; }
+#teacherDebtsList::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 10px; }
+@media (max-width: 640px) {
+    #paymentsSection .payments-list,
+    #debtsSection .debts-list,
+    #teacherDebtsList,
+    #studentPaymentsHistoryList,
+    #studentDebtsList,
+    .profile-scroll-list { height: 300px !important; max-height: 300px !important; }
+}

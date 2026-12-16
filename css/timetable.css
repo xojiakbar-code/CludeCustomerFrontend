@@ -136,7 +136,8 @@
     box-sizing: border-box;
     overflow-x: auto;
     overflow-y: auto;
-    max-height: 560px;
+    height: 386px;
+    max-height: 386px;
     border: 1px solid var(--g-card-border);
     border-radius: var(--g-radius-lg);
     background: var(--g-card-bg);
@@ -166,11 +167,11 @@
 /* ⭐ Grid: 7 kun */
 .weekly-timetable {
     display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-columns: repeat(7, minmax(150px, 1fr));
     gap: 10px;
     padding: 4px;
     width: 100%;
-    min-width: 0;
+    min-width: calc(7 * 150px + 6 * 10px + 8px);
     box-sizing: border-box;
     align-items: start;
 }
@@ -203,7 +204,7 @@
     border: 1px solid var(--g-card-border);
     box-shadow: var(--g-card-shadow);
     height: 330px;        /* ⭐ QAT'IY BALANDLIK — o'zgarmaydi */
-    min-width: 0;
+    min-width: 150px;
     box-sizing: border-box;
     transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
     position: relative;
@@ -385,6 +386,10 @@
     letter-spacing: 0.2px;
     color: var(--text-secondary);
     line-height: 1.3;
+    word-break: normal;
+    overflow-wrap: normal;
+    hyphens: none;
+    max-width: 100%;
 }
 
 .timetable-column-empty .empty-sub {
@@ -806,18 +811,18 @@
 
 @media (max-width: 900px) {
     .weekly-timetable {
-        grid-template-columns: repeat(7, 140px);
-        min-width: calc(7 * 140px + 6 * 8px);
+        grid-template-columns: repeat(7, 150px);
+        min-width: calc(7 * 150px + 6 * 8px + 8px);
         gap: 8px;
     }
 }
 
 @media (max-width: 768px) {
-    .weekly-timetable-wrapper { padding: 10px; }
+    .weekly-timetable-wrapper { padding: 10px; height: 346px; max-height: 346px; }
 
     .weekly-timetable {
-        grid-template-columns: repeat(7, 140px);
-        min-width: calc(7 * 140px + 6 * 8px);
+        grid-template-columns: repeat(7, 150px);
+        min-width: calc(7 * 150px + 6 * 8px + 8px);
         gap: 8px;
     }
 
@@ -846,7 +851,7 @@
 }
 
 @media (max-width: 480px) {
-    .weekly-timetable-wrapper { padding: 8px; }
+    .weekly-timetable-wrapper { padding: 8px; height: 321px; max-height: 321px; }
 
     .timetable-column {
         height: 265px;      /* ⭐ QAT'IY BALANDLIK (kichik ekran) */
