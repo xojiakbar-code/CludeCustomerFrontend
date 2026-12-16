@@ -9,7 +9,25 @@
   let display = [];        // {role, text}
   let configured = false, busy = false, defaults = {}, attached = null; // {mime,data,preview,url,name,isImage,textExcerpt}
   let currentChatId = localStorage.getItem('cludeLunaChatId') || null;
-  let savedKeyMasked = '', savedProvider = '', syncTimer = null;
+  let savedKeys = {}; // provider -> {keyMasked, model} (har provayder kaliti alohida)
+  const typedKeys = {}; // provayder almashtirilganda yozilgan kalit yo'qolmasin (faqat xotirada)
+  let syncTimer = null;
+  const cleanKeyInput = v => String(v || '').replace(/[\s"'`]+/g, '');
+  const maskedFor = prov => (savedKeys[prov] && savedKeys[prov].keyMasked) || '';
+  // Provayderga mos kalit maydonini ko'rsatish: saqlangan bo'lsa maska, yozilgan bo'lsa o'sha, aks holda bo'sh
+  function applyProviderKey(prov) {
+    const k = $('aiKey'); if (!k) return;
+    if (typedKeys[prov]) { k.type = 'password'; k.value = typedKeys[prov]; }
+    else if (maskedFor(prov)) { k.type = 'text'; k.value = maskedFor(prov); }
+    else { k.type = 'password'; k.value = ''; }
+    k.placeholder = 'Kalitni shu yerga joylashtiring';
+    const eye = $('aiKeyEye'); if (eye) eye.innerHTML = icon('eye', 17);
+  }
+  // Yuboriladigan kalit: maska bo'lsa '' (server shu provayderning saqlanganini oladi)
+  function keyToSend(prov) {
+    const v = cleanKeyInput($('aiKey').value);
+    return (v && v === maskedFor(prov)) ? '' : v;
+  }
 
   try { const saved = JSON.parse(localStorage.getItem(LS_KEY) || '{}'); messages = saved.messages || []; display = saved.display || []; } catch (e) {}
   const persist = () => { try {
@@ -147,7 +165,7 @@
   function renderEmpty() {
     box().innerHTML = `
     <div class="ai-empty">
-      <div class="ai-luna-hero"><img class="luna-logo-img" src="assets/luna-logo.png" alt="Luna"></div>
+      <div class="ai-luna-hero"><img class="luna-logo-img" src="assets/luna-logo.png?v=20261216b56" alt="Luna"></div>
       <p>CRM bo'yicha savol bering yoki buyruq yozing — Luna reja tuzib, qadam-baqadam bajaradi va har bir qadamni ko'rsatib turadi.</p>
       ${configured ? `<div class="ai-chips">
         ${[['triangle-alert', "Qarzdorlarni ko'rsat"], ['calendar-check', 'Bugungi davomat qanday?'], ['chart-column', 'Shu oy daromad qancha?'], ['image-search', 'Toshkent rasmini topib ber'], ['image-plus', "O'quv markazi uchun rasm generatsiya qil"]].map(([ic, c]) => `<button class="ai-chip" data-chip="${esc(c)}">${icon(ic, 15)}${esc(c)}</button>`).join('')}
@@ -169,7 +187,7 @@
     const empty = box().querySelector('.ai-empty'); if (empty) empty.remove();
     const wrap = document.createElement('div');
     wrap.className = 'ai-msg ' + role;
-    wrap.innerHTML = `<div class="ai-avatar ${role === 'user' ? '' : 'luna'}">${role === 'user' ? icon('user-round', 17) : '<img src="assets/luna-sparkle.png" alt="Luna">'}</div><div class="ai-bubble"></div>`;
+    wrap.innerHTML = `<div class="ai-avatar ${role === 'user' ? '' : 'luna'}">${role === 'user' ? icon('user-round', 17) : '<img src="assets/luna-sparkle.png?v=20261216b56" alt="Luna">'}</div><div class="ai-bubble"></div>`;
     wrap.querySelector('.ai-bubble').innerHTML = role === 'user' ? esc(text).replace(/\n/g, '<br>') : md(text);
     box().appendChild(wrap); scrollDown();
     return wrap.querySelector('.ai-bubble');
@@ -183,7 +201,7 @@
     const empty = box().querySelector('.ai-empty'); if (empty) empty.remove();
     const wrap = document.createElement('div');
     wrap.className = 'ai-msg assistant';
-    wrap.innerHTML = `<div class="ai-avatar luna"><img src="assets/luna-sparkle.png" alt="Luna"></div>
+    wrap.innerHTML = `<div class="ai-avatar luna"><img src="assets/luna-sparkle.png?v=20261216b56" alt="Luna"></div>
       <div class="ai-bubble" style="flex:1;min-width:0">
         <div class="ai-activity open" hidden>
           <button class="ai-activity-head" type="button">${icon('list-checks', 16)}<span class="ai-act-title">Ishlayapman...</span><span class="chev">${icon('chevron-down', 16)}</span></button>
@@ -578,12 +596,11 @@
       const d = await res.json();
       configured = !!d.configured; defaults = d.defaults || {}; curatedFromServer = d.curated || null;
       $('aiStatus').textContent = configured ? `${d.provider} · ${d.model}` : 'Ulanmagan';
+      savedKeys = d.providers || (configured ? { [d.provider]: { keyMasked: d.keyMasked || '', model: d.model } } : {});
       if (configured) {
         $('aiProvider').value = d.provider; setModelValue(d.provider, d.model);
-        savedKeyMasked = d.keyMasked || ''; savedProvider = d.provider;
-        const k = $('aiKey'); k.type = 'text'; k.value = savedKeyMasked; k.placeholder = 'Kalitni shu yerga joylashtiring';
-        $('aiKeyEye').innerHTML = icon('eye', 17);
-      } else { savedKeyMasked = ''; savedProvider = ''; populateModels($('aiProvider').value); }
+        applyProviderKey(d.provider);
+      } else { populateModels($('aiProvider').value); applyProviderKey($('aiProvider').value); }
       $('aiDisconnect').style.display = configured ? '' : 'none';
       updateModelHint();
     } catch (e) { $('aiStatus').textContent = 'Serverga ulanib bo\'lmadi'; }
@@ -699,13 +716,18 @@
     $('aiOpenSettings').onclick = openSettings;
     $('aiSettingsClose').onclick = closeSettings;
     $('aiSettingsModal').addEventListener('click', e => { if (e.target.id === 'aiSettingsModal') closeSettings(); });
-    const hints = { groq: "Bepul Groq kalit: console.groq.com → API Keys → Create API Key. Juda tez ishlaydi.", gemini: 'Bepul Gemini kalit: aistudio.google.com → Get API key. Rasm generatsiya ham ishlaydi.', openai: 'OpenAI kalit: platform.openai.com → API keys. Rasm generatsiya ham ishlaydi.', anthropic: 'Claude kalit: console.anthropic.com → API Keys.' };
+    const hints = { groq: "Bepul Groq kalit: console.groq.com → API Keys → Create API Key. Juda tez ishlaydi.", gemini: 'Bepul Gemini kalit: aistudio.google.com → Get API key → Create API key (yangi loyiha). 403 chiqsa loyiha tasdig\'i kerak bo\'ladi — xato matnida aytiladi. Rasm generatsiya ham ishlaydi.', openai: 'OpenAI kalit: platform.openai.com → API keys. Rasm generatsiya ham ishlaydi.', anthropic: 'Claude kalit: console.anthropic.com → API Keys.' };
     const setHint = () => { const h = $('aiKeyHint'); if (h) h.textContent = 'Kalit serverda shifrlangan saqlanadi, hech kimga ko\'rinmaydi. ' + (hints[$('aiProvider').value] || ''); };
+    let lastProvider = $('aiProvider').value;
     $('aiProvider').onchange = () => {
-      populateModels($('aiProvider').value, modelDefault($('aiProvider').value)); setHint(); updateModelHint();
-      const k = $('aiKey');
-      if ($('aiProvider').value === savedProvider && savedKeyMasked) { k.type = 'text'; k.value = savedKeyMasked; }
-      else if (k.value === savedKeyMasked) { k.value = ''; k.type = 'password'; }
+      const prov = $('aiProvider').value;
+      const prevVal = cleanKeyInput($('aiKey').value);
+      if (prevVal && prevVal !== maskedFor(lastProvider)) typedKeys[lastProvider] = prevVal; else delete typedKeys[lastProvider];
+      lastProvider = prov;
+      const savedModel = savedKeys[prov] && savedKeys[prov].model;
+      populateModels(prov, savedModel || modelDefault(prov)); setHint(); updateModelHint();
+      applyProviderKey(prov);
+      $('aiSettingsErr').textContent = ''; $('aiSettingsOk').textContent = '';
     };
     $('aiModel').addEventListener('change', () => { $('aiModel').classList.remove('ai-attn'); syncCustomVisibility(); });
     $('aiRefreshModels').onclick = async () => {
@@ -715,7 +737,7 @@
         const provider = $('aiProvider').value;
         const res = await fetch(apiBase() + '/api/ai/models', {
           method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() },
-          body: JSON.stringify({ provider, apiKey: ($('aiKey').value.trim() === savedKeyMasked ? '' : $('aiKey').value.trim()) })
+          body: JSON.stringify({ provider, apiKey: keyToSend(provider) })
         });
         const d = await res.json();
         if (!d.success) throw new Error(d.message || 'Xato');
@@ -731,17 +753,19 @@
     $('aiKeyEye').innerHTML = icon('eye', 17);
     $('aiKeyEye').onclick = async () => {
       const k = $('aiKey');
-      if (savedKeyMasked && k.value === savedKeyMasked) {
-        // Eski tokenni ochib ko'rsatish (autentifikatsiya bilan)
+      const prov = $('aiProvider').value;
+      const masked = maskedFor(prov);
+      if (masked && k.value === masked) {
+        // Shu provayderning eski tokenini ochib ko'rsatish (autentifikatsiya bilan)
         try {
-          const res = await fetch(apiBase() + '/api/ai/settings/reveal', { method: 'POST', headers: { Authorization: 'Bearer ' + token() } });
+          const res = await fetch(apiBase() + '/api/ai/settings/reveal', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() }, body: JSON.stringify({ provider: prov }) });
           const d = await res.json();
           if (d.success) { k.value = d.apiKey; k.type = 'text'; $('aiKeyEye').innerHTML = icon('eye-off', 17); return; }
         } catch (e) {}
         return;
       }
-      if (savedKeyMasked && k.type === 'text' && k.value && !k.value.includes('...')) {
-        k.value = savedKeyMasked; $('aiKeyEye').innerHTML = icon('eye', 17); return;
+      if (masked && k.type === 'text' && k.value && !k.value.includes('...')) {
+        k.value = masked; $('aiKeyEye').innerHTML = icon('eye', 17); return;
       }
       k.type = k.type === 'password' ? 'text' : 'password';
       $('aiKeyEye').innerHTML = icon(k.type === 'password' ? 'eye' : 'eye-off', 17);
@@ -752,10 +776,11 @@
       try {
         const res = await fetch(apiBase() + '/api/ai/settings', {
           method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() },
-          body: JSON.stringify({ provider: $('aiProvider').value, model: selectedModel(), apiKey: ($('aiKey').value.trim() === savedKeyMasked ? '' : $('aiKey').value.trim()) })
+          body: JSON.stringify({ provider: $('aiProvider').value, model: selectedModel(), apiKey: keyToSend($('aiProvider').value) })
         });
         const d = await res.json();
         if (!d.success) throw new Error(d.message || 'Xato');
+        delete typedKeys[$('aiProvider').value];
         $('aiSettingsOk').textContent = d.message + ' (' + d.keyMasked + ')';
         await loadSettings();
         if (!display.length) renderEmpty();
@@ -764,7 +789,9 @@
       finally { btn.disabled = false; btn.textContent = 'Saqlash va tekshirish'; }
     };
     $('aiDisconnect').onclick = async () => {
-      await fetch(apiBase() + '/api/ai/settings', { method: 'DELETE', headers: { Authorization: 'Bearer ' + token() } });
+      const prov = $('aiProvider').value;
+      delete typedKeys[prov];
+      await fetch(apiBase() + '/api/ai/settings', { method: 'DELETE', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() }, body: JSON.stringify({ provider: prov }) });
       await loadSettings(); closeSettings();
       if (!display.length) renderEmpty();
     };
