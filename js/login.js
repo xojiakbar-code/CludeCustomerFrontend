@@ -33,7 +33,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // ⭐ b86: Kirish tugmasi eski oq/qora glossy holatida qoladi.
     // Rangli holat faqat email maydonida: to'g'ri format yashil, xato format qizil.
-    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     function isValidEmail(value) {
         return emailPattern.test(value.trim());
     }
