@@ -182,7 +182,7 @@
   function renderEmpty() {
     box().innerHTML = `
     <div class="ai-empty">
-      <div class="ai-luna-hero"><img class="luna-logo-img" src="assets/luna-logo.png?v=20261216b58" alt="Luna"></div>
+      <div class="ai-luna-hero"><img class="luna-logo-img" src="assets/luna-logo.png?v=20261216b59" alt="Luna"></div>
       <p>CRM bo'yicha savol bering yoki buyruq yozing — Luna reja tuzib, qadam-baqadam bajaradi va har bir qadamni ko'rsatib turadi.</p>
       ${configured ? `<div class="ai-chips">
         ${[['triangle-alert', "Qarzdorlarni ko'rsat"], ['calendar-check', 'Bugungi davomat qanday?'], ['chart-column', 'Shu oy daromad qancha?'], ['image-search', 'Toshkent rasmini topib ber'], ['image-plus', "O'quv markazi uchun rasm generatsiya qil"]].map(([ic, c]) => `<button class="ai-chip" data-chip="${esc(c)}">${icon(ic, 15)}${esc(c)}</button>`).join('')}
@@ -204,7 +204,7 @@
     const empty = box().querySelector('.ai-empty'); if (empty) empty.remove();
     const wrap = document.createElement('div');
     wrap.className = 'ai-msg ' + role;
-    wrap.innerHTML = `<div class="ai-avatar ${role === 'user' ? '' : 'luna'}">${role === 'user' ? icon('user-round', 17) : '<img src="assets/luna-sparkle.png?v=20261216b58" alt="Luna">'}</div><div class="ai-bubble"></div>`;
+    wrap.innerHTML = `<div class="ai-avatar ${role === 'user' ? '' : 'luna'}">${role === 'user' ? icon('user-round', 17) : '<img src="assets/luna-sparkle.png?v=20261216b59" alt="Luna">'}</div><div class="ai-bubble"></div>`;
     wrap.querySelector('.ai-bubble').innerHTML = role === 'user' ? esc(text).replace(/\n/g, '<br>') : md(text);
     box().appendChild(wrap); scrollDown();
     return wrap.querySelector('.ai-bubble');
@@ -218,7 +218,7 @@
     const empty = box().querySelector('.ai-empty'); if (empty) empty.remove();
     const wrap = document.createElement('div');
     wrap.className = 'ai-msg assistant';
-    wrap.innerHTML = `<div class="ai-avatar luna"><img src="assets/luna-sparkle.png?v=20261216b58" alt="Luna"></div>
+    wrap.innerHTML = `<div class="ai-avatar luna"><img src="assets/luna-sparkle.png?v=20261216b59" alt="Luna"></div>
       <div class="ai-bubble" style="flex:1;min-width:0">
         <div class="ai-activity open" hidden>
           <button class="ai-activity-head" type="button">${icon('list-checks', 16)}<span class="ai-act-title">Ishlayapman...</span><span class="chev">${icon('chevron-down', 16)}</span></button>
@@ -239,17 +239,25 @@
     let started = Date.now(), waitTimer = null;
     const showAct = () => { act.hidden = false; };
     const clearWait = () => { if (waitTimer) { clearInterval(waitTimer); waitTimer = null; } };
+    // Yagona tozalash nuqtasi: nuqtalar/Thinking/Reja indikatorlari bir joydan o'chadi.
+    // (CSS display:flex [hidden]ni bosib ketgani uchun inline display ham aniq qo'yiladi.)
+    const clearLoading = () => {
+      clearWait();
+      const pend = wrap.querySelector('.ai-pending');
+      if (pend) { pend.hidden = true; pend.style.display = 'none'; pend.classList.remove('simple'); }
+      const t = act.querySelector('.ai-thinking'); if (t) t.style.display = 'none';
+    };
     const api = {
       turn,
       onContinue: null,
       startPending(simple) {
-        const pend = wrap.querySelector('.ai-pending');
-        pend.hidden = false;
+        const pend = wrap.querySelector('.ai-pending'); if (!pend) return;
+        pend.hidden = false; pend.style.display = '';
         pend.classList.toggle('simple', !!simple);
         pend.querySelector('.ai-pending-label').textContent = simple ? '' : 'Thinking...';
         scrollDown();
       },
-      hidePending() { const pend = wrap.querySelector('.ai-pending'); if (pend) pend.hidden = true; },
+      hidePending() { clearLoading(); },
       plan(steps, replay) {
         this.hidePending(); showAct();
         turn.plan = steps;
@@ -267,11 +275,11 @@
       },
       thinking(label) {
         // Javob yozila boshlagan bo'lsa Thinking qolmaydi; qadamlar boshlangach "Reja tuzayapman" ham chiqmaydi
-        if (turn.answer) { act.querySelector('.ai-thinking').style.display = 'none'; this.hidePending(); return; }
+        if (turn.answer) { clearLoading(); return; }
         if ((turn.steps.length || turn.plan.length) && /^Reja tuzayapman/.test(label || '')) label = 'Davom etyapman...';
         // Haqiqiy reja/qadam kelguncha "Thinking..." ko'rinadi; kelgach lentadagi yozuv yangilanadi
         if (act.hidden) {
-          const pend = wrap.querySelector('.ai-pending');
+          const pend = wrap.querySelector('.ai-pending'); if (!pend) return;
           if (pend.hidden) this.startPending(false);
           if (!pend.classList.contains('simple')) pend.querySelector('.ai-pending-label').textContent = label || 'Thinking...';
           scrollDown(); return;
@@ -305,7 +313,7 @@
       stepStart(ev, replay) {
         this.hidePending(); showAct();
         clearWait();
-        act.querySelector('.ai-thinking').style.display = 'none'; // ishlayotgan qadam o'zi ko'rinadi
+        // ishlayotgan qadam o'zi ko'rinadi; indikatorlar clearLoading bilan o'chgan
         const argHint = ev.args && (ev.args.query || ev.args.prompt || ev.args.idOrName || ev.args.personIdOrName || ev.args.fullName || ev.args.name);
         if (!replay) { turn.steps.push({ tool: ev.tool, icon: ev.icon || 'sparkles', label: ev.label, source: ev.source || 'CRM', argHint: argHint ? String(argHint).slice(0, 70) : '', status: 'running', summary: '', durationMs: 0 }); persist(); }
         const tl = act.querySelector('.ai-timeline');
@@ -355,8 +363,7 @@
         div.querySelector('[data-no]').onclick = () => decide(false);
       },
       answer(html, rawText) {
-        this.hidePending();
-        act.querySelector('.ai-thinking').style.display = 'none';
+        clearLoading(); // birinchi javob matni kelishi bilan nuqtalar/Thinking yo'qoladi
         if (rawText !== undefined) { turn.answer = rawText; persist(); }
         const a = wrap.querySelector('.ai-answer'); const gal = a.querySelector('.ai-gallery'); const conf = a.querySelector('.ai-confirm');
         a.innerHTML = html; if (gal) a.appendChild(gal); if (conf) a.appendChild(conf); bindZoom(a); scrollDown();
@@ -412,10 +419,9 @@
         scrollDown();
       },
       finish(errorMsg, opts) {
-        this.hidePending();
-        clearWait();
+        clearLoading();
+        const pendEl = wrap.querySelector('.ai-pending'); if (pendEl) pendEl.remove(); // tugagan/tiklangan turnda indikator umuman qolmaydi
         if (!turn.steps.length && !turn.plan.length && !errorMsg) act.hidden = true;
-        act.querySelector('.ai-thinking').style.display = 'none';
         // Tugallanmagan qadamlar "to'xtadi" bo'lib qoladi, yo'qolmaydi
         turn.steps.forEach(x => { if (x.status === 'running') { x.status = 'err'; x.summary = x.summary || 'To\'xtab qoldi'; } });
         const secs = ((Date.now() - started) / 1000).toFixed(1);

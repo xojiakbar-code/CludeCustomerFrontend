@@ -218,3 +218,9 @@ h3.ai-h{font-size:1.12rem}h4.ai-h{font-size:1.02rem}h5.ai-h{font-size:.95rem}
 .ai-activity-head:hover{color:var(--text-primary)}
 /* Stop tugmasi: Luna ishlayotganda kvadrat (4 burchak) */
 .ai-send.stop{border-radius:12px}
+
+/* Loading indikatorlari: [hidden] har doim g'olib (display:flex uni bosib ketmasin) */
+.ai-pending[hidden],.ai-activity[hidden],.ai-plan[hidden],.ai-summary[hidden]{display:none!important}
+/* AI javobi cardsiz: fon/border yo'q (ChatGPT uslubi), foydalanuvchi pufagi o'z fonida qoladi */
+.ai-msg.assistant .ai-bubble{flex:1;min-width:0;max-width:none;background:transparent;border:none;box-shadow:none;padding:6px 2px}
+@media(max-width:768px){.ai-msg.assistant .ai-bubble{max-width:none}}
