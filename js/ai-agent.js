@@ -654,13 +654,13 @@
   // Manbalar: bitta ixcham pill, yopiq turadi — bosilsa ochiladi (hammasi birdan ochilmaydi)
   function sourcesCardHtml(sources, open) {
     if (!sources?.length) return '';
-    const avas = [...new Set(sources.map(s => s.domain || '?'))].slice(0, 4)
-      .map(d => `<span class="ai-source-ava mini">${esc(d.charAt(0).toUpperCase())}</span>`).join('');
+    const fav = d => `<img class="ai-source-fav" src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(d)}&sz=64" alt="" loading="lazy" onerror="this.outerHTML='<span class=\'ai-source-ava mini\'>${esc((d||'?').charAt(0).toUpperCase())}</span>'">`;
+    const avas = [...new Set(sources.map(s => s.domain || '?'))].slice(0, 4).map(fav).join('');
     return `<div class="ai-sources${open ? ' open' : ''}">
       <button type="button" class="ai-sources-head" aria-expanded="${open ? 'true' : 'false'}">${icon('globe', 15)}<span>Manbalar · ${sources.length} ta</span><span class="ai-sources-avas">${avas}</span><span class="chev">${icon('chevron-down', 15)}</span></button>
       <div class="ai-sources-body"${open ? '' : ' hidden'}>` +
       sources.map(src => `<a class="ai-source" data-source-n="${src.n}" href="${esc(src.url)}" target="_blank" rel="noopener">
-        <span class="ai-source-ava">${esc((src.domain || '?').charAt(0).toUpperCase())}</span>
+        <span class="ai-source-ava fav-wrap">${fav(src.domain || '?')}</span>
         <span class="ai-source-body"><span class="ai-source-top"><b>[${src.n}]</b> ${esc(src.domain || '')}${src.source ? ' · ' + esc(src.source) : ''}</span>
         <span class="ai-source-title">${esc(src.title || src.url)}</span>
         ${src.snippet ? `<span class="ai-source-snip">${esc(src.snippet)}</span>` : ''}</span>
