@@ -6,6 +6,21 @@
   const t82 = (txt) => { try { return window.I18NEngine ? I18NEngine.translate(String(txt), uiLang82()) : txt; } catch(e){ return txt; } };
   const token = () => localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken');
   const apiBase = () => (window.__API_BASE_URL__ || 'https://cloud-api-lb.xojiakbarxasanboyev28.workers.dev').replace(/\/$/, '');
+  // Sozlama tekshiruvi osilib qolmasin: timeout + JSON bo'lmagan javobda o'zbekcha xato
+  async function fetchJson(path, opts = {}, timeoutMs = 75000) {
+    const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const res = await fetch(apiBase() + path, { ...opts, signal: ctrl.signal });
+      const text = await res.text(); let d = null; try { d = JSON.parse(text); } catch (e) {}
+      if (!d) throw new Error('Server javobi tushunarsiz (' + res.status + '). Birozdan keyin qayta urining.');
+      if (!res.ok && !d.message) d.message = 'Server xatosi (' + res.status + '). Qayta urining.';
+      return d;
+    } catch (e) {
+      if (e.name === 'AbortError') throw new Error('Tekshirish juda uzoq davom etdi (75 soniya). Internetni tekshirib qayta urining.');
+      if (/Failed to fetch|NetworkError|Load failed/i.test(e.message || '')) throw new Error('Serverga ulanib bo\'lmadi. Internetni tekshirib qayta urining.');
+      throw e;
+    } finally { clearTimeout(timer); }
+  }
   const LS_KEY = 'cludeAiChat';
   let messages = [];       // backend formati
   let display = [];        // {role, text}
@@ -1334,9 +1349,8 @@
   async function openChat(id) {
     if (busy) return;
     try {
-      const res = await fetch(apiBase() + '/api/ai/chats/' + id, { headers: { Authorization: 'Bearer ' + token() } });
-      const d = await res.json();
-      if (!d.success) return;
+      const d = await fetchJson('/api/ai/chats/' + id, { headers: { Authorization: 'Bearer ' + token() } }, 30000);
+      if (!d.success || !d.chat) { if (id === currentChatId) { currentChatId = null; localStorage.removeItem('cludeLunaChatId'); } loadHistory(); return; }
       currentChatId = d.chat.id; localStorage.setItem('cludeLunaChatId', currentChatId);
       display = d.chat.display || []; messages = d.chat.messages || [];
       persist(); renderDisplay(); loadHistory();
@@ -1366,9 +1380,9 @@
     let loadedFromServer = false;
     if (currentChatId) {
       try {
-        const res = await fetch(apiBase() + '/api/ai/chats/' + currentChatId, { headers: { Authorization: 'Bearer ' + token() } });
-        const d = await res.json();
+        const d = await fetchJson('/api/ai/chats/' + currentChatId, { headers: { Authorization: 'Bearer ' + token() } }, 30000);
         if (d.success && d.chat) { display = d.chat.display || []; messages = d.chat.messages || []; loadedFromServer = true; }
+        else { currentChatId = null; localStorage.removeItem('cludeLunaChatId'); }
       } catch (e) {}
     }
     renderDisplay();
@@ -1412,11 +1426,10 @@
       $('aiSettingsErr').textContent = '';
       try {
         const provider = $('aiProvider').value;
-        const res = await fetch(apiBase() + '/api/ai/models', {
+        const d = await fetchJson('/api/ai/models', {
           method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() },
           body: JSON.stringify({ provider, apiKey: keyToSend(provider) })
         });
-        const d = await res.json();
         if (!d.success) throw new Error(d.message || 'Xato');
         liveModels[provider] = d.models || [];
         const cur = selectedModel();
@@ -1451,11 +1464,10 @@
       const btn = $('aiSaveSettings'); btn.disabled = true; btn.textContent = 'Tekshiryapman...';
       $('aiSettingsErr').textContent = ''; $('aiSettingsOk').textContent = '';
       try {
-        const res = await fetch(apiBase() + '/api/ai/settings', {
+        const d = await fetchJson('/api/ai/settings', {
           method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() },
           body: JSON.stringify({ provider: $('aiProvider').value, model: selectedModel(), apiKey: keyToSend($('aiProvider').value) })
         });
-        const d = await res.json();
         if (!d.success) throw new Error(d.message || 'Xato');
         delete typedKeys[$('aiProvider').value];
         $('aiSettingsOk').textContent = d.message + ' (' + d.keyMasked + ')';
