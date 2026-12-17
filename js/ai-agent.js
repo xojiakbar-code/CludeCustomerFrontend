@@ -871,7 +871,7 @@
         if (rawText !== undefined) { turn.answer = rawText; persist(); }
         const a = wrap.querySelector('.ai-answer');
         let textEl = a.querySelector(':scope > .ai-answer-text');
-        if (!textEl) { textEl = document.createElement('div'); textEl.className = 'ai-answer-text'; a.prepend(textEl); }
+        if (!textEl) { textEl = document.createElement('div'); textEl.className = 'ai-answer-text'; const gal0=a.querySelector(':scope > .ai-gallery.factual'); if (gal0) gal0.after(textEl); else a.prepend(textEl); }
         textEl.innerHTML = html; bindZoom(a); bindCode(a); bindCites(a); scrollDown();
       },
       sources(list, replay) {
@@ -901,12 +901,13 @@
         a.insertAdjacentHTML('beforeend', chartCardHtml(chart));
         bindCharts(a); scrollDown();
       },
-      images(imgs, replay) {
+      images(imgs, replay, factual) {
         this.hidePending();
         if (!replay) { turn.images.push(...imgs); persist(); }
         const a = wrap.querySelector('.ai-answer');
-        let gal = a.querySelector('.ai-gallery');
-        if (!gal) { gal = document.createElement('div'); gal.className = 'ai-gallery'; a.appendChild(gal); }
+        const isFactual = factual || imgs.some(im => im.factual);
+        let gal = a.querySelector(isFactual ? '.ai-gallery.factual' : '.ai-gallery:not(.factual)');
+        if (!gal) { gal = document.createElement('div'); gal.className = 'ai-gallery' + (isFactual ? ' factual' : ''); if (isFactual) a.prepend(gal); else a.appendChild(gal); }
         gal.insertAdjacentHTML('beforeend', imgs.map(im => `
           <figure class="ai-img-card">
             <img src="${esc(im.thumb || im.url)}" alt="${esc(im.title || 'Rasm')}" loading="lazy" data-zoom="${esc(im.url)}">
@@ -914,7 +915,7 @@
             <span class="ai-img-meta">${esc([im.attribution, im.source].filter(Boolean).join(' · '))}</span>
             <span class="ai-img-btns"><button type="button" class="ai-img-btn" data-zoom-btn="${esc(im.url)}" aria-label="Kattalashtirish">${icon('expand', 14)}</button>
             <a class="ai-img-btn" href="${esc(im.url)}" download target="_blank" rel="noopener" aria-label="Yuklab olish">${icon('download', 14)}</a>
-            ${im.stored === 'cloudflare-r2' ? `<span class="ai-img-saved">${icon('check', 13)} Saqlangan</span>` : `<button type="button" class="ai-img-btn ai-img-save" data-save-url="${esc(im.url)}" data-save-title="${esc(im.title || 'rasm')}">${icon('download', 13)} Saqlash</button>`}</span></figcaption>
+            ${im.factual ? (im.page ? `<a class="ai-img-btn ai-img-save" href="${esc(im.page)}" target="_blank" rel="noopener">${icon('globe', 13)} Manba</a>` : '') : (im.stored === 'cloudflare-r2' ? `<span class="ai-img-saved">${icon('check', 13)} Saqlangan</span>` : `<button type="button" class="ai-img-btn ai-img-save" data-save-url="${esc(im.url)}" data-save-title="${esc(im.title || 'rasm')}">${icon('download', 13)} Saqlash</button>`)}</span></figcaption>
           </figure>`).join(''));
         bindZoom(gal);
         gal.querySelectorAll('[data-save-url]').forEach(btn => {
@@ -998,10 +999,10 @@
       if (st.status === 'ok') done++;
       activity.stepEnd({ tool: st.tool, ok: st.status === 'ok', summary: st.summary, durationMs: st.durationMs }, el, done, true);
     }
+    if (turn.images?.length) activity.images(turn.images, true);
     if (turn.answer) activity.answer(md(turn.answer, true));
     if (turn.sources?.length) activity.sources(turn.sources, true);
     if (turn.charts?.length) turn.charts.forEach(c => activity.chart(c, true));
-    if (turn.images?.length) activity.images(turn.images, true);
     for (const c of (turn.confirmations || [])) {
       const div = document.createElement('div');
       div.className = 'ai-confirm done';
@@ -1044,7 +1045,7 @@
         else if (ev.type === 'tool_progress') activity.stepProgress(ev);
         else if (ev.type === 'tool_start') state.running = activity.stepStart(ev);
         else if (ev.type === 'tool_end') { state.doneCount++; activity.stepEnd(ev, state.running, state.doneCount); state.running = null; }
-        else if (ev.type === 'images') activity.images(ev.images || []);
+        else if (ev.type === 'images') activity.images(ev.images || [], false, ev.factual);
         else if (ev.type === 'chart') activity.chart(ev.chart);
         else if (ev.type === 'sources') activity.sources(ev.sources || []);
         else if (ev.type === 'text') { answerText += ev.delta; activity.answer(md(answerText), answerText); }
