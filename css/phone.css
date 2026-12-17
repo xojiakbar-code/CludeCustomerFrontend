@@ -1,4 +1,4 @@
-/* b100: phone/tablet responsive — no horizontal page scroll, fixed header,
+/* b101: phone/tablet responsive — no horizontal page scroll, fixed header,
    map pseudo-fullscreen fallback. Loaded last on every page. */
 
 /* --- global: page never shifts sideways --- */
@@ -52,8 +52,17 @@ img, video, canvas, svg { max-width: 100%; }
     .ctl-search { flex: 1 1 100% !important; }
     .map-search { flex-wrap: wrap; }
     .map-search input { flex: 1 1 160px; }
-    .seg { flex-wrap: wrap; max-width: 100%; }
-    .seg button { flex: 1 1 auto; padding: 0 10px; }
+    /* segmented controls: one row, natural-width buttons, swipe inside card */
+    .seg, .main-tabs, .filter-pills {
+        flex-wrap: nowrap; max-width: 100%; min-width: 0;
+        overflow-x: auto; overflow-y: hidden;
+        -webkit-overflow-scrolling: touch; scrollbar-width: none;
+    }
+    .seg::-webkit-scrollbar, .main-tabs::-webkit-scrollbar,
+    .filter-pills::-webkit-scrollbar { display: none; }
+    .seg button, .main-tab, .filter-pill {
+        flex: 0 0 auto; white-space: nowrap; padding: 0 14px;
+    }
     .map-status { flex: 1 1 100%; }
     .people-list { max-width: 100%; }
     .person-row { max-width: 100%; flex-wrap: wrap; }
@@ -72,7 +81,7 @@ img, video, canvas, svg { max-width: 100%; }
 #mapWrap.map-pseudo-fs .map-fs-btn { display: none; }
 #mapWrap.map-pseudo-fs .map-fs-bar {
     display: flex; position: absolute; top: 0; left: 0; right: 0; z-index: 900;
-    gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 12px;
+    gap: 10px; align-items: center; flex-wrap: nowrap; padding: 10px 12px;
     background: rgba(20,20,22,.88); backdrop-filter: blur(8px);
 }
 #mapWrap.map-pseudo-fs .leaflet-top { top: auto; bottom: 28px; z-index: 950; }
@@ -80,3 +89,15 @@ img, video, canvas, svg { max-width: 100%; }
     margin: 0 0 0 12px; box-shadow: 0 2px 10px rgba(0,0,0,.35);
 }
 body.map-fs-open { overflow: hidden; }
+
+/* b101: fullscreen filter bar — one row, seg scrolls inside, exit stays */
+#mapWrap:fullscreen .map-fs-bar, #mapWrap.map-pseudo-fs .map-fs-bar {
+    flex-wrap: nowrap; overflow: hidden;
+}
+.map-fs-bar .seg {
+    flex-wrap: nowrap; min-width: 0; overflow-x: auto; overflow-y: hidden;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
+}
+.map-fs-bar .seg::-webkit-scrollbar { display: none; }
+.map-fs-bar .seg button { flex: 0 0 auto; white-space: nowrap; }
+.map-fs-exit { flex: 0 0 auto; }
