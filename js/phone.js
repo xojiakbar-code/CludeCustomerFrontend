@@ -44,3 +44,22 @@
         if (e.key === 'Escape' && wrap.classList.contains('map-pseudo-fs')) pseudoOff();
     });
 })();
+
+/* b103: profile MapLibre attribution starts collapsed to (i) like main map;
+   MapLibre auto-expands compact attribution on wide maps — undo that once,
+   the (i) button still expands/collapses on tap. */
+(function () {
+    'use strict';
+    function collapse(el) {
+        if (el.dataset.attrInit) return;
+        el.dataset.attrInit = '1';
+        el.classList.remove('maplibregl-compact-show');
+    }
+    function scan() {
+        document.querySelectorAll('.maplibregl-ctrl-attrib.maplibregl-compact').forEach(collapse);
+    }
+    scan();
+    if (window.MutationObserver) {
+        new MutationObserver(function (ms) { for (var i = 0; i < ms.length; i++) { if (ms[i].addedNodes.length) { scan(); return; } } }).observe(document.documentElement, { childList: true, subtree: true });
+    }
+})();

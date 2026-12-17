@@ -101,3 +101,27 @@ body.map-fs-open { overflow: hidden; }
 .map-fs-bar .seg::-webkit-scrollbar { display: none; }
 .map-fs-bar .seg button { flex: 0 0 auto; white-space: nowrap; }
 .map-fs-exit { flex: 0 0 auto; }
+
+/* b103: profile maps (MapLibre) attribution collapsed to tiny (i), tap expands */
+.maplibregl-ctrl-attrib.maplibregl-compact {
+    margin: 0 8px 8px 0 !important; padding: 0 !important;
+    width: 26px; height: 26px; min-height: 26px; border-radius: 50% !important;
+    background: rgba(20,20,22,.72) !important; backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px); box-shadow: 0 2px 8px rgba(0,0,0,.35);
+    overflow: hidden; box-sizing: border-box;
+}
+.maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-inner { display: none; }
+.maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button {
+    position: absolute; right: 0; top: 0; width: 26px; height: 26px;
+    border-radius: 50%; background-color: transparent; cursor: pointer; filter: invert(1);
+}
+.maplibregl-ctrl-attrib.maplibregl-compact.maplibregl-compact-show {
+    width: auto; max-width: min(78vw, 340px); height: auto;
+    border-radius: 13px !important; padding: 5px 30px 5px 10px !important;
+}
+.maplibregl-ctrl-attrib.maplibregl-compact.maplibregl-compact-show .maplibregl-ctrl-attrib-inner {
+    display: block; color: #e8e8ea !important; font-size: 10px; line-height: 1.45;
+}
+.maplibregl-ctrl-attrib.maplibregl-compact.maplibregl-compact-show .maplibregl-ctrl-attrib-inner a {
+    color: #fff !important; text-decoration: underline;
+}
