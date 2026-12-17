@@ -350,22 +350,26 @@ function setupListeners() {
     if (uploadAvatarBtn) {
         const newBtn = uploadAvatarBtn.cloneNode(true);
         uploadAvatarBtn.parentNode.replaceChild(newBtn, uploadAvatarBtn);
-        newBtn.addEventListener('click', function() {
-            if (typeof AvatarUpload !== 'undefined' && typeof AvatarUpload.openFilePicker === 'function') {
-                AvatarUpload.openFilePicker((file) => { uploadProfileAvatarFile(file); });
+        const openProfilePicker = function() {
+            const handle = (file) => {
+                // Staff/teacher/student kabi: rasm kesiladi (crop), GIF/video o'zicha (20s/5MB tekshiruv bilan)
+                if (typeof AvatarMedia !== 'undefined' && typeof AvatarMedia.processFile === 'function') {
+                    AvatarMedia.processFile(file, null, (processed) => uploadProfileAvatarFile(processed));
+                } else uploadProfileAvatarFile(file);
+            };
+            if (typeof AvatarUpload !== 'undefined' && typeof AvatarUpload.openForNew === 'function') {
+                AvatarUpload.openForNew('profile', handle); // Kamera + Galareya modali
             } else {
                 const input = document.createElement('input');
                 input.type = 'file';
-                input.accept = 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm';
-                input.onchange = async (e) => {
-                    const file = e.target.files[0];
-                    if (!file) return;
-                    if (file.size > 5 * 1024 * 1024) return showError('5 MB dan oshmasligi kerak!');
-                    uploadProfileAvatarFile(file);
-                };
+                input.accept = 'image/*,video/mp4,video/webm,video/quicktime,video/x-m4v,.mov,.m4v';
+                input.onchange = (e) => { const f = e.target.files[0]; if (f) handle(f); };
                 input.click();
             }
-        });
+        };
+        newBtn.addEventListener('click', openProfilePicker);
+        const previewEl = document.getElementById('profileAvatarPreview');
+        if (previewEl) { previewEl.style.cursor = 'pointer'; previewEl.title = 'Profil rasmini o\'zgartirish'; previewEl.addEventListener('click', openProfilePicker); }
     }
 
     const removeAvatarBtn = document.getElementById('removeProfileAvatarBtn');
@@ -545,7 +549,7 @@ function renderProfileAvatar(user) {
         const current = preview.querySelector('img, video');
         const currentSrc = current ? (current.getAttribute('data-avatar-src') || '') : '';
         if (currentSrc !== base) {
-            const isVideo = /\.(mp4|webm)(\?|#|$)/i.test(avatar);
+            const isVideo = /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(avatar);
             preview.innerHTML = isVideo
                 ? `<video data-avatar-src="${base}" src="${avatar}" autoplay loop muted playsinline preload="auto"></video>`
                 : `<img data-avatar-src="${base}" src="${avatar}" alt="Profil rasmi" />`;

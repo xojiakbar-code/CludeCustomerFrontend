@@ -20,8 +20,8 @@ const AvatarUpload = {
     availableCameras: [],
     _objectUrls: [],
 
-    ALLOWED_TYPES: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/webm'],
-    ACCEPT: 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm',
+    ALLOWED_TYPES: ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif', 'video/mp4', 'video/webm', 'video/quicktime', 'video/x-m4v'],
+    ACCEPT: 'image/jpeg,image/png,image/webp,image/avif,image/gif,video/mp4,video/webm,video/quicktime,video/x-m4v,.mov,.m4v',
     MAX_SIZE: 5 * 1024 * 1024,
     MAX_VIDEO_SECONDS: 20,
 
@@ -42,8 +42,8 @@ const AvatarUpload = {
         if (!t || t === 'application/octet-stream') {
             const ext = String((file && file.name) || '').split('.').pop().toLowerCase();
             const map = {
-                jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp',
-                gif: 'image/gif', mp4: 'video/mp4', webm: 'video/webm'
+                jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', avif: 'image/avif',
+                gif: 'image/gif', mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', m4v: 'video/x-m4v'
             };
             t = map[ext] || t;
         }
@@ -107,7 +107,7 @@ const AvatarUpload = {
         const t = this._resolveType(file);
 
         if (!this.ALLOWED_TYPES.includes(t)) {
-            return { ok: false, error: 'Faqat rasm (JPEG, PNG, WEBP, GIF) yoki video (MP4, WEBM) yuklash mumkin!' };
+            return { ok: false, error: 'Faqat rasm (JPEG, PNG, WEBP, AVIF, GIF) yoki video (MP4, WEBM, MOV, M4V) yuklash mumkin!' };
         }
         if (file.size === 0) return { ok: false, error: 'Fayl bo\'sh!' };
         if (file.size > this.MAX_SIZE) {
@@ -115,7 +115,7 @@ const AvatarUpload = {
         }
 
         const probe = t.startsWith('video/') ? await this._probeVideo(file) : await this._probeImage(file);
-        if (!probe.ok) return probe;
+        if (!probe.ok && t !== 'video/quicktime' && t !== 'video/x-m4v') return probe;
 
         return { ok: true, type: t };
     },

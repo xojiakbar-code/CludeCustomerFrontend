@@ -5,14 +5,14 @@
 // ============================================================
 
 const AvatarMedia = {
-    ALLOWED_TYPES: ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/webm'],
+    ALLOWED_TYPES: ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/avif', 'image/gif', 'video/mp4', 'video/webm', 'video/quicktime', 'video/x-m4v'],
     MAX_SIZE: 5 * 1024 * 1024, // 5 MB
     MAX_VIDEO_DURATION: 20.5,  // 20 sekund (+ kichik tolerantlik)
 
     // ⭐ YANGI: Video URL ekanligini tekshirish
     isVideoUrl(url) {
         if (!url) return false;
-        return /\.(mp4|webm)(\?|#|$)/i.test(String(url).trim());
+        return /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(String(url).trim());
     },
 
     // ⭐ YANGI: GIF URL ekanligini tekshirish
@@ -25,8 +25,10 @@ const AvatarMedia = {
     validate(file) {
         if (!file) return { valid: false, error: 'Fayl tanlanmadi!' };
         
-        if (!this.ALLOWED_TYPES.includes(file.type)) {
-            return { valid: false, error: 'Faqat rasm (JPEG, PNG, WEBP, GIF) va video (MP4, WEBM) yuklash mumkin!' };
+        const ext = String(file.name || '').split('.').pop().toLowerCase();
+        const extOk = ['jpg','jpeg','png','webp','avif','gif','mp4','webm','mov','m4v'].includes(ext);
+        if (!this.ALLOWED_TYPES.includes(file.type) && !extOk) {
+            return { valid: false, error: 'Faqat rasm (JPEG, PNG, WEBP, AVIF, GIF) va video (MP4, WEBM, MOV, M4V) yuklash mumkin!' };
         }
         
         if (file.size > this.MAX_SIZE) {
@@ -39,7 +41,7 @@ const AvatarMedia = {
     // ⭐ 2. VIDEONI DAVOMIYLIGINI TEKSHIRISH (Promise orqali)
     checkVideoDuration(file) {
         return new Promise((resolve) => {
-            if (!file.type.startsWith('video/')) {
+            if (!file.type.startsWith('video/') && !/\.(mp4|webm|mov|m4v)$/i.test(file.name || '')) {
                 resolve({ valid: true });
                 return;
             }
@@ -57,7 +59,9 @@ const AvatarMedia = {
             };
             
             video.onerror = () => {
-                resolve({ valid: false, error: 'Videoni o\'qib bo\'lmadi! Fayl buzilgan bo\'lishi mumkin.' });
+                // MOV/M4V ni brauzer o'qiy olmasa server davomiylikni tekshiradi
+                if (/\.(mov|m4v)$/i.test(file.name || '') || file.type === 'video/quicktime' || file.type === 'video/x-m4v') resolve({ valid: true });
+                else resolve({ valid: false, error: 'Videoni o\'qib bo\'lmadi! Fayl buzilgan bo\'lishi mumkin.' });
             };
             
             video.src = URL.createObjectURL(file);
@@ -90,7 +94,7 @@ const AvatarMedia = {
 
     // ⭐ 4. RASMNI DOIRA SHAKLIDA KESISH (Cropper.js)
     crop(file, callback) {
-        if (file.type.startsWith('video/') || file.type === 'image/gif') {
+        if (file.type.startsWith('video/') || file.type === 'image/gif' || /\.(mp4|webm|mov|m4v|gif)$/i.test(file.name || '')) {
             callback(file);
             return;
         }
@@ -192,7 +196,7 @@ const AvatarMedia = {
             return;
         }
 
-        if (file.type.startsWith('video/')) {
+        if (file.type.startsWith('video/') || /\.(mp4|webm|mov|m4v)$/i.test(file.name || '')) {
             const durationCheck = await this.checkVideoDuration(file);
             if (!durationCheck.valid) {
                 if (typeof showError === 'function') showError(durationCheck.error);

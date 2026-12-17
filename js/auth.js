@@ -443,7 +443,7 @@ const Auth = {
                 return;
             }
             if (media) media.remove();
-            const isVideo = /\.(mp4|webm)(\?|#|$)/i.test(avatarUrl);
+            const isVideo = /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(avatarUrl);
             const node = document.createElement(isVideo ? 'video' : 'img');
             node.setAttribute('data-avatar-src', base);
             node.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;';
