@@ -905,7 +905,7 @@
         if (!gal) { gal = document.createElement('div'); gal.className = 'ai-gallery' + (isFactual ? ' factual' : ''); if (isFactual) a.prepend(gal); else a.appendChild(gal); }
         gal.insertAdjacentHTML('beforeend', imgs.map(im => `
           <figure class="ai-img-card">
-            <img src="${esc(im.thumb || im.url)}" alt="${esc(im.title || 'Rasm')}" loading="lazy" data-zoom="${esc(im.url)}">
+            <img src="${esc(im.thumb || im.url)}" alt="${esc(im.title || 'Rasm')}" loading="lazy" referrerpolicy="no-referrer" data-zoom="${esc(im.url)}" data-fallback="${esc(im.url)}" onerror="if(this.dataset.fb){this.closest('.ai-img-card')?.remove()}else{this.dataset.fb=1;if(this.src!==this.dataset.fallback)this.src=this.dataset.fallback;else this.closest('.ai-img-card')?.remove()}">
             <figcaption><span class="ai-img-title">${esc(im.title || '')}</span>
             <span class="ai-img-meta">${esc([im.attribution, im.source].filter(Boolean).join(' · '))}</span>
             <span class="ai-img-btns"><button type="button" class="ai-img-btn" data-zoom-btn="${esc(im.url)}" aria-label="Kattalashtirish">${icon('expand', 14)}</button>

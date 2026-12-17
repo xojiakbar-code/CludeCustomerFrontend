@@ -441,7 +441,7 @@ h3.ai-h{font-size:1.02rem}h4.ai-h{font-size:.95rem}h5.ai-h{font-size:.9rem}
 .ai-img-btns{display:flex;align-items:center;gap:5px;margin-top:5px;flex-wrap:nowrap;min-width:0}
 .ai-img-btn{width:28px;height:28px;min-width:28px;flex:0 0 auto;padding:0}
 .ai-img-btn svg{width:13px;height:13px}
-.ai-img-save{width:auto;min-width:0;flex:0 1 auto;border-radius:999px;padding:0 9px;gap:4px;font-size:.74rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ai-img-save{width:auto;min-width:max-content;flex:0 0 auto;border-radius:999px;padding:0 9px;gap:4px;font-size:.74rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ai-img-saved{font-size:.74rem;white-space:nowrap}
 .ai-btn{min-height:32px;padding:6px 12px;font-size:.84rem}
 .ai-chip{min-height:30px;padding:5px 10px;font-size:.8rem}
@@ -485,7 +485,7 @@ body.luna-page .ai-chip{min-height:28px;padding:4px 9px;font-size:.78rem;gap:5px
 body.luna-page .ai-chips{gap:5px}
 body.luna-page .ai-img-btn{width:26px;height:26px;min-width:26px}
 body.luna-page .ai-img-btn svg{width:12px;height:12px}
-body.luna-page .ai-img-save{padding:0 8px;font-size:.72rem}
+body.luna-page .ai-img-save{padding:0 8px;font-size:.72rem;min-width:max-content;flex:0 0 auto;overflow:visible;text-overflow:clip}
 body.luna-page .ai-code-btn,body.luna-page .ai-chart-btn{min-height:26px;padding:2px 8px;font-size:.72rem;gap:4px}
 body.luna-page .ai-sources-head{min-height:30px;padding:5px 10px;font-size:.8rem;gap:6px}
 body.luna-page .ai-sources.open .ai-sources-head{padding:7px 10px}
@@ -545,3 +545,6 @@ body.luna-page .sidebar .btn-logout{padding:7px 9px;gap:8px;font-size:.78rem}
 .ai-confirm.docked h4{font-size:.9rem;margin-bottom:4px}
 .ai-confirm.docked .ai-confirm-item{margin:2px 0;font-size:.84rem}
 .ai-confirm.docked .ai-confirm-btns{margin-top:8px;position:sticky;bottom:0}
+
+/* b120: Manba to'liq chiqadi, qisqarmaydi */
+.ai-img-save{white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;min-width:max-content!important;flex:0 0 auto!important}
