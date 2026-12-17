@@ -34,10 +34,19 @@ img, video, canvas, svg { max-width: 100%; }
 }
 
 @media (max-width: 768px) {
-    /* --- header fixed at top, never scrolls away (b104) ---
-       One row only: menu + title (ellipsis) | theme + avatar.
-       No wrap — wrapped rows overflowed the fixed 65px height and
-       the title slid under the header border. */
+    /* --- b108: ONE shared phone header on every panel ---
+       Page CSS (ai-agent/attendance/groups/style...) sized the
+       hamburger, theme button and avatar differently per panel
+       (Luna 34/34/28, others 36-44), and some hid the hamburger.
+       phone.css loads last; !important + full selector chain wins
+       over every page stylesheet. Same on all 19 pages incl. Luna. */
+    html body .app-container .sidebar .sidebar-brand,
+    html body .app-container .main-content .top-header,
+    html body.luna-page .app-container .sidebar .sidebar-brand,
+    html body.luna-page .app-container .main-content .top-header {
+        height: 65px !important; min-height: 65px !important;
+        flex: 0 0 65px !important; box-sizing: border-box !important;
+    }
     html body .app-container .main-content .top-header {
         position: fixed !important; top: 0; left: 0; right: 0;
         width: 100%; z-index: 900;
@@ -46,32 +55,80 @@ img, video, canvas, svg { max-width: 100%; }
         align-items: center !important; gap: 8px;
         padding: 0 12px !important; overflow: hidden;
     }
+    /* Luna keeps its app-shell flow (header in column, not fixed) */
+    html body.luna-page .app-container .main-content .top-header {
+        position: relative !important; top: auto; z-index: 60;
+    }
     .main-content { padding-top: 65px; }
     body.luna-page .main-content { padding-top: 0; }
     .top-header .header-left {
         display: flex; flex-wrap: nowrap; align-items: center;
-        gap: 8px; flex: 1 1 auto; min-width: 0;
+        gap: 6px; flex: 1 1 auto; min-width: 0;
     }
     .top-header .header-left > div { min-width: 0; }
     .top-header .header-left h2 {
-        font-size: 1.05rem; line-height: 1.2; margin: 0;
+        font-size: 1.05rem !important; line-height: 1.2; margin: 0;
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        display: flex; align-items: center; gap: 8px;
     }
+    .top-header .header-left h2 > i {
+        font-size: 18px !important; width: 20px; flex: 0 0 20px;
+        text-align: center; margin: 0 !important;
+    }
+    .top-header .header-left .luna-head-logo { height: 24px !important; width: auto; }
     .top-header .header-left .text-muted { display: none !important; }
-    .top-header .menu-toggle { flex: 0 0 auto; padding: 6px; }
+    /* hamburger: identical 40px, plain (no box), always visible */
+    html body .app-container .main-content .top-header .menu-toggle {
+        display: inline-flex !important; align-items: center; justify-content: center;
+        width: 40px !important; height: 40px !important;
+        min-width: 40px !important; min-height: 40px !important;
+        flex: 0 0 40px; padding: 0 !important; margin: 0;
+        background: transparent !important; border: none !important;
+        box-shadow: none !important; border-radius: 10px;
+        color: var(--text-primary); font-size: 20px !important; cursor: pointer;
+    }
+    .top-header .menu-toggle i { font-size: 20px !important; line-height: 1; }
+    /* back arrow stays, smaller than hamburger */
+    html body .app-container .main-content .top-header .back-button {
+        display: inline-flex !important; align-items: center; justify-content: center;
+        width: 32px !important; height: 40px !important;
+        min-width: 32px !important; flex: 0 0 32px;
+        padding: 0 !important; margin: 0;
+        background: transparent !important; border: none !important;
+        box-shadow: none !important; color: var(--text-primary);
+        font-size: 17px !important; text-decoration: none; cursor: pointer;
+    }
+    .top-header .back-button i { font-size: 17px !important; line-height: 1; }
     .top-header .header-right {
         display: flex; flex-wrap: nowrap; align-items: center;
         gap: 8px; flex: 0 0 auto; margin-left: auto;
     }
     .top-header .user-info { display: none !important; }
-    .top-header .user-profile { flex: 0 0 auto; }
-    .top-header .user-avatar { width: 36px; height: 36px; flex: 0 0 auto; }
-    .top-header .theme-toggle-btn, .top-header .theme-toggle-header,
-    .top-header .theme-toggle-small, .top-header .theme-toggle-top {
-        width: 36px; height: 36px; flex: 0 0 auto;
+    .top-header .user-profile { flex: 0 0 auto; display: flex; align-items: center; }
+    /* theme + profile: identical 40px circles on every panel */
+    html body .app-container .main-content .top-header .theme-toggle-btn,
+    html body .app-container .main-content .top-header .theme-toggle-header,
+    html body .app-container .main-content .top-header .theme-toggle-small,
+    html body .app-container .main-content .top-header .theme-toggle-top,
+    html body .app-container .main-content .top-header .theme-toggle {
+        display: inline-flex !important; align-items: center; justify-content: center;
+        width: 40px !important; height: 40px !important;
+        min-width: 40px !important; min-height: 40px !important;
+        flex: 0 0 40px; padding: 0 !important; margin: 0;
+        border-radius: 50% !important; font-size: 17px !important; cursor: pointer;
+    }
+    .top-header .theme-toggle-btn i, .top-header .theme-toggle-header i,
+    .top-header .theme-toggle-small i, .top-header .theme-toggle-top i,
+    .top-header .theme-toggle i { font-size: 17px !important; line-height: 1; }
+    html body .app-container .main-content .top-header .user-avatar {
+        width: 40px !important; height: 40px !important;
+        min-width: 40px !important; min-height: 40px !important;
+        flex: 0 0 40px; border-radius: 50% !important;
+        font-size: 0.85rem !important; font-weight: 700;
+        display: flex; align-items: center; justify-content: center;
     }
     /* debt corner badge: count only on phone so the title keeps room */
-    .top-header .panel-debt-corner-badge { flex: 0 0 auto; padding: 0 10px; height: 36px; }
+    .top-header .panel-debt-corner-badge { flex: 0 0 auto; padding: 0 10px; height: 40px; }
     .top-header .panel-debt-corner-badge .debt-badge-label { display: none; }
 
     /* --- Xarita controls fit 360px --- */
