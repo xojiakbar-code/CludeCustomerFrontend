@@ -732,7 +732,7 @@
     let started = Date.now(), waitTimer = null, elapsedTimer = null;
     const startElapsed = () => { if (elapsedTimer) return; const tick = () => { const t = act.querySelector('.ai-act-title'); if (t && !act.hidden) t.textContent = t82('Ishlayapman... ' + Math.floor((Date.now() - started) / 1000) + 's'); }; tick(); elapsedTimer = setInterval(tick, 1000); };
     const stopElapsed = () => { if (elapsedTimer) { clearInterval(elapsedTimer); elapsedTimer = null; } };
-    const showAct = () => { act.hidden = false; act.classList.add('open'); startElapsed(); };
+    const showAct = () => { act.hidden = false; act.classList.add('open'); turn.collapsed = false; startElapsed(); requestAnimationFrame(scrollDown); }; // jonli: doim ochiq
     const clearWait = () => { if (waitTimer) { clearInterval(waitTimer); waitTimer = null; } };
     // Yagona tozalash nuqtasi: nuqtalar/Thinking/Reja indikatorlari bir joydan o'chadi.
     // (CSS display:flex [hidden]ni bosib ketgani uchun inline display ham aniq qo'yiladi.)
@@ -782,15 +782,10 @@
         if (turn.answer) { clearLoading(); return; }
         if ((turn.steps.length || turn.plan.length) && /^Reja tuzayapman/.test(label || '')) label = 'Davom etyapman...';
         // Haqiqiy reja/qadam kelguncha "Thinking..." ko'rinadi; kelgach lentadagi yozuv yangilanadi
-        if (act.hidden) {
-          const pend = wrap.querySelector('.ai-pending'); if (!pend) return;
-          if (pend.hidden) this.startPending(false);
-          if (!pend.classList.contains('simple')) pend.querySelector('.ai-pending-label').textContent = t82(label || 'Thinking...');
-          scrollDown(); return;
-        }
+        if (act.hidden) { const pend = wrap.querySelector('.ai-pending'); if (pend && pend.classList.contains('simple')) { scrollDown(); return; } showAct(); }
         clearWait(); const t = act.querySelector('.ai-thinking'); t.style.display = ''; t.querySelector('.ai-think-label').textContent = label; scrollDown();
       },
-      stepProgress(ev) {
+      stepProgress(ev) { showAct();
         // Qidiruv qayerdan ketayotgani jonli yangilanadi (masalan: Bing tayyor: 35 ta rasm)
         const el = act.querySelector(`.ai-step.running[data-tool="${ev.tool}"]`) || act.querySelector('.ai-step.running');
         if (!el) return;
@@ -830,7 +825,7 @@
         tl.appendChild(el); scrollDown();
         return el;
       },
-      stepEnd(ev, el, doneCount, replay) {
+      stepEnd(ev, el, doneCount, replay) { if (!replay) showAct();
         if (!replay) {
           const rec = [...turn.steps].reverse().find(x => x.tool === ev.tool && x.status === 'running');
           if (rec) { rec.status = ev.ok ? 'ok' : 'err'; rec.summary = ev.summary || ''; rec.durationMs = ev.durationMs || 0; }
