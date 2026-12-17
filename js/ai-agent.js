@@ -745,7 +745,7 @@
     const api = {
       turn,
       onContinue: null,
-      startPending(simple) {
+      startPending(simple, factual) {
         const pend = wrap.querySelector('.ai-pending'); if (!pend) return;
         if (!simple) {
           // Vazifa: jarayon DARHOL ko'rinadi — ochiq faoliyat kartasi + jonli taymer,
@@ -753,7 +753,7 @@
           pend.hidden = true; pend.style.display = 'none';
           showAct();
           const t = act.querySelector('.ai-thinking'); t.style.display = '';
-          t.querySelector('.ai-think-label').textContent = 'Reja tuzayapman...';
+          t.querySelector('.ai-think-label').textContent = factual ? 'Internetdan qidiryapman · Google Search...' : 'Reja tuzayapman...';
           scrollDown(); return;
         }
         pend.hidden = false; pend.style.display = '';
@@ -1094,7 +1094,7 @@
     const activity = newActivity(turn);
     activity.onContinue = continueTurn;
     const simpleChat = /^(salom|assalom|assalomu alaykum|hello|hi|hey|rahmat|tashakkur|yaxshimisiz|qandaysiz|sen kimsan|kimsan|isming nima|nima qila olasan)[\s!?.]*$/i.test(text.trim());
-    activity.startPending(simpleChat); // darhol Thinking... / yozish nuqtalari
+    activity.startPending(simpleChat, /hokim|kim|qachon|qayer|qancha|rahbar|prezident|vazir|yangilik|narx|who|when|where|кто|когда|где/i.test(text)); // darhol Thinking... / yozish nuqtalari
     const state = { doneCount: 0, answerText: '', confirm: null, running: null, executed: [] };
     let errorMsg = null;
     try {
