@@ -157,7 +157,7 @@ async function loadNotifications() {
                 if (newUnread > oldUnread && oldUnread > 0) {
                     var diff = newUnread - oldUnread;
                     playNotificationSound();
-                    showNotificationToast('🔔 ' + diff + ' ta yangi xabar keldi!');
+                    showNotificationToast(diff + ' ta yangi xabar keldi!');
                 }
                 lastUnreadCount = newUnread;
                 
@@ -402,7 +402,7 @@ function showNotificationToast(message) {
     toast.className = 'notification-toast';
     toast.innerHTML = 
         '<i class="fas fa-bell" style="font-size:1.2rem;"></i>' +
-        '<span>' + message + '</span>' +
+        '<span>' + String(message || '').replace(/^[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F\s]+/u, '') + '</span>' +
         '<button onclick="this.parentElement.remove()">×</button>';
     toast.addEventListener('click', function(e) {
         if (e.target.tagName !== 'BUTTON') {

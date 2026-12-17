@@ -34,16 +34,45 @@ img, video, canvas, svg { max-width: 100%; }
 }
 
 @media (max-width: 768px) {
-    /* --- header fixed at top, never scrolls away --- */
+    /* --- header fixed at top, never scrolls away (b104) ---
+       One row only: menu + title (ellipsis) | theme + avatar.
+       No wrap — wrapped rows overflowed the fixed 65px height and
+       the title slid under the header border. */
     html body .app-container .main-content .top-header {
         position: fixed !important; top: 0; left: 0; right: 0;
         width: 100%; z-index: 900;
         background: var(--bg-header, var(--bg-card));
+        display: flex !important; flex-wrap: nowrap !important;
+        align-items: center !important; gap: 8px;
+        padding: 0 12px !important; overflow: hidden;
     }
     .main-content { padding-top: 65px; }
-    .header-left { min-width: 0; }
-    .header-left h2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .header-right { flex-shrink: 0; }
+    body.luna-page .main-content { padding-top: 0; }
+    .top-header .header-left {
+        display: flex; flex-wrap: nowrap; align-items: center;
+        gap: 8px; flex: 1 1 auto; min-width: 0;
+    }
+    .top-header .header-left > div { min-width: 0; }
+    .top-header .header-left h2 {
+        font-size: 1.05rem; line-height: 1.2; margin: 0;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .top-header .header-left .text-muted { display: none !important; }
+    .top-header .menu-toggle { flex: 0 0 auto; padding: 6px; }
+    .top-header .header-right {
+        display: flex; flex-wrap: nowrap; align-items: center;
+        gap: 8px; flex: 0 0 auto; margin-left: auto;
+    }
+    .top-header .user-info { display: none !important; }
+    .top-header .user-profile { flex: 0 0 auto; }
+    .top-header .user-avatar { width: 36px; height: 36px; flex: 0 0 auto; }
+    .top-header .theme-toggle-btn, .top-header .theme-toggle-header,
+    .top-header .theme-toggle-small, .top-header .theme-toggle-top {
+        width: 36px; height: 36px; flex: 0 0 auto;
+    }
+    /* debt corner badge: count only on phone so the title keeps room */
+    .top-header .panel-debt-corner-badge { flex: 0 0 auto; padding: 0 10px; height: 36px; }
+    .top-header .panel-debt-corner-badge .debt-badge-label { display: none; }
 
     /* --- Xarita controls fit 360px --- */
     .map-layout { padding: 12px 12px 20px !important; }

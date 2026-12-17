@@ -725,7 +725,7 @@ async function updateNotificationBadge() {
                 setTimeout(function () {
                     playNotificationSound();
                 }, 300);
-                showNotificationToast('🔔 ' + diff + ' ta yangi xabar keldi!');
+                showNotificationToast(diff + ' ta yangi xabar keldi!');
             }
 
             lastUnreadCount = unreadCount;
@@ -763,7 +763,7 @@ function showNotificationToast(message) {
         '<span></span>' +
         '<button type="button" onclick="this.parentElement.remove()">×</button>';
     const span = toast.querySelector('span');
-    if (span) span.textContent = String(message || '');
+    if (span) span.textContent = String(message || '').replace(/^[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F\s]+/u, '');
 
     toast.addEventListener('click', function (e) {
         if (e.target.tagName !== 'BUTTON') {
