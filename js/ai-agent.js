@@ -1473,7 +1473,7 @@
         $('aiSettingsOk').textContent = d.message + ' (' + d.keyMasked + ')';
         await loadSettings();
         if (!display.length) renderEmpty();
-        setTimeout(closeSettings, 700);
+        if (!d.warning) setTimeout(closeSettings, 700); // 503 ogohlantirishi o'qilguncha yopilmaydi
       } catch (e) { $('aiSettingsErr').textContent = e.message; if (/404/.test(e.message)) { $('aiModel').classList.add('ai-attn'); $('aiModel').focus(); } }
       finally { btn.disabled = false; btn.textContent = 'Saqlash va tekshirish'; }
     };
