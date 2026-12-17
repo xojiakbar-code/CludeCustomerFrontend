@@ -1352,9 +1352,15 @@
     });
     scrollDown();
   }
+  function renderSkeleton() {
+    box().innerHTML = '<div class="ai-skel" aria-label="Yuklanyapman">' +
+      '<div class="ai-skel-row"><div class="ai-skel-av"></div><div class="ai-skel-bub"><div class="ai-skel-line w65"></div><div class="ai-skel-line w85"></div><div class="ai-skel-line w40"></div></div></div>' +
+      '<div class="ai-skel-row me"><div class="ai-skel-av"></div><div class="ai-skel-bub"><div class="ai-skel-line w85"></div><div class="ai-skel-line w40"></div></div></div>' +
+      '<div class="ai-skel-row"><div class="ai-skel-av"></div><div class="ai-skel-bub"><div class="ai-skel-line w85"></div><div class="ai-skel-line w65"></div></div></div></div>';
+  }
   async function loadHistory() {
     const list = $('aiHistoryList');
-    list.innerHTML = '<p class="ai-history-empty">Yuklanyapman...</p>';
+    list.innerHTML = '<div class="ai-skel-hist"></div><div class="ai-skel-hist"></div><div class="ai-skel-hist"></div><div class="ai-skel-hist"></div>';
     try {
       const res = await fetch(apiBase() + '/api/ai/chats', { headers: { Authorization: 'Bearer ' + token() } });
       const d = await res.json();
@@ -1391,6 +1397,7 @@
   }
   async function openChat(id) {
     if (busy) return;
+    if (id !== currentChatId) renderSkeleton();
     try {
       const d = await fetchJson('/api/ai/chats/' + id, { headers: { Authorization: 'Bearer ' + token() } }, 30000);
       if (!d.success || !d.chat) { if (id === currentChatId) { currentChatId = null; localStorage.removeItem('cludeLunaChatId'); } loadHistory(); return; }
@@ -1418,19 +1425,21 @@
     $('aiHistoryClose').onclick = () => { $('aiHistory').hidden = true; };
     setSendState(false);
     $('aiNewChat').insertAdjacentHTML('afterbegin', icon('plus', 15) + ' ');
-    await loadSettings();
-    // Serverdagi (Supabase) chat ustuvor; bo'lmasa localStorage migratsiya qilinadi
+    // Tez yuklanish: keshdagi chat darhol, yo'q bo'lsa skeleton; settings+chat+history parallel
+    const hadCache = display.length > 0;
+    if (hadCache) renderDisplay(); else renderSkeleton();
     let loadedFromServer = false;
+    const chatPromise = currentChatId
+      ? fetchJson('/api/ai/chats/' + currentChatId, { headers: { Authorization: 'Bearer ' + token() } }, 30000).catch(() => null)
+      : Promise.resolve(null);
+    const [, chatData] = await Promise.all([loadSettings(), chatPromise, loadHistory()]);
     if (currentChatId) {
-      try {
-        const d = await fetchJson('/api/ai/chats/' + currentChatId, { headers: { Authorization: 'Bearer ' + token() } }, 30000);
-        if (d.success && d.chat) { display = d.chat.display || []; messages = d.chat.messages || []; loadedFromServer = true; }
-        else { currentChatId = null; localStorage.removeItem('cludeLunaChatId'); }
-      } catch (e) {}
+      const d = chatData;
+      if (d && d.success && d.chat) { display = d.chat.display || []; messages = d.chat.messages || []; loadedFromServer = true; }
+      else if (d) { currentChatId = null; localStorage.removeItem('cludeLunaChatId'); }
     }
     renderDisplay();
-    if (!loadedFromServer && display.length) scheduleSync(); // eski local chat Supabase'ga ko'chadi
-    loadHistory();
+    if (!loadedFromServer && display.length) scheduleSync();
     const input = $('aiInput');
     input.addEventListener('keydown', e => {
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (busy) return; const v = input.value; input.value = ''; input.style.height = 'auto'; send(v); }
