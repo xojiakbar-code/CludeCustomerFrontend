@@ -961,7 +961,10 @@
         if (!turn.steps.length && !turn.plan.length && !errorMsg) act.hidden = true;
         // Tugallanmagan qadamlar "to'xtadi" bo'lib qoladi, yo'qolmaydi
         turn.steps.forEach(x => { if (x.status === 'running') { x.status = 'err'; x.summary = x.summary || 'To\'xtab qoldi'; } });
-        const secs = ((Date.now() - started) / 1000).toFixed(1);
+        // Tiklangan turnda vaqt qayta 0.0 bo'lmaydi: saqlangan elapsed yoki qadamlar yig'indisi
+        if (!opts?.restore) turn.elapsedMs = Date.now() - started;
+        else if (!turn.elapsedMs) turn.elapsedMs = (turn.steps||[]).reduce((a,x)=>a+(x.durationMs||0),0);
+        const secs = ((turn.elapsedMs || 0) / 1000).toFixed(1);
         if (errorMsg) {
           turn.error = errorMsg; turn.interrupted = true;
           act.querySelector('.ai-act-title').textContent = errorMsg === 'To\'xtatildi' ? 'To\'xtatildi — bajarilganlar saqlandi' : 'To\'xtadi — bajarilganlar saqlandi';
