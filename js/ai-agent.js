@@ -4,6 +4,51 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const uiLang82 = () => (window.I18N && I18N.currentLanguage) || localStorage.getItem('admin-language') || 'uz';
   const t82 = (txt) => { try { return window.I18NEngine ? I18NEngine.translate(String(txt), uiLang82()) : txt; } catch(e){ return txt; } };
+  // Luna sozlamalari: dinamik matnlar lug'atga tushmaydi (birlashtirilgan), shuning uchun lokal tarjima
+  const LSET = {
+    keyPrefix: { uz: "Kalit serverda shifrlangan saqlanadi, hech kimga ko'rinmaydi. ", ru: "Ключ хранится на сервере в зашифрованном виде, его никто не видит. ", en: "The key is stored encrypted on the server, nobody can see it. " },
+    groq: { uz: "Bepul Groq kalit: console.groq.com \u2192 API Keys \u2192 Create API Key. Juda tez ishlaydi. Rasm generatsiya bepul Pollinations orqali ishlaydi, kalit kerak emas.", ru: "Бесплатный ключ Groq: console.groq.com \u2192 API Keys \u2192 Create API Key. Работает очень быстро. Генерация изображений \u2014 бесплатно через Pollinations, ключ не нужен.", en: "Free Groq key: console.groq.com \u2192 API Keys \u2192 Create API Key. Very fast. Image generation works free via Pollinations, no key needed." },
+    gemini: { uz: "Bepul Gemini kalit: aistudio.google.com \u2192 Get API key \u2192 Create API key (yangi loyiha). 403 chiqsa loyiha tasdig'i kerak bo'ladi \u2014 xato matnida aytiladi. Rasm generatsiya ham ishlaydi.", ru: "Бесплатный ключ Gemini: aistudio.google.com \u2192 Get API key \u2192 Create API key (новый проект). Если выйдет 403, нужно подтверждение проекта \u2014 об этом сказано в тексте ошибки. Генерация изображений тоже работает.", en: "Free Gemini key: aistudio.google.com \u2192 Get API key \u2192 Create API key (new project). If you get 403, the project needs verification \u2014 the error text explains it. Image generation also works." },
+    openai: { uz: "OpenAI kalit: platform.openai.com \u2192 API keys. Rasm generatsiya ham ishlaydi.", ru: "Ключ OpenAI: platform.openai.com \u2192 API keys. Генерация изображений тоже работает.", en: "OpenAI key: platform.openai.com \u2192 API keys. Image generation also works." },
+    anthropic: { uz: "Claude kalit: console.anthropic.com \u2192 API Keys. Rasm generatsiya bepul Pollinations orqali ishlaydi.", ru: "Ключ Claude: console.anthropic.com \u2192 API Keys. Генерация изображений \u2014 бесплатно через Pollinations.", en: "Claude key: console.anthropic.com \u2192 API Keys. Image generation works free via Pollinations." },
+    minimax: { uz: "MiniMax kalit: platform.minimax.io \u2192 API Keys. Arzon pullik modellar (M3.1 Flash / M3). Rasm generatsiya bepul Pollinations orqali ishlaydi.", ru: "Ключ MiniMax: platform.minimax.io \u2192 API Keys. Недорогие платные модели (M3.1 Flash / M3). Генерация изображений \u2014 бесплатно через Pollinations.", en: "MiniMax key: platform.minimax.io \u2192 API Keys. Cheap paid models (M3.1 Flash / M3). Image generation works free via Pollinations." },
+    modelHintLive: { uz: n => "Ro\u2018yxat kalitingiz bilan provayderdan olindi (" + n + " ta model).", ru: n => "Список получен от провайдера по вашему ключу (" + n + " моделей).", en: n => "List fetched from the provider with your key (" + n + " models)." },
+    modelHint: { uz: 'Kalitni kiritib "Modellarni yangilash" bossangiz, mavjud modellar provayderdan olinadi.', ru: 'Введите ключ и нажмите \u00abОбновить модели\u00bb \u2014 доступные модели будут получены от провайдера.', en: 'Enter the key and press "Refresh models" and the available models will be fetched from the provider.' },
+    notConnected: { uz: 'Ulanmagan', ru: 'Не подключено', en: 'Not connected' },
+    serverFail: { uz: "Serverga ulanib bo'lmadi", ru: 'Не удалось подключиться к серверу', en: 'Could not connect to the server' },
+    checking: { uz: 'Tekshiryapman...', ru: 'Проверяю...', en: 'Checking...' },
+    fetching: { uz: 'Olyapman...', ru: 'Получаю...', en: 'Fetching...' },
+    refreshModels: { uz: 'Modellarni yangilash', ru: 'Обновить модели', en: 'Refresh models' },
+    saveTest: { uz: 'Saqlash va tekshirish', ru: 'Сохранить и проверить', en: 'Save and test' },
+    modelsFound: { uz: n => n + " ta model topildi, ro\u2018yxatdan tanlang.", ru: n => "Найдено моделей: " + n + ", выберите из списка.", en: n => n + " models found, pick one from the list." },
+    custom: { uz: "Boshqa (qo\u2018lda yozish)", ru: 'Другое (ввести вручную)', en: 'Other (enter manually)' },
+    error: { uz: 'Xato', ru: 'Ошибка', en: 'Error' }
+  };
+  const L = (k, arg) => { const v = LSET[k]; if (!v) return k; const t = v[uiLang82()] || v.uz; return typeof t === 'function' ? t(arg) : t; };
+  // Backend/LB xato va muvaffaqiyat matnlari (o'zbekcha keladi) -> UI tili
+  function localizeAiMsg(msg) {
+    const m = String(msg || ''); const lang = uiLang82(); if (lang === 'uz' || !m) return m;
+    const R = (ru, en) => lang === 'ru' ? ru : en;
+    let x;
+    if (/^Barcha serverlar/.test(m)) return R('Все серверы временно заняты или просыпаются. Подождите немного и попробуйте ещё раз.', 'All servers are temporarily busy or waking up. Please wait a bit and try again.');
+    if (/^AI ulandi \(tanlangan model band edi, (.+) bilan tekshirildi\)/.test(m)) { x = m.match(/, (.+) bilan/)[1]; return R('AI подключён (выбранная модель была занята, проверено через ' + x + ')', 'AI connected (the selected model was busy, tested with ' + x + ')'); }
+    if (m === 'AI ulandi') return R('AI подключён', 'AI connected');
+    if (/^Kalit saqlandi, lekin model hozir band/.test(m)) return R('Ключ сохранён, но модель сейчас занята (503) \u2014 высокий спрос. Напишите Luna через некоторое время и попробуйте ещё раз.', 'Key saved, but the model is busy right now (503) \u2014 high demand. Message Luna in a bit and try again.');
+    if (/^Model hozir band/.test(m)) return R("Модель сейчас занята (503) \u2014 высокий спрос. С ключом всё в порядке, попробуйте позже или выберите другую модель.", "The model is busy right now (503) \u2014 high demand. Your key is fine, try again later or pick another model.");
+    if (/^API kalit kiriting/.test(m)) return R('Введите API-ключ! Для этого провайдера сохранённого ключа нет.', 'Enter an API key! There is no saved key for this provider.');
+    if (/^Avval API kalitni kiriting/.test(m)) return R('Сначала введите API-ключ, затем обновите модели.', 'Enter the API key first, then refresh the models.');
+    if ((x = m.match(/^Bu kalit (.+) kalitiga o'xshaydi, (.+) kaliti emas\./))) return R('Этот ключ похож на ключ ' + x[1] + ', а не ' + x[2] + '. Выберите правильного провайдера или введите ключ ' + x[2] + '.', 'This key looks like a ' + x[1] + ' key, not ' + x[2] + '. Pick the right provider or enter a ' + x[2] + ' key.');
+    if (/^Server javobi tushunarsiz \((\d+)\)/.test(m)) { x = m.match(/\((\d+)\)/)[1]; return R('Непонятный ответ сервера (' + x + '). Попробуйте позже.', 'Unclear server response (' + x + '). Try again later.'); }
+    if (/^Server xatosi \((\d+)\)/.test(m)) { x = m.match(/\((\d+)\)/)[1]; return R('Ошибка сервера (' + x + '). Попробуйте ещё раз.', 'Server error (' + x + '). Please try again.'); }
+    if (/^Tekshirish juda uzoq/.test(m)) return R('Проверка заняла слишком много времени. Проверьте интернет и попробуйте ещё раз.', 'The check took too long. Check your connection and try again.');
+    if (/^Serverga ulanib bo'lmadi/.test(m)) return R('Не удалось подключиться к серверу. Проверьте интернет и попробуйте ещё раз.', 'Could not connect to the server. Check your connection and try again.');
+    if (/^Modellar ro'yxati/.test(m)) return R('Список моделей не пришёл вовремя. Попробуйте ещё раз.', 'The model list did not arrive in time. Please try again.');
+    if (/^AI javobi \d+ soniyada/.test(m)) return R('Ответ AI не пришёл вовремя. Попробуйте ещё раз.', 'The AI response did not arrive in time. Please try again.');
+    if (/^AI xizmatiga ulanib bo'lmadi/.test(m)) return R('Не удалось подключиться к AI-сервису.', 'Could not connect to the AI service.');
+    if (/^Provayder tanlang/.test(m)) return R('Выберите провайдера', 'Select a provider');
+    if (m === 'Xato') return L('error');
+    return t82(m);
+  }
   const token = () => localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken');
   const apiBase = () => (window.__API_BASE_URL__ || 'https://cloud-api-lb.xojiakbarxasanboyev28.workers.dev').replace(/\/$/, '');
   // Sozlama tekshiruvi osilib qolmasin: timeout + JSON bo'lmagan javobda o'zbekcha xato
@@ -12,12 +57,12 @@
     try {
       const res = await fetch(apiBase() + path, { ...opts, signal: ctrl.signal });
       const text = await res.text(); let d = null; try { d = JSON.parse(text); } catch (e) {}
-      if (!d) throw new Error('Server javobi tushunarsiz (' + res.status + '). Birozdan keyin qayta urining.');
-      if (!res.ok && !d.message) d.message = 'Server xatosi (' + res.status + '). Qayta urining.';
+      if (!d) throw new Error(localizeAiMsg('Server javobi tushunarsiz (' + res.status + '). Birozdan keyin qayta urining.'));
+      if (!res.ok && !d.message) d.message = localizeAiMsg('Server xatosi (' + res.status + '). Qayta urining.');
       return d;
     } catch (e) {
-      if (e.name === 'AbortError') throw new Error('Tekshirish juda uzoq davom etdi (75 soniya). Internetni tekshirib qayta urining.');
-      if (/Failed to fetch|NetworkError|Load failed/i.test(e.message || '')) throw new Error('Serverga ulanib bo\'lmadi. Internetni tekshirib qayta urining.');
+      if (e.name === 'AbortError') throw new Error(localizeAiMsg('Tekshirish juda uzoq davom etdi. Internetni tekshirib qayta urining.'));
+      if (/Failed to fetch|NetworkError|Load failed/i.test(e.message || '')) throw new Error(localizeAiMsg("Serverga ulanib bo'lmadi. Internetni tekshirib qayta urining."));
       throw e;
     } finally { clearTimeout(timer); }
   }
@@ -1251,7 +1296,7 @@
     if (provider === 'anthropic' && /claude-(haiku|sonnet|opus)-4/.test(want)) want = 'claude-' + want.match(/claude-(haiku|sonnet|opus)-4/)[1] + '-5-5';
     sel.innerHTML = '';
     list.forEach(m => { const o = document.createElement('option'); o.value = m.id; o.textContent = m.label || m.id; sel.appendChild(o); });
-    const custom = document.createElement('option'); custom.value = '__custom'; custom.textContent = 'Boshqa (qo‘lda yozish)'; sel.appendChild(custom);
+    const custom = document.createElement('option'); custom.value = '__custom'; custom.textContent = L('custom'); sel.appendChild(custom);
     if (want && want !== '__custom' && ![...sel.options].some(o => o.value === want)) {
       // Saqlangan model ro'yxatda bo'lmasa ham ko'rinsin
       const o = document.createElement('option'); o.value = want; o.textContent = want.replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase()); sel.insertBefore(o, custom);
@@ -1270,16 +1315,14 @@
     const providerEl = $('aiProvider'), hintEl = $('aiModelHint');
     if (!providerEl || !hintEl) return;
     hintEl.classList.remove('warn');
-    hintEl.textContent = liveModels[providerEl.value]
-      ? 'Ro‘yxat kalitingiz bilan provayderdan olindi (' + liveModels[providerEl.value].length + ' ta model).'
-      : 'Kalitni kiritib "Modellarni yangilash" bossangiz, mavjud modellar provayderdan olinadi.';
+    hintEl.textContent = liveModels[providerEl.value] ? L('modelHintLive', liveModels[providerEl.value].length) : L('modelHint');
   }
   async function loadSettings() {
     try {
       const res = await fetch(apiBase() + '/api/ai/settings', { headers: { Authorization: 'Bearer ' + token() } });
       const d = await res.json();
       configured = !!d.configured; defaults = {}; // local MODEL_DEFAULTS authoritative (stale backend defaults ignored)
-      $('aiStatus').textContent = configured ? `${d.provider} · ${d.model}` : 'Ulanmagan';
+      $('aiStatus').textContent = configured ? `${d.provider} · ${d.model}` : L('notConnected');
       savedKeys = d.providers || (configured ? { [d.provider]: { keyMasked: d.keyMasked || '', model: d.model } } : {});
       if (configured) {
         $('aiProvider').value = d.provider; setModelValue(d.provider, d.model);
@@ -1287,7 +1330,7 @@
       } else { populateModels($('aiProvider').value); applyProviderKey($('aiProvider').value); }
       $('aiDisconnect').style.display = configured ? '' : 'none';
       updateModelHint();
-    } catch (e) { $('aiStatus').textContent = 'Serverga ulanib bo\'lmadi'; }
+    } catch (e) { $('aiStatus').textContent = L('serverFail'); }
   }
   // ── Eski chatlar paneli ──
   function renderDisplay() {
@@ -1407,8 +1450,7 @@
     $('aiOpenSettings').onclick = openSettings;
     $('aiSettingsClose').onclick = closeSettings;
     $('aiSettingsModal').addEventListener('click', e => { if (e.target.id === 'aiSettingsModal') closeSettings(); });
-    const hints = { groq: "Bepul Groq kalit: console.groq.com → API Keys → Create API Key. Juda tez ishlaydi. Rasm generatsiya bepul Pollinations orqali ishlaydi, kalit kerak emas.", gemini: 'Bepul Gemini kalit: aistudio.google.com → Get API key → Create API key (yangi loyiha). 403 chiqsa loyiha tasdig\'i kerak bo\'ladi — xato matnida aytiladi. Rasm generatsiya ham ishlaydi.', openai: 'OpenAI kalit: platform.openai.com → API keys. Rasm generatsiya ham ishlaydi.', anthropic: 'Claude kalit: console.anthropic.com → API Keys. Rasm generatsiya bepul Pollinations orqali ishlaydi.', minimax: 'MiniMax kalit: platform.minimax.io → API Keys. Arzon pullik modellar (M3.1 Flash / M3). Rasm generatsiya bepul Pollinations orqali ishlaydi.' };
-    const setHint = () => { const h = $('aiKeyHint'); if (h) h.textContent = 'Kalit serverda shifrlangan saqlanadi, hech kimga ko\'rinmaydi. ' + (hints[$('aiProvider').value] || ''); };
+    const setHint = () => { const h = $('aiKeyHint'); if (h) h.textContent = L('keyPrefix') + L($('aiProvider').value); };
     let lastProvider = $('aiProvider').value;
     $('aiProvider').onchange = () => {
       const prov = $('aiProvider').value;
@@ -1422,24 +1464,25 @@
     };
     $('aiModel').addEventListener('change', () => { $('aiModel').classList.remove('ai-attn'); syncCustomVisibility(); });
     $('aiRefreshModels').onclick = async () => {
-      const btn = $('aiRefreshModels'); btn.disabled = true; btn.textContent = 'Olyapman...';
+      const btn = $('aiRefreshModels'); btn.disabled = true; btn.textContent = L('fetching');
       $('aiSettingsErr').textContent = '';
       try {
         const provider = $('aiProvider').value;
         const d = await fetchJson('/api/ai/models', {
           method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() },
           body: JSON.stringify({ provider, apiKey: keyToSend(provider) })
-        });
-        if (!d.success) throw new Error(d.message || 'Xato');
+        }, 20000);
+        if (!d.success) throw new Error(localizeAiMsg(d.message) || L('error'));
         liveModels[provider] = d.models || [];
         const cur = selectedModel();
         populateModels(provider, liveModels[provider].some(m => m.id === cur) ? cur : modelDefault(provider));
         updateModelHint();
-        $('aiSettingsOk').textContent = liveModels[provider].length + ' ta model topildi, ro‘yxatdan tanlang.';
-      } catch (e) { $('aiSettingsErr').textContent = e.message; }
-      finally { btn.disabled = false; btn.textContent = 'Modellarni yangilash'; }
+        $('aiSettingsOk').textContent = L('modelsFound', liveModels[provider].length);
+      } catch (e) { $('aiSettingsErr').textContent = localizeAiMsg(e.message); }
+      finally { btn.disabled = false; btn.textContent = L('refreshModels'); }
     };
     setHint(); updateModelHint();
+    document.addEventListener('i18n:language-changed', () => { setHint(); updateModelHint(); populateModels($('aiProvider').value, selectedModel()); });
     $('aiKeyEye').innerHTML = icon('eye', 17);
     $('aiKeyEye').onclick = async () => {
       const k = $('aiKey');
@@ -1461,21 +1504,21 @@
       $('aiKeyEye').innerHTML = icon(k.type === 'password' ? 'eye' : 'eye-off', 17);
     };
     $('aiSaveSettings').onclick = async () => {
-      const btn = $('aiSaveSettings'); btn.disabled = true; btn.textContent = 'Tekshiryapman...';
+      const btn = $('aiSaveSettings'); btn.disabled = true; btn.textContent = L('checking');
       $('aiSettingsErr').textContent = ''; $('aiSettingsOk').textContent = '';
       try {
         const d = await fetchJson('/api/ai/settings', {
           method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() },
           body: JSON.stringify({ provider: $('aiProvider').value, model: selectedModel(), apiKey: keyToSend($('aiProvider').value) })
-        });
-        if (!d.success) throw new Error(d.message || 'Xato');
+        }, 25000);
+        if (!d.success) throw new Error(localizeAiMsg(d.message) || L('error'));
         delete typedKeys[$('aiProvider').value];
-        $('aiSettingsOk').textContent = d.message + ' (' + d.keyMasked + ')';
+        $('aiSettingsOk').textContent = localizeAiMsg(d.message) + ' (' + d.keyMasked + ')';
         await loadSettings();
         if (!display.length) renderEmpty();
         if (!d.warning) setTimeout(closeSettings, 700); // 503 ogohlantirishi o'qilguncha yopilmaydi
-      } catch (e) { $('aiSettingsErr').textContent = e.message; if (/404/.test(e.message)) { $('aiModel').classList.add('ai-attn'); $('aiModel').focus(); } }
-      finally { btn.disabled = false; btn.textContent = 'Saqlash va tekshirish'; }
+      } catch (e) { $('aiSettingsErr').textContent = localizeAiMsg(e.message); if (/404/.test(e.message)) { $('aiModel').classList.add('ai-attn'); $('aiModel').focus(); } }
+      finally { btn.disabled = false; btn.textContent = L('saveTest'); }
     };
     $('aiDisconnect').onclick = async () => {
       const prov = $('aiProvider').value;
