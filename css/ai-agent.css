@@ -537,3 +537,10 @@ body.luna-page .sidebar .btn-logout{padding:7px 9px;gap:8px;font-size:.78rem}
 .ai-gallery.factual .ai-img-card{flex:0 0 min(240px,72%);scroll-snap-align:start}
 .ai-gallery.factual .ai-img-card img{height:180px}
 @media(max-width:768px){.ai-gallery.factual .ai-img-card{flex-basis:72%}.ai-gallery.factual .ai-img-card img{height:160px}}
+
+/* b117: tasdiq kartasi composer tepasida (VS Code Copilot uslubi) */
+.ai-confirm-dock:empty{display:none}
+.ai-confirm.docked{margin:0 0 8px;padding:10px 12px;border-radius:14px;max-height:38dvh;overflow-y:auto;box-shadow:0 8px 28px rgba(0,0,0,.28)}
+.ai-confirm.docked h4{font-size:.9rem;margin-bottom:4px}
+.ai-confirm.docked .ai-confirm-item{margin:2px 0;font-size:.84rem}
+.ai-confirm.docked .ai-confirm-btns{margin-top:8px;position:sticky;bottom:0}

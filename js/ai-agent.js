@@ -850,14 +850,14 @@
         this.hidePending(); showAct();
         const actions = ev.actions?.length ? ev.actions : [{ description: ev.description, icon: ev.icon, danger: ev.danger }];
         const div = document.createElement('div');
-        div.className = 'ai-confirm' + (ev.danger ? ' danger' : '');
+        div.className = 'ai-confirm docked' + (ev.danger ? ' danger' : '');
         div.innerHTML = `<h4>${icon(ev.danger ? 'triangle-alert' : (ev.icon || 'pen-line'), 18)} Tasdiqlaysizmi?${actions.length > 1 ? ` (${actions.length} ta amal)` : ''}</h4>
           ${actions.map(a => `<p class="ai-confirm-item">${icon(a.icon || 'pen-line', 14)} ${esc(a.description)}</p>`).join('')}
           <div class="ai-confirm-btns"><button class="ai-btn ${ev.danger ? 'ai-btn-danger' : 'ai-btn-primary'}" data-yes>${icon('check', 15)} Tasdiqlash</button>
           <button class="ai-btn" data-no>Bekor qilish</button></div>`;
-        wrap.querySelector('.ai-answer').appendChild(div); scrollDown();
+        const dock = document.getElementById('aiConfirmDock'); (dock || wrap.querySelector('.ai-answer')).appendChild(div); div.scrollIntoView({block:'nearest'});
         const decide = ok => {
-          confirmResolve = null;
+          confirmResolve = null; div.remove();
           div.querySelectorAll('button').forEach(b => b.disabled = true);
           turn.confirmations.push({ descriptions: actions.map(a => a.description), decision: ok ? 'tasdiqlandi' : 'bekor qilindi' });
           persist(); onDecide(ok);
