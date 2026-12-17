@@ -337,6 +337,10 @@ const Auth = {
                 const localLogoBase = localUser.logo ? localUser.logo.split('?')[0] : null;
                 const serverLogoBase = serverUser.logo ? serverUser.logo.split('?')[0] : null;
                 if (localLogoBase !== serverLogoBase) changed = true;
+
+                const localAvatarBase = localUser.avatar ? String(localUser.avatar).split('?')[0] : null;
+                const serverAvatarBase = serverUser.avatar ? String(serverUser.avatar).split('?')[0] : null;
+                if (localAvatarBase !== serverAvatarBase) changed = true;
             }
 
             if (changed || !localUser) {
@@ -352,7 +356,8 @@ const Auth = {
                     language: localStorage.getItem('admin-language') || serverUser.language || 'uz',
                     // ⭐ O'CHIRILDI: theme: serverUser.theme || 'auto' — endi 'auto' hech qayerda yozilmaydi
                     brandName: serverUser.brandName || 'CludeCRM',
-                    logo: serverUser.logo || null
+                    logo: serverUser.logo || null,
+                    avatar: serverUser.avatar || null
                 };
 
                 if (localStorage.getItem('customerToken')) {
@@ -408,18 +413,54 @@ const Auth = {
         const nameEl = document.getElementById('userName');
         if (nameEl) nameEl.textContent = user.fullName || 'Admin';
 
-        const initialEl = document.getElementById('userInitial');
-        if (initialEl) {
-            const name = user.fullName || 'Admin';
-            if (name && name.length > 0) {
-                const parts = name.split(/\s+/).filter(Boolean);
-                if (parts.length >= 2) {
-                    initialEl.textContent = (parts[0][0] + parts[1][0]).toUpperCase();
-                } else {
-                    initialEl.textContent = name[0].toUpperCase();
-                }
-            }
+        const name = user.fullName || 'Admin';
+        let initials = 'A';
+        if (name && name.length > 0) {
+            const parts = name.split(/\s+/).filter(Boolean);
+            initials = parts.length >= 2
+                ? (parts[0][0] + parts[1][0]).toUpperCase()
+                : name[0].toUpperCase();
         }
+        const initialEl = document.getElementById('userInitial');
+        if (initialEl) initialEl.textContent = initials;
+
+        // Profil rasmi: barcha sahifalar headeridagi .user-avatar ichida.
+        // Harflar span'i DOM da qoladi (yashirin) — boshqa sahifa JS lari
+        // #userInitial ga yozishda davom etaveradi, xato chiqmaydi.
+        const avatarUrl = user.avatar || null;
+        document.querySelectorAll('.user-avatar').forEach(el => {
+            el.style.overflow = 'hidden';
+            const span = el.querySelector('#userInitial') || el.querySelector('span');
+            const media = el.querySelector('img[data-avatar-src], video[data-avatar-src]');
+            if (!avatarUrl) {
+                if (media) media.remove();
+                if (span) { span.style.display = ''; span.textContent = initials; }
+                return;
+            }
+            const base = String(avatarUrl).split('?')[0];
+            if (media && media.getAttribute('data-avatar-src') === base) {
+                if (span) span.style.display = 'none';
+                return;
+            }
+            if (media) media.remove();
+            const isVideo = /\.(mp4|webm)(\?|#|$)/i.test(avatarUrl);
+            const node = document.createElement(isVideo ? 'video' : 'img');
+            node.setAttribute('data-avatar-src', base);
+            node.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;';
+            if (isVideo) {
+                node.autoplay = true; node.loop = true; node.muted = true;
+                node.setAttribute('muted', ''); node.setAttribute('playsinline', '');
+            } else {
+                node.alt = name;
+            }
+            node.addEventListener('error', () => {
+                node.remove();
+                if (span) { span.style.display = ''; span.textContent = initials; }
+            });
+            node.src = avatarUrl;
+            if (span) span.style.display = 'none';
+            el.appendChild(node);
+        });
 
         const schoolEl = document.getElementById('schoolName');
         if (schoolEl) {

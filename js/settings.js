@@ -346,6 +346,61 @@ function setupListeners() {
         });
     });
 
+    const uploadAvatarBtn = document.getElementById('uploadProfileAvatarBtn');
+    if (uploadAvatarBtn) {
+        const newBtn = uploadAvatarBtn.cloneNode(true);
+        uploadAvatarBtn.parentNode.replaceChild(newBtn, uploadAvatarBtn);
+        newBtn.addEventListener('click', function() {
+            if (typeof AvatarUpload !== 'undefined' && typeof AvatarUpload.openFilePicker === 'function') {
+                AvatarUpload.openFilePicker((file) => { uploadProfileAvatarFile(file); });
+            } else {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm';
+                input.onchange = async (e) => {
+                    const file = e.target.files[0];
+                    if (!file) return;
+                    if (file.size > 5 * 1024 * 1024) return showError('5 MB dan oshmasligi kerak!');
+                    uploadProfileAvatarFile(file);
+                };
+                input.click();
+            }
+        });
+    }
+
+    const removeAvatarBtn = document.getElementById('removeProfileAvatarBtn');
+    if (removeAvatarBtn) {
+        const newBtn = removeAvatarBtn.cloneNode(true);
+        removeAvatarBtn.parentNode.replaceChild(newBtn, removeAvatarBtn);
+        newBtn.addEventListener('click', async function() {
+            if (!(await appConfirm("Profil rasmini o'chirmoqchimisiz?"))) return;
+            const originalHtml = newBtn.innerHTML;
+            newBtn.disabled = true;
+            newBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> O\'chirilmoqda...';
+            try {
+                const result = await API.deleteProfileAvatar();
+                if (result.success) {
+                    showSuccess("✅ Profil rasmi o'chirildi!");
+                    const user = Auth.getUser();
+                    if (user) {
+                        user.avatar = null;
+                        localStorage.setItem('customerUser', JSON.stringify(user));
+                        sessionStorage.setItem('customerUser', JSON.stringify(user));
+                        Auth.updateUI(user);
+                    }
+                    loadSettings();
+                } else {
+                    showError(result.message || 'Xatolik!');
+                }
+            } catch (error) {
+                showError('Tarmoq xatosi!');
+            } finally {
+                newBtn.disabled = false;
+                newBtn.innerHTML = originalHtml;
+            }
+        });
+    }
+
     const uploadLogoBtn = document.getElementById('uploadLogoBtn');
     if (uploadLogoBtn) {
         const newBtn = uploadLogoBtn.cloneNode(true);
@@ -478,6 +533,72 @@ function setupListeners() {
 }
 
 // ═══════════════════════════════════════════════════════════
+// PROFIL RASMI (header avatar barcha sahifalarda Auth.updateUI orqali)
+// ═══════════════════════════════════════════════════════════
+function renderProfileAvatar(user) {
+    const preview = document.getElementById('profileAvatarPreview');
+    const removeBtn = document.getElementById('removeProfileAvatarBtn');
+    if (!preview) return;
+    const avatar = user && user.avatar;
+    if (avatar) {
+        const base = String(avatar).split('?')[0];
+        const current = preview.querySelector('img, video');
+        const currentSrc = current ? (current.getAttribute('data-avatar-src') || '') : '';
+        if (currentSrc !== base) {
+            const isVideo = /\.(mp4|webm)(\?|#|$)/i.test(avatar);
+            preview.innerHTML = isVideo
+                ? `<video data-avatar-src="${base}" src="${avatar}" autoplay loop muted playsinline preload="auto"></video>`
+                : `<img data-avatar-src="${base}" src="${avatar}" alt="Profil rasmi" />`;
+            const media = preview.querySelector('img, video');
+            if (media) media.addEventListener('error', () => {
+                preview.innerHTML = `<span id="profileAvatarInitial">${Auth.getUserInitial()}</span>`;
+                if (removeBtn) removeBtn.style.display = 'none';
+            });
+            const v = preview.querySelector('video');
+            if (v && window.MediaLoop) MediaLoop.setupVideo(v);
+            const i = preview.querySelector('img');
+            if (i && window.MediaLoop) MediaLoop.setupGif(i);
+        }
+        if (removeBtn) removeBtn.style.display = 'inline-flex';
+    } else {
+        preview.innerHTML = `<span id="profileAvatarInitial">${Auth.getUserInitial()}</span>`;
+        if (removeBtn) removeBtn.style.display = 'none';
+    }
+}
+
+async function uploadProfileAvatarFile(file) {
+    const btn = document.getElementById('uploadProfileAvatarBtn');
+    const originalHtml = btn ? btn.innerHTML : '';
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Yuklanmoqda...';
+    }
+    try {
+        const result = await API.uploadProfileAvatar(file);
+        if (result.success && result.avatar) {
+            showSuccess('✅ Profil rasmi yuklandi!');
+            const user = Auth.getUser();
+            if (user) {
+                user.avatar = result.avatar;
+                localStorage.setItem('customerUser', JSON.stringify(user));
+                sessionStorage.setItem('customerUser', JSON.stringify(user));
+                Auth.updateUI(user);
+                renderProfileAvatar(user);
+            }
+        } else {
+            showError(result.message || 'Profil rasmi yuklashda xatolik!');
+        }
+    } catch (error) {
+        showError('Tarmoq xatosi!');
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = originalHtml;
+        }
+    }
+}
+
+// ═══════════════════════════════════════════════════════════
 // LOGO YUKLASH JARAYONI
 // ═══════════════════════════════════════════════════════════
 async function uploadLogoFile(file) {
@@ -605,6 +726,7 @@ function loadSettings() {
         document.getElementById('profilePhoneDisplay').textContent = user.phone || '-';
         document.getElementById('userName').textContent = user.fullName || 'Admin';
         document.getElementById('userInitial').textContent = (user.fullName || 'A').charAt(0).toUpperCase();
+        renderProfileAvatar(user);
 
         const brandNameInput = document.getElementById('settingsBrandName');
         // ⭐ Inputda yozayotgan bo'lsa, matnni o'chirmaslik himoyasi

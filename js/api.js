@@ -304,6 +304,30 @@ const API = {
     },
 
     // ============================================================
+    // PROFIL RASMI UPLOAD / DELETE
+    // ============================================================
+    async uploadProfileAvatar(file) {
+        const url = `${this.baseURL}/api/auth/avatar`;
+        const token = this.getToken();
+        const formData = new FormData();
+        formData.append('avatar', file);
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Authorization': token ? `Bearer ${token}` : '' },
+                body: formData
+            });
+            return await response.json();
+        } catch (error) {
+            return { success: false, message: error.message };
+        }
+    },
+
+    async deleteProfileAvatar() {
+        return this.delete('/api/auth/avatar');
+    },
+
+    // ============================================================
     // R2 STATUS
     // ============================================================
     async getR2Status() {

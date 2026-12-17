@@ -76,6 +76,14 @@
   let savedKeys = {}; // provider -> {keyMasked, model} (har provayder kaliti alohida)
   const typedKeys = {}; // provayder almashtirilganda yozilgan kalit yo'qolmasin (faqat xotirada)
   let syncTimer = null;
+  // Jonli sinxron (boshqa qurilma): serverdagi oxirgi holat imzosi
+  let syncPending = false, pollInFlight = false;
+  let lastServerSig = null, lastServerUpdatedAt = null, lastHistorySig = null;
+  const chatSig = (d, m) => { try { return JSON.stringify({ d: d || [], m: m || [] }); } catch (e) { return null; } };
+  const cleanForSync = () => ({
+    messages: messages.slice(-40).map(m => m.images ? { ...m, images: undefined } : m),
+    display: display.slice(-80).map(d => d.images ? { ...d, images: d.images.filter(im => !String(im.url || '').startsWith('data:')) } : d)
+  });
   const cleanKeyInput = v => String(v || '').replace(/[\s"'`]+/g, '');
   const maskedFor = prov => (savedKeys[prov] && savedKeys[prov].keyMasked) || '';
   // Provayderga mos kalit maydonini ko'rsatish: saqlangan bo'lsa maska, yozilgan bo'lsa o'sha, aks holda bo'sh
@@ -94,30 +102,35 @@
   }
 
   try { const saved = JSON.parse(localStorage.getItem(LS_KEY) || '{}'); messages = saved.messages || []; display = saved.display || []; } catch (e) {}
-  const persist = () => { try {
+  const persist = (skipSync) => { try {
     const clean = messages.slice(-40).map(m => m.images ? { ...m, images: undefined, content: m.content + ' [rasm yuborildi]' } : m);
     const cleanDisplay = display.slice(-60).map(d => d.images ? { ...d, images: d.images.filter(im => !(String(im.url || '').startsWith('data:') && im.url.length > 600000)) } : d);
     localStorage.setItem(LS_KEY, JSON.stringify({ messages: clean, display: cleanDisplay }));
   } catch (e) {}
-  scheduleSync();
+  if (!skipSync) scheduleSync();
   };
   // Chatni Supabase'ga sinxronlash (debounce) — eski chatlar panelida ko'rinadi
   function scheduleSync() {
     if (!display.some(m => m.role === 'user')) return;
+    syncPending = true;
     clearTimeout(syncTimer);
-    syncTimer = setTimeout(syncChat, 1200);
+    syncTimer = setTimeout(() => { syncTimer = null; syncChat(); }, 1200);
   }
   async function syncChat() {
+    if (!display.some(m => m.role === 'user')) { syncPending = !!syncTimer; return; }
     try {
-      const cleanMessages = messages.slice(-40).map(m => m.images ? { ...m, images: undefined } : m);
-      const cleanDisplay = display.slice(-80).map(d => d.images ? { ...d, images: d.images.filter(im => !String(im.url || '').startsWith('data:')) } : d);
+      const { messages: cleanMessages, display: cleanDisplay } = cleanForSync();
       const res = await fetch(apiBase() + '/api/ai/chats', {
         method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() },
         body: JSON.stringify({ id: currentChatId, display: cleanDisplay, messages: cleanMessages })
       });
       const d = await res.json();
-      if (d.success && d.id) { currentChatId = d.id; localStorage.setItem('cludeLunaChatId', d.id); }
+      if (d.success && d.id) {
+        currentChatId = d.id; localStorage.setItem('cludeLunaChatId', d.id);
+        lastServerSig = chatSig(cleanDisplay, cleanMessages);
+      }
     } catch (e) { /* localStorage nusxasi qoladi */ }
+    finally { syncPending = !!syncTimer; }
   }
 
 
@@ -1357,13 +1370,19 @@
       '<div class="ai-skel-row me"><div class="ai-skel-av"></div><div class="ai-skel-bub"><div class="ai-skel-line w85"></div><div class="ai-skel-line w40"></div></div></div>' +
       '<div class="ai-skel-row"><div class="ai-skel-av"></div><div class="ai-skel-bub"><div class="ai-skel-line w85"></div><div class="ai-skel-line w65"></div></div></div></div>';
   }
-  async function loadHistory() {
+  async function loadHistory(silent) {
     const list = $('aiHistoryList');
-    list.innerHTML = '<div class="ai-skel-hist"></div><div class="ai-skel-hist"></div><div class="ai-skel-hist"></div><div class="ai-skel-hist"></div>';
+    if (!list) return;
+    if (!silent) list.innerHTML = '<div class="ai-skel-hist"></div><div class="ai-skel-hist"></div><div class="ai-skel-hist"></div><div class="ai-skel-hist"></div>';
     try {
       const res = await fetch(apiBase() + '/api/ai/chats', { headers: { Authorization: 'Bearer ' + token() } });
       const d = await res.json();
       const chats = d.chats || [];
+      // Jim yangilashda ro'yxat o'zgarmagan bo'lsa qayta chizilmaydi
+      // (skeleton miltillashi / scroll sakrashi bo'lmasin)
+      const histSig = JSON.stringify({ cur: currentChatId, chats: chats.map(c => [c.id, c.title, c.updatedAt]) });
+      if (silent && histSig === lastHistorySig) return;
+      lastHistorySig = histSig;
       if (!chats.length) { list.innerHTML = '<p class="ai-history-empty">Hali chatlar yo\'q</p>'; return; }
       list.innerHTML = chats.map(c => `
         <div class="ai-history-item ${c.id === currentChatId ? 'active' : ''}" data-id="${esc(c.id)}">
@@ -1392,7 +1411,7 @@
         });
         loadHistory();
       });
-    } catch (e) { list.innerHTML = '<p class="ai-history-empty">Yuklab bo\'lmadi</p>'; }
+    } catch (e) { if (!silent) list.innerHTML = '<p class="ai-history-empty">Yuklab bo\'lmadi</p>'; }
   }
   async function openChat(id) {
     if (busy) return;
@@ -1402,18 +1421,66 @@
       if (!d.success || !d.chat) { if (id === currentChatId) { currentChatId = null; localStorage.removeItem('cludeLunaChatId'); } loadHistory(); return; }
       currentChatId = d.chat.id; localStorage.setItem('cludeLunaChatId', currentChatId);
       display = d.chat.display || []; messages = d.chat.messages || [];
+      lastServerSig = chatSig(display, messages); lastServerUpdatedAt = d.chat.updatedAt || null;
       persist(); renderDisplay(); loadHistory();
       if (window.innerWidth <= 768) $('aiHistory').hidden = true;
     } catch (e) {}
   }
   function newChat() {
     messages = []; display = []; currentChatId = null; pastedFiles = []; attached = null; renderAttach();
+    lastServerSig = null; lastServerUpdatedAt = null;
     localStorage.removeItem('cludeLunaChatId');
     try { localStorage.setItem(LS_KEY, JSON.stringify({ messages: [], display: [] })); } catch (e) {}
     renderEmpty(); loadHistory();
   }
   function openSettings() { updateModelHint(); $('aiSettingsModal').classList.add('open'); $('aiSettingsErr').textContent = ''; $('aiSettingsOk').textContent = ''; }
   function closeSettings() { $('aiSettingsModal').classList.remove('open'); }
+
+  // ── Jonli sinxron: boshqa qurilmada yozilgan xabarlar 3 soniyada keladi ──
+  // Faqat sahifa ko'rinib turganda va Luna stream qilmayotganda (busy emas),
+  // lokal sinxron kutilayotganda ham emas (eski server nusxasi yangi
+  // lokal javob ustiga yozib ketmasin). O'zgargan bo'lsagina qayta chiziladi.
+  async function pollLunaSync() {
+    if (busy || syncPending || pollInFlight || document.hidden || !token()) return;
+    pollInFlight = true;
+    const polledId = currentChatId;
+    try {
+      const jobs = [loadHistory(true)];
+      if (polledId) jobs.push(fetchJson('/api/ai/chats/' + polledId, { headers: { Authorization: 'Bearer ' + token() } }, 10000).catch(() => null));
+      const [, d] = await Promise.all(jobs);
+      if (!polledId || !d) return;
+      // Kutish paytida holat o'zgargan bo'lishi mumkin — qayta tekshiramiz
+      if (busy || syncPending || currentChatId !== polledId || document.hidden) return;
+      if (d.success && !d.chat) {
+        // Chat boshqa qurilmada o'chirilgan
+        currentChatId = null; localStorage.removeItem('cludeLunaChatId');
+        messages = []; display = []; lastServerSig = null; lastServerUpdatedAt = null;
+        try { localStorage.setItem(LS_KEY, JSON.stringify({ messages: [], display: [] })); } catch (e) {}
+        renderEmpty(); loadHistory(true);
+        return;
+      }
+      if (!d.success || !d.chat) return;
+      const chat = d.chat;
+      if (chat.updatedAt && chat.updatedAt === lastServerUpdatedAt) return;
+      const serverDisplay = chat.display || [], serverMessages = chat.messages || [];
+      const sig = chatSig(serverDisplay, serverMessages);
+      const localClean = cleanForSync();
+      if (sig === lastServerSig || sig === chatSig(localClean.display, localClean.messages)) {
+        // O'z sinxronimiz aks-sadosi yoki faqat nom o'zgargan — qayta chizmaymiz
+        lastServerSig = sig; lastServerUpdatedAt = chat.updatedAt || lastServerUpdatedAt;
+        return;
+      }
+      const b = box();
+      const prevTop = b ? b.scrollTop : 0;
+      const nearBottom = b ? (b.scrollHeight - b.scrollTop - b.clientHeight < 140) : true;
+      display = serverDisplay; messages = serverMessages;
+      lastServerSig = sig; lastServerUpdatedAt = chat.updatedAt || null;
+      persist(true); // serverdan olingani qayta PUT qilinmaydi
+      renderDisplay();
+      if (b && !nearBottom) b.scrollTop = prevTop;
+    } catch (e) { /* keyingi pollda qayta uriniladi */ }
+    finally { pollInFlight = false; }
+  }
 
   document.addEventListener('DOMContentLoaded', async () => {
     if (!token()) return;
@@ -1434,11 +1501,14 @@
     const [, chatData] = await Promise.all([loadSettings(), chatPromise, loadHistory()]);
     if (currentChatId) {
       const d = chatData;
-      if (d && d.success && d.chat) { display = d.chat.display || []; messages = d.chat.messages || []; loadedFromServer = true; }
+      if (d && d.success && d.chat) { display = d.chat.display || []; messages = d.chat.messages || []; loadedFromServer = true; lastServerSig = chatSig(display, messages); lastServerUpdatedAt = d.chat.updatedAt || null; }
       else if (d) { currentChatId = null; localStorage.removeItem('cludeLunaChatId'); }
     }
     renderDisplay();
     if (!loadedFromServer && display.length) scheduleSync();
+    // Jonli sinxron polling: 3 soniyada bir, ko'rinib turganda va busy bo'lmaganda
+    setInterval(pollLunaSync, 3000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) pollLunaSync(); });
     const input = $('aiInput');
     input.addEventListener('keydown', e => {
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (busy) return; const v = input.value; input.value = ''; input.style.height = 'auto'; send(v); }
