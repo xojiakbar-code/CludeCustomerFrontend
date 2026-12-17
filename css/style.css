@@ -3137,3 +3137,9 @@ body {
     position: static;
     white-space: nowrap;
 }
+
+/* To'lov usuli rasmi — To'lovlar paneli bilan bir xil (profil sahifalarida ham) */
+.payment-method-display { display:inline-flex; align-items:center; gap:8px; font-size:0.8rem; }
+.payment-method-display img { width:24px; height:24px; object-fit:contain; border-radius:5px; background:#fff; padding:2px; border:1px solid var(--surface-border, var(--border-color, #e5e7eb)); flex-shrink:0; box-sizing:border-box; }
+.payment-method-display .method-emoji { font-size:1.1rem; }
+.payment-method-display .method-name { font-weight:500; color:var(--text-primary); white-space:nowrap; }

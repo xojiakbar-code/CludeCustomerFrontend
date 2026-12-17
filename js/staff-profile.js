@@ -215,14 +215,12 @@ function formatDebtStatusLabel(status) {
 }
 
 function renderPaymentMethodDisplay(methodId) {
-    const method = PAYMENT_METHODS[methodId] || PAYMENT_METHODS.cash;
-    return `
-        <span style="display:inline-flex;align-items:center;gap:6px;font-size:0.75rem;">
-            <img src="${method.icon}" style="width:22px;height:22px;object-fit:contain;border-radius:4px;background:white;padding:2px;border:1px solid var(--border-color);" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-block';">
-            <span style="display:none;font-size:1rem;">${method.emoji}</span>
-            <span style="font-weight:500;">${method.name}</span>
-        </span>
-    `;
+    var legacy = { card: { name: 'Karta', emoji: '💳', icon: '/Public/other.png' }, bank: { name: "Bank o'tkazmasi", emoji: '🏦', icon: '/Public/other.png' } };
+    var method = PAYMENT_METHODS[methodId] || legacy[methodId] || PAYMENT_METHODS.cash;
+    return '<span class="payment-method-display">' +
+        '<img src="' + method.icon + '" alt="' + method.name + '" onerror="this.style.display=\'none\'; if(this.nextElementSibling) this.nextElementSibling.style.display=\'inline-block\';">' +
+        '<span class="method-emoji" style="display:none;">' + method.emoji + '</span>' +
+        '<span class="method-name">' + method.name + '</span></span>';
 }
 
 const positionLabels = {
@@ -947,7 +945,7 @@ function renderPaymentsSection() {
                         <span class="payment-date">
                             <i class="fas fa-calendar-alt"></i> ${formatMonthName(payment.month || '-')}
                             <span style="margin:0 6px;color:var(--text-muted);">•</span>
-                            ${renderPaymentMethodDisplay(payment.paymentMethod)}
+                            ${renderPaymentMethodDisplay(payment.paymentMethod || payment.paymentmethod)}
                             <span style="margin:0 6px;color:var(--text-muted);">•</span>
                             <i class="fas fa-clock"></i> ${paidAt}
                         </span>

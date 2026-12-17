@@ -57,6 +57,15 @@ const PAYMENT_METHODS = {
     other: { id: 'other', name: 'Boshqa', emoji: '💳', icon: '/Public/other.png' }
 };
 
+function renderPaymentMethodDisplay(methodId) {
+    var legacy = { card: { name: 'Karta', emoji: '💳', icon: '/Public/other.png' }, bank: { name: "Bank o'tkazmasi", emoji: '🏦', icon: '/Public/other.png' } };
+    var method = PAYMENT_METHODS[methodId] || legacy[methodId] || PAYMENT_METHODS.cash;
+    return '<span class="payment-method-display">' +
+        '<img src="' + method.icon + '" alt="' + method.name + '" onerror="this.style.display=\'none\'; if(this.nextElementSibling) this.nextElementSibling.style.display=\'inline-block\';">' +
+        '<span class="method-emoji" style="display:none;">' + method.emoji + '</span>' +
+        '<span class="method-name">' + method.name + '</span></span>';
+}
+
 const MAP_TILES = {
     standard: {
         tiles: [
@@ -821,7 +830,7 @@ function renderPaymentHistory(history) {
     };
 
     container.innerHTML = visibleList.map(function(p) {
-        var methodObj = PAYMENT_METHODS[p.paymentMethod] || PAYMENT_METHODS.cash;
+        var methodObj = PAYMENT_METHODS[p.paymentMethod || p.paymentmethod] || PAYMENT_METHODS.cash;
         var st = p.status || 'paid';
         var stClass = st === 'paid' ? 'paid' : (st === 'pending' ? 'pending' : (st === 'failed' ? 'failed' : 'unpaid'));
         var dateLabel = formatDateTimeTashkent(p.paidAt || p.createdAt);
@@ -833,7 +842,7 @@ function renderPaymentHistory(history) {
                 '<div class="payment-date">' +
                     '<span><i class="fas fa-clock"></i> ' + escapeHtml(dateLabel) + '</span>' +
                     (p.month ? '<span><i class="fas fa-calendar"></i> ' + escapeHtml(p.month) + '</span>' : '') +
-                    '<span>' + escapeHtml(methodObj.emoji + ' ' + methodObj.name) + '</span>' +
+                    renderPaymentMethodDisplay(p.paymentMethod || p.paymentmethod) +
                 '</div>' +
             '</div>' +
             '<div class="payment-amount-box">' +
