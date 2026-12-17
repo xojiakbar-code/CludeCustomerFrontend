@@ -1218,10 +1218,9 @@
       { id: 'MiniMax-M3', label: 'MiniMax M3 (pullik, kuchli)' }
     ]
   };
-  let curatedFromServer = null;
   const liveModels = {}; // provider -> [{id,label}]
   function modelDefault(provider) { return (defaults && defaults[provider]) || MODEL_DEFAULTS[provider] || ''; }
-  function curatedFor(provider) { return (curatedFromServer && curatedFromServer[provider]) || CURATED_MODELS[provider] || []; }
+  function curatedFor(provider) { return CURATED_MODELS[provider] || []; } // single source: server curated may be stale on lagging backend
   function selectedModel() {
     const sel = $('aiModel');
     if (!sel) return '';
@@ -1240,7 +1239,7 @@
     const custom = document.createElement('option'); custom.value = '__custom'; custom.textContent = 'Boshqa (qo‘lda yozish)'; sel.appendChild(custom);
     if (want && want !== '__custom' && ![...sel.options].some(o => o.value === want)) {
       // Saqlangan model ro'yxatda bo'lmasa ham ko'rinsin
-      const o = document.createElement('option'); o.value = want; o.textContent = want; sel.insertBefore(o, custom);
+      const o = document.createElement('option'); o.value = want; o.textContent = want.replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase()); sel.insertBefore(o, custom);
     }
     sel.value = want && [...sel.options].some(o => o.value === want) ? want : modelDefault(provider);
     syncCustomVisibility();
@@ -1264,7 +1263,7 @@
     try {
       const res = await fetch(apiBase() + '/api/ai/settings', { headers: { Authorization: 'Bearer ' + token() } });
       const d = await res.json();
-      configured = !!d.configured; defaults = d.defaults || {}; curatedFromServer = d.curated || null;
+      configured = !!d.configured; defaults = {}; // local MODEL_DEFAULTS authoritative (stale backend defaults ignored)
       $('aiStatus').textContent = configured ? `${d.provider} · ${d.model}` : 'Ulanmagan';
       savedKeys = d.providers || (configured ? { [d.provider]: { keyMasked: d.keyMasked || '', model: d.model } } : {});
       if (configured) {
