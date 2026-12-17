@@ -1185,28 +1185,37 @@
 
   // Sozlamalar
 
-  const MODEL_DEFAULTS = { groq: 'openai/gpt-oss-120b', gemini: 'gemini-2.5-flash', openai: 'gpt-4o-mini', anthropic: 'claude-sonnet-4-5' };
+  const MODEL_DEFAULTS = { gemini: 'gemini-4-hydrogen', groq: 'openai/gpt-oss-120b', openai: 'gpt-6-luna', anthropic: 'claude-haiku-5-5', minimax: 'MiniMax-M3.1-Flash' };
+  // Tanlanadigan modellar (2026-12 tekshirilgan; Groq'da Llama endi faqat enterprise)
   const CURATED_MODELS = {
     groq: [
-      { id: 'openai/gpt-oss-120b', label: 'GPT-OSS 120B (tavsiya)' },
-      { id: 'openai/gpt-oss-20b', label: 'GPT-OSS 20B (tez)' },
-      { id: 'qwen/qwen3.8-27b', label: 'Qwen3.8 27B' },
-      { id: 'openai/gpt-oss-safeguard-20b', label: 'GPT-OSS Safeguard 20B' }
+      { id: 'openai/gpt-oss-120b', label: 'GPT-OSS 120B (bepul, tavsiya)' },
+      { id: 'openai/gpt-oss-20b', label: 'GPT-OSS 20B (bepul, tez)' },
+      { id: 'qwen/qwen3.8-27b', label: 'Qwen3.8 27B (bepul)' },
+      { id: 'openai/gpt-oss-safeguard-20b', label: 'GPT-OSS Safeguard 20B (bepul)' }
     ],
     gemini: [
-      { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash (tavsiya)' },
-      { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro (kuchli)' },
-      { id: 'gemini-2.0-flash', label: 'Gemini 2.0 Flash' }
+      { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen (bepul, tavsiya)' },
+      { id: 'gemini-4-carbon', label: 'Gemini 4 Carbon (pullik, kuchli)' },
+      { id: 'gemini-4-neon', label: 'Gemini 4 Neon (pullik)' },
+      { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash (bepul)' },
+      { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite (bepul, tez)' }
     ],
     openai: [
-      { id: 'gpt-4o-mini', label: 'GPT-4o mini (tavsiya)' },
-      { id: 'gpt-4o', label: 'GPT-4o' },
-      { id: 'gpt-4.1-mini', label: 'GPT-4.1 mini' }
+      { id: 'gpt-6-luna', label: 'GPT-6 Luna (pullik, arzon, tavsiya)' },
+      { id: 'gpt-6.1-terra', label: 'GPT-6.1 Terra (pullik)' },
+      { id: 'gpt-6.2-sol', label: 'GPT-6.2 Sol (pullik, kuchli)' },
+      { id: 'gpt-6.3-astra', label: 'GPT-6.3 Astra (pullik, eng kuchli)' }
     ],
     anthropic: [
-      { id: 'claude-sonnet-4-5', label: 'Claude Sonnet 4.5 (tavsiya)' },
-      { id: 'claude-haiku-4-5', label: 'Claude Haiku 4.5 (tez)' },
-      { id: 'claude-opus-4-5', label: 'Claude Opus 4.5 (kuchli)' }
+      { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5 (pullik, arzon, tavsiya)' },
+      { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5 (pullik)' },
+      { id: 'claude-opus-5-5', label: 'Claude Opus 5.5 (pullik, kuchli)' },
+      { id: 'claude-fable-5-2', label: 'Claude Fable 5.2 (pullik, eng kuchli)' }
+    ],
+    minimax: [
+      { id: 'MiniMax-M3.1-Flash', label: 'MiniMax M3.1 Flash (pullik, arzon, tavsiya)' },
+      { id: 'MiniMax-M3', label: 'MiniMax M3 (pullik, kuchli)' }
     ]
   };
   let curatedFromServer = null;
@@ -1222,7 +1231,10 @@
   function populateModels(provider, keepValue) {
     const sel = $('aiModel'); if (!sel) return;
     const list = liveModels[provider] || curatedFor(provider);
-    const want = keepValue || sel.value || modelDefault(provider);
+    let want = keepValue || sel.value || modelDefault(provider);
+    if (provider === 'gemini' && /^gemini-(2\.|1\.)/.test(want)) want = modelDefault(provider);
+    if (provider === 'openai' && /^gpt-(4|3)/.test(want)) want = modelDefault(provider);
+    if (provider === 'anthropic' && /claude-(haiku|sonnet|opus)-4/.test(want)) want = 'claude-' + want.match(/claude-(haiku|sonnet|opus)-4/)[1] + '-5-5';
     sel.innerHTML = '';
     list.forEach(m => { const o = document.createElement('option'); o.value = m.id; o.textContent = m.label || m.id; sel.appendChild(o); });
     const custom = document.createElement('option'); custom.value = '__custom'; custom.textContent = 'Boshqa (qo‘lda yozish)'; sel.appendChild(custom);
@@ -1382,7 +1394,7 @@
     $('aiOpenSettings').onclick = openSettings;
     $('aiSettingsClose').onclick = closeSettings;
     $('aiSettingsModal').addEventListener('click', e => { if (e.target.id === 'aiSettingsModal') closeSettings(); });
-    const hints = { groq: "Bepul Groq kalit: console.groq.com → API Keys → Create API Key. Juda tez ishlaydi. Rasm generatsiya bepul Pollinations orqali ishlaydi, kalit kerak emas.", gemini: 'Bepul Gemini kalit: aistudio.google.com → Get API key → Create API key (yangi loyiha). 403 chiqsa loyiha tasdig\'i kerak bo\'ladi — xato matnida aytiladi. Rasm generatsiya ham ishlaydi.', openai: 'OpenAI kalit: platform.openai.com → API keys. Rasm generatsiya ham ishlaydi.', anthropic: 'Claude kalit: console.anthropic.com → API Keys. Rasm generatsiya bepul Pollinations orqali ishlaydi.' };
+    const hints = { groq: "Bepul Groq kalit: console.groq.com → API Keys → Create API Key. Juda tez ishlaydi. Rasm generatsiya bepul Pollinations orqali ishlaydi, kalit kerak emas.", gemini: 'Bepul Gemini kalit: aistudio.google.com → Get API key → Create API key (yangi loyiha). 403 chiqsa loyiha tasdig\'i kerak bo\'ladi — xato matnida aytiladi. Rasm generatsiya ham ishlaydi.', openai: 'OpenAI kalit: platform.openai.com → API keys. Rasm generatsiya ham ishlaydi.', anthropic: 'Claude kalit: console.anthropic.com → API Keys. Rasm generatsiya bepul Pollinations orqali ishlaydi.', minimax: 'MiniMax kalit: platform.minimax.io → API Keys. Arzon pullik modellar (M3.1 Flash / M3). Rasm generatsiya bepul Pollinations orqali ishlaydi.' };
     const setHint = () => { const h = $('aiKeyHint'); if (h) h.textContent = 'Kalit serverda shifrlangan saqlanadi, hech kimga ko\'rinmaydi. ' + (hints[$('aiProvider').value] || ''); };
     let lastProvider = $('aiProvider').value;
     $('aiProvider').onchange = () => {
