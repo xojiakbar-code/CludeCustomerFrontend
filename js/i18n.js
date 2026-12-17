@@ -866,6 +866,19 @@ console.log('✅ i18n.js yuklandi (To\'liq tarjimalar bilan)');
         "O'qituvchi haqida qo'shimcha ma'lumot...": ["Дополнительная информация об учителе...", "Additional info about the teacher..."],
         "Davomat yuklandi": ["Посещаемость загружена", "Attendance loaded"],
         "Guruhlar yuklandi": ["Группы загружены", "Groups loaded"],
+        "Dashboard ma'lumotlari yuklandi": ["Данные панели загружены", "Dashboard data loaded"],
+        "Dashboard yuklandi": ["Панель загружена", "Dashboard loaded"],
+        "Fanlar yuklandi": ["Предметы загружены", "Subjects loaded"],
+        "O'qituvchilar yuklandi": ["Учителя загружены", "Teachers loaded"],
+        "Xodimlar yuklandi": ["Сотрудники загружены", "Staff loaded"],
+        "O'quvchilar yuklandi": ["Ученики загружены", "Students loaded"],
+        "Sozlamalar yuklandi": ["Настройки загружены", "Settings loaded"],
+        "To'lovlar yuklandi": ["Платежи загружены", "Payments loaded"],
+        "Hisobotlar yuklandi": ["Отчёты загружены", "Reports loaded"],
+        "Bildirishnomalar yuklandi": ["Уведомления загружены", "Notifications loaded"],
+        "Ma'lumotlar yuklandi": ["Данные загружены", "Data loaded"],
+        "✅ Telegram sozlamalari saqlandi!": ["✅ Настройки Telegram сохранены!", "✅ Telegram settings saved!"],
+        "Webhook o'rnatildi!": ["Вебхук установлен!", "Webhook set up!"],
         "Yuborilgan va muzlatilgan": ["Отправлено и заморожено", "Sent and frozen"],
         "Davomat modali yuklanmagan! Sahifani yangilang.": ["Модальное окно посещаемости не загружено! Обновите страницу.", "Attendance modal not loaded! Refresh the page."],
         "Sahifani yangilang": ["Обновите страницу", "Refresh the page"],
@@ -1715,6 +1728,23 @@ console.log('✅ i18n.js yuklandi (To\'liq tarjimalar bilan)');
             return lead + when + (wm[2] === 'dars' ? ' is not a class day.' : ' is not a work day.') + trail;
         }
 
+
+        // b100: toast prefixes / loaded messages
+        let tm = s.match(/^(❌\s*)?(Xatolik yuz berdi|Saqlanmadi|Tarmoq xatosi|Guruh saqlandi, lekin bot ulanmadi):\s*(.+)$/);
+        if (tm) {
+            const lbl = {
+                'Xatolik yuz berdi': ['Произошла ошибка', 'An error occurred'],
+                'Saqlanmadi': ['Не сохранено', 'Not saved'],
+                'Tarmoq xatosi': ['Ошибка сети', 'Network error'],
+                'Guruh saqlandi, lekin bot ulanmadi': ['Группа сохранена, но бот не подключён', 'Group saved, but the bot was not connected']
+            }[tm[2]];
+            return lead + (tm[1] || '') + lbl[lang === 'ru' ? 0 : 1] + ': ' + translate(tm[3], lang).trim() + trail;
+        }
+        tm = s.match(/^(.+?)\s+yuklandi!?$/);
+        if (tm) {
+            const subj = trExact(tm[1], lang);
+            if (subj !== null) return lead + subj + (lang === 'ru' ? ' загружено' : ' loaded') + trail;
+        }
 
         // b83: "Ulangan qurilmalar: 1 ta"
         let um = s.match(/^Ulangan qurilmalar:\s*(\d+)\s*ta$/);
