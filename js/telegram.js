@@ -61,10 +61,10 @@ uz:{chats:"Chatlar",search:"Chat qidirish",pick:"Chat tanlang",pickSub:"Chapdan 
 ru:{chats:"Чаты",search:"Поиск чата",pick:"Выберите чат",pickSub:"Откройте чат слева",write:"Напишите сообщение...",noChats:"Чаты не найдены",noMsgs:"Сообщений нет",saved:"Избранное",you:"Вы",online:"онлайн",channel:"канал",group:"группа",bot:"бот",retry:"Повторить",media:{photo:"Фото",video:"Видео",voice:"Голосовое сообщение",audio:"Аудио",file:"Файл",sticker:"Стикер",location:"Геолокация",contact:"Контакт",poll:"Опрос",dice:"Эмодзи",media:"Медиа"},service:"Служебное сообщение",not_linked:"Сначала подключите аккаунт Telegram",peer_invalid:"Чат не найден, обновите список",chat_write_forbidden:"В этот чат писать нельзя",message_too_long:"Сообщение слишком длинное",message_empty:"Сообщение пустое"},
 en:{chats:"Chats",search:"Search chats",pick:"Select a chat",pickSub:"Open a chat on the left",write:"Write a message...",noChats:"No chats found",noMsgs:"No messages",saved:"Saved Messages",you:"You",online:"online",channel:"channel",group:"group",bot:"bot",retry:"Retry",media:{photo:"Photo",video:"Video",voice:"Voice message",audio:"Audio",file:"File",sticker:"Sticker",location:"Location",contact:"Contact",poll:"Poll",dice:"Emoji",media:"Media"},service:"Service message",not_linked:"Link your Telegram account first",peer_invalid:"Chat not found, refresh the list",chat_write_forbidden:"You cannot write in this chat",message_too_long:"Message is too long",message_empty:"Message is empty"}};
 const cd=()=>CL[lang()]||CL.uz;
-let chats=[],curPeer=null,curChat=null,chatsLoaded=false,msgTimer=null;
+let chats=[],curPeer=null,curChat=null,chatsLoaded=false,msgTimer=null,lastMsgSig='';
 const AVA_COLORS=['#229ED9','#34c759','#ff9500','#ff3b30','#0a84ff','#30b0c7','#64d2ff' ,'#00838f'];
 const mediaSrc=u=>u?((window.__API_BASE_URL__||'')+u):null;
-function avaHtml(title,online,small,avatarUrl){if(avatarUrl)return '<div class="tg-ava" style="background:var(--bg-hover)'+(small?';width:40px;height:40px;min-width:40px':'')+'"><img loading="lazy" src="'+esc(mediaSrc(avatarUrl))+'" alt="" onerror="this.remove()">'+(online?'<span class="tg-online"></span>':'')+'</div>';const t=String(title||'?').trim();const ini=t.split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase()||'?';let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))>>>0;const col=AVA_COLORS[h%AVA_COLORS.length];return '<div class="tg-ava" style="background:'+col+(small?';width:40px;height:40px;min-width:40px;font-size:14px':'')+'">'+esc(ini)+(online?'<span class="tg-online"></span>':'')+'</div>'}
+function avaHtml(title,online,small,avatarUrl){if(avatarUrl)return '<div class="tg-ava" style="background:var(--bg-hover)'+(small?';width:40px;height:40px;min-width:40px':'')+'"><img class="tg-lazy" data-src="'+esc(mediaSrc(avatarUrl))+'" alt="" decoding="async" onerror="this.remove()">'+(online?'<span class="tg-online"></span>':'')+'</div>';const t=String(title||'?').trim();const ini=t.split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase()||'?';let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))>>>0;const col=AVA_COLORS[h%AVA_COLORS.length];return '<div class="tg-ava" style="background:'+col+(small?';width:40px;height:40px;min-width:40px;font-size:14px':'')+'">'+esc(ini)+(online?'<span class="tg-online"></span>':'')+'</div>'}
 function fmtDate(iso){if(!iso)return'';const dt=new Date(iso),now=new Date();const hm=dt.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});if(dt.toDateString()===now.toDateString())return hm;const y=new Date(now-864e5);if(dt.toDateString()===y.toDateString())return hm;return dt.toLocaleDateString([],{day:'2-digit',month:'2-digit',year:dt.getFullYear()!==now.getFullYear()?'2-digit':undefined})}
 function lastText(c){const m=c.last;if(!m)return'';let t=m.text||(m.media?'['+(cd().media[m.media]||cd().media.media)+']':(m.service?cd().service:''));if(m.out)t=cd().you+': '+t;return t}
 function chatTitle(c){return c.isSelf?cd().saved:c.title}
@@ -84,17 +84,23 @@ chats=r.chats||[];chatsLoaded=true;renderChats()}
 function msgHtml(m){if(m.service&&!m.text)return '<div class="tg-service">'+esc(cd().service)+' · '+esc(fmtDate(m.date))+'</div>';
 let body='';if(m.senderName&&!m.out)body+='<div class="tg-sender">'+esc(m.senderName)+'</div>';
 const mi=m.mediaInfo;
-if(mi&&(mi.kind==='photo'))body+='<div class="tg-media"><img loading="lazy" src="'+esc(mediaSrc(mi.thumbUrl))+'" data-full="'+esc(mediaSrc(mi.url))+'" alt="" onerror="this.parentNode.innerHTML=\'<i class=&quot;fas fa-image&quot;></i> '+esc(cd().media.photo)+'\'"></div>';
-else if(mi&&mi.kind==='video')body+='<div class="tg-media"><video controls preload="metadata" playsinline poster="'+esc(mediaSrc(mi.thumbUrl))+'" src="'+esc(mediaSrc(mi.url))+'"></video></div>';
+if(mi&&(mi.kind==='photo'))body+='<div class="tg-media"><img class="tg-lazy" data-src="'+esc(mediaSrc(mi.thumbUrl))+'" data-full="'+esc(mediaSrc(mi.url))+'" alt="" decoding="async"></div>';
+else if(mi&&mi.kind==='video')body+='<div class="tg-media"><video controls preload="none" playsinline data-poster="'+esc(mediaSrc(mi.thumbUrl))+'" src="'+esc(mediaSrc(mi.url))+'"></video></div>';
 else if(mi&&mi.kind==='sticker')body+='<img class="tg-sticker" loading="lazy" src="'+esc(mediaSrc(mi.url))+'" alt="'+esc(mi.alt||'')+'" onerror="this.outerHTML=\'<div>'+esc(cd().media.sticker)+' '+esc(mi.alt||'')+'</div>\'">';
-else if(mi&&(mi.kind==='voice'||mi.kind==='audio'))body+='<div><i class="fas fa-microphone"></i> '+esc(cd().media[mi.kind])+(mi.duration?' · '+Math.floor(mi.duration/60)+':'+String(mi.duration%60).padStart(2,'0'):'')+'</div><audio class="tg-audio" controls preload="metadata" src="'+esc(mediaSrc(mi.url))+'"></audio>';
+else if(mi&&(mi.kind==='voice'||mi.kind==='audio')){const dur=mi.duration||0;body+='<div class="tg-voice" data-src="'+esc(mediaSrc(mi.url))+'" data-dur="'+dur+'"><button type="button" class="tg-voice-btn"><i class="fas fa-play"></i></button><div class="tg-voice-main"><div class="tg-voice-bars">'+Array.from({length:28},(_,i)=>'<span style="height:'+(6+((i*37)%18))+'px"></span>').join('')+'</div><div class="tg-voice-time">'+esc(cd().media[mi.kind])+(dur?' · '+Math.floor(dur/60)+':'+String(dur%60).padStart(2,'0'):'')+'</div></div></div>'}
 else if(mi)body+='<a class="tg-file" href="'+esc(mediaSrc(mi.url))+'" target="_blank" rel="noopener"><i class="fas fa-file-arrow-down"></i><span>'+esc(mi.fileName||cd().media[mi.kind]||cd().media.file)+(mi.size?'<br><small>'+(mi.size>1048576?(mi.size/1048576).toFixed(1)+' MB':Math.round(mi.size/1024)+' KB')+'</small>':'')+'</span></a>';
 else if(m.media)body+='<div><i class="fas fa-paperclip"></i> '+esc(cd().media[m.media]||cd().media.media)+'</div>';
 if(m.text)body+='<div class="tg-text">'+esc(m.text)+'</div>';
 body+='<div class="tg-time">'+esc(fmtDate(m.date))+(m.out?' ✓✓':'')+'</div>';
 return '<div class="tg-bubble'+(m.out?' out':'')+'">'+body+'</div>'}
-async function loadMessages(scroll){if(!curPeer)return;let r=await API.request('/api/telegram-account/chats/'+encodeURIComponent(curPeer)+'/messages?limit=50',{},0,false);
-if(!r||r.success===false){tgMsgs.innerHTML='<div class="tg-empty">⚠ '+esc(chatErr(r))+'</div>';return}
+async function loadMessages(scroll){if(!curPeer)return;let r=null;
+for(let i=0;i<3;i++){r=await API.request('/api/telegram-account/chats/'+encodeURIComponent(curPeer)+'/messages?limit=40',{},0,false);
+if(r&&r.success!==false)break;
+if(!(r&&(r.status===502||r.status===503||r.status===504||r.status===0||r.timeout||r.networkError)))break;
+await new Promise(s2=>setTimeout(s2,900))}
+if(!r||r.success===false){if(!lastMsgSig)tgMsgs.innerHTML='<div class="tg-empty">⚠ '+esc(chatErr(r))+'<br><br><button class="tg-btn tg-btn-ghost" onclick="loadMessages(true)">'+esc(cd().retry)+'</button></div>';return}
+const sig=(r.messages||[]).map(m=>m.id+':'+(m.text||'').length).join(',');
+if(sig===lastMsgSig&&!scroll)return;lastMsgSig=sig;
 const nearBottom=tgMsgs.scrollHeight-tgMsgs.scrollTop-tgMsgs.clientHeight<160;
 tgMsgs.innerHTML=(r.messages&&r.messages.length)?r.messages.map(msgHtml).join(''):'<div class="tg-empty">'+esc(cd().noMsgs)+'</div>';
 if(scroll||nearBottom)tgMsgs.scrollTop=tgMsgs.scrollHeight}
@@ -103,7 +109,7 @@ tgChats.classList.add('chat-open');
 if(curChat){tgPaneAva.innerHTML=avaHtml(chatTitle(curChat),curChat.online,true,curChat.avatarUrl);tgPaneTitle.textContent=chatTitle(curChat);
 tgPaneSub.textContent=curChat.online?cd().online:(curChat.username?'@'+curChat.username:(curChat.type==='channel'?cd().channel:curChat.type==='group'?cd().group:curChat.bot?cd().bot:''))}
 tgComposer.style.display='flex';tgMsgs.innerHTML='<div class="tg-empty">'+esc(d().loading)+'</div>';
-await loadMessages(true);setTimeout(()=>tgMsgInput.focus(),50);
+lastMsgSig='';await loadMessages(true);setTimeout(()=>tgMsgInput.focus(),50);
 clearInterval(msgTimer);msgTimer=setInterval(()=>{if(curPeer&&!document.hidden)loadMessages(false)},15000)}
 async function sendMsg(){const text=tgMsgInput.value.trim();if(!text||!curPeer)return;tgMsgSend.disabled=true;
 const r=await tgPost('/api/telegram-account/chats/'+encodeURIComponent(curPeer)+'/messages',{text});
@@ -128,4 +134,20 @@ tgLogoutBtn.onclick=()=>{const b=document.getElementById('logoutBtn');if(b)b.cli
 tgUnlink2.onclick=()=>tgUnlink.click();
 tgMsgs.addEventListener('click',e=>{const img=e.target.closest('.tg-media img[data-full]');if(!img)return;tgLightbox.innerHTML='<img src="'+img.dataset.full+'" alt="">';tgLightbox.classList.add('open')});
 tgLightbox.onclick=()=>{tgLightbox.classList.remove('open');tgLightbox.innerHTML=''};
+// b152: lazy media (only near viewport), one retry, voice player
+const tgIO=new IntersectionObserver(es=>{for(const e of es){if(!e.isIntersecting)continue;const el=e.target;tgIO.unobserve(el);
+if(el.dataset.src&&!el.src){el.onerror=()=>{if(!el.dataset.retried){el.dataset.retried=1;setTimeout(()=>{el.src=el.dataset.src+(el.dataset.src.includes('?')?'&':'?')+'r=1'},1200)}else if(el.closest('.tg-media'))el.parentNode.innerHTML='<i class="fas fa-image"></i> '+esc(cd().media.photo)};el.src=el.dataset.src}
+if(el.dataset.poster&&!el.poster)el.poster=el.dataset.poster}},{root:null,rootMargin:'300px'});
+function observeLazy(root){(root||document).querySelectorAll('img.tg-lazy:not([data-obs]),video[data-poster]:not([data-obs])').forEach(el=>{el.dataset.obs=1;tgIO.observe(el)})}
+new MutationObserver(()=>observeLazy(document)).observe(document.body,{childList:true,subtree:true});
+let curAudio=null,curVoiceEl=null;
+tgMsgs.addEventListener('click',e=>{const v=e.target.closest('.tg-voice');if(!v)return;const btn=v.querySelector('.tg-voice-btn i');
+if(curVoiceEl===v&&curAudio){if(curAudio.paused){curAudio.play();btn.className='fas fa-pause'}else{curAudio.pause();btn.className='fas fa-play'}return}
+if(curAudio){curAudio.pause();if(curVoiceEl)curVoiceEl.querySelector('.tg-voice-btn i').className='fas fa-play'}
+curVoiceEl=v;curAudio=new Audio(v.dataset.src);curAudio.preload='auto';
+const bars=v.querySelectorAll('.tg-voice-bars span'),timeEl=v.querySelector('.tg-voice-time');
+curAudio.ontimeupdate=()=>{const d=curAudio.duration||Number(v.dataset.dur)||0;if(d){const n=Math.round(bars.length*curAudio.currentTime/d);bars.forEach((b,i)=>b.classList.toggle('on',i<n));timeEl.textContent=Math.floor(curAudio.currentTime/60)+':'+String(Math.floor(curAudio.currentTime%60)).padStart(2,'0')+' / '+Math.floor(d/60)+':'+String(Math.floor(d%60)).padStart(2,'0')}};
+curAudio.onended=()=>{btn.className='fas fa-play';bars.forEach(b=>b.classList.remove('on'))};
+curAudio.onerror=()=>{btn.className='fas fa-play';timeEl.textContent='⚠ '+esc(cd().retry)};
+curAudio.play().then(()=>btn.className='fas fa-pause').catch(()=>{btn.className='fas fa-play'})});
 load(); // re-run through hook so chats open when already linked
