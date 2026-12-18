@@ -361,7 +361,7 @@ const TeacherStaffAttendance = {
                     <td style="padding: 15px;">
                         <div style="display: flex; align-items: center; gap: 12px;">
                             <div style="width: 40px; height: 40px; border-radius: 50%; background: var(--bg-hover); color: var(--text-primary); display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0; overflow: hidden; border: 1px solid var(--border-color);">
-                                ${person.avatar ? `<img src="${person.avatar}" style="width:100%;height:100%;object-fit:cover;" />` : initial}
+                                ${person.avatar ? (/\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(person.avatar) ? `<video src="${person.avatar}" autoplay loop muted playsinline style="width:100%;height:100%;object-fit:cover;display:block;"></video>` : `<img src="${person.avatar}" style="width:100%;height:100%;object-fit:cover;" />`) : initial}
                             </div>
                             <div style="min-width: 0;">
                                 <div style="${nameStyle} font-weight: 600; color: var(--text-primary); font-size: 0.9rem;" title="${person.fullName}">

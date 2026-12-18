@@ -332,7 +332,9 @@ const DavomatModal = {
         const initial = (student.fullName || 'A').charAt(0).toUpperCase();
 
         const avatarHtml = student.avatar
-            ? `<img src="${student.avatar}" alt="" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><span style="display:none;">${initial}</span>`
+            ? (/\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(student.avatar)
+                ? `<video src="${student.avatar}" autoplay loop muted playsinline style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;"></video>`
+                : `<img src="${student.avatar}" alt="" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><span style="display:none;">${initial}</span>`)
             : initial;
 
         const isFrozen = student.status === 'frozen' || student.status === 'inactive';
