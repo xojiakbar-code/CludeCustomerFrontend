@@ -1114,13 +1114,14 @@
     const state = { doneCount: 0, answerText: '', confirm: null, running: null, executed: [] };
     let errorMsg = null;
     try {
-      await streamRequest('/api/ai/chat', { messages, lang: uiLang82() }, activity, state);
+      if (/poof|poff/i.test(text) && /\b\d{1,2}[:.\s]\d{2}\b/.test(text) && !currentChatId) { clearTimeout(syncTimer); syncTimer = null; await syncChat(); }
+      await streamRequest('/api/ai/chat', { messages, lang: uiLang82(), chatId: currentChatId }, activity, state);
       while (state.confirm) {
         const ev = state.confirm; state.confirm = null;
         const approved = await new Promise(rs => activity.confirm(ev, rs));
         if (stopRequested) { const e = new Error('To\'xtatildi'); e.name = 'AbortError'; throw e; }
         activity.thinking(approved ? 'Bajarayapman...' : 'Bekor qilindi, davom etyapman...');
-        await streamRequest('/api/ai/confirm', { token: ev.token, approved, toolCallId: ev.toolCallId, messages, lang: uiLang82() }, activity, state);
+        await streamRequest('/api/ai/confirm', { token: ev.token, approved, toolCallId: ev.toolCallId, messages, lang: uiLang82(), chatId: currentChatId }, activity, state);
       }
     } catch (e) {
       // Xato/Stop bo'lsa ham bajarilgan qadamlar va qisman javob joyida qoladi + xulosa chiqadi
