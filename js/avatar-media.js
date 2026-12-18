@@ -93,99 +93,146 @@ const AvatarMedia = {
     },
 
     // ⭐ 4. RASMNI DOIRA SHAKLIDA KESISH (Cropper.js)
-    crop(file, callback) {
-        if (file.type.startsWith('video/') || file.type === 'image/gif' || /\.(mp4|webm|mov|m4v|gif)$/i.test(file.name || '')) {
+    // Modal o'z uslubi bilan chiqadi — sahifada .modal CSS bo'lmasa ham ishlaydi.
+    _ensureCropper() {
+        if (typeof Cropper !== 'undefined') return Promise.resolve(true);
+        if (this._cropperLoading) return this._cropperLoading;
+        this._cropperLoading = new Promise((resolve) => {
+            const css = document.createElement('link');
+            css.rel = 'stylesheet';
+            css.href = 'https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css';
+            document.head.appendChild(css);
+            const js = document.createElement('script');
+            js.src = 'https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js';
+            js.onload = () => resolve(typeof Cropper !== 'undefined');
+            js.onerror = () => resolve(false);
+            document.head.appendChild(js);
+            setTimeout(() => resolve(typeof Cropper !== 'undefined'), 8000);
+        });
+        return this._cropperLoading;
+    },
+
+    _injectCropStyles() {
+        if (document.getElementById('avatarCropStyles')) return;
+        const st = document.createElement('style');
+        st.id = 'avatarCropStyles';
+        st.textContent = `
+          .avatar-crop-overlay{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+          .avatar-crop-card{background:var(--card-bg,var(--bg-secondary,#1c1c1e));color:var(--text-primary,#fff);width:100%;max-width:500px;border-radius:16px;padding:20px;box-sizing:border-box;max-height:calc(100dvh - 32px);overflow:auto}
+          .avatar-crop-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+          .avatar-crop-head h3{margin:0;font-size:1.05rem}
+          .avatar-crop-close{background:none;border:0;color:inherit;font-size:1.6rem;line-height:1;cursor:pointer;padding:4px 8px}
+          .avatar-crop-hint{font-size:.85rem;opacity:.75;margin:0 0 12px}
+          .avatar-crop-stage{position:relative;background:#000;border-radius:12px;overflow:hidden;height:min(350px,55dvh);display:flex;align-items:center;justify-content:center}
+          .avatar-crop-stage img{max-width:100%;max-height:100%;display:block}
+          .avatar-crop-loading{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;color:#fff;background:rgba(0,0,0,.55);z-index:5;font-size:.9rem}
+          .avatar-crop-spinner{width:38px;height:38px;border-radius:50%;border:4px solid rgba(255,255,255,.3);border-top-color:#fff;animation:avatarCropSpin .8s linear infinite}
+          @keyframes avatarCropSpin{to{transform:rotate(360deg)}}
+          .avatar-crop-zoom{display:flex;align-items:center;gap:12px;margin:16px 4px}
+          .avatar-crop-zoom input{flex:1;accent-color:var(--text-primary,#fff);cursor:pointer}
+          .avatar-crop-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+          .avatar-crop-actions button{width:auto;padding:10px 22px;border-radius:10px;cursor:pointer;font-family:inherit;font-weight:600}
+          .avatar-crop-actions button:disabled{opacity:.6;cursor:wait}
+          .avatar-crop-overlay .cropper-view-box,.avatar-crop-overlay .cropper-face{border-radius:50%!important}
+          .avatar-crop-overlay .cropper-view-box{outline:none!important;box-shadow:0 0 0 2px #fff,0 0 0 9999em rgba(0,0,0,.6)!important}
+          .avatar-crop-overlay .cropper-modal{opacity:1!important;background-color:transparent!important}
+          .avatar-crop-overlay .cropper-line,.avatar-crop-overlay .cropper-point{display:none!important}
+          @media(max-width:480px){.avatar-crop-actions button{flex:1}}
+        `;
+        document.head.appendChild(st);
+    },
+
+    async crop(file, callback) {
+        if (!file || file.type.startsWith('video/') || file.type === 'image/gif' || /\.(mp4|webm|mov|m4v|gif)$/i.test(file.name || '')) {
             callback(file);
             return;
         }
-
-        const reader = new FileReader();
-        reader.onload = (e) => {
-            const cropperModal = document.createElement('div');
-            cropperModal.className = 'modal show';
-            cropperModal.style.zIndex = '99999';
-            cropperModal.innerHTML = `
-                <div class="modal-content" style="max-width: 500px; padding: 20px;">
-                    <div class="modal-header">
-                        <h3><i class="fas fa-crop-alt"></i> Rasmni moslashtirish</h3>
-                        <button type="button" class="modal-close" id="closeCropper">×</button>
-                    </div>
-                    
-                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">
-                        Rasmni sudrab yoki pastdagi slayder orqali kattalashtirib, <b>doira ichidagi</b> qismini tanlang.
-                    </p>
-
-                    <div style="background: #000; border-radius: 8px; overflow: hidden; margin-bottom: 16px; height: 350px; display: flex; align-items: center; justify-content: center;">
-                        <img id="imageToCrop" src="${e.target.result}" style="max-width: 100%; max-height: 100%; display: block;" />
-                    </div>
-                    
-                    <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 20px; padding: 0 10px;">
-                        <i class="fas fa-search-minus" style="color: var(--text-muted);"></i>
-                        <input type="range" id="zoomSlider" min="0.1" max="3" step="0.01" value="1" 
-                               style="flex: 1; accent-color: var(--text-primary); cursor: pointer;" />
-                        <i class="fas fa-search-plus" style="color: var(--text-muted);"></i>
-                    </div>
-
-                    <div class="modal-footer" style="display: flex; gap: 10px; justify-content: flex-end; border-top: none;">
-                        <button type="button" class="btn-secondary" id="cancelCrop" style="width: auto; padding: 8px 20px;">Bekor qilish</button>
-                        <button type="button" class="btn-primary" id="saveCrop" style="width: auto; padding: 8px 20px;"><i class="fas fa-check"></i> Tasdiqlash</button>
-                    </div>
+        this._injectCropStyles();
+        document.querySelectorAll('.avatar-crop-overlay').forEach(el => el.remove());
+        const modal = document.createElement('div');
+        modal.className = 'avatar-crop-overlay';
+        modal.innerHTML = `
+            <div class="avatar-crop-card" role="dialog" aria-modal="true">
+                <div class="avatar-crop-head">
+                    <h3><i class="fas fa-crop-alt"></i> Rasmni moslashtirish</h3>
+                    <button type="button" class="avatar-crop-close" data-act="close" aria-label="Yopish">×</button>
                 </div>
-            `;
-            document.body.appendChild(cropperModal);
+                <p class="avatar-crop-hint">Rasmni sudrab, kattalashtirib <b>yuzni doira ichiga</b> moslang. Doiradan tashqarisi kesib tashlanadi.</p>
+                <div class="avatar-crop-stage">
+                    <img alt="Kesiladigan rasm" />
+                    <div class="avatar-crop-loading"><div class="avatar-crop-spinner"></div><span>Yuklanmoqda...</span></div>
+                </div>
+                <div class="avatar-crop-zoom">
+                    <i class="fas fa-search-minus"></i>
+                    <input type="range" min="0.1" max="3" step="0.01" value="1" aria-label="Kattalashtirish" />
+                    <i class="fas fa-search-plus"></i>
+                </div>
+                <div class="avatar-crop-actions">
+                    <button type="button" class="btn-secondary" data-act="cancel">Bekor qilish</button>
+                    <button type="button" class="btn-primary" data-act="save" disabled><i class="fas fa-check"></i> Tasdiqlash</button>
+                </div>
+            </div>`;
+        document.body.appendChild(modal);
+        const image = modal.querySelector('img');
+        const loading = modal.querySelector('.avatar-crop-loading');
+        const saveBtn = modal.querySelector('[data-act="save"]');
+        const zoomSlider = modal.querySelector('input[type="range"]');
+        let cropper = null, closed = false;
+        const closeModal = () => {
+            if (closed) return; closed = true;
+            if (cropper) { try { cropper.destroy(); } catch (e) {} }
+            modal.remove();
+        };
+        modal.querySelector('[data-act="close"]').addEventListener('click', closeModal);
+        modal.querySelector('[data-act="cancel"]').addEventListener('click', closeModal);
+        modal.addEventListener('click', (ev) => { if (ev.target === modal) closeModal(); });
 
-            const image = document.getElementById('imageToCrop');
-            
-            const cropper = new Cropper(image, {
-                aspectRatio: 1,
-                viewMode: 1,
-                dragMode: 'move',
-                autoCropArea: 0.8,
-                restore: false,
-                guides: false,
-                center: false,
-                highlight: false,
-                cropBoxMovable: false,
-                cropBoxResizable: false,
-                toggleDragModeOnDblclick: false,
-                background: false,
-                ready() {
-                    const zoomSlider = document.getElementById('zoomSlider');
-                    if (zoomSlider) zoomSlider.value = cropper.imageData.ratio;
-                },
-                zoom(event) {
-                    const zoomSlider = document.getElementById('zoomSlider');
-                    if (zoomSlider) zoomSlider.value = event.detail.ratio;
-                }
-            });
-
-            const zoomSlider = document.getElementById('zoomSlider');
-            zoomSlider.addEventListener('input', (ev) => {
-                cropper.zoomTo(parseFloat(ev.target.value));
-            });
-
-            const closeModal = () => {
-                cropper.destroy();
-                cropperModal.remove();
-            };
-
-            document.getElementById('closeCropper').addEventListener('click', closeModal);
-            document.getElementById('cancelCrop').addEventListener('click', closeModal);
-
-            document.getElementById('saveCrop').addEventListener('click', () => {
-                const canvas = cropper.getCroppedCanvas({
-                    width: 400,
-                    height: 400,
+        const ok = await this._ensureCropper();
+        if (closed) return;
+        if (!ok) {
+            closeModal();
+            if (typeof showError === 'function') showError('Kesish vositasi yuklanmadi, internetni tekshirib qayta urining!');
+            return;
+        }
+        const reader = new FileReader();
+        reader.onerror = () => { closeModal(); if (typeof showError === 'function') showError('Rasmni o\'qib bo\'lmadi!'); };
+        reader.onload = () => {
+            if (closed) return;
+            image.onload = () => {
+                if (closed) return;
+                cropper = new Cropper(image, {
+                    aspectRatio: 1, viewMode: 1, dragMode: 'move', autoCropArea: 0.85,
+                    restore: false, guides: false, center: false, highlight: false,
+                    cropBoxMovable: false, cropBoxResizable: false,
+                    toggleDragModeOnDblclick: false, background: false,
+                    ready() {
+                        loading.style.display = 'none';
+                        saveBtn.disabled = false;
+                        if (cropper.imageData) zoomSlider.value = cropper.imageData.ratio;
+                    },
+                    zoom(event) { zoomSlider.value = event.detail.ratio; }
                 });
-
-                canvas.toBlob((blob) => {
-                    const croppedFile = new File([blob], file.name, { type: 'image/jpeg' });
-                    closeModal();
-                    callback(croppedFile);
-                }, 'image/jpeg', 0.9);
-            });
+            };
+            image.onerror = () => { closeModal(); if (typeof showError === 'function') showError('Bu fayl haqiqiy rasm emas!'); };
+            image.src = reader.result;
         };
         reader.readAsDataURL(file);
+
+        zoomSlider.addEventListener('input', (ev) => { if (cropper) cropper.zoomTo(parseFloat(ev.target.value)); });
+        saveBtn.addEventListener('click', () => {
+            if (!cropper) return;
+            saveBtn.disabled = true;
+            saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Tayyorlanmoqda...';
+            const canvas = cropper.getCroppedCanvas({ width: 400, height: 400 });
+            if (!canvas) { saveBtn.disabled = false; return; }
+            canvas.toBlob((blob) => {
+                if (!blob) { saveBtn.disabled = false; saveBtn.innerHTML = '<i class="fas fa-check"></i> Tasdiqlash'; return; }
+                const name = String(file.name || 'avatar.jpg').replace(/\.[^.]+$/, '') + '.jpg';
+                const croppedFile = new File([blob], name, { type: 'image/jpeg' });
+                closeModal();
+                callback(croppedFile);
+            }, 'image/jpeg', 0.9);
+        });
     },
 
     // ⭐ 5. TO'LIQ JARAYON: Tekshirish -> Kesish -> Preview

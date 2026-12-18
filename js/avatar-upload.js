@@ -843,6 +843,15 @@ const AvatarUpload = {
             return;
         }
 
+        // Xodim/o'qituvchi/o'quvchi profilida ham avval doira kesish modali ochiladi
+        if (this.needsCrop(file) && window.AvatarMedia && typeof AvatarMedia.crop === 'function') {
+            this.showStatus('Rasmni doira ichiga moslang', 'loading');
+            AvatarMedia.crop(file, async (cropped) => {
+                this._setPreview(cropped, false);
+                await this.uploadFile(cropped);
+            });
+            return;
+        }
         this._setPreview(file, result.type.startsWith('video/'));
         await this.uploadFile(file);
     },
@@ -865,10 +874,21 @@ const AvatarUpload = {
             const endpoint = endpointMap[this.currentEntity];
             if (!endpoint) throw new Error('Noto\'g\'ri entity');
 
-            const response = await fetch(window.__API_BASE_URL__ + endpoint, {
-                method: 'POST', headers: { 'Authorization': 'Bearer ' + token }, body: formData
+            const data = await new Promise((resolve, reject) => {
+                const xhr = new XMLHttpRequest();
+                xhr.open('POST', window.__API_BASE_URL__ + endpoint);
+                xhr.setRequestHeader('Authorization', 'Bearer ' + token);
+                xhr.upload.onprogress = (ev) => {
+                    if (ev.lengthComputable && statusEl) {
+                        const pct = Math.round(ev.loaded / ev.total * 100);
+                        statusEl.textContent = '⏳ Yuklanmoqda... ' + pct + '%';
+                        statusEl.className = 'avatar-status loading';
+                    }
+                };
+                xhr.onload = () => { try { resolve(JSON.parse(xhr.responseText)); } catch (e) { reject(e); } };
+                xhr.onerror = () => reject(new Error('network'));
+                xhr.send(formData);
             });
-            const data = await response.json();
 
             if (data.success) {
                 if (statusEl) { statusEl.textContent = '✅ Yuklandi!'; statusEl.className = 'avatar-status success'; }

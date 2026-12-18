@@ -306,21 +306,27 @@ const API = {
     // ============================================================
     // PROFIL RASMI UPLOAD / DELETE
     // ============================================================
-    async uploadProfileAvatar(file) {
+    async uploadProfileAvatar(file, onProgress) {
         const url = `${this.baseURL}/api/auth/avatar`;
         const token = this.getToken();
         const formData = new FormData();
         formData.append('avatar', file);
-        try {
-            const response = await fetch(url, {
-                method: 'POST',
-                headers: { 'Authorization': token ? `Bearer ${token}` : '' },
-                body: formData
-            });
-            return await response.json();
-        } catch (error) {
-            return { success: false, message: error.message };
-        }
+        return new Promise((resolve) => {
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', url);
+            if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+            xhr.upload.onprogress = (ev) => {
+                if (ev.lengthComputable && typeof onProgress === 'function') {
+                    onProgress(Math.round(ev.loaded / ev.total * 100));
+                }
+            };
+            xhr.onload = () => {
+                try { resolve(JSON.parse(xhr.responseText)); }
+                catch (e) { resolve({ success: false, message: 'Server javobi noto\'g\'ri!' }); }
+            };
+            xhr.onerror = () => resolve({ success: false, message: 'Tarmoq xatosi!' });
+            xhr.send(formData);
+        });
     },
 
     async deleteProfileAvatar() {

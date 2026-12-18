@@ -592,12 +592,19 @@ const Auth = {
 
     startRealtimeSync() {
         if (this._syncInterval) clearInterval(this._syncInterval);
-        this._syncInterval = setInterval(async () => {
+        const tick = async () => {
+            if (document.hidden || this._syncing) return;
             const token = this.getToken();
             if (!token) return;
-            const result = await this.syncProfile();
-            if (result && result.changed) {}
-        }, 30000);
+            this._syncing = true;
+            try { await this.syncProfile(); } finally { this._syncing = false; }
+        };
+        this._syncInterval = setInterval(tick, 5000);
+        if (!this._syncFocusBound) {
+            this._syncFocusBound = true;
+            document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+            window.addEventListener('focus', tick);
+        }
     },
 
     stopRealtimeSync() {

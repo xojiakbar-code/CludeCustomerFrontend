@@ -244,7 +244,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     document.addEventListener('profileUpdated', function(e) {
         const user = e.detail?.user;
-        if (user) loadSettings();
+        if (user) { renderProfileAvatar(user); loadSettings(); }
     });
 
     const user = Auth.getUser();
@@ -574,33 +574,50 @@ function renderProfileAvatar(user) {
 
 async function uploadProfileAvatarFile(file) {
     const btn = document.getElementById('uploadProfileAvatarBtn');
+    const preview = document.getElementById('profileAvatarPreview');
     const originalHtml = btn ? btn.innerHTML : '';
-    if (btn) {
-        btn.disabled = true;
-        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Yuklanmoqda...';
+    const previousHtml = preview ? preview.innerHTML : '';
+    let objectUrl = null;
+    const setProgress = (pct) => {
+        if (btn) btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Yuklanmoqda... ' + pct + '%';
+        const label = preview && preview.querySelector('.profile-avatar-loading span');
+        if (label) label.textContent = pct + '%';
+    };
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Yuklanmoqda... 0%'; }
+    if (preview && file) {
+        // Darhol ko'rinadi: yuklash tugamasdan yangi rasm previewda chiqadi
+        objectUrl = URL.createObjectURL(file);
+        const isVideo = /^video\//.test(file.type) || /\.(mp4|webm|mov|m4v)$/i.test(file.name || '');
+        preview.style.position = 'relative';
+        preview.innerHTML = (isVideo
+            ? `<video src="${objectUrl}" autoplay loop muted playsinline></video>`
+            : `<img src="${objectUrl}" alt="Profil rasmi" />`)
+            + '<div class="profile-avatar-loading" style="position:absolute;inset:0;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:.8rem;font-weight:700;">'
+            + '<i class="fas fa-spinner fa-spin" style="font-size:1.3rem;"></i><span>0%</span></div>';
     }
     try {
-        const result = await API.uploadProfileAvatar(file);
+        const result = await API.uploadProfileAvatar(file, setProgress);
         if (result.success && result.avatar) {
+            setProgress(100);
             showSuccess('✅ Profil rasmi yuklandi!');
-            const user = Auth.getUser();
-            if (user) {
-                user.avatar = result.avatar;
-                localStorage.setItem('customerUser', JSON.stringify(user));
-                sessionStorage.setItem('customerUser', JSON.stringify(user));
-                Auth.updateUI(user);
-                renderProfileAvatar(user);
-            }
+            const user = Auth.getUser() || {};
+            user.avatar = result.avatar + (result.avatar.includes('?') ? '&' : '?') + 'v=' + Date.now();
+            localStorage.setItem('customerUser', JSON.stringify(user));
+            sessionStorage.setItem('customerUser', JSON.stringify(user));
+            Auth.updateUI(user);          // header darhol, reloadsiz
+            renderProfileAvatar(user);    // preview darhol
+            document.dispatchEvent(new CustomEvent('profileUpdated', { detail: { user } }));
+            try { localStorage.setItem('cludeProfileAvatarChanged', String(Date.now())); } catch (e) {}
         } else {
+            if (preview) preview.innerHTML = previousHtml;
             showError(result.message || 'Profil rasmi yuklashda xatolik!');
         }
     } catch (error) {
+        if (preview) preview.innerHTML = previousHtml;
         showError('Tarmoq xatosi!');
     } finally {
-        if (btn) {
-            btn.disabled = false;
-            btn.innerHTML = originalHtml;
-        }
+        if (objectUrl) setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+        if (btn) { btn.disabled = false; btn.innerHTML = originalHtml; }
     }
 }
 
