@@ -55,8 +55,8 @@
         @media (max-width:900px){#map{height:58dvh;min-height:340px}.ctl-search{flex:1 1 100%}}
         .map-fs-btn{position:absolute;top:12px;right:12px;z-index:800;width:40px;height:40px;border-radius:11px;border:1px solid var(--border-color);background:var(--bg-card);color:var(--text-primary);cursor:pointer;font-size:16px;box-shadow:0 2px 10px rgba(0,0,0,.3)}
         .map-fs-bar{display:none}
-        #mapWrap:fullscreen{background:#000}
-        #mapWrap:fullscreen #map{height:100%;min-height:0;border:none;border-radius:0}
+        #mapWrap:fullscreen{background:#000;width:100%;height:100%}
+        #mapWrap:fullscreen #map{width:100%;height:100%;min-height:0;border:none;border-radius:0}
         #mapWrap:fullscreen .map-fs-btn{display:none}
         #mapWrap:fullscreen .map-fs-bar{display:flex;position:absolute;top:0;left:0;right:0;z-index:900;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;background:rgba(20,20,22,.88);backdrop-filter:blur(8px)}
         .map-fs-bar .seg{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18)}
@@ -81,7 +81,7 @@
         #map .leaflet-control-attribution.attr-open{width:auto;max-width:min(78vw,340px);height:auto;min-height:26px;border-radius:13px;padding:5px 10px 5px 28px;white-space:normal;color:#e8e8ea;font-size:10px;line-height:1.45}
         #map .leaflet-control-attribution.attr-open a{color:#fff;text-decoration:underline}
         .leaflet-popup-content{font-family:Inter,sans-serif;font-size:13px;line-height:1.6}
-        #map .leaflet-tile-pane{opacity:1!important}#map .leaflet-tile{visibility:visible!important;opacity:1}
+        #map .leaflet-tile-pane{opacity:1!important}#map .leaflet-tile{opacity:1}
 
         .pin-center{background:#1a73e8;width:38px;height:38px;border-radius:50%;transform:none;border:3px solid #fff}
         .pin-center i{transform:rotate(45deg);font-size:16px}
@@ -229,9 +229,9 @@
     <script src="js/theme.js?v=20261217b108"></script>
     <script src="js/theme-swipe.js?v=20261217b108"></script>
     <script src="js/utils.js?v=20261217b108"></script>
-    <script src="js/map.js?v=20261218b141"></script>
+    <script src="js/map.js?v=20261218b142"></script>
     <script src="js/pull-refresh.js?v=20261217b108"></script>
-    <script src="js/phone.js?v=20261217b108"></script>
+    <script src="js/phone.js?v=20261218b142"></script>
     <script>
     /* b102: tap the tiny (i) to expand/collapse map attribution.
        Capture phase + stopPropagation so the tap never moves the center. */

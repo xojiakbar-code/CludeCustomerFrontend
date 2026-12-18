@@ -42,6 +42,13 @@
     }, true);
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape' && wrap.classList.contains('map-pseudo-fs')) pseudoOff();
+        /* F tugmasi: xarita fullscreen yoqish/o'chirish (yozuv maydonlarida ishlamaydi) */
+        if ((e.key === 'f' || e.key === 'F') && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            var t = e.target;
+            if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+            e.preventDefault();
+            toggle();
+        }
     });
 })();
 

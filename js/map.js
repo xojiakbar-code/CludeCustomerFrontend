@@ -50,24 +50,40 @@
         /* OSM plitkalari kelmasa CARTO (OSM ma'lumoti) zaxirasiga o'tamiz */
         if(map.hasLayer(osmLayer))map.removeLayer(osmLayer);
         osmLayer=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-            {maxZoom:19,subdomains:'abcd',referrerPolicy:'strict-origin-when-cross-origin',
+            {maxZoom:19,keepBuffer:6,updateWhenIdle:false,subdomains:'abcd',referrerPolicy:'strict-origin-when-cross-origin',
              attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'});
         bindTileWatch(osmLayer);
         osmLayer.addTo(map);
         refreshMapSize();
     }
     function bindTileWatch(layer){
-        layer.on('tileload',function(){tileLoaded=true;clearTimeout(tileWatch);});
-        layer.on('tileerror',function(){
+        layer.on('tileload',function(e){tileLoaded=true;clearTimeout(tileWatch);
+            if(e.tile){e.tile.style.visibility='visible';delete e.tile.dataset.retry;}});
+        layer.on('tileerror',function(e){
+            /* Buzilgan plitka qora qolmasin: muqobil host bilan 3 martagacha qayta urinish */
+            var tile=e.tile;
+            if(tile){
+                var n=parseInt(tile.dataset.retry||'0',10);
+                if(n<3){
+                    tile.dataset.retry=String(n+1);
+                    tile.style.visibility='hidden';
+                    var src=tile.src.split('?')[0];
+                    if(src.indexOf('server.arcgisonline.com')>-1)src=src.replace('server.arcgisonline.com','services.arcgisonline.com');
+                    else if(src.indexOf('services.arcgisonline.com')>-1)src=src.replace('services.arcgisonline.com','server.arcgisonline.com');
+                    setTimeout(function(){tile.src=src+'?retry='+(n+1);},400*(n+1));
+                    return;
+                }
+                tile.style.visibility='hidden';
+            }
             if(++tileErrors>=4&&!tileLoaded)fallbackTiles();
         });
     }
     function initMap(){
         map=L.map('map',{zoomControl:true,doubleClickZoom:false}).setView(center?[center.lat,center.lng]:DEFAULT_CENTER,center?14:12);
-        osmLayer=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,referrerPolicy:'strict-origin-when-cross-origin',attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
-        satLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,referrerPolicy:'strict-origin-when-cross-origin',attribution:'Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics'});
-        labelLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:15,referrerPolicy:'strict-origin-when-cross-origin',attribution:'&copy; Esri'});
-        bindTileWatch(osmLayer);bindTileWatch(satLayer);
+        osmLayer=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,keepBuffer:6,updateWhenIdle:false,referrerPolicy:'strict-origin-when-cross-origin',attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
+        satLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,keepBuffer:6,updateWhenIdle:false,referrerPolicy:'strict-origin-when-cross-origin',attribution:'Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics'});
+        labelLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:15,keepBuffer:6,updateWhenIdle:false,referrerPolicy:'strict-origin-when-cross-origin',attribution:'&copy; Esri'});
+        bindTileWatch(osmLayer);bindTileWatch(satLayer);bindTileWatch(labelLayer);
         applyLayer(layerMode);
         refreshMapSize();
         if(window.ResizeObserver){
@@ -407,7 +423,12 @@
         if(fsBtn)fsBtn.addEventListener('click',toggleFullscreen);
         if(fsExit)fsExit.addEventListener('click',toggleFullscreen);
         document.addEventListener('fullscreenchange',function(){
-            setTimeout(function(){if(map)map.invalidateSize();},120);
+            /* Fullscreen o'lchami o'zgargach plitkalar butun ekranni qoplasin */
+            [60,250,600,1200].forEach(function(ms){setTimeout(function(){
+                if(!map)return;
+                map.invalidateSize({pan:false});applyBearing();
+                if(ms===600)[osmLayer,satLayer,labelLayer].forEach(function(l){if(l&&map.hasLayer(l))l.redraw();});
+            },ms);});
         });
         var lmf=document.getElementById('layerMapBtnFs'),lsf=document.getElementById('layerSatBtnFs');
         if(lmf)lmf.addEventListener('click',function(){applyLayer('map');});
