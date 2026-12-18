@@ -75,7 +75,7 @@ tgBack1.onclick=tgBack2.onclick=()=>{step='phone';tr()};
 tgPhone.onkeydown=e=>{if(e.key==='Enter')tgSendCode.click()};
 tgCode.onkeydown=e=>{if(e.key==='Enter')tgVerifyCode.click()};
 tgPassword.onkeydown=e=>{if(e.key==='Enter')tgVerifyPass.click()};
-tgUnlink.onclick=async()=>{await tgReq('/api/telegram-account',{method:'DELETE'});step='phone';load()};
+tgUnlink.onclick=async()=>{tgCacheClear();await tgReq('/api/telegram-account',{method:'DELETE'});step='phone';load()};
 tgRefresh.onclick=load;tgRefresh2.onclick=load;document.addEventListener('i18n:language-changed',load);
 
 // ---- b150: chats list / messages / send ----
@@ -84,6 +84,18 @@ uz:{chats:"Chatlar",search:"Chat qidirish",pick:"Chat tanlang",pickSub:"Chapdan 
 ru:{chats:"Чаты",search:"Поиск чата",pick:"Выберите чат",pickSub:"Откройте чат слева",write:"Напишите сообщение...",noChats:"Чаты не найдены",noMsgs:"Сообщений нет",saved:"Избранное",you:"Вы",online:"онлайн",channel:"канал",group:"группа",bot:"бот",retry:"Повторить",media:{photo:"Фото",video:"Видео",voice:"Голосовое сообщение",audio:"Аудио",file:"Файл",sticker:"Стикер",location:"Геолокация",contact:"Контакт",poll:"Опрос",dice:"Эмодзи",media:"Медиа"},service:"Служебное сообщение",not_linked:"Сначала подключите аккаунт Telegram",peer_invalid:"Чат не найден, обновите список",chat_write_forbidden:"В этот чат писать нельзя",message_too_long:"Сообщение слишком длинное",message_empty:"Сообщение пустое"},
 en:{chats:"Chats",search:"Search chats",pick:"Select a chat",pickSub:"Open a chat on the left",write:"Write a message...",noChats:"No chats found",noMsgs:"No messages",saved:"Saved Messages",you:"You",online:"online",channel:"channel",group:"group",bot:"bot",retry:"Retry",media:{photo:"Photo",video:"Video",voice:"Voice message",audio:"Audio",file:"File",sticker:"Sticker",location:"Location",contact:"Contact",poll:"Poll",dice:"Emoji",media:"Media"},service:"Service message",not_linked:"Link your Telegram account first",peer_invalid:"Chat not found, refresh the list",chat_write_forbidden:"You cannot write in this chat",message_too_long:"Message is too long",message_empty:"Message is empty"}};
 const cd=()=>CL[lang()]||CL.uz;
+
+// b158 cache like Telegram: chats/messages render instantly from localStorage,
+// then refresh in background. Errors never wipe cached content.
+const TG_CACHE='clude-tg-cache-v1';
+function tgCacheRead(){try{return JSON.parse(localStorage.getItem(TG_CACHE)||'null')}catch(_){return null}}
+function tgCacheWrite(patch){try{const c=tgCacheRead()||{chats:[],msgs:{}};Object.assign(c,patch);c.at=Date.now();
+const keys=Object.keys(c.msgs||{});if(keys.length>30)keys.slice(0,keys.length-30).forEach(k=>delete c.msgs[k]);
+localStorage.setItem(TG_CACHE,JSON.stringify(c))}catch(_){}}
+function tgCacheClear(){try{localStorage.removeItem(TG_CACHE)}catch(_){}}
+function showCachedChats(){const c=tgCacheRead();if(!c||!c.chats||!c.chats.length)return false;
+chats=c.chats;chatsLoaded=true;linked=true;document.body.classList.add('tg-linked');document.body.classList.remove('tg-checking');
+tgChats.classList.add('open');ensureHead();tgChatSearch.placeholder=cd().search;tgMsgInput.placeholder=cd().write;renderChats();return true}
 let chats=[],curPeer=null,curChat=null,chatsLoaded=false,msgTimer=null,lastMsgSig='';
 const AVA_COLORS=['#229ED9','#34c759','#ff9500','#ff3b30','#0a84ff','#30b0c7','#64d2ff' ,'#00838f'];
 function avaHtml(title,online,small){const t=String(title||'?').trim();const ini=t.split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase()||'?';let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))>>>0;const col=AVA_COLORS[h%AVA_COLORS.length];return '<div class="tg-ava" style="background:'+col+(small?';width:40px;height:40px;min-width:40px;font-size:14px':'')+'">'+esc(ini)+(online?'<span class="tg-online"></span>':'')+'</div>'}
@@ -101,8 +113,8 @@ if(!curChat){tgPaneTitle.textContent=cd().pick;tgPaneSub.textContent=cd().pickSu
 if(!chatsLoaded)tgChatRows.innerHTML=Array(8).fill('<div class="tg-skel"><div style="width:55%"></div><div style="width:80%"></div></div>').join('');
 let r=await tgReq('/api/telegram-account/chats?limit=60');
 for(let i=0;i<2&&r&&r.success===false&&(r.status===502||r.status===503||r.status===0||r.timeout);i++){await new Promise(s=>setTimeout(s,800));r=await tgReq('/api/telegram-account/chats?limit=60')}
-if(!r||r.success===false){tgChatRows.innerHTML='<div class="tg-empty">⚠ '+esc(chatErr(r))+'<br><br><button class="tg-btn tg-btn-ghost" id="tgChatsRetry" type="button">'+esc(cd().retry)+'</button></div>';const b=document.getElementById('tgChatsRetry');if(b)b.onclick=loadChats;ensureHead();return}
-chats=r.chats||[];chatsLoaded=true;renderChats();ensureHead()}
+if(!r||r.success===false){if(chats.length){renderChats();ensureHead();return}tgChatRows.innerHTML='<div class="tg-empty">⚠ '+esc(chatErr(r))+'<br><br><button class="tg-btn tg-btn-ghost" id="tgChatsRetry" type="button">'+esc(cd().retry)+'</button></div>';const b=document.getElementById('tgChatsRetry');if(b)b.onclick=loadChats;ensureHead();return}
+chats=r.chats||[];chatsLoaded=true;tgCacheWrite({chats});renderChats();ensureHead()}
 function msgHtml(m){if(m.service&&!m.text)return '<div class="tg-service">'+esc(cd().service)+' · '+esc(fmtDate(m.date))+'</div>';
 let body='';if(m.senderName&&!m.out)body+='<div class="tg-sender">'+esc(m.senderName)+'</div>';
 const mi=m.mediaInfo;
@@ -125,12 +137,16 @@ const sig=(r.messages||[]).map(m=>m.id+':'+(m.text||'').length).join(',');
 if(sig===lastMsgSig&&!scroll)return;lastMsgSig=sig;
 const nearBottom=tgMsgs.scrollHeight-tgMsgs.scrollTop-tgMsgs.clientHeight<160;
 tgMsgs.innerHTML=(r.messages&&r.messages.length)?r.messages.map(msgHtml).join(''):'<div class="tg-empty">'+esc(cd().noMsgs)+'</div>';
+{const c=tgCacheRead()||{msgs:{}};c.msgs=c.msgs||{};c.msgs[curPeer]=r.messages||[];tgCacheWrite({msgs:c.msgs})}
 if(scroll||nearBottom)tgMsgs.scrollTop=tgMsgs.scrollHeight}
 async function openChat(peer){curPeer=peer;curChat=chats.find(c=>c.peer===peer)||null;renderChats();
 tgChats.classList.add('chat-open');
 if(curChat){tgPaneAva.innerHTML=avaHtml(chatTitle(curChat),curChat.online,true);tgPaneTitle.textContent=chatTitle(curChat);
 tgPaneSub.textContent=curChat.online?cd().online:(curChat.username?'@'+curChat.username:(curChat.type==='channel'?cd().channel:curChat.type==='group'?cd().group:curChat.bot?cd().bot:''))}
-tgComposer.style.display='flex';tgMsgs.innerHTML='<div class="tg-empty">'+esc(d().loading)+'</div>';
+tgComposer.style.display='flex';
+{const c=tgCacheRead();const cm=c&&c.msgs&&c.msgs[peer];
+tgMsgs.innerHTML=(cm&&cm.length)?cm.map(msgHtml).join(''):'<div class="tg-empty">'+esc(d().loading)+'</div>';
+if(cm&&cm.length){lastMsgSig=cm.map(m=>m.id+':'+(m.text||'').length).join(',');tgMsgs.scrollTop=tgMsgs.scrollHeight}}
 lastMsgSig='';await loadMessages(true);setTimeout(()=>tgMsgInput.focus(),50);
 clearInterval(msgTimer);msgTimer=setInterval(()=>{if(curPeer&&!document.hidden)loadMessages(false)},15000)}
 async function sendMsg(){const text=tgMsgInput.value.trim();if(!text||!curPeer)return;tgMsgSend.disabled=true;
@@ -147,12 +163,14 @@ tgChatSearch.addEventListener('input',renderChats);
 tgChatsRefresh.onclick=()=>{loadChats();if(curPeer)loadMessages(false)};
 tgChatBack.onclick=()=>tgChats.classList.remove('chat-open');
 // Hook into existing load(): show chats once linked, hide on unlink.
-const _load=load;load=async function(){await _load();if(linked)loadChats();else{tgChats.classList.remove('open','chat-open');chats=[];chatsLoaded=false;curPeer=null;curChat=null;clearInterval(msgTimer)}};
+const _load=load;load=async function(){await _load();if(linked)loadChats();else{tgCacheClear();tgChats.classList.remove('open','chat-open');chats=[];chatsLoaded=false;curPeer=null;curChat=null;clearInterval(msgTimer)}};
 tgRefresh.onclick=load;tgRefresh2.onclick=load;
 document.addEventListener('i18n:language-changed',()=>{if(linked){renderChats();tgChatsTitle.textContent=cd().chats;tgChatSearch.placeholder=cd().search;tgMsgInput.placeholder=cd().write}});
 document.body.classList.toggle('tg-linked',!!linked);
 const _load2=load;load=async function(){await _load2();document.body.classList.toggle('tg-linked',!!linked)};
 tgLogoutBtn.onclick=()=>{const b=document.getElementById('logoutBtn');if(b)b.click()};
 tgUnlink2.onclick=()=>tgUnlink.click();
-// b155: skeleton first, check linked, then chats or link form
+// b158: cached chats instantly (like Telegram), refresh in background.
+showCachedChats();
 load();
+setInterval(()=>{if(linked&&!document.hidden)loadChats()},30000);
