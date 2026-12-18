@@ -1,0 +1,13 @@
+
+const L={uz:{title:"Telegram akkauntni bog'lash",desc:"Tugmani bosing — Telegram ochiladi, botda Start ni bosing va akkauntingiz xavfsiz bog'lanadi. Parol yoki kod kiritish kerak emas.",link:"Telegram orqali bog'lash",unlink:"Bog'lanishni uzish",refresh:"Yangilash",hint:"Havola 10 daqiqa amal qiladi. Bog'langach bu sahifa avtomatik yangilanadi.",loading:"Yuklanmoqda...",not:"Hali bog'lanmagan",linked:"Bog'langan",bot:"Asosiy Telegram bot hali ulanmagan",err:"Xatolik yuz berdi"},
+ru:{title:"Подключить аккаунт Telegram",desc:"Нажмите кнопку — откроется Telegram, нажмите Start у бота, и аккаунт безопасно подключится. Пароль или код не нужны.",link:"Подключить через Telegram",unlink:"Отключить",refresh:"Обновить",hint:"Ссылка действует 10 минут. После подключения страница обновится автоматически.",loading:"Загрузка...",not:"Ещё не подключено",linked:"Подключено",bot:"Основной Telegram-бот ещё не подключён",err:"Произошла ошибка"},
+en:{title:"Link your Telegram account",desc:"Tap the button — Telegram opens, press Start in the bot and your account is linked securely. No password or code needed.",link:"Link via Telegram",unlink:"Unlink",refresh:"Refresh",hint:"The link is valid for 10 minutes. This page refreshes automatically after linking.",loading:"Loading...",not:"Not linked yet",linked:"Linked",bot:"The main Telegram bot is not connected yet",err:"An error occurred"}};
+const lang=()=>{const x=localStorage.getItem('admin-language')||'uz';return L[x]?x:'uz'};let poll=null;
+function tr(){const d=L[lang()];tgTitle.textContent=d.title;tgDesc.textContent=d.desc;tgLink.textContent=d.link;tgUnlink.textContent=d.unlink;tgRefresh.textContent=d.refresh;tgHint.textContent=d.hint}
+async function load(){tr();try{const r=await API.request('/api/telegram-account',{},0,false);const d=L[lang()];
+ if(r.linked){const a=r.account;tgStatus.innerHTML='✅ <b>'+d.linked+'</b>: '+[a.firstName,a.lastName].filter(Boolean).join(' ')+(a.username?' (@'+a.username+')':'');tgLink.style.display='none';tgUnlink.style.display='';clearInterval(poll)}
+ else{tgStatus.textContent=r.configured?'○ '+d.not:'⚠ '+d.bot;tgLink.style.display=r.configured?'':'none';tgUnlink.style.display='none'}
+}catch(e){tgStatus.textContent=L[lang()].err}}
+tgLink.onclick=async()=>{tgLink.disabled=true;try{const r=await API.request('/api/telegram-account/link-code',{method:'POST',body:'{}'},0,false);window.open(r.deepLink,'_blank');clearInterval(poll);poll=setInterval(load,3000)}catch(e){alert(e.message||L[lang()].err)}tgLink.disabled=false};
+tgUnlink.onclick=async()=>{await API.request('/api/telegram-account',{method:'DELETE'},0,false);load()};
+tgRefresh.onclick=load;document.addEventListener('i18n:language-changed',load);load();
