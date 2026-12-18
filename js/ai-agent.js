@@ -652,7 +652,7 @@
       <div class="ai-luna-hero"><img class="luna-logo-img" src="assets/luna-logo.png?v=20261216b63" alt="Luna"></div>
       <p>CRM bo'yicha savol bering yoki buyruq yozing — Luna reja tuzib, qadam-baqadam bajaradi va har bir qadamni ko'rsatib turadi.</p>
       ${configured ? `<div class="ai-chips">
-        ${[['triangle-alert', "Qarzdorlarni ko'rsat"], ['calendar-check', 'Bugungi davomat qanday?'], ['chart-column', 'Shu oy daromad qancha?'], ['chart-pie', "To'lov usullari ulushini grafik qil"], ['image-search', 'Toshkent rasmini topib ber'], ['image-plus', "O'quv markazi uchun rasm generatsiya qil"], ['messages-square', "Poof chatlarimni ko'rsat"]].map(([ic, c]) => `<button class="ai-chip" data-chip="${esc(t82(c))}">${icon(ic, 15)}${esc(t82(c))}</button>`).join('')}
+        ${[['triangle-alert', "Qarzdorlarni ko'rsat"], ['calendar-check', 'Bugungi davomat qanday?'], ['chart-column', 'Shu oy daromad qancha?'], ['chart-pie', "To'lov usullari ulushini grafik qil"], ['image-search', 'Toshkent rasmini topib ber'], ['image-plus', "O'quv markazi uchun rasm generatsiya qil"], ['messages-square', "Poof chatlarimni ko'rsat"], ['message-circle', "Poofda kimdir xabar yozdimi, tekshir"]].map(([ic, c]) => `<button class="ai-chip" data-chip="${esc(t82(c))}">${icon(ic, 15)}${esc(t82(c))}</button>`).join('')}
       </div>` : `<div class="ai-setup">
         <strong>Avval AI ni ulang (bepul):</strong>
         <ol>
