@@ -64,7 +64,7 @@ const cd=()=>CL[lang()]||CL.uz;
 let chats=[],curPeer=null,curChat=null,chatsLoaded=false,msgTimer=null,lastMsgSig='';
 const AVA_COLORS=['#229ED9','#34c759','#ff9500','#ff3b30','#0a84ff','#30b0c7','#64d2ff' ,'#00838f'];
 const mediaSrc=u=>u?((window.__API_BASE_URL__||'')+u):null;
-function avaHtml(title,online,small,avatarUrl){if(avatarUrl)return '<div class="tg-ava" style="background:var(--bg-hover)'+(small?';width:40px;height:40px;min-width:40px':'')+'"><img class="tg-lazy" data-src="'+esc(mediaSrc(avatarUrl))+'" alt="" decoding="async" onerror="this.remove()">'+(online?'<span class="tg-online"></span>':'')+'</div>';const t=String(title||'?').trim();const ini=t.split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase()||'?';let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))>>>0;const col=AVA_COLORS[h%AVA_COLORS.length];return '<div class="tg-ava" style="background:'+col+(small?';width:40px;height:40px;min-width:40px;font-size:14px':'')+'">'+esc(ini)+(online?'<span class="tg-online"></span>':'')+'</div>'}
+function avaHtml(title,online,small,avatarUrl){const ini0=String(title||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase()||'?';if(avatarUrl)return '<div class="tg-ava tg-ava-load" title="Rasmni yuklash" data-ava="'+esc(mediaSrc(avatarUrl))+'" style="background:#229ED9;cursor:pointer'+(small?';width:40px;height:40px;min-width:40px;font-size:14px':'')+'">'+esc(ini0)+(online?'<span class="tg-online"></span>':'')+'</div>';const t=String(title||'?').trim();const ini=t.split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase()||'?';let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))>>>0;const col=AVA_COLORS[h%AVA_COLORS.length];return '<div class="tg-ava" style="background:'+col+(small?';width:40px;height:40px;min-width:40px;font-size:14px':'')+'">'+esc(ini)+(online?'<span class="tg-online"></span>':'')+'</div>'}
 function fmtDate(iso){if(!iso)return'';const dt=new Date(iso),now=new Date();const hm=dt.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});if(dt.toDateString()===now.toDateString())return hm;const y=new Date(now-864e5);if(dt.toDateString()===y.toDateString())return hm;return dt.toLocaleDateString([],{day:'2-digit',month:'2-digit',year:dt.getFullYear()!==now.getFullYear()?'2-digit':undefined})}
 function lastText(c){const m=c.last;if(!m)return'';let t=m.text||(m.media?'['+(cd().media[m.media]||cd().media.media)+']':(m.service?cd().service:''));if(m.out)t=cd().you+': '+t;return t}
 function chatTitle(c){return c.isSelf?cd().saved:c.title}
@@ -84,9 +84,9 @@ chats=r.chats||[];chatsLoaded=true;renderChats()}
 function msgHtml(m){if(m.service&&!m.text)return '<div class="tg-service">'+esc(cd().service)+' · '+esc(fmtDate(m.date))+'</div>';
 let body='';if(m.senderName&&!m.out)body+='<div class="tg-sender">'+esc(m.senderName)+'</div>';
 const mi=m.mediaInfo;
-if(mi&&(mi.kind==='photo'))body+='<div class="tg-media"><img class="tg-lazy" data-src="'+esc(mediaSrc(mi.thumbUrl))+'" data-full="'+esc(mediaSrc(mi.url))+'" alt="" decoding="async"></div>';
-else if(mi&&mi.kind==='video')body+='<div class="tg-media"><video controls preload="none" playsinline data-poster="'+esc(mediaSrc(mi.thumbUrl))+'" src="'+esc(mediaSrc(mi.url))+'"></video></div>';
-else if(mi&&mi.kind==='sticker')body+='<img class="tg-sticker" loading="lazy" src="'+esc(mediaSrc(mi.url))+'" alt="'+esc(mi.alt||'')+'" onerror="this.outerHTML=\'<div>'+esc(cd().media.sticker)+' '+esc(mi.alt||'')+'</div>\'">';
+if(mi&&(mi.kind==='photo'))body+='<button type="button" class="tg-media-ph" data-kind="photo" data-thumb="'+esc(mediaSrc(mi.thumbUrl))+'" data-full="'+esc(mediaSrc(mi.url))+'"><i class="fas fa-image"></i> '+esc(cd().media.photo)+(mi.width?' · '+mi.width+'×'+mi.height:'')+'</button>';
+else if(mi&&mi.kind==='video')body+='<button type="button" class="tg-media-ph" data-kind="video" data-thumb="'+esc(mediaSrc(mi.thumbUrl))+'" data-full="'+esc(mediaSrc(mi.url))+'"><i class="fas fa-play"></i> '+esc(cd().media.video)+(mi.duration?' · '+Math.floor(mi.duration/60)+':'+String(mi.duration%60).padStart(2,'0'):'')+(mi.size?' · '+(mi.size>1048576?(mi.size/1048576).toFixed(1)+' MB':Math.round(mi.size/1024)+' KB'):'')+'</button>';
+else if(mi&&mi.kind==='sticker')body+='<button type="button" class="tg-media-ph" data-kind="sticker" data-full="'+esc(mediaSrc(mi.url))+'"><i class="fas fa-face-smile"></i> '+esc(cd().media.sticker)+' '+esc(mi.alt||'')+'</button>';
 else if(mi&&(mi.kind==='voice'||mi.kind==='audio')){const dur=mi.duration||0;body+='<div class="tg-voice" data-src="'+esc(mediaSrc(mi.url))+'" data-dur="'+dur+'"><button type="button" class="tg-voice-btn"><i class="fas fa-play"></i></button><div class="tg-voice-main"><div class="tg-voice-bars">'+Array.from({length:28},(_,i)=>'<span style="height:'+(6+((i*37)%18))+'px"></span>').join('')+'</div><div class="tg-voice-time">'+esc(cd().media[mi.kind])+(dur?' · '+Math.floor(dur/60)+':'+String(dur%60).padStart(2,'0'):'')+'</div></div></div>'}
 else if(mi)body+='<a class="tg-file" href="'+esc(mediaSrc(mi.url))+'" target="_blank" rel="noopener"><i class="fas fa-file-arrow-down"></i><span>'+esc(mi.fileName||cd().media[mi.kind]||cd().media.file)+(mi.size?'<br><small>'+(mi.size>1048576?(mi.size/1048576).toFixed(1)+' MB':Math.round(mi.size/1024)+' KB')+'</small>':'')+'</span></a>';
 else if(m.media)body+='<div><i class="fas fa-paperclip"></i> '+esc(cd().media[m.media]||cd().media.media)+'</div>';
@@ -134,12 +134,18 @@ tgLogoutBtn.onclick=()=>{const b=document.getElementById('logoutBtn');if(b)b.cli
 tgUnlink2.onclick=()=>tgUnlink.click();
 tgMsgs.addEventListener('click',e=>{const img=e.target.closest('.tg-media img[data-full]');if(!img)return;tgLightbox.innerHTML='<img src="'+img.dataset.full+'" alt="">';tgLightbox.classList.add('open')});
 tgLightbox.onclick=()=>{tgLightbox.classList.remove('open');tgLightbox.innerHTML=''};
-// b152: lazy media (only near viewport), one retry, voice player
-const tgIO=new IntersectionObserver(es=>{for(const e of es){if(!e.isIntersecting)continue;const el=e.target;tgIO.unobserve(el);
-if(el.dataset.src&&!el.src){el.onerror=()=>{if(!el.dataset.retried){el.dataset.retried=1;setTimeout(()=>{el.src=el.dataset.src+(el.dataset.src.includes('?')?'&':'?')+'r=1'},1200)}else if(el.closest('.tg-media'))el.parentNode.innerHTML='<i class="fas fa-image"></i> '+esc(cd().media.photo)};el.src=el.dataset.src}
-if(el.dataset.poster&&!el.poster)el.poster=el.dataset.poster}},{root:null,rootMargin:'300px'});
-function observeLazy(root){(root||document).querySelectorAll('img.tg-lazy:not([data-obs]),video[data-poster]:not([data-obs])').forEach(el=>{el.dataset.obs=1;tgIO.observe(el)})}
-new MutationObserver(()=>observeLazy(document)).observe(document.body,{childList:true,subtree:true});
+// b153: text only — media/avatar load ONLY on click
+document.addEventListener('click',e=>{
+const av=e.target.closest('.tg-ava-load');
+if(av){e.stopPropagation();const url=av.dataset.ava;av.classList.remove('tg-ava-load');av.innerHTML='<i class="fas fa-spinner fa-spin"></i>';
+const img=new Image();img.onload=()=>{av.innerHTML='';img.alt='';av.appendChild(img)};img.onerror=()=>{av.innerHTML='<i class="fas fa-user"></i>'};img.src=url;return}
+const ph=e.target.closest('.tg-media-ph');if(!ph)return;
+const kind=ph.dataset.kind,full=ph.dataset.full,thumb=ph.dataset.thumb;
+ph.outerHTML=kind==='video'
+?'<div class="tg-media"><video controls autoplay playsinline preload="auto" '+(thumb?'poster="'+thumb+'" ':'')+'src="'+full+'"></video></div>'
+:kind==='sticker'?'<img class="tg-sticker" src="'+full+'" alt="">'
+:'<div class="tg-media"><img src="'+(thumb||full)+'" data-full="'+full+'" alt=""></div>';
+});
 let curAudio=null,curVoiceEl=null;
 tgMsgs.addEventListener('click',e=>{const v=e.target.closest('.tg-voice');if(!v)return;const btn=v.querySelector('.tg-voice-btn i');
 if(curVoiceEl===v&&curAudio){if(curAudio.paused){curAudio.play();btn.className='fas fa-pause'}else{curAudio.pause();btn.className='fas fa-play'}return}
