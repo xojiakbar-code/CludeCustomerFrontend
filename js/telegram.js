@@ -40,7 +40,7 @@ configured=!!r.apiConfigured;linked=!!r.linked;
  if(linked){const a=r.account||{};tgStatus.innerHTML='✅ <b>'+d().linked+'</b>: '+esc([a.firstName,a.lastName].filter(Boolean).join(' '))+(a.username?' (@'+esc(a.username)+')':'')+(a.phone?' · '+esc(a.phone):'')}
  else{tgStatus.textContent='○ '+d().not;if(r.pendingStage)step=r.pendingStage}
  tr();
-}catch(e){tgStatus.textContent=d().err}}
+}catch(e){tgStatus.textContent=d().err}finally{document.body.classList.toggle('tg-linked',!!linked);document.body.classList.remove('tg-checking')}}
 async function busy(btn,label,fn){const old=btn.textContent;btn.disabled=true;btn.textContent=label;try{const r=await fn();if(r&&r.success===false)throw r}catch(e){tgStatus.textContent='⚠ '+errText(e);if(e&&e.code==='api_not_configured'){load()}if(e&&(e.code==='session_expired'||e.code==='code_expired')){step='phone'}}btn.disabled=false;btn.textContent=old;tr()}
 function sendCode(btn){return busy(btn,d().sending,async()=>{const local=localNumber();if(local.length<7)throw{code:'phone_invalid'};let r=await tgPost('/api/telegram-account/phone',{phone:local,countryCode:tgCountry.value});
 if(r&&r.code==='api_not_configured'){await new Promise(s=>setTimeout(s,700));r=await tgPost('/api/telegram-account/phone',{phone:local,countryCode:tgCountry.value})}tgStatus.textContent='📩 '+d().codeSent+(r.phone?' ('+r.phone+')':'');step='code';setTimeout(()=>tgCode.focus(),50);return r})}
@@ -53,7 +53,7 @@ tgPhone.onkeydown=e=>{if(e.key==='Enter')tgSendCode.click()};
 tgCode.onkeydown=e=>{if(e.key==='Enter')tgVerifyCode.click()};
 tgPassword.onkeydown=e=>{if(e.key==='Enter')tgVerifyPass.click()};
 tgUnlink.onclick=async()=>{await API.request('/api/telegram-account',{method:'DELETE'},0,false);step='phone';load()};
-tgRefresh.onclick=load;tgRefresh2.onclick=load;document.addEventListener('i18n:language-changed',load);load();
+tgRefresh.onclick=load;tgRefresh2.onclick=load;document.addEventListener('i18n:language-changed',load);
 
 // ---- b150: chats list / messages / send ----
 const CL={
@@ -131,5 +131,5 @@ document.body.classList.toggle('tg-linked',!!linked);
 const _load2=load;load=async function(){await _load2();document.body.classList.toggle('tg-linked',!!linked)};
 tgLogoutBtn.onclick=()=>{const b=document.getElementById('logoutBtn');if(b)b.click()};
 tgUnlink2.onclick=()=>tgUnlink.click();
-// b154: chats/text only — media never loads or opens
-load(); // re-run through hook so chats open when already linked
+// b155: skeleton first, check linked, then chats or link form
+load();
