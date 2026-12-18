@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="uz" data-theme="dark">
 <head>
-    <script src="js/brand-boot.js?v=20261218b156"></script>
+    <script src="js/brand-boot.js?v=20261218b157"></script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>CludeCRM - Telegram</title>
@@ -24,12 +24,12 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
 
-    <link rel="stylesheet" href="css/style.css?v=20261218b156" />
+    <link rel="stylesheet" href="css/style.css?v=20261218b157" />
     <link rel="stylesheet" href="css/input.css" />
     <link rel="stylesheet" href="css/modal.css" />
     <link rel="stylesheet" href="css/responsive.css" />
     <link rel="stylesheet" href="css/theme.css" />
-    <link rel="stylesheet" href="css/sidebar.css?v=20261218b156" />
+    <link rel="stylesheet" href="css/sidebar.css?v=20261218b157" />
     <style>
         /* ============================================================
            NOTIFICATIONS PAGE STYLES - ADMIN CUSTOMER
@@ -453,14 +453,14 @@
         }
     .tg-voice{display:flex;gap:10px;align-items:center;min-width:230px}.tg-voice-btn{width:42px;height:42px;min-width:42px;border-radius:50%;border:none;background:#229ED9;color:#fff;cursor:pointer;font-size:15px}.tg-voice-bars{display:flex;gap:2px;align-items:center;height:26px}.tg-voice-bars span{width:3px;border-radius:2px;background:currentColor;opacity:.35}.tg-voice-bars span.on{opacity:1;background:#229ED9}.tg-voice-time{font-size:12px;opacity:.75}.tg-media img{background:var(--bg-hover);min-height:120px}.tg-media-ph{display:flex;gap:8px;align-items:center;border:1px dashed currentColor;background:transparent;color:inherit;border-radius:12px;padding:10px 14px;cursor:default;font:inherit;opacity:.85;user-select:text}.tg-ava img{width:100%;height:100%;object-fit:cover;border-radius:50%}
 </style>
-    <link rel="stylesheet" href="css/skeleton.css?v=20261218b156" />
+    <link rel="stylesheet" href="css/skeleton.css?v=20261218b157" />
     <!-- b144 i18n: til birinchi chizilishdan oldin qo'llanadi (UZ flash yo'q) -->
     <script>try{var __lang=localStorage.getItem('admin-language');if(__lang&&__lang!=='uz'){document.documentElement.classList.add('i18n-pending');document.documentElement.lang=__lang;setTimeout(function(){document.documentElement.classList.remove('i18n-pending')},1500);}}catch(e){}</script>
     <style>html.i18n-pending body{visibility:hidden;animation:i18nGateRelease 0s 1.6s forwards}@keyframes i18nGateRelease{to{visibility:visible}}</style>
-    <script src="js/i18n-dict.js?v=20261218b156"></script>
-    <script src="js/i18n.js?v=20261218b156"></script>
-    <link rel="stylesheet" href="css/pull-refresh.css?v=20261218b156">
-    <link rel="stylesheet" href="css/phone.css?v=20261218b156">
+    <script src="js/i18n-dict.js?v=20261218b157"></script>
+    <script src="js/i18n.js?v=20261218b157"></script>
+    <link rel="stylesheet" href="css/pull-refresh.css?v=20261218b157">
+    <link rel="stylesheet" href="css/phone.css?v=20261218b157">
 </head>
 <body class="tg-checking">
     <div class="app-container">
@@ -505,7 +505,7 @@
                 <a href="map.html" class="nav-link"><i class="fas fa-map-location-dot"></i> <span>Xarita</span></a>
                
                 <a href="all.html" class="nav-link">
-                    <img class="luna-nav-logo" src="assets/luna-logo.png?v=20261218b156" alt="Luna"> <span>Luna</span>
+                    <img class="luna-nav-logo" src="assets/luna-logo.png?v=20261218b157" alt="Luna"> <span>Luna</span>
                 </a>
                 <a href="telegram.html" class="nav-link active"><i class="fab fa-telegram"></i> <span>Telegram</span></a>
                 <a href="notifications.html" class="nav-link"><i class="fas fa-bell"></i> Bildirishnomalar</a>
@@ -642,6 +642,13 @@ body.tg-checking .tg-card{display:none}
 .tg-list-head .tg-icon-btn,.tg-list-head .tg-logout-btn{display:inline-flex !important;visibility:visible !important;opacity:1 !important;flex-shrink:0}
 .tg-list-head h3{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:768px){.tg-section{padding:10px}.tg-chats.open{height:auto;min-height:0}.tg-logout-btn span{display:none}.tg-logout-btn{padding:0 11px}}
+/* b157: hamburger sidebar must open on phone (inline display:none above killed .open) */
+@media(max-width:768px){
+html body .app-container .sidebar{display:flex !important;flex-direction:column;position:fixed !important;top:0;left:0;bottom:0;width:min(82vw,300px);height:100dvh;z-index:1000;transform:translateX(-105%);transition:transform .25s ease;visibility:hidden}
+html body .app-container .sidebar.open{transform:translateX(0);visibility:visible;box-shadow:4px 0 30px rgba(0,0,0,.35)}
+html body .app-container .sidebar-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:999;opacity:0;pointer-events:none;transition:opacity .25s ease;display:block !important}
+html body .app-container .sidebar-overlay.show{opacity:1;pointer-events:auto}
+}
 </style>
 <div class="tg-card">
 <div style="font-size:44px;color:#229ED9"><i class="fab fa-telegram"></i></div>
@@ -709,13 +716,13 @@ body.tg-checking .tg-card{display:none}
     <script>
         window.__API_BASE_URL__ = 'https://cloud-api-lb.xojiakbarxasanboyev28.workers.dev';
     </script>
-    <script src="js/api.js?v=20261218b156"></script>
-    <script src="js/auth.js?v=20261218b156"></script>
-    <script src="js/theme.js?v=20261218b156"></script>
-    <script src="js/utils.js?v=20261218b156"></script>
-    <script src="js/telegram.js?v=20261218b156"></script>
+    <script src="js/api.js?v=20261218b157"></script>
+    <script src="js/auth.js?v=20261218b157"></script>
+    <script src="js/theme.js?v=20261218b157"></script>
+    <script src="js/utils.js?v=20261218b157"></script>
+    <script src="js/telegram.js?v=20261218b157"></script>
     <script src="js/push.js"></script>
-    <script src="js/pull-refresh.js?v=20261218b156"></script>
-    <script src="js/phone.js?v=20261218b156"></script>
+    <script src="js/pull-refresh.js?v=20261218b157"></script>
+    <script src="js/phone.js?v=20261218b157"></script>
 </body>
 </html>

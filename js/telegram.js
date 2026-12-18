@@ -24,16 +24,19 @@ function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt
 // All telegram-account calls go straight to Render, bypassing the LB.
 const TG_BASE='https://cludecustomerbackend.onrender.com';
 async function tgReq(path,opts){opts=opts||{};let last=null;
-for(let i=0;i<4;i++){try{const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),60000);
+// b157: AUTH_KEY_DUPLICATED clears only when the other server's pooled
+// client idles out (~2min) — keep auto-retrying much longer for that code.
+for(let i=0;i<10;i++){try{const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),60000);
 const r=await fetch(TG_BASE+path,{method:opts.method||'GET',mode:'cors',credentials:'include',signal:ctl.signal,headers:{'Content-Type':'application/json','Accept':'application/json','Authorization':API.getToken()?'Bearer '+API.getToken():''},body:opts.body});
 clearTimeout(to);let data=null;try{data=await r.json()}catch(_){}
 last=data&&typeof data==='object'?data:{success:false,status:r.status};
 if(r.status&&last.status==null)last.status=r.status;
 if(last.success!==false)return last;
-const retryable=r.status===502||r.status===503||r.status===504||last.code==='auth_key_duplicated'||last.code==='server_unavailable';
-if(!retryable||i===3)return last;
+const dup=last.code==='auth_key_duplicated';
+const retryable=r.status===502||r.status===503||r.status===504||dup||last.code==='server_unavailable';
+if(!retryable||i===(dup?9:3))return last;
 }catch(e){last={success:false,status:0,networkError:true,timeout:e&&e.name==='AbortError'};if(i===3)return last}
-await new Promise(s2=>setTimeout(s2,1500*(i+1)))}
+await new Promise(s2=>setTimeout(s2,last&&last.code==='auth_key_duplicated'?Math.min(15000,3000*(i+1)):1500*(i+1)))}
 return last}
 // Header buttons must never disappear after load/render/error.
 function ensureHead(){try{tgChatsTitle.textContent=cd().chats;
