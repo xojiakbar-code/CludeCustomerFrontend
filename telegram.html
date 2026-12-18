@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="uz" data-theme="dark">
 <head>
-    <script src="js/brand-boot.js?v=20261218b160"></script>
+    <script src="js/brand-boot.js?v=20261218b161"></script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>CludeCRM - Poof</title>
@@ -24,12 +24,12 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
 
-    <link rel="stylesheet" href="css/style.css?v=20261218b160" />
+    <link rel="stylesheet" href="css/style.css?v=20261218b161" />
     <link rel="stylesheet" href="css/input.css" />
     <link rel="stylesheet" href="css/modal.css" />
     <link rel="stylesheet" href="css/responsive.css" />
     <link rel="stylesheet" href="css/theme.css" />
-    <link rel="stylesheet" href="css/sidebar.css?v=20261218b160" />
+    <link rel="stylesheet" href="css/sidebar.css?v=20261218b161" />
     <style>
         /* ============================================================
            NOTIFICATIONS PAGE STYLES - ADMIN CUSTOMER
@@ -452,15 +452,56 @@
             }
         }
     .tg-voice{display:flex;gap:10px;align-items:center;min-width:230px}.tg-voice-btn{width:42px;height:42px;min-width:42px;border-radius:50%;border:none;background:#229ED9;color:#fff;cursor:pointer;font-size:15px}.tg-voice-bars{display:flex;gap:2px;align-items:center;height:26px}.tg-voice-bars span{width:3px;border-radius:2px;background:currentColor;opacity:.35}.tg-voice-bars span.on{opacity:1;background:#229ED9}.tg-voice-time{font-size:12px;opacity:.75}.tg-media img{background:var(--bg-hover);min-height:120px}.tg-media-ph{display:flex;gap:8px;align-items:center;border:1px dashed currentColor;background:transparent;color:inherit;border-radius:12px;padding:10px 14px;cursor:default;font:inherit;opacity:.85;user-select:text}.tg-ava img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+
+/* b161 Poof phone: all-country searchable picker, Apple black/white */
+.tg-section{overflow-y:auto !important}body.tg-linked .tg-section,body.tg-checking .tg-section{overflow:hidden !important}.tg-card{overflow:visible !important;max-width:560px !important;border-radius:24px;padding:28px !important;box-shadow:0 18px 50px rgba(0,0,0,.14)}
+.tg-card>div:first-child,.tg-card h3,.tg-card #tgDesc{text-align:center}
+.tg-card h3{font-size:24px;letter-spacing:-.02em;margin:12px 0 6px}
+#tgStatus{text-align:center}
+.tg-phone-box{position:relative;border:1.5px solid #d1d1d6;border-radius:16px;background:#fff;color:#000;overflow:visible;transition:border-color .15s,box-shadow .15s}
+.tg-phone-box:focus-within{border-color:#000;box-shadow:0 0 0 3px rgba(0,0,0,.08)}
+[data-theme="dark"] .tg-phone-box{background:#1c1c1e;color:#fff;border-color:#48484a}
+[data-theme="dark"] .tg-phone-box:focus-within{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.12)}
+.tg-country-btn{width:100%;min-height:56px;display:flex;align-items:center;gap:12px;padding:0 16px;border:0;background:transparent;color:inherit;font:inherit;font-size:17px;cursor:pointer;text-align:left}
+.tg-flag{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:24px;line-height:1;filter:none !important;opacity:1 !important}
+.tg-country-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tg-country-btn .fa-chevron-down{font-size:13px;opacity:.55;transition:transform .18s}
+.tg-phone-box.open .fa-chevron-down{transform:rotate(180deg)}
+.tg-phone-divider{height:1px;background:#d1d1d6;margin:0 16px}
+[data-theme="dark"] .tg-phone-divider{background:#48484a}
+.tg-phone-line{display:flex;align-items:center;min-height:56px;padding:0 16px;gap:12px}
+.tg-dial{font-size:17px;white-space:nowrap}
+.tg-phone-sep{width:1px;height:28px;background:#d1d1d6;flex:0 0 1px}
+[data-theme="dark"] .tg-phone-sep{background:#48484a}
+.tg-phone-line #tgPhone{flex:1;min-width:0;border:0 !important;outline:0;background:transparent !important;color:inherit;font-size:17px;padding:0;min-height:0}
+.tg-country-menu{position:absolute;left:-1.5px;right:-1.5px;top:64px;z-index:50;background:#fff;color:#000;border:1px solid #d1d1d6;border-radius:16px;box-shadow:0 18px 45px rgba(0,0,0,.22);overflow:hidden;display:none}
+[data-theme="dark"] .tg-country-menu{background:#1c1c1e;color:#fff;border-color:#48484a}
+.tg-phone-box.open .tg-country-menu{display:block}
+.tg-country-search{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #e5e5ea}
+[data-theme="dark"] .tg-country-search{border-color:#38383a}
+.tg-country-search i{opacity:.5}
+.tg-country-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:16px}
+.tg-country-list{max-height:min(330px,48dvh);overflow-y:auto;overscroll-behavior:contain;padding:6px;scrollbar-width:thin}
+.tg-country-item{width:100%;display:flex;align-items:center;gap:12px;padding:10px 12px;border:0;border-radius:11px;background:transparent;color:inherit;font:inherit;font-size:16px;cursor:pointer;text-align:left}
+.tg-country-item:hover,.tg-country-item.active{background:#f2f2f7}
+[data-theme="dark"] .tg-country-item:hover,[data-theme="dark"] .tg-country-item.active{background:#2c2c2e}
+.tg-country-item.selected{background:#000;color:#fff}
+[data-theme="dark"] .tg-country-item.selected{background:#fff;color:#000}
+.tg-country-item .tg-country-name{flex:1}
+.tg-country-code{opacity:.62;font-variant-numeric:tabular-nums}
+.tg-country-empty{padding:22px;text-align:center;opacity:.6}
+.tg-btn-primary{background:#000 !important;color:#fff !important;border-radius:14px;min-height:52px;font-size:16px}
+[data-theme="dark"] .tg-btn-primary{background:#fff !important;color:#000 !important}
+@media(max-width:560px){.tg-card{padding:20px 16px;border-radius:20px}.tg-country-list{max-height:42dvh}}
 </style>
-    <link rel="stylesheet" href="css/skeleton.css?v=20261218b160" />
+    <link rel="stylesheet" href="css/skeleton.css?v=20261218b161" />
     <!-- b144 i18n: til birinchi chizilishdan oldin qo'llanadi (UZ flash yo'q) -->
     <script>try{var __lang=localStorage.getItem('admin-language');if(__lang&&__lang!=='uz'){document.documentElement.classList.add('i18n-pending');document.documentElement.lang=__lang;setTimeout(function(){document.documentElement.classList.remove('i18n-pending')},1500);}}catch(e){}</script>
     <style>html.i18n-pending body{visibility:hidden;animation:i18nGateRelease 0s 1.6s forwards}@keyframes i18nGateRelease{to{visibility:visible}}</style>
-    <script src="js/i18n-dict.js?v=20261218b160"></script>
-    <script src="js/i18n.js?v=20261218b160"></script>
-    <link rel="stylesheet" href="css/pull-refresh.css?v=20261218b160">
-    <link rel="stylesheet" href="css/phone.css?v=20261218b160">
+    <script src="js/i18n-dict.js?v=20261218b161"></script>
+    <script src="js/i18n.js?v=20261218b161"></script>
+    <link rel="stylesheet" href="css/pull-refresh.css?v=20261218b161">
+    <link rel="stylesheet" href="css/phone.css?v=20261218b161">
 </head>
 <body class="tg-checking">
     <div class="app-container">
@@ -505,9 +546,9 @@
                 <a href="map.html" class="nav-link"><i class="fas fa-map-location-dot"></i> <span>Xarita</span></a>
                
                 <a href="all.html" class="nav-link">
-                    <img class="luna-nav-logo" src="assets/luna-logo.png?v=20261218b160" alt="Luna"> <span>Luna</span>
+                    <img class="luna-nav-logo" src="assets/luna-logo.png?v=20261218b161" alt="Luna"> <span>Luna</span>
                 </a>
-                <a href="telegram.html" class="nav-link active"><img class="poof-nav-logo" width="24" height="24" src="assets/poof-logo.svg?v=20261218b160" alt="Poof"> <span>Poof</span></a>
+                <a href="telegram.html" class="nav-link active"><img class="poof-nav-logo" width="24" height="24" src="assets/poof-logo.svg?v=20261218b161" alt="Poof"> <span>Poof</span></a>
                 <a href="notifications.html" class="nav-link"><i class="fas fa-bell"></i> Bildirishnomalar</a>
                 <a href="settings.html" class="nav-link">
                     <i class="fas fa-cog"></i> <span data-i18n="settings">Sozlamalar</span>
@@ -533,7 +574,7 @@
                         <i class="fas fa-bars"></i>
                     </button>
                     <div>
-                        <h2><img class="poof-head-logo" src="assets/poof-logo.svg?v=20261218b160" alt="Poof"> Poof</h2>
+                        <h2><img class="poof-head-logo" src="assets/poof-logo.svg?v=20261218b161" alt="Poof"> Poof</h2>
                         <p class="text-muted">Barcha xabarlar va bildirishnomalar</p>
                     </div>
                 </div>
@@ -655,7 +696,7 @@ html body .app-container .sidebar-overlay.show{opacity:1;pointer-events:auto}
 }
 </style>
 <div class="tg-card">
-<div><img src="assets/poof-logo.svg?v=20261218b160" alt="Poof" style="width:64px;height:64px"></div>
+<div><img src="assets/poof-logo.svg?v=20261218b161" alt="Poof" style="width:64px;height:64px"></div>
 <h3 id="tgTitle">Poof akkauntni bog'lash</h3>
 <p id="tgDesc" style="color:var(--text-muted);line-height:1.6"></p>
 <div id="tgStatus" style="margin:16px 0">Yuklanmoqda...</div>
@@ -663,9 +704,19 @@ html body .app-container .sidebar-overlay.show{opacity:1;pointer-events:auto}
 
 <div id="tgPhoneStep">
 <label id="tgPhoneLabel" class="tg-label" for="tgPhone"></label>
-<div class="tg-phone-row">
-<select id="tgCountry" class="tg-input tg-cc" aria-label="Country code"></select>
-<input id="tgPhone" class="tg-input" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="90 123 45 67">
+<div class="tg-phone-box" id="tgPhoneBox">
+<button id="tgCountryBtn" class="tg-country-btn" type="button" aria-haspopup="listbox" aria-expanded="false">
+<span class="tg-flag" id="tgCountryFlag">🇺🇿</span><span class="tg-country-name" id="tgCountryName">O'zbekiston</span><i class="fas fa-chevron-down"></i>
+</button>
+<div class="tg-country-menu" id="tgCountryMenu">
+<div class="tg-country-search"><i class="fas fa-magnifying-glass"></i><input id="tgCountrySearch" type="search" autocomplete="off" placeholder="Davlat yoki kod qidirish"></div>
+<div class="tg-country-list" id="tgCountryList" role="listbox"></div>
+</div>
+<div class="tg-phone-divider"></div>
+<div class="tg-phone-line"><span class="tg-dial" id="tgDial">+998</span><span class="tg-phone-sep"></span>
+<input id="tgPhone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="90 123 45 67" aria-label="Telefon raqam">
+</div>
+<input id="tgCountry" type="hidden" value="998">
 </div>
 <div class="tg-actions">
 <button id="tgSendCode" class="btn-primary tg-btn tg-btn-primary"></button>
@@ -719,13 +770,13 @@ html body .app-container .sidebar-overlay.show{opacity:1;pointer-events:auto}
     <script>
         window.__API_BASE_URL__ = 'https://cloud-api-lb.xojiakbarxasanboyev28.workers.dev';
     </script>
-    <script src="js/api.js?v=20261218b160"></script>
-    <script src="js/auth.js?v=20261218b160"></script>
-    <script src="js/theme.js?v=20261218b160"></script>
-    <script src="js/utils.js?v=20261218b160"></script>
-    <script src="js/telegram.js?v=20261218b160"></script>
+    <script src="js/api.js?v=20261218b161"></script>
+    <script src="js/auth.js?v=20261218b161"></script>
+    <script src="js/theme.js?v=20261218b161"></script>
+    <script src="js/utils.js?v=20261218b161"></script>
+    <script src="js/telegram.js?v=20261218b161"></script>
     <script src="js/push.js"></script>
-    <script src="js/pull-refresh.js?v=20261218b160"></script>
-    <script src="js/phone.js?v=20261218b160"></script>
+    <script src="js/pull-refresh.js?v=20261218b161"></script>
+    <script src="js/phone.js?v=20261218b161"></script>
 </body>
 </html>
