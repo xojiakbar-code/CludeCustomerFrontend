@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="uz" data-theme="dark">
 <head>
-    <script src="js/brand-boot.js?v=20261218b146"></script>
+    <script src="js/brand-boot.js?v=20261218b150"></script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>CludeCRM - Telegram</title>
@@ -24,12 +24,12 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
 
-    <link rel="stylesheet" href="css/style.css?v=20261218b146" />
+    <link rel="stylesheet" href="css/style.css?v=20261218b150" />
     <link rel="stylesheet" href="css/input.css" />
     <link rel="stylesheet" href="css/modal.css" />
     <link rel="stylesheet" href="css/responsive.css" />
     <link rel="stylesheet" href="css/theme.css" />
-    <link rel="stylesheet" href="css/sidebar.css?v=20261218b146" />
+    <link rel="stylesheet" href="css/sidebar.css?v=20261218b150" />
     <style>
         /* ============================================================
            NOTIFICATIONS PAGE STYLES - ADMIN CUSTOMER
@@ -452,14 +452,14 @@
             }
         }
     </style>
-    <link rel="stylesheet" href="css/skeleton.css?v=20261218b146" />
+    <link rel="stylesheet" href="css/skeleton.css?v=20261218b150" />
     <!-- b144 i18n: til birinchi chizilishdan oldin qo'llanadi (UZ flash yo'q) -->
     <script>try{var __lang=localStorage.getItem('admin-language');if(__lang&&__lang!=='uz'){document.documentElement.classList.add('i18n-pending');document.documentElement.lang=__lang;setTimeout(function(){document.documentElement.classList.remove('i18n-pending')},1500);}}catch(e){}</script>
     <style>html.i18n-pending body{visibility:hidden;animation:i18nGateRelease 0s 1.6s forwards}@keyframes i18nGateRelease{to{visibility:visible}}</style>
-    <script src="js/i18n-dict.js?v=20261218b146"></script>
-    <script src="js/i18n.js?v=20261218b146"></script>
-    <link rel="stylesheet" href="css/pull-refresh.css?v=20261218b146">
-    <link rel="stylesheet" href="css/phone.css?v=20261218b146">
+    <script src="js/i18n-dict.js?v=20261218b150"></script>
+    <script src="js/i18n.js?v=20261218b150"></script>
+    <link rel="stylesheet" href="css/pull-refresh.css?v=20261218b150">
+    <link rel="stylesheet" href="css/phone.css?v=20261218b150">
 </head>
 <body>
     <div class="app-container">
@@ -504,7 +504,7 @@
                 <a href="map.html" class="nav-link"><i class="fas fa-map-location-dot"></i> <span>Xarita</span></a>
                
                 <a href="all.html" class="nav-link">
-                    <img class="luna-nav-logo" src="assets/luna-logo.png?v=20261218b146" alt="Luna"> <span>Luna</span>
+                    <img class="luna-nav-logo" src="assets/luna-logo.png?v=20261218b150" alt="Luna"> <span>Luna</span>
                 </a>
                 <a href="telegram.html" class="nav-link active"><i class="fab fa-telegram"></i> <span>Telegram</span></a>
                 <a href="notifications.html" class="nav-link"><i class="fas fa-bell"></i> Bildirishnomalar</a>
@@ -554,9 +554,9 @@
                 </div>
             </header>
 
-            <section style="padding:20px;max-width:760px;margin:0 auto;width:100%;box-sizing:border-box">
+            <section style="padding:20px;max-width:1180px;margin:0 auto;width:100%;box-sizing:border-box">
 <style>
-.tg-card{background:var(--bg-card);border:1px solid var(--border-color);border-radius:18px;padding:24px}
+.tg-card{max-width:760px;margin:0 auto;background:var(--bg-card);border:1px solid var(--border-color);border-radius:18px;padding:24px}
 .tg-label{display:block;margin:14px 0 6px;font-weight:600}
 .tg-input{width:100%;box-sizing:border-box;min-height:46px;padding:0 14px;border-radius:11px;border:1px solid var(--border-color);background:var(--bg-secondary,var(--bg-card));color:inherit;font-size:16px;min-width:0}
 .tg-phone-row{display:flex;gap:8px}
@@ -567,6 +567,47 @@
 .tg-btn-ghost{background:transparent;border:1px solid var(--border-color);color:inherit}
 .tg-btn-danger{background:transparent;border:1px solid rgba(255,69,58,.6);color:#ff6961}
 .tg-btn:disabled{opacity:.6;cursor:wait}
+
+/* b150 chats */
+.tg-chats{margin-top:16px;background:var(--bg-card);border:1px solid var(--border-color);border-radius:18px;overflow:hidden;display:none}
+.tg-chats.open{display:flex;height:min(72vh,760px);min-height:480px}
+.tg-list{flex:0 0 340px;width:340px;border-right:1px solid var(--border-color);display:flex;flex-direction:column;min-height:0}
+.tg-list-head{padding:14px;border-bottom:1px solid var(--border-color);display:flex;gap:8px;align-items:center}
+.tg-list-head h3{margin:0;font-size:16px;flex:1}
+.tg-search{width:100%;box-sizing:border-box;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--border-color);background:var(--bg-secondary,var(--bg-card));color:inherit;font-size:14px}
+.tg-icon-btn{width:40px;height:40px;min-width:40px;border-radius:50%;border:1px solid var(--border-color);background:transparent;color:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.tg-icon-btn:hover{background:var(--bg-hover)}
+.tg-rows{overflow-y:auto;flex:1;min-height:0}
+.tg-row{display:flex;gap:10px;padding:10px 12px;cursor:pointer;border-bottom:1px solid var(--border-color);align-items:center}
+.tg-row:hover{background:var(--bg-hover)}
+.tg-row.active{background:var(--bg-hover)}
+.tg-ava{width:46px;height:46px;min-width:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:16px;position:relative}
+.tg-online{position:absolute;right:0;bottom:0;width:12px;height:12px;border-radius:50%;background:#34c759;border:2px solid var(--bg-card)}
+.tg-row-main{flex:1;min-width:0}
+.tg-row-top{display:flex;gap:6px;align-items:center}
+.tg-row-title{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.tg-row-date{font-size:11px;color:var(--text-muted);white-space:nowrap}
+.tg-row-last{font-size:13px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.tg-unread{background:#229ED9;color:#fff;border-radius:999px;min-width:20px;height:20px;padding:0 6px;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.tg-pane{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+.tg-pane-head{padding:10px 14px;border-bottom:1px solid var(--border-color);display:flex;align-items:center;gap:10px;min-height:66px;box-sizing:border-box}
+.tg-pane-title{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tg-pane-sub{font-size:12px;color:var(--text-muted)}
+.tg-msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:6px;min-height:0}
+.tg-bubble{max-width:72%;padding:8px 12px;border-radius:16px;line-height:1.45;word-break:break-word;white-space:pre-wrap;background:var(--bg-hover);align-self:flex-start;border-bottom-left-radius:6px}
+.tg-bubble.out{align-self:flex-end;background:#229ED9;color:#fff;border-bottom-left-radius:16px;border-bottom-right-radius:6px}
+.tg-bubble .tg-sender{font-size:12px;font-weight:700;color:#229ED9;margin-bottom:2px}
+.tg-bubble .tg-time{font-size:11px;opacity:.65;text-align:right;margin-top:3px}
+.tg-service{align-self:center;font-size:12px;color:var(--text-muted);background:var(--bg-hover);padding:4px 12px;border-radius:999px}
+.tg-composer{display:flex;gap:8px;padding:12px;border-top:1px solid var(--border-color);align-items:flex-end}
+.tg-composer textarea{flex:1;resize:none;min-height:44px;max-height:120px;padding:11px 14px;border-radius:14px;border:1px solid var(--border-color);background:var(--bg-secondary,var(--bg-card));color:inherit;font:inherit;font-size:15px;box-sizing:border-box}
+.tg-send{width:46px;height:46px;min-width:46px;border-radius:50%;border:0;background:#229ED9;color:#fff;cursor:pointer;font-size:16px}
+.tg-send:disabled{opacity:.55;cursor:wait}
+.tg-empty{padding:36px 20px;text-align:center;color:var(--text-muted);line-height:1.6}
+.tg-back{display:none}
+.tg-skel{height:66px;border-bottom:1px solid var(--border-color);padding:10px 12px;box-sizing:border-box}
+.tg-skel div{height:14px;border-radius:7px;background:var(--bg-hover);margin-bottom:8px}
+@media(max-width:768px){.tg-chats.open{height:calc(100dvh - 190px);min-height:420px}.tg-list{flex:1;width:auto;border-right:0}.tg-pane{display:none}.tg-chats.chat-open .tg-list{display:none}.tg-chats.chat-open .tg-pane{display:flex}.tg-back{display:inline-flex}.tg-bubble{max-width:86%}}
 @media(max-width:480px){.tg-cc{flex-basis:118px;width:118px}.tg-btn{padding:0 12px}}
 </style>
 <div class="tg-card">
@@ -608,20 +649,40 @@
 <button id="tgUnlink" class="tg-btn tg-btn-danger" type="button"></button>
 </div>
 <p id="tgHint" style="color:var(--text-muted);font-size:13px;line-height:1.6;margin-top:16px"></p>
-</div></section>
+</div>
+<div class="tg-chats" id="tgChats">
+  <div class="tg-list">
+    <div class="tg-list-head"><h3 id="tgChatsTitle">Chatlar</h3><button id="tgChatsRefresh" class="tg-icon-btn" type="button" aria-label="Refresh"><i class="fas fa-rotate-right"></i></button></div>
+    <div style="padding:10px 12px 4px"><input id="tgChatSearch" class="tg-search" type="search"></div>
+    <div class="tg-rows" id="tgChatRows"></div>
+  </div>
+  <div class="tg-pane">
+    <div class="tg-pane-head">
+      <button id="tgChatBack" class="tg-icon-btn tg-back" type="button" aria-label="Back"><i class="fas fa-arrow-left"></i></button>
+      <div id="tgPaneAva"></div>
+      <div style="min-width:0"><div class="tg-pane-title" id="tgPaneTitle"></div><div class="tg-pane-sub" id="tgPaneSub"></div></div>
+    </div>
+    <div class="tg-msgs" id="tgMsgs"></div>
+    <div class="tg-composer" id="tgComposer" style="display:none">
+      <textarea id="tgMsgInput" rows="1"></textarea>
+      <button id="tgMsgSend" class="tg-send" type="button" aria-label="Send"><i class="fas fa-paper-plane"></i></button>
+    </div>
+  </div>
+</div>
+</section>
         </main>
     </div>
 
     <script>
         window.__API_BASE_URL__ = 'https://cloud-api-lb.xojiakbarxasanboyev28.workers.dev';
     </script>
-    <script src="js/api.js?v=20261218b146"></script>
-    <script src="js/auth.js?v=20261218b146"></script>
-    <script src="js/theme.js?v=20261218b146"></script>
-    <script src="js/utils.js?v=20261218b146"></script>
-    <script src="js/telegram.js?v=20261218b149"></script>
+    <script src="js/api.js?v=20261218b150"></script>
+    <script src="js/auth.js?v=20261218b150"></script>
+    <script src="js/theme.js?v=20261218b150"></script>
+    <script src="js/utils.js?v=20261218b150"></script>
+    <script src="js/telegram.js?v=20261218b150"></script>
     <script src="js/push.js"></script>
-    <script src="js/pull-refresh.js?v=20261218b146"></script>
-    <script src="js/phone.js?v=20261218b146"></script>
+    <script src="js/pull-refresh.js?v=20261218b150"></script>
+    <script src="js/phone.js?v=20261218b150"></script>
 </body>
 </html>
