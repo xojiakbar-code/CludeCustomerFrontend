@@ -144,6 +144,7 @@
     'history': '<path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3.5 2"/>',
     'messages-square': '<path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/><path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"/>',
     'message-circle': '<path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/>',
+    'clock': '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
     'send': '<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>',
     'message-square': '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
     'pencil': '<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/>',
@@ -652,7 +653,7 @@
       <div class="ai-luna-hero"><img class="luna-logo-img" src="assets/luna-logo.png?v=20261216b63" alt="Luna"></div>
       <p>CRM bo'yicha savol bering yoki buyruq yozing — Luna reja tuzib, qadam-baqadam bajaradi va har bir qadamni ko'rsatib turadi.</p>
       ${configured ? `<div class="ai-chips">
-        ${[['triangle-alert', "Qarzdorlarni ko'rsat"], ['calendar-check', 'Bugungi davomat qanday?'], ['chart-column', 'Shu oy daromad qancha?'], ['chart-pie', "To'lov usullari ulushini grafik qil"], ['image-search', 'Toshkent rasmini topib ber'], ['image-plus', "O'quv markazi uchun rasm generatsiya qil"], ['messages-square', "Poof chatlarimni ko'rsat"], ['message-circle', "Poofda kimdir xabar yozdimi, tekshir"]].map(([ic, c]) => `<button class="ai-chip" data-chip="${esc(t82(c))}">${icon(ic, 15)}${esc(t82(c))}</button>`).join('')}
+        ${[['triangle-alert', "Qarzdorlarni ko'rsat"], ['calendar-check', 'Bugungi davomat qanday?'], ['chart-column', 'Shu oy daromad qancha?'], ['chart-pie', "To'lov usullari ulushini grafik qil"], ['image-search', 'Toshkent rasmini topib ber'], ['image-plus', "O'quv markazi uchun rasm generatsiya qil"], ['messages-square', "Poof chatlarimni ko'rsat"], ['message-circle', "Poofda kimdir xabar yozdimi, tekshir"], ['clock', "Soat 22:47 da Poofda clude_crm ga 'Poof' deb yozib qo'y"]].map(([ic, c]) => `<button class="ai-chip" data-chip="${esc(t82(c))}">${icon(ic, 15)}${esc(t82(c))}</button>`).join('')}
       </div>` : `<div class="ai-setup">
         <strong>Avval AI ni ulang (bepul):</strong>
         <ol>
