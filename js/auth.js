@@ -203,6 +203,7 @@ const Auth = {
                 sessionStorage.setItem('customerToken', data.token);
                 sessionStorage.setItem('customerUser', JSON.stringify(data.user));
                 localStorage.setItem('customerLastAuth', Date.now().toString());
+                try { localStorage.setItem('cludeBrandCache', JSON.stringify({ brandName: data.user.brandName || data.user.brandname, logo: data.user.logo || null, avatar: data.user.avatar || null, fullName: data.user.fullName || data.user.fullname, schoolName: data.user.schoolName || data.user.schoolname })); } catch (e) {}
 
                 localStorage.removeItem('redirectUrl');
                 sessionStorage.removeItem('redirectUrl');
@@ -236,6 +237,7 @@ const Auth = {
         // Barcha saqlangan ma'lumotlarni o'chirish
         localStorage.removeItem('customerToken');
         localStorage.removeItem('customerUser');
+        localStorage.removeItem('cludeBrandCache');
         localStorage.removeItem('customerLastAuth');
         localStorage.removeItem('authMessage');
         localStorage.removeItem('redirectUrl');
@@ -409,6 +411,10 @@ const Auth = {
 
     updateUI(user) {
         if (!user) return;
+        try { localStorage.setItem('cludeBrandCache', JSON.stringify({
+            brandName: user.brandName || user.brandname, logo: user.logo || null,
+            avatar: user.avatar || null, fullName: user.fullName || user.fullname,
+            schoolName: user.schoolName || user.schoolname })); } catch (e) {}
 
         const nameEl = document.getElementById('userName');
         if (nameEl) nameEl.textContent = user.fullName || 'Admin';
@@ -632,6 +638,11 @@ const Auth = {
 // ============================================================
 // SAHIFA YUKLANGANDA
 // ============================================================
+window.addEventListener('storage', (e) => {
+    if (e.key === 'cludeBrandCache' || e.key === 'customerUser' || e.key === 'cludeProfileAvatarChanged') {
+        const u = Auth.getUser(); if (u) Auth.updateUI(u);
+    }
+});
 document.addEventListener('DOMContentLoaded', async () => {
     // ⭐ CHIQISH TUGMASINI GLOBAL ULASH
     const logoutBtn = document.getElementById('logoutBtn');
