@@ -1182,6 +1182,7 @@ console.log('✅ i18n.js yuklandi (To\'liq tarjimalar bilan)');
         "Radius 10 dan 5000 metrgacha bo'lishi kerak!": ["Радиус должен быть от 10 до 5000 метров!", "Radius must be between 10 and 5000 meters!"],
         "Rasm tayyor": ["Изображение готово", "Image ready"],
         "Rasm, GIF yoki video (5 MB, 20 son.)": ["Изображение, GIF или видео (5 МБ, 20 сек.)", "Image, GIF or video (5 MB, 20 sec.)"],
+        "Istalgan o'lcham • 5 MB gacha • Rasm, GIF, Video (20 sek)": ["Любой размер • до 5 МБ • Изображение, GIF, видео (20 сек)", "Any size • up to 5 MB • Image, GIF, Video (20 sec)"],
         "Rasm, GIF, Video (20 sek) • 5 MB gacha": ["Изображение, GIF, видео (20 сек) • до 5 МБ", "Image, GIF, Video (20 sec) • up to 5 MB"],
         "Rasmga olish": ["Сфотографировать", "Take a photo"],
         "Rasmni ishlatish": ["Использовать фото", "Use photo"],

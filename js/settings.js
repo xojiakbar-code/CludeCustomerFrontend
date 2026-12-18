@@ -417,7 +417,7 @@ function setupListeners() {
             } else {
                 const input = document.createElement('input');
                 input.type = 'file';
-                input.accept = 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm';
+                input.accept = 'image/jpeg,image/png,image/webp,image/avif,image/gif,video/mp4,video/webm,video/quicktime,video/x-m4v,.mov,.m4v';
                 input.onchange = async (e) => {
                     const file = e.target.files[0];
                     if (!file) return;
@@ -481,17 +481,19 @@ function setupListeners() {
                 btn.disabled = false;
                 btn.innerHTML = originalHtml;
                 
-                if (result.success) {
+                const savedBrand = result.user && (result.user.brandName || result.user.brandname);
+                if (result.success && savedBrand === brandName) {
                     showBrandMessage('✅ Brend nomi saqlandi!', 'success');
-                    
-                    const user = Auth.getUser();
-                    if (user) {
-                        user.brandName = brandName;
-                        localStorage.setItem('customerUser', JSON.stringify(user));
-                        sessionStorage.setItem('customerUser', JSON.stringify(user));
-                        Auth.updateUI(user);
-                    }
-                    brandNameInput.blur(); 
+                    const user = Auth.getUser() || {};
+                    user.brandName = savedBrand;
+                    if (result.user.logo !== undefined) user.logo = result.user.logo;
+                    localStorage.setItem('customerUser', JSON.stringify(user));
+                    sessionStorage.setItem('customerUser', JSON.stringify(user));
+                    Auth.updateUI(user);
+                    Auth.updateSidebarBrand(user);
+                    brandNameInput.blur();
+                } else if (result.success) {
+                    showBrandMessage('❌ Brend nomi saqlanmadi, qayta urining!', 'error');
                 } else {
                     showBrandMessage('❌ ' + (result.message || 'Xatolik!'), 'error');
                 }
@@ -632,21 +634,35 @@ async function uploadLogoFile(file) {
     const newBtn = document.getElementById('uploadLogoBtn');
     const originalHtml = newBtn.innerHTML;
     newBtn.disabled = true;
-    newBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Yuklanmoqda...';
+    newBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Yuklanmoqda... 0%';
+
+    // Darhol preview (istalgan o'lcham, kesilmaydi)
+    const logoPreviewEl = document.getElementById('brandLogoPreview');
+    const prevHtml = logoPreviewEl ? logoPreviewEl.innerHTML : '';
+    let objectUrl = null;
+    if (logoPreviewEl && file) {
+        objectUrl = URL.createObjectURL(file);
+        const isVid = /^video\//.test(file.type || '') || /\.(mp4|webm|mov|m4v)$/i.test(file.name || '');
+        logoPreviewEl.innerHTML = isVid
+            ? `<video src="${objectUrl}" autoplay loop muted playsinline style="width:100%;height:100%;object-fit:contain;display:block;opacity:.6;"></video>`
+            : `<img src="${objectUrl}" style="width:100%;height:100%;object-fit:contain;display:block;opacity:.6;" />`;
+    }
 
     try {
-        const result = await API.uploadLogo(file);
+        const result = await API.uploadLogo(file, (pct) => {
+            newBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Yuklanmoqda... ' + pct + '%';
+        });
         if (result.success) {
             showSuccess('✅ Logo muvaffaqiyatli yuklandi!');
             const cacheBusterUrl = result.logo + (result.logo.includes('?') ? '&' : '?') + 't=' + Date.now();
 
-            const user = Auth.getUser();
-            if (user) {
-                user.logo = result.logo;
-                localStorage.setItem('customerUser', JSON.stringify(user));
-                sessionStorage.setItem('customerUser', JSON.stringify(user));
-                Auth.updateSidebarBrand({ ...user, logo: cacheBusterUrl });
-            }
+            const user = Auth.getUser() || {};
+            user.logo = result.logo;
+            if (result.user && result.user.brandName) user.brandName = result.user.brandName;
+            localStorage.setItem('customerUser', JSON.stringify(user));
+            sessionStorage.setItem('customerUser', JSON.stringify(user));
+            Auth.updateUI(user);
+            Auth.updateSidebarBrand({ ...user, logo: cacheBusterUrl });
 
             const logoPreview = document.getElementById('brandLogoPreview');
             const removeLogoBtn = document.getElementById('removeLogoBtn');
@@ -668,11 +684,14 @@ async function uploadLogoFile(file) {
             applyLogoBackground();
             applyLogoBackgroundToSidebar();
         } else {
+            if (logoPreviewEl) logoPreviewEl.innerHTML = prevHtml;
             showError(result.message || 'Logo yuklashda xatolik!');
         }
     } catch (error) {
+        if (logoPreviewEl) logoPreviewEl.innerHTML = prevHtml;
         showError('Tarmoq xatosi!');
     } finally {
+        if (objectUrl) setTimeout(() => URL.revokeObjectURL(objectUrl), 4000);
         newBtn.disabled = false;
         newBtn.innerHTML = originalHtml;
     }

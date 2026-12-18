@@ -557,7 +557,7 @@ const Auth = {
             if (currentSrc !== baseLogoUrl) {
                 const media = document.createElement(isVideo ? 'video' : 'img');
                 media.setAttribute('data-logo-src', baseLogoUrl);
-                media.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:8px;display:block;';
+                media.style.cssText = 'width:100%;height:100%;object-fit:contain;border-radius:8px;display:block;';
                 if (isVideo) {
                     media.autoplay = true;
                     media.preload = 'auto';

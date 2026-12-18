@@ -277,26 +277,28 @@ const API = {
     // ============================================================
     // LOGO UPLOAD / DELETE
     // ============================================================
-    async uploadLogo(file) {
+    async uploadLogo(file, onProgress) {
         const url = `${this.baseURL}/api/auth/logo`;
         const token = this.getToken();
-
         const formData = new FormData();
         formData.append('logo', file);
-
-        try {
-            const response = await fetch(url, {
-                method: 'POST',
-                headers: {
-                    'Authorization': token ? `Bearer ${token}` : ''
-                },
-                body: formData
-            });
-
-            return await response.json();
-        } catch (error) {
-            return { success: false, message: error.message };
-        }
+        this.clearCache();
+        return new Promise((resolve) => {
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', url);
+            if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+            xhr.upload.onprogress = (ev) => {
+                if (ev.lengthComputable && typeof onProgress === 'function') {
+                    onProgress(Math.round(ev.loaded / ev.total * 100));
+                }
+            };
+            xhr.onload = () => {
+                try { resolve(JSON.parse(xhr.responseText)); }
+                catch (e) { resolve({ success: false, message: 'Server xatosi: ' + xhr.status }); }
+            };
+            xhr.onerror = () => resolve({ success: false, message: 'Tarmoq xatosi!' });
+            xhr.send(formData);
+        });
     },
 
     async deleteLogo() {
