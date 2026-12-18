@@ -1186,6 +1186,16 @@ console.log('✅ i18n.js yuklandi (To\'liq tarjimalar bilan)');
         "Rasmga olish": ["Сфотографировать", "Take a photo"],
         "Rasmni ishlatish": ["Использовать фото", "Use photo"],
         "Rasmni moslashtirish": ["Настроить фото", "Adjust photo"],
+        "Rasmni sudrab, kattalashtirib": ["Перетащите и увеличьте фото, чтобы", "Drag and zoom the photo so"],
+        "yuzni doira ichiga": ["лицо оказалось внутри круга", "the face is inside the circle"],
+        "moslang. Doiradan tashqarisi kesib tashlanadi.": [". Всё за пределами круга будет обрезано.", ". Anything outside the circle will be cropped out."],
+        "Tayyorlanmoqda...": ["Подготовка...", "Preparing..."],
+        "Rasmni doira ichiga moslang": ["Расположите фото внутри круга", "Position the photo inside the circle"],
+        "Kesish vositasi yuklanmadi, internetni tekshirib qayta urining!": ["Не удалось загрузить инструмент обрезки, проверьте интернет и попробуйте снова!", "The crop tool failed to load, check your internet and try again!"],
+        "Rasmni o'qib bo'lmadi!": ["Не удалось прочитать изображение!", "Could not read the image!"],
+        "Bu fayl haqiqiy rasm emas!": ["Этот файл не является настоящим изображением!", "This file is not a real image!"],
+        "Kesiladigan rasm": ["Обрезаемое изображение", "Image to crop"],
+        "Yopish": ["Закрыть", "Close"],
         "Rasmni sudrab yoki pastdagi slayder orqali kattalashtirib,": ["Перетащите изображение или увеличьте его с помощью ползунка ниже,", "Drag the image or zoom in using the slider below,"],
         "Reja: {}": ["План: {}", "Plan: {}"],
         "Rejalashtirilgan sana va vaqtni kiriting.": ["Введите запланированную дату и время.", "Enter the scheduled date and time."],
@@ -1744,7 +1754,9 @@ console.log('✅ i18n.js yuklandi (To\'liq tarjimalar bilan)');
         if (um) return lead + (lang === 'ru' ? 'Подключённые устройства: ' + um[1] + ' шт.' : 'Connected devices: ' + um[1]) + trail;
 
         // b82 patterns
-        let bm = s.match(/^Ishlayapman\.\.\.\s*(\d+)s$/);
+        let bm = s.match(/^Yuklanmoqda\.\.\.\s*(\d+)%$/);
+        if (bm) return lead + (lang === 'ru' ? 'Загрузка... ' : 'Uploading... ') + bm[1] + '%' + trail;
+        bm = s.match(/^Ishlayapman\.\.\.\s*(\d+)s$/);
         if (bm) return lead + (lang === 'ru' ? 'Работаю... ' : 'Working... ') + bm[1] + (lang === 'ru' ? 'с' : 's') + trail;
         bm = s.match(/^Obuna tugashiga\s+(.+?)\s+qoldi\.\s+Uzaytirish uchun Sozlamalarga kiring\.$/);
         if (bm) {
