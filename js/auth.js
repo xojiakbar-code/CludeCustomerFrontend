@@ -573,7 +573,7 @@ const Auth = {
                 return;
             }
 
-            const isVideo = /\.(mp4|webm)(\?|#|$)/i.test(logoUrl);
+            const isVideo = /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(logoUrl);
             const currentMedia = el.querySelector('video, img');
             const currentSrc = currentMedia
                 ? (currentMedia.getAttribute('data-logo-src') || '')

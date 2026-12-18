@@ -693,7 +693,7 @@ function renderProfile(teacher) {
     var avatarEl = document.getElementById('teacherAvatar');
     if (avatarEl) {
         if (teacher.avatar) {
-            if (teacher.avatar.match(/\.(mp4|webm)(\?|#|$)/i)) {
+            if (teacher.avatar.match(/\.(mp4|webm|mov|m4v)(\?|#|$)/i)) {
                 avatarEl.innerHTML = '<video src="' + escapeHtml(teacher.avatar) + '" autoplay loop muted playsinline class="profile-avatar-img" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;"></video>';
             } else {
                 avatarEl.innerHTML = '<img src="' + escapeHtml(teacher.avatar) + '" class="profile-avatar-img" onerror="this.style.display=\'none\'; this.parentElement.textContent=\'' + escapeHtml(getInitials(fullName)) + '\';" />';
@@ -805,7 +805,7 @@ async function renderStudents(teacher) {
         var sLabel = s.status === 'active' ? 'Faol' : 'Faol emas';
         var link = s._id ? 'student-profile.html?id=' + encodeURIComponent(s._id) : '#';
         var avatarHtml = s.avatar
-            ? (s.avatar.match(/\.(mp4|webm)(\?|#|$)/i)
+            ? (s.avatar.match(/\.(mp4|webm|mov|m4v)(\?|#|$)/i)
                 ? '<video src="' + escapeHtml(s.avatar) + '" autoplay loop muted playsinline style="width:32px;height:32px;border-radius:50%;object-fit:cover;border:2px solid var(--border-color);"></video>'
                 : '<img src="' + escapeHtml(s.avatar) + '" style="width:32px;height:32px;border-radius:50%;object-fit:cover;border:2px solid var(--border-color);" />')
             : '<span style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;background:var(--text-primary);color:var(--bg-primary);font-weight:700;font-size:0.8rem;">' + escapeHtml((s.fullName || 'A').charAt(0).toUpperCase()) + '</span>';

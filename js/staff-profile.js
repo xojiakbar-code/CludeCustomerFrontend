@@ -191,7 +191,7 @@ function getProfileAvatarHtml(staff) {
     const initial = (staff.fullName || 'A').charAt(0).toUpperCase();
     const avatar = (staff.avatar || '').trim();
     if (!avatar) return `<span>${initial}</span>`;
-    if (/\.(mp4|webm)(\?|#|$)/i.test(avatar)) {
+    if (/\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(avatar)) {
         return `<video src="${avatar}" autoplay loop muted playsinline preload="auto" class="profile-avatar-img media-loop-video" data-media-loop="video" onloadeddata="this.play().catch(function(){})" onended="this.currentTime=0;this.play().catch(function(){})" style="width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;"></video>`;
     }
     if (/\.gif(\?|#|$)/i.test(avatar)) {

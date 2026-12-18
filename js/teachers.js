@@ -155,7 +155,7 @@ function getAvatarHtml(entity) {
     const initial = escapeHtml((entity.fullName || 'A').charAt(0).toUpperCase());
     if (entity.avatar) {
         const safeUrl = escapeHtml(entity.avatar);
-        if (entity.avatar.match(/\.(mp4|webm)(\?|#|$)/i)) {
+        if (entity.avatar.match(/\.(mp4|webm|mov|m4v)(\?|#|$)/i)) {
             return `<video src="${safeUrl}" autoplay loop muted playsinline class="list-avatar" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid var(--border-color);flex-shrink:0;"></video>`;
         }
         return `<img src="${safeUrl}" class="list-avatar" alt="${fullName}" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='inline-flex';" /><span class="list-avatar-initials" style="display:none;">${initial}</span>`;
@@ -1664,7 +1664,7 @@ async function editTeacher(id) {
                     <div style="display:flex; align-items:center; gap:20px; margin-bottom:20px; padding:16px; background:var(--bg-hover); border-radius:12px; border:1px dashed var(--border-color);">
                         <div id="editTeacherAvatarPreview" style="width:80px; height:80px; border-radius:50%; background:var(--btn-primary-bg); display:flex; align-items:center; justify-content:center; font-size:2rem; font-weight:bold; color:var(--btn-primary-color); overflow:hidden; flex-shrink:0; border:2px solid var(--border-color);">
                             ${currentAvatarUrl ? (
-                                currentAvatarUrl.match(/\.(mp4|webm)(\?|#|$)/i)
+                                currentAvatarUrl.match(/\.(mp4|webm|mov|m4v)(\?|#|$)/i)
                                 ? `<video src="${escapeHtml(currentAvatarUrl)}" autoplay loop muted playsinline style="width:100%;height:100%;object-fit:cover;"></video>`
                                 : `<img src="${escapeHtml(currentAvatarUrl)}" style="width:100%;height:100%;object-fit:cover;">`
                             ) : escapeHtml(getInitials(teacher.fullName))}
@@ -1829,7 +1829,7 @@ async function editTeacher(id) {
         const previewEl = modal.querySelector('#editTeacherAvatarPreview');
         const removeBtn = modal.querySelector('#btnRemoveAvatar');
         if (url) {
-            if (url.match(/\.(mp4|webm)(\?|#|$)/i)) {
+            if (url.match(/\.(mp4|webm|mov|m4v)(\?|#|$)/i)) {
                 previewEl.innerHTML = `<video src="${escapeHtml(url)}" autoplay loop muted playsinline style="width:100%;height:100%;object-fit:cover;"></video>`;
             } else {
                 previewEl.innerHTML = `<img src="${escapeHtml(url)}" style="width:100%;height:100%;object-fit:cover;">`;

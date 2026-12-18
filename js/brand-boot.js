@@ -43,7 +43,7 @@
         el.style.setProperty('border-radius','8px','important'); el.style.setProperty('overflow','hidden','important');
         el.style.setProperty('background', pref === 'white' ? '#ffffff' : 'transparent','important');
         el.style.setProperty('padding', pref === 'white' ? '2px' : '0','important');
-        el.replaceChildren(media(cache.logo, /\.(mp4|webm)(\?|#|$)/i,
+        el.replaceChildren(media(cache.logo, /\.(mp4|webm|mov|m4v)(\?|#|$)/i,
           'width:100%;height:100%;object-fit:contain;object-position:center;transform:none;background:transparent;border-radius:7px;display:block;', 'data-logo-src'));
       });
       if (cache.avatar) document.querySelectorAll('.user-avatar').forEach(function (el) {

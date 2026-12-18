@@ -163,7 +163,7 @@ const positionLabels = {
 function getStaffAvatarHtml(staff) {
     const initial = (staff.fullName || 'A').charAt(0).toUpperCase();
     if (staff.avatar && staff.avatar.trim() !== '') {
-        if (staff.avatar.match(/\.(mp4|webm)$/i)) {
+        if (staff.avatar.match(/\.(mp4|webm|mov|m4v)(\?|#|$)/i)) {
             return `<span class="avatar-wrapper"><video src="${staff.avatar}" autoplay loop muted playsinline onended="this.play()" class="list-avatar" style="width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid var(--g-card-border);"></video></span>`;
         }
         return `<span class="avatar-wrapper"><img src="${staff.avatar}" class="list-avatar" alt="${escapeHtml(staff.fullName)}" loading="lazy" onerror="handleAvatarError(this, '${initial.replace(/'/g, "\\'")}')" /></span>`;

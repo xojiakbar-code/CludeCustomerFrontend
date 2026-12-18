@@ -163,7 +163,7 @@ function getStudentAvatarHtml(student) {
     const name = getStudentFullName(student) || 'A';
     const initial = name.charAt(0).toUpperCase();
     if (student.avatar) {
-        if (student.avatar.match(/\.(mp4|webm)$/i)) {
+        if (student.avatar.match(/\.(mp4|webm|mov|m4v)(\?|#|$)/i)) {
             return `<video src="${escapeHtml(student.avatar)}" autoplay loop muted playsinline class="list-avatar" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid var(--border-color);flex-shrink:0;"></video>`;
         }
         return `<img src="${escapeHtml(student.avatar)}" class="list-avatar" alt="${escapeHtml(name)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';" /><span class="list-avatar-initials" style="display:none;">${escapeHtml(initial)}</span>`;
@@ -1547,7 +1547,7 @@ async function editStudent(id) {
                     <div style="display:flex; align-items:center; gap:20px; margin-bottom:20px; padding:16px; background:var(--bg-hover); border-radius:12px; border:1px dashed var(--border-color);">
                         <div id="editStudentAvatarPreview" style="width:80px; height:80px; border-radius:50%; background:var(--btn-primary-bg); display:flex; align-items:center; justify-content:center; font-size:2rem; font-weight:bold; color:var(--btn-primary-color); overflow:hidden; flex-shrink:0; border:2px solid var(--border-color);">
                             ${currentAvatarUrl ? (
-                                currentAvatarUrl.match(/\.(mp4|webm)$/i)
+                                currentAvatarUrl.match(/\.(mp4|webm|mov|m4v)(\?|#|$)/i)
                                 ? `<video src="${escapeHtml(currentAvatarUrl)}" autoplay loop muted playsinline style="width:100%;height:100%;object-fit:cover;"></video>`
                                 : `<img src="${escapeHtml(currentAvatarUrl)}" style="width:100%;height:100%;object-fit:cover;">`
                             ) : escapeHtml(getInitials(fullName))}

@@ -665,7 +665,7 @@ function renderProfile(student) {
     if (avatarEl) {
         if (student.avatar) {
             var safeAvatarUrl = escapeHtml(student.avatar);
-            if (student.avatar.match(/\.(mp4|webm)(\?|#|$)/i)) {
+            if (student.avatar.match(/\.(mp4|webm|mov|m4v)(\?|#|$)/i)) {
                 avatarEl.innerHTML = '<video src="' + safeAvatarUrl + '" autoplay loop muted playsinline class="profile-avatar-img" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;"></video>';
             } else {
                 avatarEl.innerHTML = '<img src="' + safeAvatarUrl + '" class="profile-avatar-img" onerror="this.style.display=\'none\'; this.parentElement.textContent=\'' + escapeHtml(getInitials(fullName)) + '\';" />';

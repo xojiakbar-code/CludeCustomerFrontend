@@ -390,7 +390,7 @@ function renderAvatarPreview() {
             reader.readAsDataURL(selectedAvatarFile);
         }
     } else if (currentAvatarUrl) {
-        const mediaHtml = currentAvatarUrl.match(/\.(mp4|webm)$/i)
+        const mediaHtml = currentAvatarUrl.match(/\.(mp4|webm|mov|m4v)(\?|#|$)/i)
             ? `<video src="${currentAvatarUrl}" autoplay loop muted playsinline onended="this.play()" style="width:100%;height:100%;object-fit:cover;"></video>`
             : `<img src="${currentAvatarUrl}" alt="Avatar" />`;
         previewEl.innerHTML = `${mediaHtml}<div class="overlay"><i class="fas fa-camera"></i><span>Rasm</span></div>`;

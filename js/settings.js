@@ -694,7 +694,7 @@ async function uploadLogoFile(file) {
             const removeLogoBtn = document.getElementById('removeLogoBtn');
             
             if (logoPreview && removeLogoBtn && result.logo) {
-                const isVideo = /\.(mp4|webm)(\?|#|$)/i.test(result.logo);
+                const isVideo = /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(result.logo);
                 
                 if (isVideo) {
                     logoPreview.innerHTML = `<video src="${cacheBusterUrl}" autoplay loop muted playsinline preload="auto" style="width:100%;height:100%;object-fit:contain;display:block;"></video>`;
@@ -811,7 +811,7 @@ function loadSettings() {
 
         if (logoPreview && removeLogoBtn) {
             if (user.logo) {
-                const isVideo = /\.(mp4|webm)(\?|#|$)/i.test(user.logo);
+                const isVideo = /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(user.logo);
                 const baseUserLogo = user.logo;
                 const currentMedia = logoPreview.querySelector('video, img');
                 let currentSrc = currentMedia ? (currentMedia.getAttribute('src') || '') : '';
