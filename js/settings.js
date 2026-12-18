@@ -272,10 +272,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         I18N.updateUI();
     }
 
+    // Tugmalar darhol ishlashi kerak: server javobini kutmasdan ulaymiz
+    // (profil rasmi Kamera/Galareya modali ham shu yerda ulanadi)
+    setupListeners();
     // Profil (markaz nomi ham) serverdan yangilanadi — lokal kesh eski bo'lishi mumkin
     await Promise.all([loadTelegramSettings(), loadTelegramUsers(), loadDevices(),
         Auth.syncProfile().catch(() => null)]);
-    setupListeners();
     loadSettings();
 
     setTimeout(() => { hideSettingsSkeleton(); showGlassToast('Sozlamalar yuklandi'); }, 400); 
