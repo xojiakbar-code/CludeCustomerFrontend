@@ -1,5 +1,5 @@
 // ============================================================
-// SETTINGS - SOZLAMALAR (To'liq: Profil, Brend, Telegram, Qurilmalar)
+// SETTINGS - SOZLAMALAR (To'liq: Profil, Brend, Qurilmalar)
 // ⭐ TUZATILDI: Brend nomi (18 ta belgi), Loop himoyasi, Oq fon
 // ⭐ YANGILANDI: Saqlash paytida avtomatik yangilanish to'xtatildi
 // ============================================================
@@ -14,7 +14,6 @@ function centerNameOf(user) {
 }
 
 let deleteAccountInProgress = false;
-let telegramSettings = null;
 let isSavingBrand = false; // ⭐ Saqlash jarayonini kuzatish uchun himoya
 
 // ═══════════════════════════════════════════════════════════
@@ -71,7 +70,7 @@ function showSettingsSkeleton() {
     Array.from(container.children).forEach(child => { child.style.display = 'none'; });
     if (document.getElementById('settingsSkeleton')) return;
 
-    // Real 7 karta: Profil, Brend, Tashqi ko'rinish, Til, Telegram,
+    // Real kartalar: Profil, Brend, Tashqi ko'rinish, Til,
     // Qurilmalar, Xavfli hudud. Real klasslar ishlatilgani uchun
     // padding/mobil tartib avtomatik mos keladi.
     const title = (w) => `<div class="skeleton-box" style="width:${w}px; max-width:70%; height:18px; margin-bottom:16px;"></div>`;
@@ -142,29 +141,6 @@ function showSettingsSkeleton() {
             ${title(80)}
             <div style="display:flex; gap:8px; flex-wrap:wrap; padding:4px 0;">
                 ${[1,2,3].map(() => '<div class="skeleton-box" style="width:112px; height:40px; border-radius:10px;"></div>').join('')}
-            </div>
-        </div>
-
-        <div class="settings-card telegram" aria-hidden="true">
-            <div style="display:flex; align-items:center; gap:8px; margin-bottom:16px;">
-                ${line('150px', 18)}
-                <div class="skeleton-box" style="width:112px; height:24px; border-radius:20px; margin-left:auto; flex-shrink:0;"></div>
-            </div>
-            <div class="telegram-info">
-                ${line('130px', 13, 'margin-bottom:10px;')}
-                ${[92, 88, 95, 90, 45, 60].map(w => line(w + '%', 12, 'margin:0 0 8px 20px; max-width:calc(100% - 20px);')).join('')}
-            </div>
-            ${formGroup(110, true)}${formGroup(150, true, true)}
-            <div class="settings-actions" style="gap:8px;">${btn(112)}${btn(136, 34)}${btn(112, 34)}</div>
-            <div style="margin-top:16px; padding-top:16px; border-top:1px solid var(--border-color);">
-                ${line('200px', 15, 'max-width:80%; margin-bottom:10px;')}
-                <div class="settings-actions" style="gap:8px; margin-bottom:12px;">${btn(168, 34)}${btn(196, 34)}</div>
-                ${line('92%', 12, 'margin-bottom:6px;')}
-                ${line('64%', 12, 'margin-bottom:12px;')}
-                <div style="height:108px; box-sizing:border-box; border:1px dashed var(--border-color); border-radius:10px; background:var(--bg-hover); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px;">
-                    <div class="skeleton-box" style="width:28px; height:28px; border-radius:50%;"></div>
-                    ${line('240px', 13, 'max-width:80%;')}
-                </div>
             </div>
         </div>
 
@@ -276,7 +252,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // (profil rasmi Kamera/Galareya modali ham shu yerda ulanadi)
     setupListeners();
     // Profil (markaz nomi ham) serverdan yangilanadi — lokal kesh eski bo'lishi mumkin
-    await Promise.all([loadTelegramSettings(), loadTelegramUsers(), loadDevices(),
+    await Promise.all([loadDevices(),
         Auth.syncProfile().catch(() => null)]);
     loadSettings();
 
@@ -521,36 +497,6 @@ function setupListeners() {
         });
     }
 
-    const saveTgBtn = document.getElementById('saveTelegramBtn');
-    if (saveTgBtn) {
-        const newBtn = saveTgBtn.cloneNode(true);
-        saveTgBtn.parentNode.replaceChild(newBtn, saveTgBtn);
-        newBtn.addEventListener('click', saveTelegramSettings);
-    }
-    const testTgBtn = document.getElementById('testTelegramBtn');
-    if (testTgBtn) {
-        const newBtn = testTgBtn.cloneNode(true);
-        testTgBtn.parentNode.replaceChild(newBtn, testTgBtn);
-        newBtn.addEventListener('click', testTelegram);
-    }
-    const deleteTgBtn = document.getElementById('deleteTelegramBtn');
-    if (deleteTgBtn) {
-        const newBtn = deleteTgBtn.cloneNode(true);
-        deleteTgBtn.parentNode.replaceChild(newBtn, deleteTgBtn);
-        newBtn.addEventListener('click', deleteTelegramSettings);
-    }
-    const setupWebhookBtn = document.getElementById('setupWebhookBtn');
-    if (setupWebhookBtn) {
-        const newBtn = setupWebhookBtn.cloneNode(true);
-        setupWebhookBtn.parentNode.replaceChild(newBtn, setupWebhookBtn);
-        newBtn.addEventListener('click', setupWebhook);
-    }
-    const refreshUsersBtn = document.getElementById('refreshUsersBtn');
-    if (refreshUsersBtn) {
-        const newBtn = refreshUsersBtn.cloneNode(true);
-        refreshUsersBtn.parentNode.replaceChild(newBtn, refreshUsersBtn);
-        newBtn.addEventListener('click', loadTelegramUsers);
-    }
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -846,284 +792,6 @@ function loadSettings() {
     } catch (error) {
         console.error('❌ loadSettings xatosi:', error);
     }
-}
-
-// ============================================================
-// TELEGRAM SOZLAMALARI
-// ============================================================
-async function loadTelegramSettings() {
-    try {
-        const token = Auth.getToken();
-        if (!token) return;
-        const response = await API.getTelegramSettings();
-        if (response.success) {
-            const settings = response.settings;
-            telegramSettings = settings;
-            const tokenInput = document.getElementById('telegramBotToken');
-            if (tokenInput) {
-                tokenInput.value = settings.botToken || '';
-                tokenInput.placeholder = settings.botTokenSet ? 'Saqlangan — yangilash uchun yangi tokenni kiriting' : '123456789:ABCdefGHIjklMNOpqrsTUVwxyz';
-            }
-            const channelInput = document.getElementById('telegramChannelId');
-            if (channelInput) channelInput.value = settings.channelId || '';
-            updateTelegramStatusBadge(settings);
-        } else {
-            const badge = document.getElementById('telegramStatusBadge');
-            if (badge) {
-                badge.className = 'telegram-status warning';
-                badge.innerHTML = '<i class="fas fa-exclamation-circle"></i> Holatni yuklab bo\'lmadi';
-            }
-        }
-    } catch (error) {
-        const badge = document.getElementById('telegramStatusBadge');
-        if (badge) {
-            badge.className = 'telegram-status warning';
-            badge.innerHTML = '<i class="fas fa-exclamation-circle"></i> Holatni yuklab bo\'lmadi';
-        }
-    }
-}
-
-function updateTelegramStatusBadge(settings) {
-    const badge = document.getElementById('telegramStatusBadge');
-    if (!badge) return;
-    // botTokenSet kelmasa ham username borligi ulanganlik belgisi
-    if (settings.botUsername && !settings.botTokenSet) settings = { ...settings, botTokenSet: true };
-    if (!settings.botTokenSet && !settings.channelId) {
-        badge.className = 'telegram-status not-connected';
-        badge.innerHTML = '<i class="fas fa-circle"></i> Sozlanmagan';
-        return;
-    }
-    if (!settings.botTokenSet) {
-        badge.className = 'telegram-status warning';
-        badge.innerHTML = '<i class="fas fa-exclamation-circle"></i> To\'liq emas';
-        return;
-    }
-    if (!settings.channelId) {
-        // Kanal ID ixtiyoriy: token bor, kanal yo'q — bot ulangan hisoblanadi
-        badge.className = settings.verified ? 'telegram-status connected' : 'telegram-status warning';
-        badge.innerHTML = settings.verified
-            ? '<i class="fas fa-check-circle"></i> Bot ulangan (kanal yo\'q)'
-            : '<i class="fas fa-exclamation-circle"></i> Bot saqlangan (kanal yo\'q)';
-        if (settings.botUsername) badge.title = `Bot: @${settings.botUsername}`;
-        return;
-    }
-    if (settings.verified) {
-        badge.className = 'telegram-status connected';
-        badge.innerHTML = '<i class="fas fa-check-circle"></i> Ulangan';
-        if (settings.botUsername) badge.title = `Bot: @${settings.botUsername}`;
-    } else {
-        badge.className = 'telegram-status warning';
-        badge.innerHTML = '<i class="fas fa-exclamation-circle"></i> Tekshirilmagan';
-    }
-}
-
-async function saveTelegramSettings() {
-    const botTokenInput = document.getElementById('telegramBotToken').value.trim();
-    const rawChannelId = document.getElementById('telegramChannelId').value.trim();
-    const normalizeChannelId = (v) => { let s = String(v||'').trim().replace(/^https?:\/\/(t\.me|telegram\.me)\//i,'').replace(/\/$/,''); if (/^-?\d+$/.test(s)) return s; s = s.replace(/^@/,''); return /^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(s) ? '@'+s : null; };
-    const channelId = rawChannelId ? normalizeChannelId(rawChannelId) : '';
-    // Kanal ID ixtiyoriy: -100... yoki @username / t.me/username
-    if (rawChannelId && !channelId) return showTelegramMessage('❌ Kanal ID noto\'g\'ri format!\n\n📌 Misol: -1001234567890 yoki @kanal_nomi', 'error');
-
-    const isNewToken = botTokenInput && !botTokenInput.includes('...');
-    if (!isNewToken && !telegramSettings?.botTokenSet) return showTelegramMessage('❌ Bot Token kiritilishi shart!', 'error');
-
-    const btn = document.getElementById('saveTelegramBtn');
-    const originalHtml = btn.innerHTML;
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saqlanmoqda...';
-
-    try {
-        const payload = { channelId, enabled: true };
-        if (isNewToken) payload.botToken = botTokenInput;
-
-        const result = await API.updateTelegramSettings(payload);
-        if (result.success && result.verified) {
-            let msg = channelId ? '✅ Sozlamalar saqlandi va kanal tekshirildi!\n\n' : '✅ Bot ulandi! Kanal ID kiritilmadi (ixtiyoriy).\n\n';
-            if (result.verification) {
-                msg += `🤖 Bot: @${result.verification.botUsername || '?'}\n`;
-                if (result.verification.channelTitle) msg += `📢 Kanal: ${result.verification.channelTitle}\n`;
-            }
-            msg += '\n\n💡 Endi "Webhook o\'rnatish" tugmasini bosing!';
-            showTelegramMessage(msg, 'success');
-            await loadTelegramSettings();
-        } else if (result.success && !result.verified) {
-            showTelegramMessage(`⚠️ Sozlamalar saqlandi, lekin:\n\n${result.message}`, 'error');
-            await loadTelegramSettings();
-        } else {
-            showTelegramMessage(result.message || 'Xatolik!', 'error');
-        }
-    } catch (error) {
-        showTelegramMessage('Server xatosi!', 'error');
-    } finally {
-        btn.disabled = false;
-        btn.innerHTML = originalHtml;
-    }
-}
-
-async function testTelegram() {
-    const btn = document.getElementById('testTelegramBtn');
-    const originalHtml = btn.innerHTML;
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Yuborilmoqda...';
-    try {
-        const result = await API.testTelegramConnection();
-        if (result.success) {
-            showTelegramMessage('✅ Test xabar yuborildi!', 'success');
-            await loadTelegramSettings();
-        } else {
-            showTelegramMessage(result.message || 'Test muvaffaqiyatsiz!', 'error');
-        }
-    } catch (error) {
-        showTelegramMessage('Server xatosi!', 'error');
-    } finally {
-        btn.disabled = false;
-        btn.innerHTML = originalHtml;
-    }
-}
-
-async function deleteTelegramSettings() {
-    if (!(await appConfirm('Telegram sozlamalarini o\'chirmoqchimisiz?'))) return;
-    const btn = document.getElementById('deleteTelegramBtn');
-    const originalHtml = btn.innerHTML;
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> O\'chirilmoqda...';
-    try {
-        const token = Auth.getToken();
-        const response = await fetch(window.__API_BASE_URL__ + '/api/settings/telegram', {
-            method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }
-        });
-        const data = await response.json();
-        if (data.success) {
-            showTelegramMessage('✅ Sozlamalar o\'chirildi!', 'success');
-            document.getElementById('telegramBotToken').value = '';
-            document.getElementById('telegramChannelId').value = '';
-            telegramSettings = null;
-            updateTelegramStatusBadge({ botTokenSet: false, channelId: '', verified: false });
-            await loadTelegramUsers();
-        } else {
-            showTelegramMessage(data.message || 'Xatolik!', 'error');
-        }
-    } catch (error) {
-        showTelegramMessage('Server xatosi!', 'error');
-    } finally {
-        btn.disabled = false;
-        btn.innerHTML = originalHtml;
-    }
-}
-
-function showTelegramMessage(msg, type) {
-    const div = document.getElementById('telegramMessage');
-    if (!div) return;
-    div.textContent = msg;
-    div.className = 'form-message ' + type;
-    div.style.display = 'flex';
-    div.style.whiteSpace = 'pre-line';
-    setTimeout(function() { div.style.display = 'none'; }, 8000);
-}
-
-async function setupWebhook() {
-    const btn = document.getElementById('setupWebhookBtn');
-    const originalHtml = btn.innerHTML;
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> O\'rnatilmoqda...';
-    try {
-        const token = Auth.getToken();
-        const response = await fetch(window.__API_BASE_URL__ + '/api/settings/telegram/setup-webhook', {
-            method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }
-        });
-        const data = await response.json();
-        if (data.success) {
-            showTelegramMessage('✅ Webhook muvaffaqiyatli o\'rnatildi!', 'success');
-        } else {
-            showTelegramMessage('❌ ' + (data.message || 'Xatolik!'), 'error');
-        }
-    } catch (error) {
-        showTelegramMessage('❌ Tarmoq xatosi!', 'error');
-    } finally {
-        btn.disabled = false;
-        btn.innerHTML = originalHtml;
-    }
-}
-
-async function loadTelegramUsers() {
-    try {
-        const container = document.getElementById('telegramUsersList');
-        if (!container) return;
-        container.innerHTML = `<div class="text-muted" style="text-align:center;padding:20px 0;"><i class="fas fa-spinner fa-spin"></i> Yuklanmoqda...</div>`;
-        
-        const token = Auth.getToken();
-        const response = await fetch(window.__API_BASE_URL__ + '/api/settings/telegram/users', {
-            headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }
-        });
-        const data = await response.json();
-
-        if (!data.success) {
-            container.innerHTML = `<div class="text-muted" style="text-align:center;padding:20px 0;"><i class="fas fa-exclamation-circle" style="color:var(--color-danger);"></i> Ma'lumot yuklanmadi</div>`;
-            return;
-        }
-        if (!data.data || data.data.length === 0) {
-            container.innerHTML = `
-                <div style="text-align:center;padding:24px 16px;background:var(--bg-hover);border-radius:10px;border:1px dashed var(--border-color);">
-                    <i class="fas fa-user-plus" style="font-size:1.5rem;color:var(--text-muted);opacity:0.5;margin-bottom:8px;display:block;"></i>
-                    <p style="font-size:0.85rem;color:var(--text-muted);margin:0 0 8px 0;">Hozircha hech kim botga ulanmagan</p>
-                </div>`;
-            return;
-        }
-
-        const grouped = { teacher: [], student: [], staff: [] };
-        data.data.forEach(u => { if (grouped[u.linkedEntityType]) grouped[u.linkedEntityType].push(u); });
-
-        const roleLabels = {
-            teacher: { label: 'O\'qituvchilar', icon: 'fa-chalkboard-teacher', color: '#34c759' },
-            student: { label: 'O\'quvchilar', icon: 'fa-graduation-cap', color: '#8e8e93' },
-            staff: { label: 'Botga ulangan xodimlar', icon: 'fa-users', color: '#007aff' }
-        };
-
-        let html = '';
-        Object.keys(grouped).forEach(type => {
-            const users = grouped[type];
-            if (users.length === 0) return;
-            const meta = roleLabels[type];
-
-            html += `<div style="margin-bottom:16px;"><div style="font-size:0.75rem;font-weight:700;color:${meta.color};margin-bottom:8px;display:flex;align-items:center;gap:6px;"><i class="fas ${meta.icon}"></i> ${meta.label} (${users.length})</div><div style="display:flex;flex-direction:column;gap:6px;">`;
-
-            users.forEach(u => {
-                const date = u.createdAt ? formatUzDateNumeric(u.createdAt) : '';
-                html += `
-                    <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--bg-hover);border-radius:8px;border:1px solid var(--border-color);">
-                        <div style="width:36px;height:36px;border-radius:50%;background:${meta.color};color:white;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.85rem;flex-shrink:0;">${(u.firstName || 'U').charAt(0).toUpperCase()}</div>
-                        <div style="flex:1;min-width:0;">
-                            <div style="font-weight:600;font-size:0.85rem;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${u.entityName || 'Noma\'lum'}</div>
-                            <div style="font-size:0.72rem;color:var(--text-muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                                <span><i class="fas fa-phone"></i> ${u.phone || '-'}</span>
-                                ${u.telegramUsername ? `<span><i class="fab fa-telegram"></i> @${u.telegramUsername}</span>` : ''}
-                                ${date ? `<span><i class="far fa-calendar"></i> ${date}</span>` : ''}
-                            </div>
-                        </div>
-                        <button onclick="unlinkTelegramUser('${u._id}')" title="Ulanishni uzish" style="background:#fee2e2;color:#dc2626;border:none;border-radius:6px;width:30px;height:30px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="fas fa-unlink" style="font-size:0.75rem;"></i></button>
-                    </div>`;
-            });
-            html += `</div></div>`;
-        });
-        container.innerHTML = html;
-    } catch (error) {
-        const container = document.getElementById('telegramUsersList');
-        if (container) container.innerHTML = `<div class="text-muted" style="text-align:center;padding:20px 0;"><i class="fas fa-exclamation-circle" style="color:var(--color-danger);"></i> Tarmoq xatosi!</div>`;
-    }
-}
-
-async function unlinkTelegramUser(id) {
-    if (!(await appConfirm('Haqiqatan ham bu foydalanuvchining Telegram ulanishini uzmoqchimisiz?'))) return;
-    try {
-        const token = Auth.getToken();
-        const response = await fetch(window.__API_BASE_URL__ + '/api/settings/telegram/users/' + id, {
-            method: 'DELETE', headers: { 'Authorization': 'Bearer ' + token }
-        });
-        const data = await response.json();
-        if (data.success) { showSuccess('Ulanish uzildi!'); loadTelegramUsers(); }
-        else showError(data.message || 'Xatolik!');
-    } catch (error) { showError('Tarmoq xatosi!'); }
 }
 
 // ============================================================
