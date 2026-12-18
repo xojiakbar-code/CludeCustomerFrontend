@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="uz" data-theme="dark">
 <head>
-    <script src="js/brand-boot.js?v=20261218b162"></script>
+    <script src="js/brand-boot.js?v=20261218b163"></script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>CludeCRM - Poof</title>
@@ -24,12 +24,12 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
 
-    <link rel="stylesheet" href="css/style.css?v=20261218b162" />
+    <link rel="stylesheet" href="css/style.css?v=20261218b163" />
     <link rel="stylesheet" href="css/input.css" />
     <link rel="stylesheet" href="css/modal.css" />
     <link rel="stylesheet" href="css/responsive.css" />
     <link rel="stylesheet" href="css/theme.css" />
-    <link rel="stylesheet" href="css/sidebar.css?v=20261218b162" />
+    <link rel="stylesheet" href="css/sidebar.css?v=20261218b163" />
     <style>
         /* ============================================================
            NOTIFICATIONS PAGE STYLES - ADMIN CUSTOMER
@@ -495,14 +495,14 @@
 [data-theme="dark"] .tg-btn-primary{background:#fff !important;color:#000 !important}
 @media(max-width:560px){.tg-card{padding:20px 16px;border-radius:20px}.tg-country-list{max-height:42dvh}}
 </style>
-    <link rel="stylesheet" href="css/skeleton.css?v=20261218b162" />
+    <link rel="stylesheet" href="css/skeleton.css?v=20261218b163" />
     <!-- b144 i18n: til birinchi chizilishdan oldin qo'llanadi (UZ flash yo'q) -->
     <script>try{var __lang=localStorage.getItem('admin-language');if(__lang&&__lang!=='uz'){document.documentElement.classList.add('i18n-pending');document.documentElement.lang=__lang;setTimeout(function(){document.documentElement.classList.remove('i18n-pending')},1500);}}catch(e){}</script>
     <style>html.i18n-pending body{visibility:hidden;animation:i18nGateRelease 0s 1.6s forwards}@keyframes i18nGateRelease{to{visibility:visible}}</style>
-    <script src="js/i18n-dict.js?v=20261218b162"></script>
-    <script src="js/i18n.js?v=20261218b162"></script>
-    <link rel="stylesheet" href="css/pull-refresh.css?v=20261218b162">
-    <link rel="stylesheet" href="css/phone.css?v=20261218b162">
+    <script src="js/i18n-dict.js?v=20261218b163"></script>
+    <script src="js/i18n.js?v=20261218b163"></script>
+    <link rel="stylesheet" href="css/pull-refresh.css?v=20261218b163">
+    <link rel="stylesheet" href="css/phone.css?v=20261218b163">
 </head>
 <body class="tg-checking">
     <div class="app-container">
@@ -547,9 +547,9 @@
                 <a href="map.html" class="nav-link"><i class="fas fa-map-location-dot"></i> <span>Xarita</span></a>
                
                 <a href="all.html" class="nav-link">
-                    <img class="luna-nav-logo" src="assets/luna-logo.png?v=20261218b162" alt="Luna"> <span>Luna</span>
+                    <img class="luna-nav-logo" src="assets/luna-logo.png?v=20261218b163" alt="Luna"> <span>Luna</span>
                 </a>
-                <a href="telegram.html" class="nav-link active"><img class="poof-nav-logo" width="24" height="24" src="assets/poof-logo.svg?v=20261218b162" alt="Poof"> <span>Poof</span></a>
+                <a href="telegram.html" class="nav-link active"><img class="poof-nav-logo" width="24" height="24" src="assets/poof-logo.svg?v=20261218b163" alt="Poof"> <span>Poof</span></a>
                 <a href="notifications.html" class="nav-link"><i class="fas fa-bell"></i> Bildirishnomalar</a>
                 <a href="settings.html" class="nav-link">
                     <i class="fas fa-cog"></i> <span data-i18n="settings">Sozlamalar</span>
@@ -575,7 +575,7 @@
                         <i class="fas fa-bars"></i>
                     </button>
                     <div>
-                        <h2><img class="poof-head-logo" src="assets/poof-logo.svg?v=20261218b162" alt="Poof"> Poof</h2>
+                        <h2><img class="poof-head-logo" src="assets/poof-logo.svg?v=20261218b163" alt="Poof"> Poof</h2>
                         <p class="text-muted">Barcha xabarlar va bildirishnomalar</p>
                     </div>
                 </div>
@@ -695,9 +695,24 @@ html body .app-container .sidebar.open{transform:translateX(0);visibility:visibl
 html body .app-container .sidebar-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:999;opacity:0;pointer-events:none;transition:opacity .25s ease;display:block !important}
 html body .app-container .sidebar-overlay.show{opacity:1;pointer-events:auto}
 }
+
+/* b163 Poof: tidy Apple B/W buttons + logo not cut off */
+.tg-section{justify-content:flex-start}
+.tg-card{box-sizing:border-box;width:100%;flex:0 0 auto;margin:8px auto}
+.tg-card>div:first-child{line-height:0;padding-top:4px}
+.tg-card>div:first-child img{display:block;margin:0 auto;width:64px;height:64px}
+.tg-actions{display:grid;grid-template-columns:1fr;gap:10px;width:100%;box-sizing:border-box;margin-top:16px}
+#tgCodeStep .tg-actions{grid-template-columns:1fr 1fr 1.35fr}
+#tgPassStep .tg-actions{grid-template-columns:1fr 1.6fr}
+.tg-actions .tg-btn{width:auto !important;min-width:0;min-height:52px;padding:0 14px;border-radius:14px;font-size:15px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;text-align:center;box-sizing:border-box}
+.tg-btn-ghost{background:#f2f2f7;border:1px solid #d1d1d6;color:#000}
+[data-theme="dark"] .tg-btn-ghost{background:#2c2c2e;border-color:#48484a;color:#fff}
+.tg-btn-danger{background:#fff;border:1px solid #ff3b30;color:#ff3b30}
+[data-theme="dark"] .tg-btn-danger{background:transparent}
+@media(max-width:480px){#tgCodeStep .tg-actions{grid-template-columns:1fr 1fr}#tgCodeStep .tg-btn-primary{grid-column:1/-1}}
 </style>
 <div class="tg-card">
-<div><img src="assets/poof-logo.svg?v=20261218b162" alt="Poof" style="width:64px;height:64px"></div>
+<div><img src="assets/poof-logo.svg?v=20261218b163" alt="Poof" style="width:64px;height:64px"></div>
 <h3 id="tgTitle">Poof akkauntni bog'lash</h3>
 <p id="tgDesc" style="color:var(--text-muted);line-height:1.6"></p>
 <div id="tgStatus" style="margin:16px 0">Yuklanmoqda...</div>
@@ -771,13 +786,13 @@ html body .app-container .sidebar-overlay.show{opacity:1;pointer-events:auto}
     <script>
         window.__API_BASE_URL__ = 'https://cloud-api-lb.xojiakbarxasanboyev28.workers.dev';
     </script>
-    <script src="js/api.js?v=20261218b162"></script>
-    <script src="js/auth.js?v=20261218b162"></script>
-    <script src="js/theme.js?v=20261218b162"></script>
-    <script src="js/utils.js?v=20261218b162"></script>
-    <script src="js/telegram.js?v=20261218b162"></script>
+    <script src="js/api.js?v=20261218b163"></script>
+    <script src="js/auth.js?v=20261218b163"></script>
+    <script src="js/theme.js?v=20261218b163"></script>
+    <script src="js/utils.js?v=20261218b163"></script>
+    <script src="js/telegram.js?v=20261218b163"></script>
     <script src="js/push.js"></script>
-    <script src="js/pull-refresh.js?v=20261218b162"></script>
-    <script src="js/phone.js?v=20261218b162"></script>
+    <script src="js/pull-refresh.js?v=20261218b163"></script>
+    <script src="js/phone.js?v=20261218b163"></script>
 </body>
 </html>
