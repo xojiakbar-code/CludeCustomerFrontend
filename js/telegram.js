@@ -2,13 +2,13 @@
 const L = {
 uz:{title:"Telegram akkauntni bog'lash",desc:"Telefon raqamingizni kiriting — Telegram ilovangizga (yoki SMS orqali) tasdiqlash kodi boradi. Kodni kiriting, akkaunt bog'lanadi.",phone:"Telefon raqam",send:"Kod yuborish",sending:"Yuborilmoqda...",code:"Tasdiqlash kodi",codeSent:"Kod yuborildi. Telegram ilovangizdagi kodni kiriting.",verify:"Tasdiqlash",checking:"Tekshirilmoqda...",pass:"Ikki bosqichli parol (2FA)",passHint:"Akkauntingizda 2FA yoqilgan — bulut parolingizni kiriting.",back:"Orqaga",resend:"Qayta yuborish",unlink:"Bog'lanishni uzish",refresh:"Yangilash",hint:"Kod 10 daqiqa amal qiladi. Sessiya serverda shifrlangan saqlanadi.",loading:"Yuklanmoqda...",not:"Hali bog'lanmagan",linked:"Bog'langan",err:"Xatolik yuz berdi",
 setup:"⚠ Serverda TELEGRAM_API_ID va TELEGRAM_API_HASH sozlanmagan, shuning uchun kod yuborib bo'lmaydi.<br>Qadamlar: 1) my.telegram.org ga kiring → API development tools → ilova yarating, api_id va api_hash oling. 2) Render va Abasthan backend sozlamalariga TELEGRAM_API_ID va TELEGRAM_API_HASH env larini qo'shing. 3) Ikkala serverni qayta deploy qiling, keyin bu sahifani yangilang.",
-e:{phone_invalid:"Telefon raqam noto'g'ri. Masalan: +998 90 123 45 67",code_invalid:"Kod noto'g'ri, qayta tekshirib kiriting.",code_expired:"Kod muddati tugadi. Qaytadan kod yuboring.",password_invalid:"Parol noto'g'ri.",too_many_attempts:"Urinishlar ko'p bo'ldi. Qaytadan kod yuboring.",api_not_configured:"Serverda TELEGRAM_API_ID/HASH sozlanmagan.",api_invalid:"Serverdagi Telegram API kalitlari mos emas (API_ID_INVALID). Render va Abasthan env larini tekshirish kerak.",flood_wait:"Juda ko'p urinish. Biroz kutib qayta urining.",session_expired:"Sessiya muddati tugadi. Qaytadan kod yuboring.",telegram_unavailable:"Telegram serveriga ulanib bo'lmadi. Birozdan keyin qayta urining.",server_unavailable:"Server vaqtincha javob bermadi (ikkinchi server tushgan bo'lishi mumkin). Qayta urining.",telegram_error:"Telegram xatosi. Qayta urining."}},
+e:{phone_invalid:"Telefon raqam noto'g'ri. Masalan: +998 90 123 45 67",code_invalid:"Kod noto'g'ri, qayta tekshirib kiriting.",code_expired:"Kod muddati tugadi. Qaytadan kod yuboring.",password_invalid:"Parol noto'g'ri.",too_many_attempts:"Urinishlar ko'p bo'ldi. Qaytadan kod yuboring.",api_not_configured:"Serverda TELEGRAM_API_ID/HASH sozlanmagan.",api_invalid:"Serverdagi Telegram API kalitlari mos emas (API_ID_INVALID). Render va Abasthan env larini tekshirish kerak.",flood_wait:"Juda ko'p urinish. Biroz kutib qayta urining.",session_expired:"Sessiya muddati tugadi. Qaytadan kod yuboring.",telegram_unavailable:"Telegram serveriga ulanib bo'lmadi. Birozdan keyin qayta urining.",server_unavailable:"Server vaqtincha javob bermadi (ikkinchi server tushgan bo'lishi mumkin). Qayta urining.",telegram_error:"Telegram xatosi. Qayta urining.",auth_key_duplicated:"Sessiya boshqa serverda ochiq edi, qayta ulanmoqda. Bir necha soniyadan keyin qayta urining."}},
 ru:{title:"Подключить аккаунт Telegram",desc:"Введите номер телефона — код подтверждения придёт в приложение Telegram (или по SMS). Введите код, и аккаунт подключится.",phone:"Номер телефона",send:"Отправить код",sending:"Отправка...",code:"Код подтверждения",codeSent:"Код отправлен. Введите код из приложения Telegram.",verify:"Подтвердить",checking:"Проверка...",pass:"Пароль двухэтапной проверки (2FA)",passHint:"В аккаунте включена 2FA — введите облачный пароль.",back:"Назад",resend:"Отправить снова",unlink:"Отключить",refresh:"Обновить",hint:"Код действует 10 минут. Сессия хранится на сервере в зашифрованном виде.",loading:"Загрузка...",not:"Ещё не подключено",linked:"Подключено",err:"Произошла ошибка",
 setup:"⚠ На сервере не заданы TELEGRAM_API_ID и TELEGRAM_API_HASH, поэтому код отправить нельзя.<br>Шаги: 1) Зайдите на my.telegram.org → API development tools → создайте приложение, получите api_id и api_hash. 2) Добавьте env TELEGRAM_API_ID и TELEGRAM_API_HASH в настройки backend на Render и Abasthan. 3) Передеплойте оба сервера и обновите эту страницу.",
-e:{phone_invalid:"Неверный номер телефона. Например: +998 90 123 45 67",code_invalid:"Неверный код, проверьте и введите снова.",code_expired:"Срок кода истёк. Отправьте код заново.",password_invalid:"Неверный пароль.",too_many_attempts:"Слишком много попыток. Отправьте код заново.",api_not_configured:"На сервере не заданы TELEGRAM_API_ID/HASH.",api_invalid:"Ключи Telegram API на сервере не совпадают (API_ID_INVALID). Нужно проверить env на Render и Abasthan.",flood_wait:"Слишком много попыток. Подождите и попробуйте снова.",session_expired:"Сессия истекла. Отправьте код заново.",telegram_unavailable:"Не удалось подключиться к серверу Telegram. Попробуйте позже.",server_unavailable:"Сервер временно не ответил. Попробуйте снова.",telegram_error:"Ошибка Telegram. Попробуйте снова."}},
+e:{phone_invalid:"Неверный номер телефона. Например: +998 90 123 45 67",code_invalid:"Неверный код, проверьте и введите снова.",code_expired:"Срок кода истёк. Отправьте код заново.",password_invalid:"Неверный пароль.",too_many_attempts:"Слишком много попыток. Отправьте код заново.",api_not_configured:"На сервере не заданы TELEGRAM_API_ID/HASH.",api_invalid:"Ключи Telegram API на сервере не совпадают (API_ID_INVALID). Нужно проверить env на Render и Abasthan.",flood_wait:"Слишком много попыток. Подождите и попробуйте снова.",session_expired:"Сессия истекла. Отправьте код заново.",telegram_unavailable:"Не удалось подключиться к серверу Telegram. Попробуйте позже.",server_unavailable:"Сервер временно не ответил. Попробуйте снова.",telegram_error:"Ошибка Telegram. Попробуйте снова.",auth_key_duplicated:"Сессия была открыта на другом сервере, переподключаемся. Повторите через несколько секунд."}},
 en:{title:"Link your Telegram account",desc:"Enter your phone number — a confirmation code will arrive in your Telegram app (or by SMS). Enter the code and the account is linked.",phone:"Phone number",send:"Send code",sending:"Sending...",code:"Confirmation code",codeSent:"Code sent. Enter the code from your Telegram app.",verify:"Verify",checking:"Checking...",pass:"Two-step verification password (2FA)",passHint:"2FA is enabled on your account — enter your cloud password.",back:"Back",resend:"Resend code",unlink:"Unlink",refresh:"Refresh",hint:"The code is valid for 10 minutes. The session is stored encrypted on the server.",loading:"Loading...",not:"Not linked yet",linked:"Linked",err:"An error occurred",
 setup:"⚠ TELEGRAM_API_ID and TELEGRAM_API_HASH are not set on the server, so a code cannot be sent.<br>Steps: 1) Go to my.telegram.org → API development tools → create an app and copy api_id and api_hash. 2) Add TELEGRAM_API_ID and TELEGRAM_API_HASH env vars to the backend settings on Render and Abasthan. 3) Redeploy both servers, then refresh this page.",
-e:{phone_invalid:"Invalid phone number. Example: +998 90 123 45 67",code_invalid:"Wrong code, check it and try again.",code_expired:"The code expired. Send a new code.",password_invalid:"Wrong password.",too_many_attempts:"Too many attempts. Send a new code.",api_not_configured:"TELEGRAM_API_ID/HASH are not set on the server.",api_invalid:"Telegram API keys on the server do not match (API_ID_INVALID). Check the env vars on Render and Abasthan.",flood_wait:"Too many attempts. Wait a bit and try again.",session_expired:"Session expired. Send a new code.",telegram_unavailable:"Could not reach Telegram servers. Try again shortly.",server_unavailable:"Server temporarily unavailable. Try again.",telegram_error:"Telegram error. Try again."}}};
+e:{phone_invalid:"Invalid phone number. Example: +998 90 123 45 67",code_invalid:"Wrong code, check it and try again.",code_expired:"The code expired. Send a new code.",password_invalid:"Wrong password.",too_many_attempts:"Too many attempts. Send a new code.",api_not_configured:"TELEGRAM_API_ID/HASH are not set on the server.",api_invalid:"Telegram API keys on the server do not match (API_ID_INVALID). Check the env vars on Render and Abasthan.",flood_wait:"Too many attempts. Wait a bit and try again.",session_expired:"Session expired. Send a new code.",telegram_unavailable:"Could not reach Telegram servers. Try again shortly.",server_unavailable:"Server temporarily unavailable. Try again.",telegram_error:"Telegram error. Try again.",auth_key_duplicated:"Session was open on another server, reconnecting. Try again in a few seconds."}}};
 const lang=()=>{const x=localStorage.getItem('admin-language')||'uz';return L[x]?x:'uz'};
 const d=()=>L[lang()];
 let step='phone', configured=true, linked=false;
@@ -19,6 +19,26 @@ tgCountry.onchange=()=>{localStorage.setItem('tg-country-code',tgCountry.value);
 function localNumber(){let v=tgPhone.value.replace(/\D/g,'');const cc=tgCountry.value;if(v.startsWith(cc)&&v.length>cc.length+6)v=v.slice(cc.length);return v.replace(/^0+/,'')}
 tgPhone.addEventListener('input',()=>{let v=localNumber().slice(0,15);if(tgCountry.value==='998')v=v.replace(/(\d{2})(\d{3})(\d{2})(\d{0,2})/,(m,a,b,c,d2)=>[a,b,c,d2].filter(Boolean).join(' '));tgPhone.value=v});
 function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+// b156 single-host pin: MTProto session must live on ONE server only
+// (AUTH_KEY_DUPLICATED when LB spread chats over Render+Abasthan).
+// All telegram-account calls go straight to Render, bypassing the LB.
+const TG_BASE='https://cludecustomerbackend.onrender.com';
+async function tgReq(path,opts){opts=opts||{};let last=null;
+for(let i=0;i<4;i++){try{const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),60000);
+const r=await fetch(TG_BASE+path,{method:opts.method||'GET',mode:'cors',credentials:'include',signal:ctl.signal,headers:{'Content-Type':'application/json','Accept':'application/json','Authorization':API.getToken()?'Bearer '+API.getToken():''},body:opts.body});
+clearTimeout(to);let data=null;try{data=await r.json()}catch(_){}
+last=data&&typeof data==='object'?data:{success:false,status:r.status};
+if(r.status&&last.status==null)last.status=r.status;
+if(last.success!==false)return last;
+const retryable=r.status===502||r.status===503||r.status===504||last.code==='auth_key_duplicated'||last.code==='server_unavailable';
+if(!retryable||i===3)return last;
+}catch(e){last={success:false,status:0,networkError:true,timeout:e&&e.name==='AbortError'};if(i===3)return last}
+await new Promise(s2=>setTimeout(s2,1500*(i+1)))}
+return last}
+// Header buttons must never disappear after load/render/error.
+function ensureHead(){try{tgChatsTitle.textContent=cd().chats;
+[tgUnlink2,tgLogoutBtn,tgChatsRefresh].forEach(b=>{if(b){b.style.display='inline-flex';b.style.visibility='visible';b.style.opacity='1';b.style.flexShrink='0'}});
+const head=document.querySelector('.tg-list-head');if(head){head.style.display='flex';head.style.visibility='visible'}}catch(_){}}
 function showStep(s){step=s;tgPhoneStep.style.display=(!linked&&configured&&s==='phone')?'':'none';tgCodeStep.style.display=(!linked&&configured&&s==='code')?'':'none';tgPassStep.style.display=(!linked&&configured&&s==='password')?'':'none';tgSetup.style.display=configured?'none':'';tgSetupActions.style.display=configured?'none':'flex';tgLinkedActions.style.display=linked?'flex':'none'}
 function tr(){const x=d();tgTitle.textContent=x.title;tgDesc.textContent=x.desc;tgPhoneLabel.textContent=x.phone;tgSendCode.textContent=x.send;tgCodeLabel.textContent=x.code;tgVerifyCode.textContent=x.verify;tgPassLabel.textContent=x.pass;tgVerifyPass.textContent=x.verify;tgBack1.textContent=x.back;tgBack2.textContent=x.back;tgResend.textContent=x.resend;tgUnlink.textContent=x.unlink;tgRefresh.textContent=x.refresh;tgRefresh2.textContent=x.refresh;tgHint.textContent=x.hint;tgSetup.innerHTML=x.setup;showStep(step)}
 function errText(e){const x=d();if(!e)return x.err;
@@ -29,18 +49,18 @@ if(code==='flood_wait'&&e.seconds)t+=' ('+e.seconds+'s)';
 if(code==='telegram_error'&&e.detail)t+=' ('+e.detail+')';
 return t}
 // LB may route to a down instance (502/503/timeout): retry, backend is idempotent.
-async function tgPost(path,body){let r;for(let i=0;i<3;i++){r=await API.request(path,{method:'POST',body:JSON.stringify(body)},0,false);
+async function tgPost(path,body){let r;for(let i=0;i<3;i++){r=await tgReq(path,{method:'POST',body:JSON.stringify(body)});
 if(!(r&&(r.status===502||r.status===503||r.status===504||r.status===0||r.status===408||r.networkError||r.timeout)))return r;
 await new Promise(s2=>setTimeout(s2,800))}return r}
-async function load(){tr();try{let r=await API.request('/api/telegram-account',{},0,false);
+async function load(){tr();try{let r=await tgReq('/api/telegram-account');
 // LB may hit a backend instance whose env/deploy lags; retry a few times
 // before declaring not-configured (other instance may already be ready).
-for(let i=0;i<3&&r&&r.success&&!r.apiConfigured;i++){await new Promise(s=>setTimeout(s,700));const r2=await API.request('/api/telegram-account',{},0,false);if(r2&&r2.success)r=r2;if(r.apiConfigured)break}
+for(let i=0;i<3&&r&&r.success&&!r.apiConfigured;i++){await new Promise(s=>setTimeout(s,700));const r2=await tgReq('/api/telegram-account');if(r2&&r2.success)r=r2;if(r.apiConfigured)break}
 configured=!!r.apiConfigured;linked=!!r.linked;
  if(linked){const a=r.account||{};tgStatus.innerHTML='✅ <b>'+d().linked+'</b>: '+esc([a.firstName,a.lastName].filter(Boolean).join(' '))+(a.username?' (@'+esc(a.username)+')':'')+(a.phone?' · '+esc(a.phone):'')}
  else{tgStatus.textContent='○ '+d().not;if(r.pendingStage)step=r.pendingStage}
  tr();
-}catch(e){tgStatus.textContent=d().err}finally{document.body.classList.toggle('tg-linked',!!linked);document.body.classList.remove('tg-checking')}}
+}catch(e){tgStatus.textContent=d().err}finally{document.body.classList.toggle('tg-linked',!!linked);document.body.classList.remove('tg-checking');ensureHead()}}
 async function busy(btn,label,fn){const old=btn.textContent;btn.disabled=true;btn.textContent=label;try{const r=await fn();if(r&&r.success===false)throw r}catch(e){tgStatus.textContent='⚠ '+errText(e);if(e&&e.code==='api_not_configured'){load()}if(e&&(e.code==='session_expired'||e.code==='code_expired')){step='phone'}}btn.disabled=false;btn.textContent=old;tr()}
 function sendCode(btn){return busy(btn,d().sending,async()=>{const local=localNumber();if(local.length<7)throw{code:'phone_invalid'};let r=await tgPost('/api/telegram-account/phone',{phone:local,countryCode:tgCountry.value});
 if(r&&r.code==='api_not_configured'){await new Promise(s=>setTimeout(s,700));r=await tgPost('/api/telegram-account/phone',{phone:local,countryCode:tgCountry.value})}tgStatus.textContent='📩 '+d().codeSent+(r.phone?' ('+r.phone+')':'');step='code';setTimeout(()=>tgCode.focus(),50);return r})}
@@ -52,7 +72,7 @@ tgBack1.onclick=tgBack2.onclick=()=>{step='phone';tr()};
 tgPhone.onkeydown=e=>{if(e.key==='Enter')tgSendCode.click()};
 tgCode.onkeydown=e=>{if(e.key==='Enter')tgVerifyCode.click()};
 tgPassword.onkeydown=e=>{if(e.key==='Enter')tgVerifyPass.click()};
-tgUnlink.onclick=async()=>{await API.request('/api/telegram-account',{method:'DELETE'},0,false);step='phone';load()};
+tgUnlink.onclick=async()=>{await tgReq('/api/telegram-account',{method:'DELETE'});step='phone';load()};
 tgRefresh.onclick=load;tgRefresh2.onclick=load;document.addEventListener('i18n:language-changed',load);
 
 // ---- b150: chats list / messages / send ----
@@ -73,13 +93,13 @@ tgChatRows.innerHTML=list.map(c=>'<div class="tg-row'+(c.peer===curPeer?' active
 tgChatRows.querySelectorAll('.tg-row').forEach(r=>r.onclick=()=>openChat(r.dataset.peer))}
 function chatErr(e){const code=e&&(e.code||e.message);return cd()[code]||errText(e)}
 async function loadChats(){if(!linked){tgChats.classList.remove('open');return}
-tgChats.classList.add('open');tgChatsTitle.textContent=cd().chats;tgChatSearch.placeholder=cd().search;tgMsgInput.placeholder=cd().write;
+tgChats.classList.add('open');ensureHead();tgChatSearch.placeholder=cd().search;tgMsgInput.placeholder=cd().write;
 if(!curChat){tgPaneTitle.textContent=cd().pick;tgPaneSub.textContent=cd().pickSub;tgMsgs.innerHTML='<div class="tg-empty"><i class="fab fa-telegram" style="font-size:44px;color:#229ED9"></i></div>'}
 if(!chatsLoaded)tgChatRows.innerHTML=Array(8).fill('<div class="tg-skel"><div style="width:55%"></div><div style="width:80%"></div></div>').join('');
-let r=await API.request('/api/telegram-account/chats?limit=60',{},0,false);
-for(let i=0;i<2&&r&&r.success===false&&(r.status===502||r.status===503||r.status===0||r.timeout);i++){await new Promise(s=>setTimeout(s,800));r=await API.request('/api/telegram-account/chats?limit=60',{},0,false)}
-if(!r||r.success===false){tgChatRows.innerHTML='<div class="tg-empty">⚠ '+esc(chatErr(r))+'<br><br><button class="tg-btn tg-btn-ghost" id="tgChatsRetry" type="button">'+esc(cd().retry)+'</button></div>';const b=document.getElementById('tgChatsRetry');if(b)b.onclick=loadChats;return}
-chats=r.chats||[];chatsLoaded=true;renderChats()}
+let r=await tgReq('/api/telegram-account/chats?limit=60');
+for(let i=0;i<2&&r&&r.success===false&&(r.status===502||r.status===503||r.status===0||r.timeout);i++){await new Promise(s=>setTimeout(s,800));r=await tgReq('/api/telegram-account/chats?limit=60')}
+if(!r||r.success===false){tgChatRows.innerHTML='<div class="tg-empty">⚠ '+esc(chatErr(r))+'<br><br><button class="tg-btn tg-btn-ghost" id="tgChatsRetry" type="button">'+esc(cd().retry)+'</button></div>';const b=document.getElementById('tgChatsRetry');if(b)b.onclick=loadChats;ensureHead();return}
+chats=r.chats||[];chatsLoaded=true;renderChats();ensureHead()}
 function msgHtml(m){if(m.service&&!m.text)return '<div class="tg-service">'+esc(cd().service)+' · '+esc(fmtDate(m.date))+'</div>';
 let body='';if(m.senderName&&!m.out)body+='<div class="tg-sender">'+esc(m.senderName)+'</div>';
 const mi=m.mediaInfo;
@@ -93,7 +113,7 @@ if(m.text)body+='<div class="tg-text">'+esc(m.text)+'</div>';
 body+='<div class="tg-time">'+esc(fmtDate(m.date))+(m.out?' ✓✓':'')+'</div>';
 return '<div class="tg-bubble'+(m.out?' out':'')+'">'+body+'</div>'}
 async function loadMessages(scroll){if(!curPeer)return;let r=null;
-for(let i=0;i<3;i++){r=await API.request('/api/telegram-account/chats/'+encodeURIComponent(curPeer)+'/messages?limit=40',{},0,false);
+for(let i=0;i<3;i++){r=await tgReq('/api/telegram-account/chats/'+encodeURIComponent(curPeer)+'/messages?limit=40');
 if(r&&r.success!==false)break;
 if(!(r&&(r.status===502||r.status===503||r.status===504||r.status===0||r.timeout||r.networkError)))break;
 await new Promise(s2=>setTimeout(s2,900))}
