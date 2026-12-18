@@ -63,13 +63,14 @@ en:{chats:"Chats",search:"Search chats",pick:"Select a chat",pickSub:"Open a cha
 const cd=()=>CL[lang()]||CL.uz;
 let chats=[],curPeer=null,curChat=null,chatsLoaded=false,msgTimer=null;
 const AVA_COLORS=['#229ED9','#34c759','#ff9500','#ff3b30','#0a84ff','#30b0c7','#64d2ff' ,'#00838f'];
-function avaHtml(title,online,small){const t=String(title||'?').trim();const ini=t.split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase()||'?';let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))>>>0;const col=AVA_COLORS[h%AVA_COLORS.length];return '<div class="tg-ava" style="background:'+col+(small?';width:40px;height:40px;min-width:40px;font-size:14px':'')+'">'+esc(ini)+(online?'<span class="tg-online"></span>':'')+'</div>'}
+const mediaSrc=u=>u?((window.__API_BASE_URL__||'')+u):null;
+function avaHtml(title,online,small,avatarUrl){if(avatarUrl)return '<div class="tg-ava" style="background:var(--bg-hover)'+(small?';width:40px;height:40px;min-width:40px':'')+'"><img loading="lazy" src="'+esc(mediaSrc(avatarUrl))+'" alt="" onerror="this.remove()">'+(online?'<span class="tg-online"></span>':'')+'</div>';const t=String(title||'?').trim();const ini=t.split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase()||'?';let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))>>>0;const col=AVA_COLORS[h%AVA_COLORS.length];return '<div class="tg-ava" style="background:'+col+(small?';width:40px;height:40px;min-width:40px;font-size:14px':'')+'">'+esc(ini)+(online?'<span class="tg-online"></span>':'')+'</div>'}
 function fmtDate(iso){if(!iso)return'';const dt=new Date(iso),now=new Date();const hm=dt.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});if(dt.toDateString()===now.toDateString())return hm;const y=new Date(now-864e5);if(dt.toDateString()===y.toDateString())return hm;return dt.toLocaleDateString([],{day:'2-digit',month:'2-digit',year:dt.getFullYear()!==now.getFullYear()?'2-digit':undefined})}
 function lastText(c){const m=c.last;if(!m)return'';let t=m.text||(m.media?'['+(cd().media[m.media]||cd().media.media)+']':(m.service?cd().service:''));if(m.out)t=cd().you+': '+t;return t}
 function chatTitle(c){return c.isSelf?cd().saved:c.title}
 function renderChats(){const q=(tgChatSearch.value||'').toLowerCase();const list=chats.filter(c=>!q||chatTitle(c).toLowerCase().includes(q)||(c.username||'').toLowerCase().includes(q));
 if(!list.length){tgChatRows.innerHTML='<div class="tg-empty">'+esc(cd().noChats)+'</div>';return}
-tgChatRows.innerHTML=list.map(c=>'<div class="tg-row'+(c.peer===curPeer?' active':'')+'" data-peer="'+esc(c.peer)+'">'+avaHtml(chatTitle(c),c.online)+'<div class="tg-row-main"><div class="tg-row-top"><span class="tg-row-title">'+esc(chatTitle(c))+(c.verified?' <i class="fas fa-circle-check" style="color:#229ED9;font-size:12px"></i>':'')+(c.pinned?' <i class="fas fa-thumbtack" style="font-size:10px;color:var(--text-muted)"></i>':'')+'</span><span class="tg-row-date">'+esc(fmtDate(c.date))+'</span></div><div class="tg-row-top"><span class="tg-row-last" style="flex:1">'+esc(lastText(c))+'</span>'+(c.unread?'<span class="tg-unread">'+c.unread+'</span>':'')+'</div></div></div>').join('');
+tgChatRows.innerHTML=list.map(c=>'<div class="tg-row'+(c.peer===curPeer?' active':'')+'" data-peer="'+esc(c.peer)+'">'+avaHtml(chatTitle(c),c.online,false,c.avatarUrl)+'<div class="tg-row-main"><div class="tg-row-top"><span class="tg-row-title">'+esc(chatTitle(c))+(c.verified?' <i class="fas fa-circle-check" style="color:#229ED9;font-size:12px"></i>':'')+(c.pinned?' <i class="fas fa-thumbtack" style="font-size:10px;color:var(--text-muted)"></i>':'')+'</span><span class="tg-row-date">'+esc(fmtDate(c.date))+'</span></div><div class="tg-row-top"><span class="tg-row-last" style="flex:1">'+esc(lastText(c))+'</span>'+(c.unread?'<span class="tg-unread">'+c.unread+'</span>':'')+'</div></div></div>').join('');
 tgChatRows.querySelectorAll('.tg-row').forEach(r=>r.onclick=()=>openChat(r.dataset.peer))}
 function chatErr(e){const code=e&&(e.code||e.message);return cd()[code]||errText(e)}
 async function loadChats(){if(!linked){tgChats.classList.remove('open');return}
@@ -82,8 +83,14 @@ if(!r||r.success===false){tgChatRows.innerHTML='<div class="tg-empty">⚠ '+esc(
 chats=r.chats||[];chatsLoaded=true;renderChats()}
 function msgHtml(m){if(m.service&&!m.text)return '<div class="tg-service">'+esc(cd().service)+' · '+esc(fmtDate(m.date))+'</div>';
 let body='';if(m.senderName&&!m.out)body+='<div class="tg-sender">'+esc(m.senderName)+'</div>';
-if(m.media)body+='<div><i class="fas fa-paperclip"></i> '+esc(cd().media[m.media]||cd().media.media)+'</div>';
-if(m.text)body+='<div>'+esc(m.text)+'</div>';
+const mi=m.mediaInfo;
+if(mi&&(mi.kind==='photo'))body+='<div class="tg-media"><img loading="lazy" src="'+esc(mediaSrc(mi.thumbUrl))+'" data-full="'+esc(mediaSrc(mi.url))+'" alt="" onerror="this.parentNode.innerHTML=\'<i class=&quot;fas fa-image&quot;></i> '+esc(cd().media.photo)+'\'"></div>';
+else if(mi&&mi.kind==='video')body+='<div class="tg-media"><video controls preload="metadata" playsinline poster="'+esc(mediaSrc(mi.thumbUrl))+'" src="'+esc(mediaSrc(mi.url))+'"></video></div>';
+else if(mi&&mi.kind==='sticker')body+='<img class="tg-sticker" loading="lazy" src="'+esc(mediaSrc(mi.url))+'" alt="'+esc(mi.alt||'')+'" onerror="this.outerHTML=\'<div>'+esc(cd().media.sticker)+' '+esc(mi.alt||'')+'</div>\'">';
+else if(mi&&(mi.kind==='voice'||mi.kind==='audio'))body+='<div><i class="fas fa-microphone"></i> '+esc(cd().media[mi.kind])+(mi.duration?' · '+Math.floor(mi.duration/60)+':'+String(mi.duration%60).padStart(2,'0'):'')+'</div><audio class="tg-audio" controls preload="metadata" src="'+esc(mediaSrc(mi.url))+'"></audio>';
+else if(mi)body+='<a class="tg-file" href="'+esc(mediaSrc(mi.url))+'" target="_blank" rel="noopener"><i class="fas fa-file-arrow-down"></i><span>'+esc(mi.fileName||cd().media[mi.kind]||cd().media.file)+(mi.size?'<br><small>'+(mi.size>1048576?(mi.size/1048576).toFixed(1)+' MB':Math.round(mi.size/1024)+' KB')+'</small>':'')+'</span></a>';
+else if(m.media)body+='<div><i class="fas fa-paperclip"></i> '+esc(cd().media[m.media]||cd().media.media)+'</div>';
+if(m.text)body+='<div class="tg-text">'+esc(m.text)+'</div>';
 body+='<div class="tg-time">'+esc(fmtDate(m.date))+(m.out?' ✓✓':'')+'</div>';
 return '<div class="tg-bubble'+(m.out?' out':'')+'">'+body+'</div>'}
 async function loadMessages(scroll){if(!curPeer)return;let r=await API.request('/api/telegram-account/chats/'+encodeURIComponent(curPeer)+'/messages?limit=50',{},0,false);
@@ -93,7 +100,7 @@ tgMsgs.innerHTML=(r.messages&&r.messages.length)?r.messages.map(msgHtml).join(''
 if(scroll||nearBottom)tgMsgs.scrollTop=tgMsgs.scrollHeight}
 async function openChat(peer){curPeer=peer;curChat=chats.find(c=>c.peer===peer)||null;renderChats();
 tgChats.classList.add('chat-open');
-if(curChat){tgPaneAva.innerHTML=avaHtml(chatTitle(curChat),curChat.online,true);tgPaneTitle.textContent=chatTitle(curChat);
+if(curChat){tgPaneAva.innerHTML=avaHtml(chatTitle(curChat),curChat.online,true,curChat.avatarUrl);tgPaneTitle.textContent=chatTitle(curChat);
 tgPaneSub.textContent=curChat.online?cd().online:(curChat.username?'@'+curChat.username:(curChat.type==='channel'?cd().channel:curChat.type==='group'?cd().group:curChat.bot?cd().bot:''))}
 tgComposer.style.display='flex';tgMsgs.innerHTML='<div class="tg-empty">'+esc(d().loading)+'</div>';
 await loadMessages(true);setTimeout(()=>tgMsgInput.focus(),50);
@@ -115,4 +122,10 @@ tgChatBack.onclick=()=>tgChats.classList.remove('chat-open');
 const _load=load;load=async function(){await _load();if(linked)loadChats();else{tgChats.classList.remove('open','chat-open');chats=[];chatsLoaded=false;curPeer=null;curChat=null;clearInterval(msgTimer)}};
 tgRefresh.onclick=load;tgRefresh2.onclick=load;
 document.addEventListener('i18n:language-changed',()=>{if(linked){renderChats();tgChatsTitle.textContent=cd().chats;tgChatSearch.placeholder=cd().search;tgMsgInput.placeholder=cd().write}});
+document.body.classList.toggle('tg-linked',!!linked);
+const _load2=load;load=async function(){await _load2();document.body.classList.toggle('tg-linked',!!linked)};
+tgLogoutBtn.onclick=()=>{const b=document.getElementById('logoutBtn');if(b)b.click()};
+tgUnlink2.onclick=()=>tgUnlink.click();
+tgMsgs.addEventListener('click',e=>{const img=e.target.closest('.tg-media img[data-full]');if(!img)return;tgLightbox.innerHTML='<img src="'+img.dataset.full+'" alt="">';tgLightbox.classList.add('open')});
+tgLightbox.onclick=()=>{tgLightbox.classList.remove('open');tgLightbox.innerHTML=''};
 load(); // re-run through hook so chats open when already linked
