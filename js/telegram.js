@@ -40,7 +40,7 @@ await new Promise(s2=>setTimeout(s2,last&&last.code==='auth_key_duplicated'?Math
 return last}
 // Header buttons must never disappear after load/render/error.
 function ensureHead(){try{tgChatsTitle.textContent=cd().chats;
-[tgUnlink2,tgLogoutBtn,tgChatsRefresh].forEach(b=>{if(b){b.style.display='inline-flex';b.style.visibility='visible';b.style.opacity='1';b.style.flexShrink='0'}});
+[tgUnlink2,tgChatsRefresh].forEach(b=>{if(b){b.style.display='inline-flex';b.style.visibility='visible';b.style.opacity='1';b.style.flexShrink='0'}});
 const head=document.querySelector('.tg-list-head');if(head){head.style.display='flex';head.style.visibility='visible'}}catch(_){}}
 function showStep(s){step=s;tgPhoneStep.style.display=(!linked&&configured&&s==='phone')?'':'none';tgCodeStep.style.display=(!linked&&configured&&s==='code')?'':'none';tgPassStep.style.display=(!linked&&configured&&s==='password')?'':'none';tgSetup.style.display=configured?'none':'';tgSetupActions.style.display=configured?'none':'flex';tgLinkedActions.style.display=linked?'flex':'none'}
 function tr(){const x=d();tgTitle.textContent=x.title;tgDesc.textContent=x.desc;tgPhoneLabel.textContent=x.phone;tgSendCode.textContent=x.send;tgCodeLabel.textContent=x.code;tgVerifyCode.textContent=x.verify;tgPassLabel.textContent=x.pass;tgVerifyPass.textContent=x.verify;tgBack1.textContent=x.back;tgBack2.textContent=x.back;tgResend.textContent=x.resend;tgUnlink.textContent=x.unlink;tgRefresh.textContent=x.refresh;tgRefresh2.textContent=x.refresh;tgHint.textContent=x.hint;tgSetup.innerHTML=x.setup;showStep(step)}
@@ -168,7 +168,6 @@ tgRefresh.onclick=load;tgRefresh2.onclick=load;
 document.addEventListener('i18n:language-changed',()=>{if(linked){renderChats();tgChatsTitle.textContent=cd().chats;tgChatSearch.placeholder=cd().search;tgMsgInput.placeholder=cd().write}});
 document.body.classList.toggle('tg-linked',!!linked);
 const _load2=load;load=async function(){await _load2();document.body.classList.toggle('tg-linked',!!linked)};
-tgLogoutBtn.onclick=()=>{const b=document.getElementById('logoutBtn');if(b)b.click()};
 tgUnlink2.onclick=()=>tgUnlink.click();
 // b158: cached chats instantly (like Telegram), refresh in background.
 showCachedChats();
