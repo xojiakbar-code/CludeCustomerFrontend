@@ -569,9 +569,10 @@ async function saveStaff() {
 // ============================================================
 async function loadStaffData(id) {
     try {
+        const ctrl = new AbortController(); const timer=setTimeout(()=>ctrl.abort(),15000);
         const response = await fetch(`${getApiBaseUrl()}/api/staff/${id}`, {
-            headers: { 'Authorization': 'Bearer ' + getAuthToken() }
-        });
+            headers: { 'Authorization': 'Bearer ' + getAuthToken() }, signal: ctrl.signal
+        }).finally(()=>clearTimeout(timer));
         const data = await response.json();
 
         if (data.success && data.data) {
@@ -807,8 +808,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         if (titleEl) titleEl.innerHTML = '<i class="fas fa-edit"></i> Xodimni tahrirlash';
         if (cardTitleEl) cardTitleEl.textContent = 'Xodim ma\'lumotlarini tahrirlash';
         if (submitEl) submitEl.innerHTML = '<i class="fas fa-save"></i> Yangilash';
-        await loadStaffData(editingId);
-        hideFormSkeleton();
+        try { await loadStaffData(editingId); } finally { hideFormSkeleton(); }
         showGlassToast('Ma\'lumotlar yuklandi');
     } else {
         setTimeout(() => {

@@ -1,3 +1,11 @@
+
+window.showStaffEditLoading=function(link,event){
+  if(link.dataset.loading)return false; link.dataset.loading='1';
+  link.innerHTML='<i class="fas fa-spinner fa-spin"></i><span>Yuklanmoqda...</span>';
+  const m=document.createElement('div');m.className='modal show edit-loading-modal';
+  m.innerHTML='<div class="modal-content" style="max-width:720px;"><div class="modal-header"><h3><i class="fas fa-spinner fa-spin"></i> Xodimni tahrirlash</h3></div><div class="modal-body" aria-busy="true"><div class="skeleton-box skeleton-line" style="height:42px;margin-bottom:14px;"></div><div class="skeleton-box skeleton-line" style="height:42px;margin-bottom:14px;"></div><div class="skeleton-box skeleton-line" style="height:42px;margin-bottom:14px;"></div><p style="text-align:center;color:var(--text-muted);">Yuklanmoqda...</p></div></div>';
+  document.body.appendChild(m); return true;
+};
 // ============================================================
 // STAFF - XODIMLAR RO'YXATI
 // ⭐ Real qarzlar, jonli 1s taymer va sahifa burchagidagi badge
@@ -465,7 +473,7 @@ function renderStaff(staff) {
                             <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                             <span>Ko'rish</span>
                         </a>
-                        <a href="staff-add.html?id=${s._id}" class="btn-icon edit" title="Tahrirlash">
+                        <a href="staff-add.html?id=${s._id}" class="btn-icon edit" title="Tahrirlash" onclick="showStaffEditLoading(this,event)">
                             <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                             <span>Tahrirlash</span>
                         </a>

@@ -1472,6 +1472,15 @@ function showAddStudentModal() {
 // ═══════════════════════════════════════════════════════════
 // TAHRIRLASH MODAL
 // ═══════════════════════════════════════════════════════════
+
+function showStudentEditLoadingModal(title) {
+    document.querySelectorAll('.edit-loading-modal').forEach(m=>m.remove());
+    const m=document.createElement('div'); m.className='modal show edit-loading-modal';
+    m.innerHTML=`<div class="modal-content" style="max-width:720px;"><div class="modal-header"><h3><i class="fas fa-spinner fa-spin"></i> ${title}</h3><button type="button" class="modal-close" onclick="this.closest('.modal').remove()">×</button></div><div class="modal-body" aria-busy="true"><div style="display:flex;gap:20px;align-items:center;margin-bottom:20px;"><div class="skeleton-box skeleton-circle" style="width:80px;height:80px;border-radius:50%;"></div><div style="flex:1;"><div class="skeleton-box skeleton-line" style="height:18px;width:55%;margin-bottom:10px;"></div><div class="skeleton-box skeleton-line" style="height:14px;width:35%;"></div></div></div>${'<div class="skeleton-box skeleton-line" style="height:42px;margin-bottom:14px;"></div>'.repeat(6)}<p style="text-align:center;color:var(--text-muted);">Yuklanmoqda...</p></div></div>`;
+    document.body.appendChild(m); return m;
+}
+function withStudentEditTimeout(promise, ms=15000){ return Promise.race([promise,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]); }
+
 async function editStudent(id) {
     injectStudentSkeletonStyles();
     let student = studentsData.find(s => getStudentId(s) === String(id));
@@ -1479,13 +1488,14 @@ async function editStudent(id) {
         showError('O\'quvchi topilmadi!');
         return;
     }
+    const loadingModal = showStudentEditLoadingModal('Tahrirlash');
 
     let existingLessons = Array.isArray(student.lessons) ? [...student.lessons] : [];
     try {
-        const [freshRes, lessonsRes] = await Promise.all([
+        const [freshRes, lessonsRes] = await withStudentEditTimeout(Promise.all([
             API.getStudent(id).catch(() => ({ success: false })),
             API.getStudentLessons({ studentId: id }).catch(() => ({ success: false }))
-        ]);
+        ]));
         if (freshRes && freshRes.success && freshRes.data) {
             student = { ...student, ...freshRes.data };
         }
@@ -1699,6 +1709,7 @@ async function editStudent(id) {
             </form>
         </div>
     `;
+    loadingModal.remove();
     document.body.appendChild(modal);
 
     const bodyEl = modal.querySelector('.modal-body');

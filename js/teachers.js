@@ -1022,283 +1022,6 @@ function togglePassword(inputId, button) {
 
 
 // ═══════════════════════════════════════════════════════════
-// O'QITUVCHILAR DAVOMAT BOTI (qo'shish formasidagi bo'lim)
-// Backend: /api/settings/teacher-bot — Davomat sahifasidagi
-// karta bilan bitta sozlama. Saqlangan token/parol ********
-// + readonly, ko'z/qalam Render uslubida.
-// ═══════════════════════════════════════════════════════════
-function teacherBotSectionHtml() {
-    return `
-                    <div class="staff-bot-card" id="addTeacherBotCard" style="margin-top:16px;">
-                        <div class="staff-bot-head">
-                            <h3><i class="fab fa-telegram"></i> O'qituvchilar davomat boti</h3>
-                            <span class="staff-bot-badge" id="addTeacherBotBadge">Yuklanmoqda...</span>
-                        </div>
-                        <p class="staff-bot-desc">O'qituvchilar davomati shu bot orqali yuboriladi. Bot kanalda/guruhda admin bo'lishi kerak. Kirish paroli qo'yilsa, o'qituvchi botga /start bosib telefon raqamini yuborgach parolni ham kiritadi.</p>
-                        <div class="staff-bot-grid">
-                            <div class="staff-bot-field">
-                                <label for="addTeacherBotToken"><i class="fab fa-telegram"></i> Bot token</label>
-                                <div class="staff-bot-input-wrap has-actions">
-                                    <input type="password" id="addTeacherBotToken" placeholder="123456789:ABCdef..." autocomplete="off" />
-                                    <span class="staff-bot-field-actions">
-                                        <button type="button" class="staff-bot-icon-btn" id="addTeacherBotTokenEye" title="Ko'rish" style="display:none;"><i class="fas fa-eye"></i></button>
-                                        <button type="button" class="staff-bot-icon-btn" id="addTeacherBotTokenEdit" title="Tahrirlash" style="display:none;"><i class="fas fa-pen"></i></button>
-                                    </span>
-                                </div>
-                            </div>
-                            <div class="staff-bot-field">
-                                <label for="addTeacherBotChatType"><i class="fas fa-comments"></i> Kanal / Guruh</label>
-                                <div class="staff-bot-input-wrap has-actions">
-                                    <select id="addTeacherBotChatType">
-                                        <option value="channel">Kanal</option>
-                                        <option value="group">Guruh</option>
-                                    </select>
-                                    <span class="staff-bot-field-actions">
-                                        <button type="button" class="staff-bot-icon-btn" id="addTeacherBotChatTypeEdit" title="Tahrirlash" style="display:none;"><i class="fas fa-pen"></i></button>
-                                    </span>
-                                </div>
-                            </div>
-                            <div class="staff-bot-field">
-                                <label for="addTeacherBotChannelId"><i class="fas fa-hashtag"></i> Kanal / Guruh ID</label>
-                                <div class="staff-bot-input-wrap has-actions">
-                                    <input type="text" id="addTeacherBotChannelId" placeholder="-1001234567890 yoki @kanal_nomi" autocomplete="off" />
-                                    <span class="staff-bot-field-actions">
-                                        <button type="button" class="staff-bot-icon-btn" id="addTeacherBotChannelIdEdit" title="Tahrirlash" style="display:none;"><i class="fas fa-pen"></i></button>
-                                    </span>
-                                </div>
-                            </div>
-                            <div class="staff-bot-field">
-                                <label for="addTeacherBotPassword"><i class="fas fa-lock"></i> Kirish paroli <span class="staff-bot-optional">(ixtiyoriy)</span></label>
-                                <div class="staff-bot-input-wrap has-actions">
-                                    <input type="password" id="addTeacherBotPassword" placeholder="Parol qo'yilmasa bo'sh qoldiring" autocomplete="new-password" />
-                                    <span class="staff-bot-field-actions">
-                                        <button type="button" class="staff-bot-icon-btn" id="addTeacherBotPasswordEye" title="Ko'rish" style="display:none;"><i class="fas fa-eye"></i></button>
-                                        <button type="button" class="staff-bot-icon-btn" id="addTeacherBotPasswordEdit" title="Tahrirlash" style="display:none;"><i class="fas fa-pen"></i></button>
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="staff-bot-actions">
-                            <button type="button" class="staff-bot-btn secondary" id="addTeacherBotVerifyBtn">
-                                <i class="fas fa-check-circle"></i> Tekshirish
-                            </button>
-                            <button type="button" class="staff-bot-btn primary" id="addTeacherBotSaveBtn">
-                                <i class="fas fa-link"></i> Saqlash / Ulash
-                            </button>
-                            <button type="button" class="staff-bot-btn danger" id="addTeacherBotDeleteBtn" style="display:none;">
-                                <i class="fas fa-unlink"></i> Uzish
-                            </button>
-                        </div>
-                        <p class="staff-bot-status" id="addTeacherBotStatus" style="display:none;"></p>
-                    </div>`;
-}
-
-function initTeacherBotSection(modal) {
-    const $ = (id) => modal.querySelector('#' + id);
-    const els = {
-        badge: $('addTeacherBotBadge'), token: $('addTeacherBotToken'),
-        chatType: $('addTeacherBotChatType'), channelId: $('addTeacherBotChannelId'),
-        password: $('addTeacherBotPassword'), verifyBtn: $('addTeacherBotVerifyBtn'),
-        saveBtn: $('addTeacherBotSaveBtn'), deleteBtn: $('addTeacherBotDeleteBtn'),
-        status: $('addTeacherBotStatus'), tokenEye: $('addTeacherBotTokenEye'),
-        tokenEdit: $('addTeacherBotTokenEdit'), chatTypeEdit: $('addTeacherBotChatTypeEdit'),
-        channelIdEdit: $('addTeacherBotChannelIdEdit'), passwordEye: $('addTeacherBotPasswordEye'),
-        passwordEdit: $('addTeacherBotPasswordEdit')
-    };
-    if (!els.badge) return;
-    const STARS = '********';
-    const state = {
-        settings: {},
-        editing: { token: false, chatType: false, channelId: false, password: false },
-        revealed: { token: false, password: false }
-    };
-
-    function setStatus(text, kind) {
-        if (!text) { els.status.style.display = 'none'; els.status.textContent = ''; return; }
-        els.status.style.display = '';
-        els.status.className = 'staff-bot-status' + (kind ? ' ' + kind : '');
-        els.status.textContent = text;
-    }
-
-    function applySettings(s) {
-        s = s || {};
-        state.settings = s;
-        state.editing = { token: false, chatType: false, channelId: false, password: false };
-        state.revealed = { token: false, password: false };
-        const connected = !!s.botTokenSet;
-        els.badge.textContent = connected ? 'Ulangan' + (s.botUsername ? ' @' + s.botUsername : '') : 'Sozlanmagan';
-        els.badge.classList.toggle('connected', connected);
-
-        els.token.type = 'password';
-        els.token.value = connected ? STARS : '';
-        els.token.placeholder = '123456789:ABCdef...';
-        els.token.readOnly = connected;
-        els.tokenEye.style.display = connected ? '' : 'none';
-        els.tokenEye.innerHTML = '<i class="fas fa-eye"></i>'; els.tokenEye.classList.remove('active');
-        els.tokenEdit.style.display = connected ? '' : 'none'; els.tokenEdit.classList.remove('active');
-
-        els.chatType.value = s.channelType === 'group' ? 'group' : 'channel';
-        els.chatType.disabled = connected;
-        els.chatTypeEdit.style.display = connected ? '' : 'none'; els.chatTypeEdit.classList.remove('active');
-
-        els.channelId.value = s.channelId || '';
-        els.channelId.readOnly = connected;
-        els.channelIdEdit.style.display = connected ? '' : 'none'; els.channelIdEdit.classList.remove('active');
-
-        els.password.type = 'password';
-        els.password.value = s.botPasswordSet ? STARS : '';
-        els.password.placeholder = 'Parol qo\'yilmasa bo\'sh qoldiring';
-        els.password.readOnly = !!s.botPasswordSet;
-        els.passwordEye.style.display = s.botPasswordSet ? '' : 'none';
-        els.passwordEye.innerHTML = '<i class="fas fa-eye"></i>'; els.passwordEye.classList.remove('active');
-        els.passwordEdit.style.display = s.botPasswordSet ? '' : 'none'; els.passwordEdit.classList.remove('active');
-
-        els.deleteBtn.style.display = connected ? '' : 'none';
-    }
-
-    async function loadSettings() {
-        try {
-            const res = await API.get('/api/settings/teacher-bot', {}, false);
-            applySettings(res && res.success ? res.settings : {});
-        } catch (e) { applySettings({}); }
-    }
-
-    function toggleEdit(field) {
-        const map = {
-            token: { input: els.token, btn: els.tokenEdit, placeholder: 'Yangi bot token kiriting' },
-            chatType: { input: els.chatType, btn: els.chatTypeEdit },
-            channelId: { input: els.channelId, btn: els.channelIdEdit, placeholder: '-1001234567890 yoki @kanal_nomi' },
-            password: { input: els.password, btn: els.passwordEdit, placeholder: 'Yangi kirish paroli (ixtiyoriy)' }
-        };
-        const m = map[field];
-        if (!m) return;
-        if (state.editing[field]) { applySettings(state.settings); return; }
-        state.editing[field] = true;
-        m.btn.classList.add('active');
-        if (field === 'chatType') {
-            m.input.disabled = false;
-        } else {
-            m.input.readOnly = false;
-            if (field === 'token' || field === 'password') {
-                m.input.value = '';
-                m.input.type = 'password';
-                state.revealed[field] = false;
-                const eye = field === 'token' ? els.tokenEye : els.passwordEye;
-                eye.innerHTML = '<i class="fas fa-eye"></i>'; eye.classList.remove('active');
-            }
-            if (m.placeholder) m.input.placeholder = m.placeholder;
-        }
-        m.input.focus();
-        if (m.input.select) m.input.select();
-    }
-
-    async function toggleReveal(field) {
-        const input = field === 'token' ? els.token : els.password;
-        const eye = field === 'token' ? els.tokenEye : els.passwordEye;
-        if (state.editing[field]) {
-            const show = input.type === 'password';
-            input.type = show ? 'text' : 'password';
-            eye.innerHTML = show ? '<i class="fas fa-eye-slash"></i>' : '<i class="fas fa-eye"></i>';
-            eye.classList.toggle('active', show);
-            return;
-        }
-        if (state.revealed[field]) {
-            state.revealed[field] = false;
-            input.value = STARS;
-            input.type = 'password';
-            eye.innerHTML = '<i class="fas fa-eye"></i>'; eye.classList.remove('active');
-            return;
-        }
-        eye.disabled = true;
-        try {
-            const res = await API.post('/api/settings/teacher-bot/reveal', {
-                field: field === 'token' ? 'botToken' : 'botPassword'
-            });
-            if (res && res.success && res.value) {
-                state.revealed[field] = true;
-                input.value = res.value;
-                input.type = 'text';
-                eye.innerHTML = '<i class="fas fa-eye-slash"></i>'; eye.classList.add('active');
-            } else {
-                setStatus('❌ ' + ((res && res.message) || 'Ko\'rsatib bo\'lmadi'), 'err');
-            }
-        } catch (e) {
-            setStatus('❌ Tarmoq xatosi: ' + (e.message || e), 'err');
-        } finally { eye.disabled = false; }
-    }
-
-    function payload() {
-        return {
-            botToken: state.editing.token || !state.settings.botTokenSet ? els.token.value.trim() : STARS,
-            channelType: els.chatType.value,
-            channelId: els.channelId.value.trim(),
-            botPassword: state.editing.password || !state.settings.botPasswordSet ? els.password.value.trim() : STARS
-        };
-    }
-
-    async function withBusy(fn) {
-        [els.verifyBtn, els.saveBtn, els.deleteBtn].forEach(b => { b.disabled = true; });
-        try { await fn(); } finally {
-            [els.verifyBtn, els.saveBtn, els.deleteBtn].forEach(b => { b.disabled = false; });
-        }
-    }
-
-    loadSettings();
-    els.tokenEye.addEventListener('click', () => toggleReveal('token'));
-    els.passwordEye.addEventListener('click', () => toggleReveal('password'));
-    els.tokenEdit.addEventListener('click', () => toggleEdit('token'));
-    els.chatTypeEdit.addEventListener('click', () => toggleEdit('chatType'));
-    els.channelIdEdit.addEventListener('click', () => toggleEdit('channelId'));
-    els.passwordEdit.addEventListener('click', () => toggleEdit('password'));
-
-    els.verifyBtn.addEventListener('click', () => withBusy(async () => {
-        setStatus('Tekshirilmoqda...');
-        try {
-            const res = await API.post('/api/settings/teacher-bot/verify', payload());
-            if (res && res.success) {
-                setStatus(res.message, 'ok');
-                if (res.channelType) els.chatType.value = res.channelType;
-            } else {
-                setStatus('❌ ' + ((res && res.message) || 'Tekshirib bo\'lmadi'), 'err');
-            }
-        } catch (e) { setStatus('❌ Tarmoq xatosi: ' + (e.message || e), 'err'); }
-    }));
-
-    els.saveBtn.addEventListener('click', () => withBusy(async () => {
-        setStatus('Saqlanmoqda...');
-        try {
-            const res = await API.put('/api/settings/teacher-bot', payload());
-            if (res && res.success) {
-                const s = res.settings || {};
-                setStatus('✅ Bot ulandi' + (s.botUsername ? ': @' + s.botUsername : '') +
-                    (s.channelTitle ? ' — ' + s.channelTitle : '') +
-                    '. O\'qituvchilar davomati endi shu bot orqali yuboriladi.', 'ok');
-                await loadSettings();
-            } else {
-                setStatus('❌ ' + ((res && res.message) || 'Saqlab bo\'lmadi'), 'err');
-            }
-        } catch (e) { setStatus('❌ Tarmoq xatosi: ' + (e.message || e), 'err'); }
-    }));
-
-    els.deleteBtn.addEventListener('click', async () => {
-        if (typeof appConfirm === 'function') {
-            if (!(await appConfirm('O\'qituvchilar davomat botini uzasizmi? Bot qayta ulanmaguncha o\'qituvchilar davomati Telegramga yuborilmaydi.'))) return;
-        }
-        await withBusy(async () => {
-            try {
-                const res = await API.delete('/api/settings/teacher-bot');
-                if (res && res.success) {
-                    setStatus('Bot uzildi. O\'qituvchilar davomati Telegramga yuborilmaydi.', 'ok');
-                    applySettings({});
-                } else {
-                    setStatus('❌ ' + ((res && res.message) || 'Uzib bo\'lmadi'), 'err');
-                }
-            } catch (e) { setStatus('❌ Tarmoq xatosi: ' + (e.message || e), 'err'); }
-        });
-    });
-}
-
-// ═══════════════════════════════════════════════════════════
 // O'QITUVCHI QO'SHISH MODALI
 // ═══════════════════════════════════════════════════════════
 function showAddTeacherModal() {
@@ -1447,7 +1170,6 @@ function showAddTeacherModal() {
                         </div>
                     </div>
 
-                    ${teacherBotSectionHtml()}
 
                     <div class="form-group" style="margin-bottom:0;">
                         <label>Holati</label>
@@ -1470,8 +1192,6 @@ function showAddTeacherModal() {
         </div>
     `;
     document.body.appendChild(modal);
-
-    initTeacherBotSection(modal);
 
     modal.addEventListener('click', (e) => {
         if (e.target === modal) modal.remove();
@@ -1613,13 +1333,23 @@ function showAddTeacherModal() {
 // ═══════════════════════════════════════════════════════════
 // O'QITUVCHINI TAHRIRLASH MODALI
 // ═══════════════════════════════════════════════════════════
+
+function showEditLoadingModal(title) {
+    document.querySelectorAll('.edit-loading-modal').forEach(m=>m.remove());
+    const m=document.createElement('div'); m.className='modal show edit-loading-modal';
+    m.innerHTML=`<div class="modal-content" style="max-width:720px;"><div class="modal-header"><h3><i class="fas fa-spinner fa-spin"></i> ${title}</h3><button type="button" class="modal-close" onclick="this.closest('.modal').remove()">×</button></div><div class="modal-body" aria-busy="true"><div style="display:flex;gap:20px;align-items:center;margin-bottom:20px;"><div class="skeleton-box skeleton-circle" style="width:80px;height:80px;border-radius:50%;"></div><div style="flex:1;"><div class="skeleton-box skeleton-line" style="height:18px;width:55%;margin-bottom:10px;"></div><div class="skeleton-box skeleton-line" style="height:14px;width:35%;"></div></div></div>${'<div class="skeleton-box skeleton-line" style="height:42px;margin-bottom:14px;"></div>'.repeat(6)}<p style="text-align:center;color:var(--text-muted);">Yuklanmoqda...</p></div></div>`;
+    document.body.appendChild(m); return m;
+}
+function withEditTimeout(promise, ms=15000){ return Promise.race([promise,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]); }
+
 async function editTeacher(id) {
     const teacher = teachersData.find(t => String(t._id) === String(id));
     if (!teacher) { showError('O\'qituvchi topilmadi!'); return; }
+    const loadingModal = showEditLoadingModal('O\'qituvchini tahrirlash');
 
     let existingLessons = [];
     try {
-        const lessonsRes = await API.getTeacherLessons({ teacherId: id });
+        const lessonsRes = await withEditTimeout(API.getTeacherLessons({ teacherId: id }));
         if (lessonsRes.success && Array.isArray(lessonsRes.data)) {
             existingLessons = lessonsRes.data;
         }
@@ -1819,6 +1549,7 @@ async function editTeacher(id) {
             </form>
         </div>
     `;
+    loadingModal.remove();
     document.body.appendChild(modal);
 
     modal.addEventListener('click', (e) => {
