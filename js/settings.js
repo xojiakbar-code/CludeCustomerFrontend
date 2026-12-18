@@ -549,7 +549,7 @@ function renderProfileAvatar(user) {
     if (!preview) return;
     const avatar = user && user.avatar;
     if (avatar) {
-        const base = String(avatar).split('?')[0];
+        const base = String(avatar);
         const current = preview.querySelector('img, video');
         const currentSrc = current ? (current.getAttribute('data-avatar-src') || '') : '';
         if (currentSrc !== base) {
@@ -657,7 +657,7 @@ async function uploadLogoFile(file) {
             const cacheBusterUrl = result.logo + (result.logo.includes('?') ? '&' : '?') + 't=' + Date.now();
 
             const user = Auth.getUser() || {};
-            user.logo = result.logo;
+            user.logo = cacheBusterUrl;
             if (result.user && result.user.brandName) user.brandName = result.user.brandName;
             localStorage.setItem('customerUser', JSON.stringify(user));
             sessionStorage.setItem('customerUser', JSON.stringify(user));
@@ -786,10 +786,10 @@ function loadSettings() {
         if (logoPreview && removeLogoBtn) {
             if (user.logo) {
                 const isVideo = /\.(mp4|webm)(\?|#|$)/i.test(user.logo);
-                const baseUserLogo = user.logo.split('?')[0];
+                const baseUserLogo = user.logo;
                 const currentMedia = logoPreview.querySelector('video, img');
                 let currentSrc = currentMedia ? (currentMedia.getAttribute('src') || '') : '';
-                currentSrc = currentSrc.split('?')[0];
+                /* full src incl ?t= */
 
                 if (currentSrc !== baseUserLogo) {
                     if (isVideo) {

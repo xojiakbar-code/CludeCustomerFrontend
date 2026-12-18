@@ -443,7 +443,7 @@ const Auth = {
                 if (span) { span.style.display = ''; span.textContent = initials; }
                 return;
             }
-            const base = String(avatarUrl).split('?')[0];
+            const base = String(avatarUrl); // full URL: same path + new ?v= must refresh realtime
             if (media && media.getAttribute('data-avatar-src') === base) {
                 if (span) span.style.display = 'none';
                 return;
@@ -558,7 +558,7 @@ const Auth = {
             const currentSrc = currentMedia
                 ? (currentMedia.getAttribute('data-logo-src') || '')
                 : '';
-            const baseLogoUrl = logoUrl.split('?')[0];
+            const baseLogoUrl = logoUrl; // full URL incl cache-buster
 
             if (currentSrc !== baseLogoUrl) {
                 const media = document.createElement(isVideo ? 'video' : 'img');
