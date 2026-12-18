@@ -22,13 +22,18 @@ function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt
 function showStep(s){step=s;tgPhoneStep.style.display=(!linked&&configured&&s==='phone')?'':'none';tgCodeStep.style.display=(!linked&&configured&&s==='code')?'':'none';tgPassStep.style.display=(!linked&&configured&&s==='password')?'':'none';tgSetup.style.display=configured?'none':'';tgSetupActions.style.display=configured?'none':'flex';tgLinkedActions.style.display=linked?'flex':'none'}
 function tr(){const x=d();tgTitle.textContent=x.title;tgDesc.textContent=x.desc;tgPhoneLabel.textContent=x.phone;tgSendCode.textContent=x.send;tgCodeLabel.textContent=x.code;tgVerifyCode.textContent=x.verify;tgPassLabel.textContent=x.pass;tgVerifyPass.textContent=x.verify;tgBack1.textContent=x.back;tgBack2.textContent=x.back;tgResend.textContent=x.resend;tgUnlink.textContent=x.unlink;tgRefresh.textContent=x.refresh;tgRefresh2.textContent=x.refresh;tgHint.textContent=x.hint;tgSetup.innerHTML=x.setup;showStep(step)}
 function errText(e){const x=d();const code=e&&(e.code||e.message);return x.e[code]||e.message||x.err}
-async function load(){tr();try{const r=await API.request('/api/telegram-account',{},0,false);configured=!!r.apiConfigured;linked=!!r.linked;
+async function load(){tr();try{let r=await API.request('/api/telegram-account',{},0,false);
+// LB may hit a backend instance whose env/deploy lags; retry a few times
+// before declaring not-configured (other instance may already be ready).
+for(let i=0;i<3&&r&&r.success&&!r.apiConfigured;i++){await new Promise(s=>setTimeout(s,700));const r2=await API.request('/api/telegram-account',{},0,false);if(r2&&r2.success)r=r2;if(r.apiConfigured)break}
+configured=!!r.apiConfigured;linked=!!r.linked;
  if(linked){const a=r.account||{};tgStatus.innerHTML='✅ <b>'+d().linked+'</b>: '+esc([a.firstName,a.lastName].filter(Boolean).join(' '))+(a.username?' (@'+esc(a.username)+')':'')+(a.phone?' · '+esc(a.phone):'')}
  else{tgStatus.textContent='○ '+d().not;if(r.pendingStage)step=r.pendingStage}
  tr();
 }catch(e){tgStatus.textContent=d().err}}
-async function busy(btn,label,fn){const old=btn.textContent;btn.disabled=true;btn.textContent=label;try{const r=await fn();if(r&&r.success===false)throw r}catch(e){tgStatus.textContent='⚠ '+errText(e);if(e&&(e.code==='api_not_configured')){configured=false}}btn.disabled=false;btn.textContent=old;tr()}
-function sendCode(btn){return busy(btn,d().sending,async()=>{const local=localNumber();if(local.length<7)throw{code:'phone_invalid'};const r=await API.request('/api/telegram-account/phone',{method:'POST',body:JSON.stringify({phone:local,countryCode:tgCountry.value})},0,false);tgStatus.textContent='📩 '+d().codeSent+(r.phone?' ('+r.phone+')':'');step='code';setTimeout(()=>tgCode.focus(),50);return r})}
+async function busy(btn,label,fn){const old=btn.textContent;btn.disabled=true;btn.textContent=label;try{const r=await fn();if(r&&r.success===false)throw r}catch(e){tgStatus.textContent='⚠ '+errText(e);if(e&&(e.code==='api_not_configured')){load()}}btn.disabled=false;btn.textContent=old;tr()}
+function sendCode(btn){return busy(btn,d().sending,async()=>{const local=localNumber();if(local.length<7)throw{code:'phone_invalid'};let r=await API.request('/api/telegram-account/phone',{method:'POST',body:JSON.stringify({phone:local,countryCode:tgCountry.value})},0,false);
+if(r&&r.code==='api_not_configured'){await new Promise(s=>setTimeout(s,700));r=await API.request('/api/telegram-account/phone',{method:'POST',body:JSON.stringify({phone:local,countryCode:tgCountry.value})},0,false)}tgStatus.textContent='📩 '+d().codeSent+(r.phone?' ('+r.phone+')':'');step='code';setTimeout(()=>tgCode.focus(),50);return r})}
 tgSendCode.onclick=()=>sendCode(tgSendCode);
 tgResend.onclick=()=>sendCode(tgResend);
 tgVerifyCode.onclick=()=>busy(tgVerifyCode,d().checking,async()=>{const r=await API.request('/api/telegram-account/code',{method:'POST',body:JSON.stringify({code:tgCode.value})},0,false);if(r.passwordNeeded){tgStatus.textContent='🔐 '+d().passHint;step='password';setTimeout(()=>tgPassword.focus(),50)}else{tgCode.value='';await load()}return r});
