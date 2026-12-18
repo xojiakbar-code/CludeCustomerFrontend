@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="uz" data-theme="dark">
 <head>
-    <script src="js/brand-boot.js?v=20261218b145"></script>
+    <script src="js/brand-boot.js?v=20261218b146"></script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>CludeCRM - Telegram</title>
@@ -24,12 +24,12 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
 
-    <link rel="stylesheet" href="css/style.css?v=20261218b145" />
+    <link rel="stylesheet" href="css/style.css?v=20261218b146" />
     <link rel="stylesheet" href="css/input.css" />
     <link rel="stylesheet" href="css/modal.css" />
     <link rel="stylesheet" href="css/responsive.css" />
     <link rel="stylesheet" href="css/theme.css" />
-    <link rel="stylesheet" href="css/sidebar.css?v=20261218b145" />
+    <link rel="stylesheet" href="css/sidebar.css?v=20261218b146" />
     <style>
         /* ============================================================
            NOTIFICATIONS PAGE STYLES - ADMIN CUSTOMER
@@ -452,14 +452,14 @@
             }
         }
     </style>
-    <link rel="stylesheet" href="css/skeleton.css?v=20261218b145" />
+    <link rel="stylesheet" href="css/skeleton.css?v=20261218b146" />
     <!-- b144 i18n: til birinchi chizilishdan oldin qo'llanadi (UZ flash yo'q) -->
     <script>try{var __lang=localStorage.getItem('admin-language');if(__lang&&__lang!=='uz'){document.documentElement.classList.add('i18n-pending');document.documentElement.lang=__lang;setTimeout(function(){document.documentElement.classList.remove('i18n-pending')},1500);}}catch(e){}</script>
     <style>html.i18n-pending body{visibility:hidden;animation:i18nGateRelease 0s 1.6s forwards}@keyframes i18nGateRelease{to{visibility:visible}}</style>
-    <script src="js/i18n-dict.js?v=20261218b145"></script>
-    <script src="js/i18n.js?v=20261218b145"></script>
-    <link rel="stylesheet" href="css/pull-refresh.css?v=20261218b145">
-    <link rel="stylesheet" href="css/phone.css?v=20261218b145">
+    <script src="js/i18n-dict.js?v=20261218b146"></script>
+    <script src="js/i18n.js?v=20261218b146"></script>
+    <link rel="stylesheet" href="css/pull-refresh.css?v=20261218b146">
+    <link rel="stylesheet" href="css/phone.css?v=20261218b146">
 </head>
 <body>
     <div class="app-container">
@@ -504,7 +504,7 @@
                 <a href="map.html" class="nav-link"><i class="fas fa-map-location-dot"></i> <span>Xarita</span></a>
                
                 <a href="all.html" class="nav-link">
-                    <img class="luna-nav-logo" src="assets/luna-logo.png?v=20261218b145" alt="Luna"> <span>Luna</span>
+                    <img class="luna-nav-logo" src="assets/luna-logo.png?v=20261218b146" alt="Luna"> <span>Luna</span>
                 </a>
                 <a href="telegram.html" class="nav-link active"><i class="fab fa-telegram"></i> <span>Telegram</span></a>
                 <a href="notifications.html" class="nav-link"><i class="fas fa-bell"></i> Bildirishnomalar</a>
@@ -555,32 +555,58 @@
             </header>
 
             <section style="padding:20px;max-width:760px;margin:0 auto;width:100%;box-sizing:border-box">
-<div style="background:var(--bg-card);border:1px solid var(--border-color);border-radius:18px;padding:24px">
+<style>
+.tg-card{background:var(--bg-card);border:1px solid var(--border-color);border-radius:18px;padding:24px}
+.tg-label{display:block;margin:14px 0 6px;font-weight:600}
+.tg-input{width:100%;box-sizing:border-box;min-height:46px;padding:0 14px;border-radius:11px;border:1px solid var(--border-color);background:var(--bg-secondary,var(--bg-card));color:inherit;font-size:16px;min-width:0}
+.tg-phone-row{display:flex;gap:8px}
+.tg-cc{flex:0 0 148px;width:148px;cursor:pointer}
+.tg-actions{display:flex;gap:10px;margin-top:14px;flex-wrap:nowrap}
+.tg-btn{min-height:46px;padding:0 18px;border-radius:11px;cursor:pointer;font-weight:600;white-space:nowrap}
+.tg-btn-primary{flex:1;border:0}
+.tg-btn-ghost{background:transparent;border:1px solid var(--border-color);color:inherit}
+.tg-btn-danger{background:transparent;border:1px solid rgba(255,69,58,.6);color:#ff6961}
+.tg-btn:disabled{opacity:.6;cursor:wait}
+@media(max-width:480px){.tg-cc{flex-basis:118px;width:118px}.tg-btn{padding:0 12px}}
+</style>
+<div class="tg-card">
 <div style="font-size:44px;color:#229ED9"><i class="fab fa-telegram"></i></div>
 <h3 id="tgTitle">Telegram akkauntni bog'lash</h3>
 <p id="tgDesc" style="color:var(--text-muted);line-height:1.6"></p>
 <div id="tgStatus" style="margin:16px 0">Yuklanmoqda...</div>
 <div id="tgSetup" style="display:none;background:rgba(255,159,10,.12);border:1px solid rgba(255,159,10,.5);border-radius:12px;padding:14px;line-height:1.7;font-size:14px"></div>
+<div class="tg-actions" id="tgSetupActions" style="display:none"><button id="tgRefresh2" class="tg-btn tg-btn-ghost" type="button"></button></div>
 <div id="tgPhoneStep">
-<label id="tgPhoneLabel" style="display:block;margin:12px 0 6px;font-weight:600"></label>
-<input id="tgPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+998 90 123 45 67" style="width:100%;box-sizing:border-box;min-height:44px;padding:0 14px;border-radius:11px;border:1px solid var(--border-color);background:var(--bg-secondary,var(--bg-card));color:inherit;font-size:16px">
-<button id="tgSendCode" class="btn-primary" style="margin-top:12px;min-height:44px;padding:0 20px;border-radius:11px;border:0;cursor:pointer"></button>
+<label id="tgPhoneLabel" class="tg-label" for="tgPhone"></label>
+<div class="tg-phone-row">
+<select id="tgCountry" class="tg-input tg-cc" aria-label="Country code"></select>
+<input id="tgPhone" class="tg-input" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="90 123 45 67">
+</div>
+<div class="tg-actions">
+<button id="tgSendCode" class="btn-primary tg-btn tg-btn-primary"></button>
+<button id="tgRefresh" class="tg-btn tg-btn-ghost" type="button"></button>
+</div>
 </div>
 <div id="tgCodeStep" style="display:none">
-<label id="tgCodeLabel" style="display:block;margin:12px 0 6px;font-weight:600"></label>
-<input id="tgCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="12345" style="width:100%;box-sizing:border-box;min-height:44px;padding:0 14px;border-radius:11px;border:1px solid var(--border-color);background:var(--bg-secondary,var(--bg-card));color:inherit;font-size:18px;letter-spacing:4px">
-<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button id="tgVerifyCode" class="btn-primary" style="min-height:44px;padding:0 20px;border-radius:11px;border:0;cursor:pointer"></button>
-<button id="tgBack1" style="min-height:44px;padding:0 16px;border-radius:11px;cursor:pointer"></button></div>
+<label id="tgCodeLabel" class="tg-label" for="tgCode"></label>
+<input id="tgCode" class="tg-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="12345" style="font-size:18px;letter-spacing:4px">
+<div class="tg-actions">
+<button id="tgBack1" class="tg-btn tg-btn-ghost" type="button"></button>
+<button id="tgResend" class="tg-btn tg-btn-ghost" type="button"></button>
+<button id="tgVerifyCode" class="btn-primary tg-btn tg-btn-primary"></button>
+</div>
 </div>
 <div id="tgPassStep" style="display:none">
-<label id="tgPassLabel" style="display:block;margin:12px 0 6px;font-weight:600"></label>
-<input id="tgPassword" type="password" autocomplete="current-password" style="width:100%;box-sizing:border-box;min-height:44px;padding:0 14px;border-radius:11px;border:1px solid var(--border-color);background:var(--bg-secondary,var(--bg-card));color:inherit;font-size:16px">
-<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button id="tgVerifyPass" class="btn-primary" style="min-height:44px;padding:0 20px;border-radius:11px;border:0;cursor:pointer"></button>
-<button id="tgBack2" style="min-height:44px;padding:0 16px;border-radius:11px;cursor:pointer"></button></div>
+<label id="tgPassLabel" class="tg-label" for="tgPassword"></label>
+<input id="tgPassword" class="tg-input" type="password" autocomplete="current-password">
+<div class="tg-actions">
+<button id="tgBack2" class="tg-btn tg-btn-ghost" type="button"></button>
+<button id="tgVerifyPass" class="btn-primary tg-btn tg-btn-primary"></button>
 </div>
-<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
-<button id="tgUnlink" style="display:none;min-height:42px;padding:0 18px;border-radius:11px;cursor:pointer"></button>
-<button id="tgRefresh" style="min-height:42px;padding:0 18px;border-radius:11px;cursor:pointer"></button></div>
+</div>
+<div id="tgLinkedActions" class="tg-actions" style="display:none">
+<button id="tgUnlink" class="tg-btn tg-btn-danger" type="button"></button>
+</div>
 <p id="tgHint" style="color:var(--text-muted);font-size:13px;line-height:1.6;margin-top:16px"></p>
 </div></section>
         </main>
@@ -589,13 +615,13 @@
     <script>
         window.__API_BASE_URL__ = 'https://cloud-api-lb.xojiakbarxasanboyev28.workers.dev';
     </script>
-    <script src="js/api.js?v=20261218b145"></script>
-    <script src="js/auth.js?v=20261218b145"></script>
-    <script src="js/theme.js?v=20261218b145"></script>
-    <script src="js/utils.js?v=20261218b145"></script>
-    <script src="js/telegram.js?v=20261218b145"></script>
+    <script src="js/api.js?v=20261218b146"></script>
+    <script src="js/auth.js?v=20261218b146"></script>
+    <script src="js/theme.js?v=20261218b146"></script>
+    <script src="js/utils.js?v=20261218b146"></script>
+    <script src="js/telegram.js?v=20261218b146"></script>
     <script src="js/push.js"></script>
-    <script src="js/pull-refresh.js?v=20261218b145"></script>
-    <script src="js/phone.js?v=20261218b145"></script>
+    <script src="js/pull-refresh.js?v=20261218b146"></script>
+    <script src="js/phone.js?v=20261218b146"></script>
 </body>
 </html>
