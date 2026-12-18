@@ -1257,7 +1257,6 @@ function initMap(lat, lng, radius) {
 
         map.touchZoomRotate.disableRotation();
         map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
-        map.addControl(new LocationControl(), 'bottom-right');
 
         map.on('load', function() {
             mapReady = true;

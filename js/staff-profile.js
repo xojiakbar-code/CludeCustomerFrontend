@@ -640,7 +640,6 @@ function initMap(lat, lng, radius) {
         pitch: 0, maxPitch: 0, dragRotate: false,
         attributionControl: { compact: true }
     });
-    map2d.addControl(new LocationControl(), 'bottom-right');
     map2d.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
     map2d.on('load', ensureOverlayLayers);
     map2d.on('style.load', ensureOverlayLayers);

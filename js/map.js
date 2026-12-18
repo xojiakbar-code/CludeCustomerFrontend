@@ -5,7 +5,7 @@
     var map, centerMarker, radiusCircle, osmLayer, satLayer, labelLayer, layerMode = 'map';
     try { layerMode = localStorage.getItem('cludeMapLayer') === 'satellite' ? 'satellite' : 'map'; } catch (e) {}
     var center = null, people = [], routes = {}, routeLayers = {}, markers = {};
-    var pickKey = null, filter = 'all', dirty = false;
+    var pickKey = null, filter = 'all', dirty = false, soloKey = null, gpsCircle = null;
     var ROLES = {
         teacher: { label: "O'qituvchi", plural: "O'qituvchilar", color: '#34c759', icon: 'fa-chalkboard-teacher', update: 'updateTeacherLocation' },
         staff: { label: 'Xodim', plural: 'Xodimlar', color: '#ff9500', icon: 'fa-user-tie', update: 'updateStaffLocation' },
@@ -22,7 +22,7 @@
     function walkSec(m){return m>0?m/ (5000/3600):0;} // piyoda 5 km/soat
     function fmtDur(s){if(!s&&s!==0)return'';var min=Math.max(1,Math.round(s/60));return min>=60?Math.floor(min/60)+' soat '+(min%60)+' daqiqa':min+' daqiqa';}
     function fmtRoute(r){return fmtDist(r.distance)+' \u00b7 piyoda '+fmtDur(walkSec(r.distance));}
-    function visible(p){return filter==='all'||filter===p.role;}
+    function visible(p){return soloKey?key(p)===soloKey:(filter==='all'||filter===p.role);}
 
     function initMap(){
         map=L.map('map').setView(center?[center.lat,center.lng]:DEFAULT_CENTER,center?14:12);
@@ -33,6 +33,11 @@
         map.on('click',function(e){
             if(pickKey){var p=people.find(function(x){return key(x)===pickKey;});if(p)setHome(p,e.latlng.lat,e.latlng.lng);return;}
             setCenter(e.latlng.lat,e.latlng.lng,'');
+        });
+        map.on('popupopen',function(e){
+            var el=e.popup.getElement();if(!el)return;
+            var b=el.querySelector('[data-route]');
+            if(b)b.addEventListener('click',function(){showSolo(b.dataset.route);});
         });
     }
     function applyLayer(mode){
@@ -48,7 +53,7 @@
         if(fsb)fsb.classList.toggle('active',layerMode==='satellite');
     }
     function pinIcon(role){
-        if(role==='center')return L.divIcon({className:'',html:'<div class="map-pin pin-center"><i class="fas fa-school"></i></div>',iconSize:[32,32],iconAnchor:[16,32]});
+        if(role==='center')return L.divIcon({className:'',html:'<div class="map-pin pin-center"><i class="fas fa-location-arrow"></i></div>',iconSize:[38,38],iconAnchor:[19,19]});
         return L.divIcon({className:'',html:'<div class="map-pin" style="background:'+ROLES[role].color+'"><i class="fas '+ROLES[role].icon+'"></i></div>',iconSize:[26,26],iconAnchor:[13,26]});
     }
     function drawCenter(){
@@ -91,7 +96,8 @@
             }
             routes[k]=route;
             var popup='<span class="pop-role" style="background:'+ROLES[p.role].color+'">'+esc(ROLES[p.role].label)+'</span><br><b>'+esc(pName(p))+'</b>'+
-                (route.fallback?'<br>'+esc("Yo'l topilmadi — to'g'ri chiziq"):'<br>'+fmtRoute(route));
+                (route.fallback?'<br>'+esc("Yo'l topilmadi — to'g'ri chiziq"):'<br>'+fmtRoute(route))+
+                '<br><button type="button" class="pop-route-btn" data-route="'+esc(k)+'"><i class="fas fa-location-arrow"></i>'+esc(soloKey===k?"Barchasini ko'rsatish":'Joylashuv')+'</button>';
             var marker=L.marker([loc.lat,loc.lng],{icon:pinIcon(p.role)}).addTo(map);
             marker.bindPopup(popup);markers[k]=marker;
             var line=L.polyline(route.geometry,{color:ROLES[p.role].color,weight:4,opacity:0.85,dashArray:route.fallback?'6 8':null}).addTo(map);
@@ -102,7 +108,7 @@
     }
     function renderList(){
         var el=document.getElementById('peopleList');
-        var list=people.filter(visible);
+        var list=people.filter(function(p){return filter==='all'||filter===p.role;});
         if(!list.length){el.innerHTML='<p class="map-hint">'+esc("Ro'yxat bo'sh")+'</p>';return;}
         el.innerHTML=list.map(function(p){
             var loc=pLoc(p),r=routes[key(p)];
@@ -137,7 +143,7 @@
         if(!center){status('Avval xaritada markaz joyini belgilang');return;}
         var btn=document.getElementById('saveMapBtn');btn.disabled=true;status("Yo'llar chizilyapti...");
         try{
-            var prev=filter;filter='all';await drawRoutes(false);filter=prev;await drawRoutes(false);
+            var prev=filter,prevSolo=soloKey;soloKey=null;filter='all';await drawRoutes(false);filter=prev;soloKey=prevSolo;await drawRoutes(false);
             var res=await API.saveMapCenter({lat:center.lat,lng:center.lng,radius:center.radius,address:center.address||'',routes:routes});
             if(!res||!res.success)throw new Error((res&&res.message)||'Xato');
             var chk=await API.getMapCenter();var mc=chk&&chk.mapCenter;
@@ -158,6 +164,32 @@
             map.flyTo([lat,lng],16);setCenter(lat,lng,data[0].display_name||q);
         }catch(e){status('Qidiruv xatosi');}
     }
+
+    function showSolo(k){
+        soloKey=soloKey===k?null:k;
+        drawRoutes(true).then(function(){
+            if(soloKey&&markers[soloKey])markers[soloKey].openPopup();
+        });
+    }
+    function detectGps(){
+        var btn=document.getElementById('mapGpsBtn');
+        if(!navigator.geolocation){status("Joylashuvni aniqlab bo'lmadi");return;}
+        if(btn)btn.classList.add('loading');
+        status('Joylashuv aniqlanmoqda...');
+        navigator.geolocation.getCurrentPosition(function(pos){
+            if(btn)btn.classList.remove('loading');
+            var lat=pos.coords.latitude,lng=pos.coords.longitude;
+            if(gpsCircle)map.removeLayer(gpsCircle);
+            if(pos.coords.accuracy)gpsCircle=L.circle([lat,lng],{radius:pos.coords.accuracy,color:'#1a73e8',weight:1,fillColor:'#1a73e8',fillOpacity:0.12}).addTo(map);
+            map.flyTo([lat,lng],16);
+            setCenter(lat,lng,'');
+            status('Joylashuv aniqlandi — markaz belgilandi');
+            drawRoutes(false);
+        },function(err){
+            if(btn)btn.classList.remove('loading');
+            status(err&&err.code===1?'Joylashuvga ruxsat berilmadi':"Joylashuvni aniqlab bo'lmadi");
+        },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+    }
     document.addEventListener('DOMContentLoaded',async function(){
         var token=localStorage.getItem('customerToken')||sessionStorage.getItem('customerToken');
         if(!token){window.location.href='index.html';return;}
@@ -170,12 +202,13 @@
             if(center){center.radius=v;dirty=true;drawCenter();scheduleAutoSave();}
         });
         document.getElementById('saveMapBtn').addEventListener('click',save);
+        var gpsBtn=document.getElementById('mapGpsBtn');if(gpsBtn)gpsBtn.addEventListener('click',detectGps);
         document.getElementById('layerMapBtn').addEventListener('click',function(){applyLayer('map');});
         document.getElementById('layerSatBtn').addEventListener('click',function(){applyLayer('satellite');});
         document.getElementById('addressSearchBtn').addEventListener('click',searchAddress);
         document.getElementById('addressSearch').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();searchAddress();}});
         function setFilter(f){
-            filter=f;
+            filter=f;soloKey=null;
             document.querySelectorAll('[data-filter]').forEach(function(b){b.classList.toggle('active',b.dataset.filter===f);});
             drawRoutes(false);
         }
