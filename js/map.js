@@ -24,12 +24,53 @@
     function fmtRoute(r){return fmtDist(r.distance)+' \u00b7 piyoda '+fmtDur(walkSec(r.distance));}
     function visible(p){return soloKey?key(p)===soloKey:(filter==='all'||filter===p.role);}
 
+    var tileFallback=false, tileErrors=0, tileLoaded=false, tileWatch=null;
+    function refreshMapSize(){
+        if(!map)return;
+        [0,120,450,1200].forEach(function(ms){setTimeout(function(){if(map)map.invalidateSize({pan:false});},ms);});
+    }
+    function watchTiles(){
+        tileLoaded=false;tileErrors=0;clearTimeout(tileWatch);
+        tileWatch=setTimeout(function(){if(!tileLoaded)fallbackTiles();},7000);
+    }
+    function fallbackTiles(){
+        if(!map||tileFallback)return;
+        tileFallback=true;
+        if(layerMode==='satellite'){
+            /* Esri javob bermasa qora ekran qolmasin: OSM ga o'tamiz */
+            status("Sputnik yuklanmadi — xarita rejimiga o'tildi");
+            tileFallback=false; /* OSM ham kelmasa CARTO zaxirasi ishlasin */
+            applyLayer('map');
+            return;
+        }
+        /* OSM plitkalari kelmasa CARTO (OSM ma'lumoti) zaxirasiga o'tamiz */
+        if(map.hasLayer(osmLayer))map.removeLayer(osmLayer);
+        osmLayer=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+            {maxZoom:19,subdomains:'abcd',referrerPolicy:'strict-origin-when-cross-origin',
+             attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'});
+        bindTileWatch(osmLayer);
+        osmLayer.addTo(map);
+        refreshMapSize();
+    }
+    function bindTileWatch(layer){
+        layer.on('tileload',function(){tileLoaded=true;clearTimeout(tileWatch);});
+        layer.on('tileerror',function(){
+            if(++tileErrors>=4&&!tileLoaded)fallbackTiles();
+        });
+    }
     function initMap(){
-        map=L.map('map').setView(center?[center.lat,center.lng]:DEFAULT_CENTER,center?14:12);
-        osmLayer=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
-        satLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics'});
-        labelLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:15,attribution:'&copy; Esri'});
+        map=L.map('map',{zoomControl:true}).setView(center?[center.lat,center.lng]:DEFAULT_CENTER,center?14:12);
+        osmLayer=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,referrerPolicy:'strict-origin-when-cross-origin',attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
+        satLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,referrerPolicy:'strict-origin-when-cross-origin',attribution:'Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics'});
+        labelLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:15,referrerPolicy:'strict-origin-when-cross-origin',attribution:'&copy; Esri'});
+        bindTileWatch(osmLayer);bindTileWatch(satLayer);
         applyLayer(layerMode);
+        refreshMapSize();
+        if(window.ResizeObserver){
+            var ro=new ResizeObserver(function(){if(map)map.invalidateSize({pan:false});});
+            ro.observe(document.getElementById('map'));
+        }
+        window.addEventListener('resize',refreshMapSize);
         map.on('click',function(e){
             if(pickKey){var p=people.find(function(x){return key(x)===pickKey;});if(p)setHome(p,e.latlng.lat,e.latlng.lng);return;}
             setCenter(e.latlng.lat,e.latlng.lng,'');
@@ -51,6 +92,7 @@
         var fmb=document.getElementById('layerMapBtnFs'),fsb=document.getElementById('layerSatBtnFs');
         if(fmb)fmb.classList.toggle('active',layerMode==='map');
         if(fsb)fsb.classList.toggle('active',layerMode==='satellite');
+        watchTiles();refreshMapSize();
     }
     function pinIcon(role){
         if(role==='center')return L.divIcon({className:'',html:'<div class="map-pin pin-center"><i class="fas fa-location-arrow"></i></div>',iconSize:[38,38],iconAnchor:[19,19]});
