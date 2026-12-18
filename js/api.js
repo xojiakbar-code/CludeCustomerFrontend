@@ -177,7 +177,9 @@ const API = {
         const normalizedEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
         const query = new URLSearchParams(params).toString();
         const url = query ? `${normalizedEndpoint}?${query}` : normalizedEndpoint;
-        return this.request(url, { method: 'GET' }, 0, useCache);
+        // /auth/me hech qachon keshlanmaydi: eski avatar/logo qaytib kelmasin (b135)
+        const noCache = normalizedEndpoint.startsWith('/api/auth/me');
+        return this.request(url, { method: 'GET' }, 0, noCache ? false : useCache);
     },
 
     async post(endpoint, data = {}) {
@@ -289,7 +291,7 @@ const API = {
             if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
             xhr.upload.onprogress = (ev) => {
                 if (ev.lengthComputable && typeof onProgress === 'function') {
-                    onProgress(Math.round(ev.loaded / ev.total * 100));
+                    onProgress(Math.min(99, Math.round(ev.loaded / ev.total * 100)));
                 }
             };
             xhr.onload = () => {
@@ -297,6 +299,9 @@ const API = {
                 catch (e) { resolve({ success: false, message: 'Server xatosi: ' + xhr.status }); }
             };
             xhr.onerror = () => resolve({ success: false, message: 'Tarmoq xatosi!' });
+            xhr.timeout = 60000;
+            xhr.ontimeout = () => resolve({ success: false, message: 'Server javob bermadi, qayta urinib ko\'ring!' });
+            xhr.onabort = () => resolve({ success: false, message: 'Yuklash bekor qilindi!' });
             xhr.send(formData);
         });
     },
@@ -313,13 +318,14 @@ const API = {
         const token = this.getToken();
         const formData = new FormData();
         formData.append('avatar', file);
+        this.clearCache();
         return new Promise((resolve) => {
             const xhr = new XMLHttpRequest();
             xhr.open('POST', url);
             if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
             xhr.upload.onprogress = (ev) => {
                 if (ev.lengthComputable && typeof onProgress === 'function') {
-                    onProgress(Math.round(ev.loaded / ev.total * 100));
+                    onProgress(Math.min(99, Math.round(ev.loaded / ev.total * 100)));
                 }
             };
             xhr.onload = () => {
@@ -327,6 +333,9 @@ const API = {
                 catch (e) { resolve({ success: false, message: 'Server javobi noto\'g\'ri!' }); }
             };
             xhr.onerror = () => resolve({ success: false, message: 'Tarmoq xatosi!' });
+            xhr.timeout = 60000;
+            xhr.ontimeout = () => resolve({ success: false, message: 'Server javob bermadi, qayta urinib ko\'ring!' });
+            xhr.onabort = () => resolve({ success: false, message: 'Yuklash bekor qilindi!' });
             xhr.send(formData);
         });
     },

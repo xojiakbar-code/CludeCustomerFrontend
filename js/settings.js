@@ -624,17 +624,10 @@ async function uploadProfileAvatarFile(file, isRetry) {
             renderProfileAvatar(user);    // preview darhol
             document.dispatchEvent(new CustomEvent('profileUpdated', { detail: { user } }));
             try { localStorage.setItem('cludeProfileAvatarChanged', String(Date.now())); } catch (e) {}
-            // Serverda haqiqatan saqlanganini tekshiramiz: /me eski qiymat
-            // qaytarsa bir marta qayta yuklaymiz (rasm qaytib qolmasin)
-            if (!isRetry) {
-                try {
-                    const me = await API.get('/api/auth/me');
-                    const serverBase = me && me.user && me.user.avatar ? String(me.user.avatar).split('?')[0] : null;
-                    if (serverBase !== String(result.avatar).split('?')[0]) {
-                        return uploadProfileAvatarFile(file, true);
-                    }
-                } catch (e) { /* tekshiruv xatosi yuklashni buzmaydi */ }
-            }
+            // Server upload javobidan oldin read-back tekshiradi (b133).
+            // Qayta yuklash loopi olib tashlandi (b135): keshlangan /me
+            // eski qiymat qaytarib, ikkinchi yuklash birinchisini o'chirardi
+            // va rasm eski holatiga qaytardi. /me endi keshlanmaydi.
         } else {
             if (preview) preview.innerHTML = previousHtml;
             showError(result.message || 'Profil rasmi yuklashda xatolik!');
