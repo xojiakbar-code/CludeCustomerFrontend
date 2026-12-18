@@ -134,6 +134,7 @@ const AvatarMedia = {
           .avatar-crop-actions button{width:auto;padding:10px 22px;border-radius:10px;cursor:pointer;font-family:inherit;font-weight:600}
           .avatar-crop-actions button:disabled{opacity:.6;cursor:wait}
           .avatar-crop-overlay .cropper-view-box,.avatar-crop-overlay .cropper-face{border-radius:50%!important}
+          .avatar-crop-overlay.crop-rounded .cropper-view-box,.avatar-crop-overlay.crop-rounded .cropper-face{border-radius:14px!important}
           .avatar-crop-overlay .cropper-view-box{outline:none!important;box-shadow:0 0 0 2px #fff,0 0 0 9999em rgba(0,0,0,.6)!important}
           .avatar-crop-overlay .cropper-modal{opacity:1!important;background-color:transparent!important}
           .avatar-crop-overlay .cropper-line,.avatar-crop-overlay .cropper-point{display:none!important}
@@ -142,7 +143,8 @@ const AvatarMedia = {
         document.head.appendChild(st);
     },
 
-    async crop(file, callback) {
+    async crop(file, callback, options) {
+        options = options || {};
         if (!file || file.type.startsWith('video/') || file.type === 'image/gif' || /\.(mp4|webm|mov|m4v|gif)$/i.test(file.name || '')) {
             callback(file);
             return;
@@ -150,14 +152,14 @@ const AvatarMedia = {
         this._injectCropStyles();
         document.querySelectorAll('.avatar-crop-overlay').forEach(el => el.remove());
         const modal = document.createElement('div');
-        modal.className = 'avatar-crop-overlay';
+        modal.className = 'avatar-crop-overlay' + (options.shape === 'rounded' ? ' crop-rounded' : '');
         modal.innerHTML = `
             <div class="avatar-crop-card" role="dialog" aria-modal="true">
                 <div class="avatar-crop-head">
-                    <h3><i class="fas fa-crop-alt"></i> Rasmni moslashtirish</h3>
+                    <h3><i class="fas fa-crop-alt"></i> ${options.title || 'Rasmni moslashtirish'}</h3>
                     <button type="button" class="avatar-crop-close" data-act="close" aria-label="Yopish">×</button>
                 </div>
-                <p class="avatar-crop-hint">Rasmni sudrab, kattalashtirib <b>yuzni doira ichiga</b> moslang. Doiradan tashqarisi kesib tashlanadi.</p>
+                <p class="avatar-crop-hint">${options.hint || 'Rasmni sudrab, kattalashtirib <b>yuzni doira ichiga</b> moslang. Doiradan tashqarisi kesib tashlanadi.'}</p>
                 <div class="avatar-crop-stage">
                     <img alt="Kesiladigan rasm" />
                     <div class="avatar-crop-loading"><div class="avatar-crop-spinner"></div><span>Yuklanmoqda...</span></div>
@@ -223,20 +225,23 @@ const AvatarMedia = {
             if (!cropper) return;
             saveBtn.disabled = true;
             saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Tayyorlanmoqda...';
-            const canvas = cropper.getCroppedCanvas({ width: 400, height: 400 });
+            const outSize = options.outputSize || 400;
+            const canvas = cropper.getCroppedCanvas({ width: outSize, height: outSize });
             if (!canvas) { saveBtn.disabled = false; return; }
             canvas.toBlob((blob) => {
                 if (!blob) { saveBtn.disabled = false; saveBtn.innerHTML = '<i class="fas fa-check"></i> Tasdiqlash'; return; }
-                const name = String(file.name || 'avatar.jpg').replace(/\.[^.]+$/, '') + '.jpg';
-                const croppedFile = new File([blob], name, { type: 'image/jpeg' });
+                // Logo: PNG (shaffoflik saqlanadi), profil: JPEG
+                const isPng = options.format === 'png';
+                const name = String(file.name || 'avatar.jpg').replace(/\.[^.]+$/, '') + (isPng ? '.png' : '.jpg');
+                const croppedFile = new File([blob], name, { type: isPng ? 'image/png' : 'image/jpeg' });
                 closeModal();
                 callback(croppedFile);
-            }, 'image/jpeg', 0.9);
+            }, options.format === 'png' ? 'image/png' : 'image/jpeg', 0.9);
         });
     },
 
     // ⭐ 5. TO'LIQ JARAYON: Tekshirish -> Kesish -> Preview
-    async processFile(file, previewElementId, callback) {
+    async processFile(file, previewElementId, callback, options) {
         const check = this.validate(file);
         if (!check.valid) {
             if (typeof showError === 'function') showError(check.error);
@@ -258,7 +263,7 @@ const AvatarMedia = {
             if (typeof callback === 'function') {
                 callback(processedFile);
             }
-        });
+        }, options);
     }
 };
 

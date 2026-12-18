@@ -298,9 +298,19 @@ const Auth = {
         return last ? Date.now() - parseInt(last) : Infinity;
     },
 
+    // Profil rasmi/logo endi yuklanganda belgilanadi: undan oldin boshlangan
+    // sync eski qiymatni qaytarib yozib qo'ymasligi uchun (b133)
+    markMediaChanged() {
+        try { localStorage.setItem('cludeProfileMediaChangedAt', String(Date.now())); } catch (e) {}
+    },
+    mediaChangedAt() {
+        try { return parseInt(localStorage.getItem('cludeProfileMediaChangedAt') || '0', 10) || 0; } catch (e) { return 0; }
+    },
+
     async syncProfile() {
         const token = this.getToken();
         if (!token) return { valid: false, reason: 'no_token' };
+        const syncStartedAt = Date.now();
 
         try {
             const data = await API.get('/api/auth/me');
@@ -325,6 +335,16 @@ const Auth = {
 
             const localUser = this.getUser();
             let changed = false;
+
+            // Yuklash sync boshlangandan keyin bo'lgan bo'lsa (yoki oxirgi
+            // 20 soniyada), serverdagi eski avatar/logo lokal yangisini
+            // bosib ketmaydi — keyingi sync server qiymatini oladi.
+            const mediaAt = this.mediaChangedAt();
+            if (localUser && mediaAt && (mediaAt >= syncStartedAt || Date.now() - mediaAt < 20000)) {
+                const lb = (v) => v ? String(v).split('?')[0] : null;
+                if (lb(localUser.avatar) !== lb(serverUser.avatar)) serverUser.avatar = localUser.avatar;
+                if (lb(localUser.logo) !== lb(serverUser.logo)) serverUser.logo = localUser.logo;
+            }
 
             if (localUser) {
                 if (localUser.email !== serverUser.email) changed = true;

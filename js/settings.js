@@ -390,6 +390,7 @@ function setupListeners() {
                     const user = Auth.getUser();
                     if (user) {
                         user.avatar = null;
+                        if (Auth.markMediaChanged) Auth.markMediaChanged();
                         localStorage.setItem('customerUser', JSON.stringify(user));
                         sessionStorage.setItem('customerUser', JSON.stringify(user));
                         Auth.updateUI(user);
@@ -412,8 +413,19 @@ function setupListeners() {
         const newBtn = uploadLogoBtn.cloneNode(true);
         uploadLogoBtn.parentNode.replaceChild(newBtn, uploadLogoBtn);
         newBtn.addEventListener('click', function() {
-            if (typeof AvatarUpload !== 'undefined' && typeof AvatarUpload.openFilePicker === 'function') {
-                AvatarUpload.openFilePicker((file) => { uploadLogoFile(file); });
+            // Profil rasmi kabi: Kamera + Galareya, rasm kesiladi (crop),
+            // GIF/video o'zicha yuklanadi (20s/5MB tekshiruv bilan) (b133)
+            const handle = (file) => {
+                if (typeof AvatarMedia !== 'undefined' && typeof AvatarMedia.processFile === 'function') {
+                    AvatarMedia.processFile(file, null, (processed) => uploadLogoFile(processed), {
+                        shape: 'rounded', format: 'png', outputSize: 512,
+                        title: 'Logoni moslashtirish',
+                        hint: 'Logoni sudrab, kattalashtirib <b>kvadrat ichiga</b> moslang. Tashqarisi kesib tashlanadi.'
+                    });
+                } else uploadLogoFile(file);
+            };
+            if (typeof AvatarUpload !== 'undefined' && typeof AvatarUpload.openForNew === 'function') {
+                AvatarUpload.openForNew('logo', handle);
             } else {
                 const input = document.createElement('input');
                 input.type = 'file';
@@ -422,7 +434,7 @@ function setupListeners() {
                     const file = e.target.files[0];
                     if (!file) return;
                     if (file.size > 5 * 1024 * 1024) return showError('5 MB dan oshmasligi kerak!');
-                    uploadLogoFile(file);
+                    handle(file);
                 };
                 input.click();
             }
@@ -446,6 +458,7 @@ function setupListeners() {
                 const user = Auth.getUser();
                 if (user) {
                     user.logo = null;
+                    if (Auth.markMediaChanged) Auth.markMediaChanged();
                     localStorage.setItem('customerUser', JSON.stringify(user));
                     sessionStorage.setItem('customerUser', JSON.stringify(user));
                     Auth.updateUI(user);
@@ -574,7 +587,7 @@ function renderProfileAvatar(user) {
     }
 }
 
-async function uploadProfileAvatarFile(file) {
+async function uploadProfileAvatarFile(file, isRetry) {
     const btn = document.getElementById('uploadProfileAvatarBtn');
     const preview = document.getElementById('profileAvatarPreview');
     const originalHtml = btn ? btn.innerHTML : '';
@@ -606,10 +619,22 @@ async function uploadProfileAvatarFile(file) {
             user.avatar = result.avatar + (result.avatar.includes('?') ? '&' : '?') + 'v=' + Date.now();
             localStorage.setItem('customerUser', JSON.stringify(user));
             sessionStorage.setItem('customerUser', JSON.stringify(user));
+            if (Auth.markMediaChanged) Auth.markMediaChanged();
             Auth.updateUI(user);          // header darhol, reloadsiz
             renderProfileAvatar(user);    // preview darhol
             document.dispatchEvent(new CustomEvent('profileUpdated', { detail: { user } }));
             try { localStorage.setItem('cludeProfileAvatarChanged', String(Date.now())); } catch (e) {}
+            // Serverda haqiqatan saqlanganini tekshiramiz: /me eski qiymat
+            // qaytarsa bir marta qayta yuklaymiz (rasm qaytib qolmasin)
+            if (!isRetry) {
+                try {
+                    const me = await API.get('/api/auth/me');
+                    const serverBase = me && me.user && me.user.avatar ? String(me.user.avatar).split('?')[0] : null;
+                    if (serverBase !== String(result.avatar).split('?')[0]) {
+                        return uploadProfileAvatarFile(file, true);
+                    }
+                } catch (e) { /* tekshiruv xatosi yuklashni buzmaydi */ }
+            }
         } else {
             if (preview) preview.innerHTML = previousHtml;
             showError(result.message || 'Profil rasmi yuklashda xatolik!');
@@ -661,6 +686,7 @@ async function uploadLogoFile(file) {
             if (result.user && result.user.brandName) user.brandName = result.user.brandName;
             localStorage.setItem('customerUser', JSON.stringify(user));
             sessionStorage.setItem('customerUser', JSON.stringify(user));
+            if (Auth.markMediaChanged) Auth.markMediaChanged();
             Auth.updateUI(user);
             Auth.updateSidebarBrand({ ...user, logo: cacheBusterUrl });
 

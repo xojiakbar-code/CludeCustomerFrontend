@@ -231,7 +231,7 @@ const AvatarUpload = {
         modal.innerHTML = `
             <div class="avatar-modal-content">
                 <div class="avatar-modal-header">
-                    <h3><i class="fas fa-camera"></i> Profil rasmini o'zgartirish</h3>
+                    <h3><i class="fas fa-camera"></i> ${this.currentEntity === 'logo' ? "Logoni o'zgartirish" : "Profil rasmini o'zgartirish"}</h3>
                     <button class="avatar-modal-close" type="button" onclick="AvatarUpload.close()">×</button>
                 </div>
 
