@@ -728,10 +728,11 @@ function applyLogoBackgroundToSidebar() {
         sidebarIcon.style.removeProperty('border-radius');
         return;
     }
+    sidebarIcon.style.setProperty('border', '1px solid var(--border-color)', 'important');
+    sidebarIcon.style.setProperty('border-radius', '8px', 'important');
     if (pref === 'white') {
         sidebarIcon.style.setProperty('background', '#ffffff', 'important');
         sidebarIcon.style.setProperty('padding', '4px', 'important');
-        sidebarIcon.style.setProperty('border-radius', '8px', 'important');
     } else {
         sidebarIcon.style.setProperty('background', 'transparent', 'important');
         sidebarIcon.style.setProperty('padding', '0', 'important');

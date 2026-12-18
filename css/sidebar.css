@@ -75,7 +75,7 @@
     display: block;
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
     border-radius: inherit;
 }
 
@@ -201,34 +201,39 @@ html[data-theme="dark"] body .app-container .sidebar .sidebar-brand .brand-icon:
 
 /* ============================================================
    2. MAXSUS YUKLANGAN LOGO (.brand-icon.has-logo)
-   Rasm / GIF / Video yuklanganda — doim oq fon va toza ramka
+   Rasm / GIF / Video yuklanganda — Sozlamalar preview bilan bir xil
    ============================================================ */
+/* Sozlamalardagi #brandLogoPreview bilan bir xil ko'rinish:
+   preview 80px/radius14/border2/contain/shaffof fon ->
+   sidebar 44px/radius8/border1/contain/shaffof fon (proportsional) */
 html[data-theme] body .app-container .sidebar .sidebar-brand .brand-icon.has-logo,
 html[data-theme="light"] body .app-container .sidebar .sidebar-brand .brand-icon.has-logo,
 html[data-theme="dark"] body .app-container .sidebar .sidebar-brand .brand-icon.has-logo {
-    background: #ffffff !important;
-    background-color: #ffffff !important;
+    background: transparent !important;
+    background-color: transparent !important;
     background-image: none !important;
-    border: 1px solid #e5e5ea !important;
-    border-color: #e5e5ea !important;
+    border: 1px solid var(--border-color) !important;
     box-shadow: none !important;
     outline: none !important;
-    border-radius: 12px !important;
+    border-radius: 8px !important;
     overflow: hidden !important;
     padding: 0 !important;
+    box-sizing: border-box !important;
 }
 
 html[data-theme] body .app-container .sidebar .sidebar-brand .brand-icon.has-logo img,
 html[data-theme] body .app-container .sidebar .sidebar-brand .brand-icon.has-logo video {
-    background: #ffffff !important;
+    background: transparent !important;
     display: block !important;
     width: 100% !important;
     height: 100% !important;
-    object-fit: cover !important;
+    object-fit: contain !important;
+    object-position: center !important;
+    transform: none !important;
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
-    border-radius: 11px !important;
+    border-radius: 7px !important;
 }
 
 /* ============================================================

@@ -813,10 +813,10 @@ body {
 .sidebar-brand .brand-icon img {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
     display: block;
     border: none;
-    background: #ffffff;
+    background: transparent;
 }
 
 .sidebar-brand .brand-icon i {
@@ -3109,18 +3109,19 @@ body {
     height: 38px !important;
     padding: 0 !important;
 }
-[data-theme] .sidebar-brand .brand-icon img {
+/* Yuklangan logo Sozlamalar previewdagidek to'liq ko'rinadi:
+   contain, kesish/kattalashtirish (scale) yo'q */
+[data-theme] .sidebar-brand .brand-icon.has-logo img,
+[data-theme] .sidebar-brand .brand-icon.has-logo video {
     width: 100% !important;
     height: 100% !important;
-    object-fit: cover !important;
+    object-fit: contain !important;
+    object-position: center !important;
+    transform: none !important;
     display: block !important;
     border: none !important;
-    background: #ffffff !important;
-}
-
-[data-theme] .sidebar-brand .brand-icon img {
-    transform: scale(1.3) !important;   /* qora ramka qutidan tashqariga chiqib kesiladi */
-    transform-origin: center !important;
+    background: transparent !important;
+    border-radius: 7px !important;
 }
 
 /* Batch 6: toast headerni yopmasin, jadvallar harakat ustuni ko'rinsin */

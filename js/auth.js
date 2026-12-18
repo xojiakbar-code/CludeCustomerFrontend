@@ -520,7 +520,7 @@ const Auth = {
     _showDefaultLogo(el) {
         el.classList.remove('has-logo');
         el.innerHTML = '<i class="fas fa-crown"></i>';
-        ['background', 'border', 'padding', 'overflow'].forEach(p => el.style.removeProperty(p));
+        ['background', 'border', 'border-radius', 'padding', 'overflow'].forEach(p => el.style.removeProperty(p));
     },
 
     updateSidebarBrand(user) {
@@ -557,7 +557,7 @@ const Auth = {
             if (currentSrc !== baseLogoUrl) {
                 const media = document.createElement(isVideo ? 'video' : 'img');
                 media.setAttribute('data-logo-src', baseLogoUrl);
-                media.style.cssText = 'width:100%;height:100%;object-fit:contain;border-radius:8px;display:block;';
+                media.style.cssText = 'width:100%;height:100%;object-fit:contain;object-position:center;transform:none;background:transparent;border-radius:7px;display:block;';
                 if (isVideo) {
                     media.autoplay = true;
                     media.preload = 'auto';
@@ -575,7 +575,8 @@ const Auth = {
             el.classList.add('has-logo');
             this._setupLogoLoop(el);
 
-            el.style.setProperty('border', 'none', 'important');
+            el.style.setProperty('border', '1px solid var(--border-color)', 'important');
+            el.style.setProperty('border-radius', '8px', 'important');
             el.style.setProperty('overflow', 'hidden', 'important');
 
             if (pref === 'white') {
