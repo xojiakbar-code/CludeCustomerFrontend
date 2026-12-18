@@ -556,7 +556,7 @@
 
   // Markdown (xavfsiz: avval escape) — sarlavha, ro'yxat, jadval, summa uzilmaydi
   function md(text, final) {
-    const lines = String(text ?? '').split('\n'); let html = '', inList = null, inTable = false, tableRow = 0, codeIdx = 0;
+    const lines = String(text ?? '').replace(/^[ \t`]*\b(?:poof|web|search|add|edit|delete|mark|list|get|make|generate|chart|reports|dashboard|attendance)_[a-z_]+\s*\([^\n]*\)[ \t`]*$/gim, '').split('\n'); let html = '', inList = null, inTable = false, tableRow = 0, codeIdx = 0;
     const inline = s => s
       .replace(/!\[([^\]]*)\]\((https:\/\/[^)\s]+|data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+)\)/g, (m, alt, url) => `<img class="ai-md-img" src="${url}" alt="${alt}" loading="lazy" data-zoom="${url}">`)
       .replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
