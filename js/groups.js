@@ -1454,9 +1454,24 @@ function openCreateModal() {
 // ═══════════════════════════════════════════════════════════
 // MODAL — TAHRIRLASH
 // ═══════════════════════════════════════════════════════════
+
+function showGroupLoadingModal(title) {
+    document.querySelectorAll('.group-loading-modal').forEach(m => m.remove());
+    const m = document.createElement('div');
+    m.className = 'modal-overlay active group-loading-modal';
+    m.innerHTML = `<div class="modal-content" style="max-width:720px;"><div class="modal-header"><h3><i class="fas fa-spinner fa-spin"></i> ${title}</h3><button type="button" class="modal-close" onclick="this.closest('.modal-overlay').remove()">×</button></div><div class="modal-body" aria-busy="true">${'<div class="skeleton-box skeleton-line" style="height:42px;margin-bottom:14px;"></div>'.repeat(6)}<p style="text-align:center;color:var(--text-muted);">Yuklanmoqda...</p></div></div>`;
+    document.body.appendChild(m);
+    return m;
+}
+function withGroupTimeout(promise, ms = 15000) {
+    return Promise.race([promise, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+}
+
 async function openEditModal(groupId) {
+    const loadingModal = showGroupLoadingModal('Guruhni tahrirlash');
     try {
-        const res = await API.getGroup(groupId);
+        const res = await withGroupTimeout(API.getGroup(groupId));
+        if (!document.body.contains(loadingModal)) return;
         if (!res.success) {
             showToast(res.message || 'Guruh topilmadi!', 'error');
             return;
@@ -1503,8 +1518,10 @@ async function openEditModal(groupId) {
             setTimeout(() => checkWebhookStatus(groupId), 500);
         }
     } catch (error) {
+        if (document.body.contains(loadingModal)) showToast('Tarmoq xatosi!', 'error');
         console.error('❌ Edit xatosi:', error);
-        showToast('Tarmoq xatosi!', 'error');
+    } finally {
+        loadingModal.remove();
     }
 }
 
@@ -2196,8 +2213,10 @@ function closeGroupModal() {
 // VIEW MODAL
 // ═══════════════════════════════════════════════════════════
 async function openViewModal(groupId) {
+    const loadingModal = showGroupLoadingModal('Guruh');
     try {
-        const res = await API.getGroup(groupId);
+        const res = await withGroupTimeout(API.getGroup(groupId));
+        if (!document.body.contains(loadingModal)) return;
         if (!res.success) {
             showToast(res.message || 'Guruh topilmadi!', 'error');
             return;
@@ -2396,8 +2415,10 @@ async function openViewModal(groupId) {
 
         document.getElementById('viewGroupModal')?.classList.add('active');
     } catch (error) {
+        if (document.body.contains(loadingModal)) showToast('Tarmoq xatosi!', 'error');
         console.error('❌ View xatosi:', error);
-        showToast('Tarmoq xatosi!', 'error');
+    } finally {
+        loadingModal.remove();
     }
 }
 
