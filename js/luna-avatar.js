@@ -363,7 +363,7 @@
      gapirish/o'ylash paytida mikrofon o'chadi. Ruxsat rad etilsa qayta
      urinmaydi — ekranni bosish qayta yoqadi. */
   var recognition = null, micSeq = 0, micTimer = 0;
-  var autoMicTimer = 0, micDenied = false, micFails = 0;
+  var autoMicTimer = 0, micDenied = false, micFails = 0, inputFocused = false;
   function confirmPending() {
     var dock = document.getElementById('aiConfirmDock');
     return !!(dock && dock.children.length);
@@ -374,7 +374,7 @@
     autoMicTimer = setTimeout(function () {
       if (!enabled || micDenied) return;
       if (listening || recognition || speaking || greetingActive || greetingPending ||
-          state === 'thinking' || document.hidden || confirmPending()) {
+          state === 'thinking' || document.hidden || confirmPending() || inputFocused) {
         scheduleAutoListen(1500);
         return;
       }
@@ -397,7 +397,7 @@
     var input = document.getElementById('aiInput');
     var sendBtn = document.getElementById('aiSend');
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!input || listening || recognition) return;
+    if (!input || listening || recognition || (auto && inputFocused)) return;
     if (!SR) { micDenied = true; if (!auto && input) input.placeholder = t('micNo'); return; }
     if (!auto) stopSpeech();
     var mySeq = ++micSeq;
@@ -465,6 +465,9 @@
     btn.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>';
     boxEl.insertBefore(btn, sendBtn);
     if (sendBtn) sendBtn.addEventListener('click', function () { if (listening) stopMic(true); window.__lunaPrimeVoice(); });
+    /* b191: chap chatda yozayotganda avtomatik mikrofon matnni buzmaydi */
+    input.addEventListener('focus', function () { inputFocused = true; clearTimeout(autoMicTimer); if (listening || recognition) stopMic(true); });
+    input.addEventListener('blur', function () { inputFocused = false; if (enabled && !input.value.trim()) scheduleAutoListen(800); });
     btn.addEventListener('click', function () {
       window.__lunaPrimeVoice();
       if (listening || recognition) { stopMic(); return; }

@@ -137,3 +137,28 @@ body.luna-anime-mode .ai-confirm-dock:empty{display:none}
 @media(max-width:768px){
   body.luna-anime-mode .ai-toolbar{top:calc(8px + env(safe-area-inset-top,0px));right:8px;width:auto;padding:0}
 }
+
+/* b191: anime rejimida chap tomonda chat paneli (yozish + javoblar),
+   o'ng tomonda Luna. Tepada faqat kub qoladi, avtomatik tinglash saqlanadi. */
+body.luna-anime-mode{--luna-chat-w:min(440px,42vw)}
+body.luna-anime-mode .ai-avatar3d{left:var(--luna-chat-w);right:0;width:auto}
+body.luna-anime-mode .ai-messages{display:block!important;position:fixed;z-index:40;left:0;top:0;bottom:0;width:var(--luna-chat-w);box-sizing:border-box;margin:0;padding:18px 16px 112px;overflow-y:auto;overscroll-behavior:contain;border-right:1px solid rgba(255,255,255,.16);background:rgba(8,8,13,.72);backdrop-filter:blur(20px) saturate(1.25);-webkit-backdrop-filter:blur(20px) saturate(1.25);scrollbar-gutter:stable}
+html[data-theme="light"] body.luna-anime-mode .ai-messages{border-right-color:rgba(20,20,28,.12);background:rgba(255,255,255,.72)}
+body.luna-anime-mode .ai-composer{left:0;right:auto;transform:none;width:var(--luna-chat-w);box-sizing:border-box;padding:0 12px calc(10px + env(safe-area-inset-bottom,0px));pointer-events:auto}
+body.luna-anime-mode .ai-composer-box{display:flex!important}
+body.luna-anime-mode .ai-attach-row{display:flex!important}
+body.luna-anime-mode .ai-attach-row:empty{display:none!important}
+body.luna-anime-mode .ai-hint{display:none!important}
+body.luna-anime-mode .ai-bubble{max-width:92%}
+body.luna-anime-mode .ai-empty{padding-top:18px}
+@media(max-width:768px){
+  body.luna-anime-mode{--luna-chat-w:54vw}
+  body.luna-anime-mode .ai-messages{padding:12px 9px 104px}
+  body.luna-anime-mode .ai-composer{padding:0 8px calc(8px + env(safe-area-inset-bottom,0px))}
+  body.luna-anime-mode .ai-bubble{max-width:96%;font-size:.82rem}
+  body.luna-anime-mode .ai-msg{gap:5px}
+  body.luna-anime-mode .ai-avatar{width:26px;height:26px;min-width:26px}
+  body.luna-anime-mode .ai-empty{padding:10px 2px 4px}
+  body.luna-anime-mode .ai-empty p{font-size:.8rem}
+  body.luna-anime-mode .ai-chip{font-size:.74rem;padding:6px 9px}
+}
