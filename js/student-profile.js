@@ -10,6 +10,7 @@ let studentId = null;
 let currentStudent = null;
 let studentAttendanceData = [];
 let studentLessonsCache = [];
+let studentLessonsLoaded = false;
 let attendanceByDate = {};
 let groupsMap = {};
 var isSilentRefreshing = false;
@@ -39,6 +40,20 @@ const JS_DAY_TO_NAME = {
     0: 'Yakshanba', 1: 'Dushanba', 2: 'Seshanba', 3: 'Chorshanba',
     4: 'Payshanba', 5: 'Juma', 6: 'Shanba'
 };
+
+function normalizeDayName(v) {
+    var s = String(v || '').trim().toLowerCase().replace(/['’`]/g, "'");
+    var map = {
+        'dushanba':'Dushanba','dush':'Dushanba','monday':'Dushanba','mon':'Dushanba','понедельник':'Dushanba','пн':'Dushanba','1':'Dushanba',
+        'seshanba':'Seshanba','sesh':'Seshanba','tuesday':'Seshanba','tue':'Seshanba','вторник':'Seshanba','вт':'Seshanba','2':'Seshanba',
+        'chorshanba':'Chorshanba','chor':'Chorshanba','wednesday':'Chorshanba','wed':'Chorshanba','среда':'Chorshanba','ср':'Chorshanba','3':'Chorshanba',
+        'payshanba':'Payshanba','pay':'Payshanba','thursday':'Payshanba','thu':'Payshanba','четверг':'Payshanba','чт':'Payshanba','4':'Payshanba',
+        'juma':'Juma','friday':'Juma','fri':'Juma','пятница':'Juma','пт':'Juma','5':'Juma',
+        'shanba':'Shanba','shan':'Shanba','saturday':'Shanba','sat':'Shanba','суббота':'Shanba','сб':'Shanba','6':'Shanba',
+        'yakshanba':'Yakshanba','yak':'Yakshanba','sunday':'Yakshanba','sun':'Yakshanba','воскресенье':'Yakshanba','вс':'Yakshanba','0':'Yakshanba','7':'Yakshanba'
+    };
+    return map[s] || v;
+}
 
 const LESSON_COLORS = ['color-1', 'color-2', 'color-3', 'color-4', 'color-5', 'color-6'];
 
@@ -462,7 +477,7 @@ function showGlassToast(message, isError) {
 // ============================================================
 function getLessonStatusForDate(lesson, dateStr) {
     var dayName = getTashkentDayNameFromDateStr(dateStr);
-    if (lesson.day !== dayName) return null;
+    if (normalizeDayName(lesson.day) !== dayName) return null;
 
     var startMin = timeToMinutes(lesson.startTime);
     var attendance = null;
@@ -502,7 +517,7 @@ function getLessonStatusForDate(lesson, dateStr) {
 function getWeeklyLessonStatus(lesson) {
     var todayName = getTodayNameTashkent();
     var todayIdx = DAY_ORDER.indexOf(todayName);
-    var lessonIdx = DAY_ORDER.indexOf(lesson.day);
+    var lessonIdx = DAY_ORDER.indexOf(normalizeDayName(lesson.day));
     if (lessonIdx < todayIdx) return { color: 'finished', label: 'Tugagan' };
     if (lessonIdx > todayIdx) return { color: 'future', label: 'Kutilayotgan' };
     var st = getLessonStatusForDate(lesson, getTodayDateTashkent());
@@ -545,7 +560,7 @@ function renderWeeklyTimetable(lessons) {
 
     DAY_ORDER.forEach(function(day) {
         var isToday = day === todayName;
-        var dayLessons = studentLessonsCache.filter(function(l) { return l.day === day; });
+        var dayLessons = studentLessonsCache.filter(function(l) { return normalizeDayName(l.day) === day; });
         dayLessons.sort(function(a, b) { return timeToMinutes(a.startTime) - timeToMinutes(b.startTime); });
 
         html += '<div class="timetable-column ' + (isToday ? 'today-column' : '') + '">';
@@ -581,7 +596,7 @@ function renderWeeklyTimetable(lessons) {
         el.addEventListener('click', function() {
             var day = this.dataset.day;
             var idx = parseInt(this.dataset.index, 10);
-            var dayLessons = studentLessonsCache.filter(function(l) { return l.day === day; });
+            var dayLessons = studentLessonsCache.filter(function(l) { return normalizeDayName(l.day) === day; });
             dayLessons.sort(function(a, b) { return timeToMinutes(a.startTime) - timeToMinutes(b.startTime); });
             var lesson = dayLessons[idx];
             if (lesson) showLessonDetail(lesson, getWeeklyLessonStatus(lesson));
@@ -1098,8 +1113,9 @@ function renderSelectedDayInfo() {
     var input = document.getElementById('attendanceDate');
     var selectedDate = input ? input.value : getTodayDateTashkent();
 
+    if (!studentLessonsLoaded) { container.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-muted);">Davomat yuklanmoqda...</div>'; return; }
     var selectedDayName = getTashkentDayNameFromDateStr(selectedDate);
-    var dayLessons = studentLessonsCache.filter(function(l) { return l.day === selectedDayName; });
+    var dayLessons = studentLessonsCache.filter(function(l) { return normalizeDayName(l.day) === selectedDayName; });
     var dayAttendances = attendanceByDate[selectedDate] || [];
     var isManuallyUnlocked = window._forceUnlockStudent || false;
 
@@ -1586,10 +1602,13 @@ async function loadStudentLessons() {
             });
         });
 
+        studentLessonsLoaded = true;
         renderWeeklyTimetable(lessons);
         renderSelectedDayInfo();
     } catch (e) {
+        studentLessonsLoaded = true;
         renderWeeklyTimetable([]);
+        renderSelectedDayInfo();
     }
 }
 

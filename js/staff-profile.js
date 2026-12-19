@@ -1265,6 +1265,7 @@ function renderProfile(staff) {
     }
 
     const todayNameStaff = ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba'][new Date(Date.now() + 5 * 60 * 60 * 1000).getUTCDay()];
+    const normalizeDayName = v => { const m={'dushanba':'Dushanba','dush':'Dushanba','monday':'Dushanba','mon':'Dushanba','понедельник':'Dushanba','пн':'Dushanba','1':'Dushanba','seshanba':'Seshanba','sesh':'Seshanba','tuesday':'Seshanba','tue':'Seshanba','вторник':'Seshanba','вт':'Seshanba','2':'Seshanba','chorshanba':'Chorshanba','chor':'Chorshanba','wednesday':'Chorshanba','wed':'Chorshanba','среда':'Chorshanba','ср':'Chorshanba','3':'Chorshanba','payshanba':'Payshanba','pay':'Payshanba','thursday':'Payshanba','thu':'Payshanba','четверг':'Payshanba','чт':'Payshanba','4':'Payshanba','juma':'Juma','friday':'Juma','fri':'Juma','пятница':'Juma','пт':'Juma','5':'Juma','shanba':'Shanba','shan':'Shanba','saturday':'Shanba','sat':'Shanba','суббота':'Shanba','сб':'Shanba','6':'Shanba','yakshanba':'Yakshanba','yak':'Yakshanba','sunday':'Yakshanba','sun':'Yakshanba','воскресенье':'Yakshanba','вс':'Yakshanba','0':'Yakshanba','7':'Yakshanba'}; return m[String(v||'').trim().toLowerCase()] || v; };
     const staffDayOrder = ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'];
     const staffDayShort = { 'Dushanba': 'DUSH', 'Seshanba': 'SESH', 'Chorshanba': 'CHOR', 'Payshanba': 'PAY', 'Juma': 'JUMA', 'Shanba': 'SHAN', 'Yakshanba': 'YAK' };
     const staffLockSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1.6" fill="currentColor" stroke="none"/></svg>';
@@ -1288,7 +1289,7 @@ function renderProfile(staff) {
     };
     const staffColumns = staffDayOrder.map(day => {
         const isToday = day === todayNameStaff;
-        const dayWork = (Array.isArray(staff.workDays) ? staff.workDays : []).filter(d => d.day === day)
+        const dayWork = (Array.isArray(staff.workDays) ? staff.workDays : []).filter(d => normalizeDayName(d.day) === day)
             .sort((a, b) => String(a.startTime || '').localeCompare(String(b.startTime || '')));
         const body = dayWork.length === 0
             ? `<div class="timetable-column-empty"><span class="empty-lock">${staffLockSvg}</span><span class="empty-title">Dam olish kuni</span><span class="empty-sub">${isToday ? "Bugun ish yo'q" : "Ish yo'q"}</span></div>`

@@ -9,6 +9,7 @@ let teacherAttendanceData = [];
 let attendanceFilterDate = '';
 
 let teacherLessonsCache = [];
+let teacherLessonsLoaded = false;
 let attendanceByDate = {};
 
 let map = null;
@@ -36,6 +37,20 @@ const JS_DAY_TO_NAME = {
     0: 'Yakshanba', 1: 'Dushanba', 2: 'Seshanba', 3: 'Chorshanba',
     4: 'Payshanba', 5: 'Juma', 6: 'Shanba'
 };
+
+function normalizeDayName(v) {
+    var s = String(v || '').trim().toLowerCase().replace(/['’`]/g, "'");
+    var map = {
+        'dushanba':'Dushanba','dush':'Dushanba','monday':'Dushanba','mon':'Dushanba','понедельник':'Dushanba','пн':'Dushanba','1':'Dushanba',
+        'seshanba':'Seshanba','sesh':'Seshanba','tuesday':'Seshanba','tue':'Seshanba','вторник':'Seshanba','вт':'Seshanba','2':'Seshanba',
+        'chorshanba':'Chorshanba','chor':'Chorshanba','wednesday':'Chorshanba','wed':'Chorshanba','среда':'Chorshanba','ср':'Chorshanba','3':'Chorshanba',
+        'payshanba':'Payshanba','pay':'Payshanba','thursday':'Payshanba','thu':'Payshanba','четверг':'Payshanba','чт':'Payshanba','4':'Payshanba',
+        'juma':'Juma','friday':'Juma','fri':'Juma','пятница':'Juma','пт':'Juma','5':'Juma',
+        'shanba':'Shanba','shan':'Shanba','saturday':'Shanba','sat':'Shanba','суббота':'Shanba','сб':'Shanba','6':'Shanba',
+        'yakshanba':'Yakshanba','yak':'Yakshanba','sunday':'Yakshanba','sun':'Yakshanba','воскресенье':'Yakshanba','вс':'Yakshanba','0':'Yakshanba','7':'Yakshanba'
+    };
+    return map[s] || v;
+}
 
 const LESSON_COLORS = ['color-1', 'color-2', 'color-3', 'color-4', 'color-5', 'color-6'];
 const TASHKENT_OFFSET_MS = 5 * 60 * 60 * 1000;
@@ -494,13 +509,13 @@ function getLessonStatus(lesson) {
     var todayStr = getTodayDateTashkent();
 
     var attendance = null;
-    if (lesson.day === todayName && attendanceByDate[todayStr]) {
+    if (normalizeDayName(lesson.day) === todayName && attendanceByDate[todayStr]) {
         attendance = attendanceByDate[todayStr][0];
     }
 
-    var isToday = (lesson.day === todayName);
+    var isToday = (normalizeDayName(lesson.day) === todayName);
     var todayIdx = DAY_ORDER.indexOf(todayName);
-    var lessonIdx = DAY_ORDER.indexOf(lesson.day);
+    var lessonIdx = DAY_ORDER.indexOf(normalizeDayName(lesson.day));
 
     if (isToday) {
         if (nowMin < startMin) return { status: 'today-future', attendance: null, label: 'Kutilayotgan', color: 'future' };
@@ -558,7 +573,7 @@ function renderWeeklyTimetable(lessons) {
 
     DAY_ORDER.forEach(function(day) {
         var isToday = day === todayName;
-        var dayLessons = teacherLessonsCache.filter(function(l) { return l.day === day; });
+        var dayLessons = teacherLessonsCache.filter(function(l) { return normalizeDayName(l.day) === day; });
         dayLessons.sort(function(a, b) { return timeToMinutes(a.startTime) - timeToMinutes(b.startTime); });
 
         html += '<div class="timetable-column ' + (isToday ? 'today-column' : '') + '">';
@@ -594,7 +609,7 @@ function renderWeeklyTimetable(lessons) {
         el.addEventListener('click', function() {
             var day = this.dataset.day;
             var idx = parseInt(this.dataset.index, 10);
-            var dayLessons = teacherLessonsCache.filter(function(l) { return l.day === day; });
+            var dayLessons = teacherLessonsCache.filter(function(l) { return normalizeDayName(l.day) === day; });
             dayLessons.sort(function(a, b) { return timeToMinutes(a.startTime) - timeToMinutes(b.startTime); });
             var lesson = dayLessons[idx];
             if (lesson) showLessonDetail(lesson, getLessonStatus(lesson));
@@ -1208,7 +1223,8 @@ function renderAttendance(attendances) {
     var dateToCheck = attendanceFilterDate || getTodayDateTashkent();
     var dayName = getDayNameFromDateStr(dateToCheck);
 
-    var dayLessons = teacherLessonsCache.filter(function(l) { return l.day === dayName; });
+    if (!teacherLessonsLoaded) { container.innerHTML = '<div class="empty-state"><p>Davomat yuklanmoqda...</p></div>'; return; }
+    var dayLessons = teacherLessonsCache.filter(function(l) { return normalizeDayName(l.day) === dayName; });
     var isManuallyUnlocked = window._forceUnlockTeacher || false;
 
     if (dayLessons.length === 0 && !isManuallyUnlocked) {
@@ -1799,11 +1815,11 @@ async function loadTeacherLessons() {
             if (!attendanceByDate[ds]) attendanceByDate[ds] = [];
             var dn = getDayNameFromDateStr(ds);
             var at = att.time ? timeToMinutes(att.time) : null;
-            var matched = lessons.find(function(l) { return l.day === dn; });
+            var matched = lessons.find(function(l) { return normalizeDayName(l.day) === dn; });
 
             if (!matched && at !== null) {
                 matched = lessons.find(function(l) {
-                    return l.day === dn && timeToMinutes(l.startTime) <= at && timeToMinutes(l.endTime) > at;
+                    return normalizeDayName(l.day) === dn && timeToMinutes(l.startTime) <= at && timeToMinutes(l.endTime) > at;
                 });
             }
 
@@ -1823,8 +1839,10 @@ async function loadTeacherLessons() {
             });
         });
 
+        teacherLessonsLoaded = true;
         renderWeeklyTimetable(lessons);
-    } catch (e) { console.error('❌', e); renderWeeklyTimetable([]); }
+        if (typeof teacherAttendanceData !== 'undefined' && teacherAttendanceData) renderAttendance(teacherAttendanceData);
+    } catch (e) { console.error('❌', e); teacherLessonsLoaded = true; renderWeeklyTimetable([]); if (typeof teacherAttendanceData !== 'undefined' && teacherAttendanceData) renderAttendance(teacherAttendanceData); }
 }
 
 async function loadTeacherAttendance() {
