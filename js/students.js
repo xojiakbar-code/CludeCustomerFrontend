@@ -1444,8 +1444,9 @@ function showAddStudentModal() {
                 window._studentsMutationAt = Date.now();
                 if (studentData.data) {
                     const upd = studentData.data;
-                    const idx = studentsData.findIndex(x => String(getStudentId(x)) === String(id));
+                    const idx = studentsData.findIndex(x => String(getStudentId(x)) === String(studentId));
                     if (idx >= 0) studentsData[idx] = { ...studentsData[idx], ...upd };
+                    else studentsData.unshift(upd);
                     filterStudents();
                 }
                 modal.remove();
