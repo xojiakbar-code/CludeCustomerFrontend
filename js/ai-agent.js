@@ -53,18 +53,28 @@
   const apiBase = () => (window.__API_BASE_URL__ || 'https://cloud-api-lb.xojiakbarxasanboyev28.workers.dev').replace(/\/$/, '');
   // Sozlama tekshiruvi osilib qolmasin: timeout + JSON bo'lmagan javobda o'zbekcha xato
   async function fetchJson(path, opts = {}, timeoutMs = 75000) {
+    /* b200: LB javob bermasa zaxira serverlar (faqat GET qayta uriniladi) */
+    const bases = [...new Set([apiBase(), 'https://cludecustomerbackend.onrender.com', 'https://ravioli-unruly-butterfly.abasthan.app'])];
+    const isGet = !opts.method || String(opts.method).toUpperCase() === 'GET';
+    let lastErr = null;
+    for (let attempt = 0; attempt < bases.length; attempt++) {
     const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), timeoutMs);
     try {
-      const res = await fetch(apiBase() + path, { ...opts, signal: ctrl.signal });
+      const res = await fetch(bases[attempt] + path, { ...opts, signal: ctrl.signal });
       const text = await res.text(); let d = null; try { d = JSON.parse(text); } catch (e) {}
       if (!d) throw new Error(localizeAiMsg('Server javobi tushunarsiz (' + res.status + '). Birozdan keyin qayta urining.'));
       if (!res.ok && !d.message) d.message = localizeAiMsg('Server xatosi (' + res.status + '). Qayta urining.');
       return d;
     } catch (e) {
-      if (e.name === 'AbortError') throw new Error(localizeAiMsg('Tekshirish juda uzoq davom etdi. Internetni tekshirib qayta urining.'));
-      if (/Failed to fetch|NetworkError|Load failed/i.test(e.message || '')) throw new Error(localizeAiMsg("Serverga ulanib bo'lmadi. Internetni tekshirib qayta urining."));
-      throw e;
+      const network = /Failed to fetch|NetworkError|Load failed/i.test(e.message || '');
+      if (e.name === 'AbortError') lastErr = new Error(localizeAiMsg('Tekshirish juda uzoq davom etdi. Internetni tekshirib qayta urining.'));
+      else if (network) lastErr = new Error(localizeAiMsg("Serverga ulanib bo'lmadi. Internetni tekshirib qayta urining."));
+      else lastErr = e;
+      if (isGet && (network || e.name === 'AbortError') && attempt < bases.length - 1) continue;
+      throw lastErr;
     } finally { clearTimeout(timer); }
+    }
+    throw lastErr;
   }
   const LS_KEY = 'cludeAiChat';
   let messages = [];       // backend formati
@@ -1051,47 +1061,81 @@
 
   async function streamRequest(path, body, activity, state) {
     if (stopRequested) { const e = new Error('To\'xtatildi'); e.name = 'AbortError'; throw e; }
-    abortCtl = new AbortController();
-    const res = await fetch(apiBase() + path, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() },
-      body: JSON.stringify(body),
-      signal: abortCtl.signal
-    });
-    if (!res.ok || !res.body) {
-      let msg = 'Server xatosi (' + res.status + ')';
-      try { msg = (await res.json()).message || msg; } catch (e) {}
-      throw new Error(msg);
+    /* b200: "Failed to fetch"da qotib qolmaslik — LB ishlamasa Render,
+       keyin Abasthan orqali qayta uriniladi; javob kelmay qolsa timeout
+       uzadi (backend heartbeat yuboradi, 45s jimlik = uzilgan ulanish).
+       Qayta urinish faqat /chat uchun va hech qanday ma'lumot kelmagan
+       bo'lsa: tasdiqlangan yozish amali ikki marta bajarilmaydi. */
+    const bases = [...new Set([apiBase(), 'https://cludecustomerbackend.onrender.com', 'https://ravioli-unruly-butterfly.abasthan.app'])];
+    const canRetry = path === '/api/ai/chat';
+    let lastErr = null;
+    for (let attempt = 0; attempt < bases.length; attempt++) {
+      abortCtl = new AbortController();
+      const ctl = abortCtl;
+      let timedOut = false, sawData = false, timer = 0;
+      const arm = (ms) => { clearTimeout(timer); timer = setTimeout(() => { timedOut = true; try { ctl.abort(); } catch (e) {} }, ms); };
+      arm(75000); /* Render uyg'onishi uchun birinchi javobga ko'proq vaqt */
+      try {
+        const res = await fetch(bases[attempt] + path, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() },
+          body: JSON.stringify(body),
+          signal: ctl.signal
+        });
+        if (!res.ok || !res.body) {
+          let msg = 'Server xatosi (' + res.status + ')';
+          try { msg = (await res.json()).message || msg; } catch (e) {}
+          const err = new Error(localizeAiMsg(msg));
+          err.status = res.status;
+          throw err;
+        }
+        const reader = res.body.getReader(); const dec = new TextDecoder();
+        let buf = '', answerText = state.answerText || '';
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          arm(45000);
+          if (value && value.length) sawData = true;
+          buf += dec.decode(value, { stream: true });
+          let idx;
+          while ((idx = buf.indexOf('\n')) >= 0) {
+            const line = buf.slice(0, idx).trim(); buf = buf.slice(idx + 1);
+            if (!line) continue;
+            let ev; try { ev = JSON.parse(line); } catch (e) { continue; }
+            if (ev.type === 'thinking') activity.thinking(ev.label);
+            else if (ev.type === 'wait') activity.wait(ev.seconds);
+            else if (ev.type === 'model_fallback') activity.note(ev.message || ('Model almashdi: ' + ev.to));
+            else if (ev.type === 'plan') activity.plan(ev.steps);
+            else if (ev.type === 'tool_progress') activity.stepProgress(ev);
+            else if (ev.type === 'tool_start') state.running = activity.stepStart(ev);
+            else if (ev.type === 'tool_end') { state.doneCount++; activity.stepEnd(ev, state.running, state.doneCount); state.running = null; }
+            else if (ev.type === 'images') activity.images(ev.images || [], false, ev.factual);
+            else if (ev.type === 'chart') activity.chart(ev.chart);
+            else if (ev.type === 'sources') activity.sources(ev.sources || []);
+            else if (ev.type === 'text') { answerText += ev.delta; if (window.__lunaAvatarTalk) window.__lunaAvatarTalk(); activity.answer(md(answerText), answerText); }
+            else if (ev.type === 'confirm_request') { state.confirm = ev; messages = ev.messages || messages; }
+            else if (ev.type === 'done') { messages = ev.messages || messages; state.executed = ev.executed || state.executed; }
+            else if (ev.type === 'error') { const err = new Error(ev.message); err.executed = ev.executed || []; err.canContinue = ev.canContinue; err.fromServer = true; throw err; }
+          }
+        }
+        state.answerText = answerText;
+        return state;
+      } catch (e) {
+        if (stopRequested) { const err = new Error('To\'xtatildi'); err.name = 'AbortError'; throw err; }
+        const network = /Failed to fetch|NetworkError|Load failed/i.test(e.message || '');
+        if (timedOut) lastErr = new Error(localizeAiMsg("Serverga ulanib bo'lmadi. Internetni tekshirib qayta urining."));
+        else if (network) lastErr = new Error(localizeAiMsg("Serverga ulanib bo'lmadi. Internetni tekshirib qayta urining."));
+        else lastErr = e;
+        const retryable = canRetry && !sawData && !e.fromServer && (network || timedOut || (e.status >= 500));
+        if (retryable && attempt < bases.length - 1) {
+          activity.thinking('Serverga qayta ulanyapman...');
+          await new Promise(r => setTimeout(r, 800));
+          continue;
+        }
+        throw lastErr;
+      } finally { clearTimeout(timer); }
     }
-    const reader = res.body.getReader(); const dec = new TextDecoder();
-    let buf = '', answerText = state.answerText || '';
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      buf += dec.decode(value, { stream: true });
-      let idx;
-      while ((idx = buf.indexOf('\n')) >= 0) {
-        const line = buf.slice(0, idx).trim(); buf = buf.slice(idx + 1);
-        if (!line) continue;
-        let ev; try { ev = JSON.parse(line); } catch (e) { continue; }
-        if (ev.type === 'thinking') activity.thinking(ev.label);
-        else if (ev.type === 'wait') activity.wait(ev.seconds);
-        else if (ev.type === 'model_fallback') activity.note(ev.message || ('Model almashdi: ' + ev.to));
-        else if (ev.type === 'plan') activity.plan(ev.steps);
-        else if (ev.type === 'tool_progress') activity.stepProgress(ev);
-        else if (ev.type === 'tool_start') state.running = activity.stepStart(ev);
-        else if (ev.type === 'tool_end') { state.doneCount++; activity.stepEnd(ev, state.running, state.doneCount); state.running = null; }
-        else if (ev.type === 'images') activity.images(ev.images || [], false, ev.factual);
-        else if (ev.type === 'chart') activity.chart(ev.chart);
-        else if (ev.type === 'sources') activity.sources(ev.sources || []);
-        else if (ev.type === 'text') { answerText += ev.delta; if (window.__lunaAvatarTalk) window.__lunaAvatarTalk(); activity.answer(md(answerText), answerText); }
-        else if (ev.type === 'confirm_request') { state.confirm = ev; messages = ev.messages || messages; }
-        else if (ev.type === 'done') { messages = ev.messages || messages; state.executed = ev.executed || state.executed; }
-        else if (ev.type === 'error') { const err = new Error(ev.message); err.executed = ev.executed || []; err.canContinue = ev.canContinue; throw err; }
-      }
-    }
-    state.answerText = answerText;
-    return state;
+    throw lastErr || new Error(localizeAiMsg("Serverga ulanib bo'lmadi. Internetni tekshirib qayta urining."));
   }
 
   async function send(text, displayText) {
@@ -1137,6 +1181,15 @@
     let errorMsg = null;
     try {
       if (/poof|poff/i.test(text) && /\b\d{1,2}[:.\s]\d{2}\b/.test(text) && !currentChatId) { clearTimeout(syncTimer); syncTimer = null; await syncChat(); }
+      const identityQ = !img && !pasted.length && /^(sen\s+kimsan|kimsan|kimman\s+deding|isming\s+nima|who\s+are\s+you|what\s+is\s+your\s+name|кто\s+ты|как\s+тебя\s+зовут)[\s!?.]*$/i.test(text.trim());
+      if (identityQ) {
+        /* b200: identity javobi tizimning o'zidan — server/model kutilmaydi,
+           "Failed to fetch" ham, qotish ham bo'lmaydi; anime rejimida
+           1-sal-om videosi o'z ovozi bilan o'ynaydi (__lunaSpeak orqali). */
+        state.answerText = uiLang82() === 'ru' ? 'Я Луна, помощница CludeCRM.' : uiLang82() === 'en' ? 'I am Luna, the CludeCRM assistant.' : 'Men Luna, CludeCRM yordamchiman.';
+        activity.answer(md(state.answerText), state.answerText);
+        messages.push({ role: 'assistant', content: state.answerText });
+      } else {
       await streamRequest('/api/ai/chat', { messages, lang: uiLang82(), chatId: currentChatId }, activity, state);
       while (state.confirm) {
         const ev = state.confirm; state.confirm = null;
@@ -1144,6 +1197,7 @@
         if (stopRequested) { const e = new Error('To\'xtatildi'); e.name = 'AbortError'; throw e; }
         activity.thinking(approved ? 'Bajarayapman...' : 'Bekor qilindi, davom etyapman...');
         await streamRequest('/api/ai/confirm', { token: ev.token, approved, toolCallId: ev.toolCallId, messages, lang: uiLang82(), chatId: currentChatId }, activity, state);
+      }
       }
     } catch (e) {
       // Xato/Stop bo'lsa ham bajarilgan qadamlar va qisman javob joyida qoladi + xulosa chiqadi

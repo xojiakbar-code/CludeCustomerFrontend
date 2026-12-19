@@ -19,9 +19,7 @@ body.luna-anime-mode .main-content{width:100%;height:100dvh;min-height:100dvh;ma
 body.luna-anime-mode .ai-wrap{position:relative;width:100%;max-width:none;height:100dvh;min-height:100dvh;margin:0;padding:0;overflow:hidden;background:radial-gradient(circle at 50% 18%,rgba(255,214,232,.30),transparent 34%),radial-gradient(circle at 18% 78%,rgba(125,211,252,.18),transparent 32%),radial-gradient(circle at 84% 70%,rgba(250,204,21,.13),transparent 30%),linear-gradient(180deg,#11111a 0%,#090910 52%,#050508 100%)}
 html[data-theme="light"] body.luna-anime-mode .ai-wrap{background:radial-gradient(circle at 50% 16%,rgba(255,255,255,.96),transparent 38%),radial-gradient(circle at 16% 78%,rgba(186,230,253,.58),transparent 34%),radial-gradient(circle at 86% 68%,rgba(254,240,138,.42),transparent 32%),linear-gradient(180deg,#f8f7ff 0%,#eef2ff 55%,#e5e7eb 100%)}
 body.luna-anime-mode .ai-avatar3d{position:fixed;inset:0;z-index:20;display:block;width:100%;height:100dvh;min-height:100dvh;overflow:hidden;border:0;border-radius:0;background:transparent;box-shadow:none}
-body.luna-anime-mode .ai-avatar3d-stage{position:absolute;inset:0;cursor:grab;touch-action:none}
-body.luna-anime-mode .ai-avatar3d-stage:active{cursor:grabbing}
-body.luna-anime-mode .ai-avatar3d-stage canvas{display:block;width:100%!important;height:100%!important}
+body.luna-anime-mode .ai-avatar3d-stage{position:absolute;inset:0;touch-action:none}
 body.luna-anime-mode .ai-avatar3d-video{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:center 42%;background:#0a0a0c;pointer-events:none}
 @media(min-aspect-ratio:1/1){body.luna-anime-mode .ai-avatar3d-video{object-fit:contain;object-position:center}}
 body.luna-anime-mode .ai-avatar3d-head{position:absolute;z-index:4;top:calc(58px + env(safe-area-inset-top,0px));left:18px;display:flex;align-items:center;gap:8px;pointer-events:none}

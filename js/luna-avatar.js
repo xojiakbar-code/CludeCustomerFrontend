@@ -1,4 +1,4 @@
-/* b199: xira fon chetlarni to'ldiradi, Luna markazda to'liq bo'y; b198: to'liq bo'y kesilmaydigan kadr (contain); b197: bosh kesilmaydigan kadr; b196: bir xil video kadri, identity savolida 1-video; b195: mikrofon faqat tugma bosilganda; Luna band/xato holati telefonda ham ko'rinadi */
+/* b200: eski 3D GLB/procedural zaxira butunlay olib tashlandi; b199: xira fon chetlarni to'ldiradi, Luna markazda to'liq bo'y; b198: to'liq bo'y kesilmaydigan kadr (contain); b197: bosh kesilmaydigan kadr; b196: bir xil video kadri, identity savolida 1-video; b195: mikrofon faqat tugma bosilganda; Luna band/xato holati telefonda ham ko'rinadi */
 (function () {
   'use strict';
   var panel = document.getElementById('aiAvatar3d');
@@ -27,7 +27,6 @@
   var talkTimer = 0;
   var started = false;
   var failed = false;
-  var raf = 0;
   var api = null;
   var voiceOn = true;
   try { voiceOn = localStorage.getItem('cludeLunaVoice') !== 'off'; } catch (e) {}
@@ -323,11 +322,7 @@
   function playGreeting() {
     if (!enabled || speaking || greetingActive) return;
     if (!api) { greetingPending = true; return; }
-    if (!api.playGreeting) {
-      /* 3D zaxira sahna: salom TTS bilan */
-      window.__lunaSpeak(lang() === 'ru' ? 'Привет! Я Луна. Чем могу помочь?' : lang() === 'en' ? 'Hello! I am Luna. How can I help?' : GREETING_TEXT);
-      return;
-    }
+    if (!api.playGreeting) return;
     greetingPending = false;
     stopMic(true);
     greetingActive = true; speaking = true;
@@ -525,7 +520,7 @@
   setupMic(); setupVoiceBtn();
 
   function showFallback(msg, retry) {
-    stage.innerHTML = '<div class="ai-avatar3d-fallback"><div><img src="assets/luna-sparkle.png?v=20261219b199" alt="Luna"><div>' + msg + '</div>' +
+    stage.innerHTML = '<div class="ai-avatar3d-fallback"><div><img src="assets/luna-sparkle.png?v=20261219b200" alt="Luna"><div>' + msg + '</div>' +
       (retry ? '<button type="button" class="ai-btn" id="aiAvatar3dRetry" style="margin-top:14px">' + t('retry') + '</button>' : '') + '</div></div>';
     var btn = document.getElementById('aiAvatar3dRetry');
     if (btn) btn.addEventListener('click', function () { failed = false; started = false; start(); });
@@ -580,7 +575,7 @@
      3-video: qimirlamaydigan still idle (luna-reze-idle-still.mp4).
      Salom tugashi bilan stillga, javob (streaming/TTS) boshlanishi bilan
      talking'ga, javob tugashi bilan yana stillga o'tiladi.
-     Talking video yuklanmasa still turadi; salom videosi yuklanmasa 3D zaxira. */
+     Talking video yuklanmasa still turadi; salom videosi yuklanmasa qayta urinish kartasi chiqadi. */
   function buildVideo() {
     function makeVideo(src, cls) {
       var v = document.createElement('video');
@@ -611,9 +606,9 @@
         v.load();
       });
     }
-    var greetVideo = makeVideo('assets/luna-reze-voice.mp4?v=20261219b199', 'ai-avatar3d-video-greet');
-    var talkVideo = makeVideo('assets/luna-reze-talking.mp4?v=20261219b199', 'ai-avatar3d-video-talk');
-    var idleVideo = makeVideo('assets/luna-reze-idle-still.mp4?v=20261219b199', 'ai-avatar3d-video-idle');
+    var greetVideo = makeVideo('assets/luna-reze-voice.mp4?v=20261219b200', 'ai-avatar3d-video-greet');
+    var talkVideo = makeVideo('assets/luna-reze-talking.mp4?v=20261219b200', 'ai-avatar3d-video-talk');
+    var idleVideo = makeVideo('assets/luna-reze-idle-still.mp4?v=20261219b200', 'ai-avatar3d-video-idle');
     talkVideo.loop = true;
     idleVideo.loop = true;
     idleVideo.autoplay = true;
@@ -780,17 +775,14 @@
     started = true;
     showFallback(t('loading'), false);
     try {
-      api = await buildVideo();
+      try { api = await buildVideo(); }
+      catch (firstErr) { api = await buildVideo(); } /* bir marta qayta urinish */
     } catch (videoErr) {
-      var THREE;
-      try {
-        THREE = await import('three').catch(function () { return import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'); });
-      } catch (e) {
-        failed = true; started = false; if (enabled) showFallback(t('failed'), true); return;
-      }
-      if (!enabled) { started = false; return; }
-      try { api = build(THREE); }
-      catch (e) { failed = true; started = false; if (enabled) showFallback(t('failed'), true); return; }
+      /* Eski 3D GLB/procedural zaxira yo'q: video kelmasa faqat
+         qayta urinish kartasi chiqadi, eski model hech qachon ochilmaydi. */
+      failed = true; started = false; api = null;
+      if (enabled) showFallback(t('failed'), true);
+      return;
     }
     if (!enabled) { started = false; if (api) api.pause(); return; }
     failed = false;
@@ -798,444 +790,4 @@
     api.resume();
     if (greetingPending && enabled && !speaking) playGreeting();
   }
-
-  function build(THREE) {
-    stage.innerHTML = '';
-    var renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth <= 768 ? 1.75 : 2.25));
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    stage.appendChild(renderer.domElement);
-    renderer.domElement.addEventListener('webglcontextlost', function (e) {
-      e.preventDefault();
-      if (api) api.pause();
-      api = null; started = false; failed = true;
-      if (enabled) showFallback(t('failed'), true);
-    });
-
-    var scene = new THREE.Scene();
-    scene.fog = new THREE.Fog(0x0b0b14, 11, 24);
-    var camera = new THREE.PerspectiveCamera(32, 1, 0.1, 60);
-    camera.position.set(0, 0.22, 9.2);
-
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x4b425f, 2.15));
-    var key = new THREE.DirectionalLight(0xffffff, 3.5);
-    key.position.set(3.6, 5.8, 5.2);
-    key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048);
-    key.shadow.camera.left = -4; key.shadow.camera.right = 4;
-    key.shadow.camera.top = 5; key.shadow.camera.bottom = -4;
-    key.shadow.radius = 5;
-    scene.add(key);
-    var rim = new THREE.DirectionalLight(0xffb7d5, 1.9); rim.position.set(-4.5, 2.6, -3.5); scene.add(rim);
-    var blueFill = new THREE.PointLight(0x8fd3ff, 18, 15); blueFill.position.set(-3.2, 1.4, 3.8); scene.add(blueFill);
-    var warmFill = new THREE.PointLight(0xffd9a0, 10, 13); warmFill.position.set(3.1, -0.7, 3.4); scene.add(warmFill);
-
-    function physical(color, roughness, extra) {
-      var opts = { color: color, roughness: roughness == null ? 0.5 : roughness, metalness: 0 };
-      if (extra) Object.keys(extra).forEach(function (k) { opts[k] = extra[k]; });
-      return new THREE.MeshPhysicalMaterial(opts);
-    }
-    var M = {
-      skin: physical(0xffdcc7, 0.58, { clearcoat: 0.12, clearcoatRoughness: 0.7 }),
-      skinShade: physical(0xf4bda4, 0.64),
-      hair: physical(0x4b2a5a, 0.38, { clearcoat: 0.55, clearcoatRoughness: 0.32, sheen: 0.65, sheenColor: new THREE.Color(0xc9a0dc) }),
-      hairLight: physical(0x7a4a8a, 0.34, { clearcoat: 0.65, clearcoatRoughness: 0.28, sheen: 0.8, sheenColor: new THREE.Color(0xe6c8f2) }),
-      hairDark: physical(0x2e1838, 0.46, { clearcoat: 0.35, clearcoatRoughness: 0.42 }),
-      black: physical(0x15151c, 0.42, { clearcoat: 0.28, clearcoatRoughness: 0.5, sheen: 0.55, sheenColor: new THREE.Color(0x777788) }),
-      blackSoft: physical(0x23232d, 0.55, { sheen: 0.7, sheenColor: new THREE.Color(0x9999aa) }),
-      white: physical(0xffffff, 0.38, { clearcoat: 0.22, sheen: 0.5, sheenColor: new THREE.Color(0xffffff) }),
-      lace: physical(0xfff8ee, 0.62, { sheen: 0.85, sheenColor: new THREE.Color(0xffffff) }),
-      blue: physical(0x1f9d63, 0.18, { clearcoat: 1, clearcoatRoughness: 0.08 }),
-      cyan: physical(0x7be495, 0.16, { clearcoat: 1, clearcoatRoughness: 0.06 }),
-      dark: physical(0x0d0d13, 0.28, { clearcoat: 0.7 }),
-      pink: physical(0xff9eb8, 0.58, { transparent: true, opacity: 0.62 }),
-      lip: physical(0xd95773, 0.34, { clearcoat: 0.75, clearcoatRoughness: 0.25 }),
-      mouth: physical(0x651d30, 0.48),
-      tongue: physical(0xe97b91, 0.42, { clearcoat: 0.45 }),
-      gold: physical(0xd9a441, 0.24, { metalness: 0.72, clearcoat: 0.45 }),
-      silver: physical(0xd8dde8, 0.2, { metalness: 0.78, clearcoat: 0.5 })
-    };
-
-    function mesh(parent, geo, mat, x, y, z, sx, sy, sz, rx, ry, rz) {
-      var m = new THREE.Mesh(geo, mat);
-      m.position.set(x || 0, y || 0, z || 0);
-      m.scale.set(sx == null ? 1 : sx, sy == null ? 1 : sy, sz == null ? 1 : sz);
-      m.rotation.set(rx || 0, ry || 0, rz || 0);
-      m.castShadow = true;
-      m.receiveShadow = false;
-      if (parent) parent.add(m);
-      return m;
-    }
-    function sphere(r, w, h) { return new THREE.SphereGeometry(r, w || 48, h || 32); }
-    function capsule(r, len) { return new THREE.CapsuleGeometry(r, len, 12, 28); }
-    function cone(r, h) { return new THREE.ConeGeometry(r, h, 32); }
-    function torus(r, tube, arc) { return new THREE.TorusGeometry(r, tube, 14, 64, arc || Math.PI * 2); }
-    function tube(parent, points, radius, mat) {
-      var curve = new THREE.CatmullRomCurve3(points.map(function (p) { return new THREE.Vector3(p[0], p[1], p[2]); }));
-      return mesh(parent, new THREE.TubeGeometry(curve, 36, radius, 14, false), mat);
-    }
-    function bow(parent, x, y, z, scale, mat, centerMat) {
-      var g = new THREE.Group(); g.position.set(x, y, z); g.scale.setScalar(scale || 1); parent.add(g);
-      mesh(g, cone(0.24, 0.5), mat || M.black, -0.27, 0.02, 0, 1, 0.74, 0.42, 0, 0, Math.PI / 2 - 0.12);
-      mesh(g, cone(0.24, 0.5), mat || M.black, 0.27, 0.02, 0, 1, 0.74, 0.42, 0, 0, -Math.PI / 2 + 0.12);
-      mesh(g, cone(0.15, 0.42), mat || M.black, -0.16, -0.28, -0.015, 1, 1, 0.36, 0, 0, Math.PI + 0.28);
-      mesh(g, cone(0.15, 0.42), mat || M.black, 0.16, -0.28, -0.015, 1, 1, 0.36, 0, 0, Math.PI - 0.28);
-      mesh(g, sphere(0.13), centerMat || M.gold, 0, 0, 0.045, 1, 0.92, 0.68);
-      return g;
-    }
-
-    /* Sahna: oy, yulduzlar, halqalar va pol */
-    var backdrop = new THREE.Group(); scene.add(backdrop);
-    var moon = mesh(backdrop, sphere(0.72, 48, 32), new THREE.MeshBasicMaterial({ color: 0xfff3c4 }), -2.65, 2.35, -4.8);
-    moon.castShadow = false;
-    var haloCanvas = document.createElement('canvas'); haloCanvas.width = haloCanvas.height = 256;
-    var hctx = haloCanvas.getContext('2d');
-    var grad = hctx.createRadialGradient(128, 128, 8, 128, 128, 128);
-    grad.addColorStop(0, 'rgba(255,240,190,.78)'); grad.addColorStop(0.32, 'rgba(255,214,150,.30)'); grad.addColorStop(1, 'rgba(255,214,150,0)');
-    hctx.fillStyle = grad; hctx.fillRect(0, 0, 256, 256);
-    var halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(haloCanvas), transparent: true, depthWrite: false }));
-    halo.position.copy(moon.position); halo.scale.setScalar(3.6); backdrop.add(halo);
-
-    var starCount = 260, starPos = new Float32Array(starCount * 3);
-    for (var si = 0; si < starCount; si++) {
-      starPos[si * 3] = (Math.random() - 0.5) * 15;
-      starPos[si * 3 + 1] = -2.6 + Math.random() * 7.4;
-      starPos[si * 3 + 2] = -5.8 + Math.random() * 2.6;
-    }
-    var starGeo = new THREE.BufferGeometry();
-    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
-    var stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.035, transparent: true, opacity: 0.82, depthWrite: false }));
-    backdrop.add(stars);
-
-    var floor = mesh(scene, new THREE.CircleGeometry(2.25, 72), physical(0x171722, 0.24, { metalness: 0.18, clearcoat: 0.85, transparent: true, opacity: 0.72 }), 0, -3.08, -0.08, 1, 1, 1, -Math.PI / 2);
-    floor.receiveShadow = true; floor.castShadow = false;
-    [1.28, 1.72, 2.12].forEach(function (r, i) {
-      var ring = mesh(scene, torus(r, 0.012 + i * 0.004), i === 1 ? M.gold : M.silver, 0, -3.065 + i * 0.004, -0.08, 1, 1, 1, Math.PI / 2);
-      ring.castShadow = false;
-    });
-
-    var root = new THREE.Group(); scene.add(root);
-    /* b176: Reze GLB modeli (ranglar vertex-color, normal JS'da hisoblanadi).
-       Yuklanmasa procedural model zaxira bo'lib qoladi. */
-    var glbRoot = new THREE.Group(); glbRoot.visible = false; scene.add(glbRoot);
-    var glbBaseY = -0.58;
-    import('three/addons/loaders/GLTFLoader.js').then(function (mod) {
-      new mod.GLTFLoader().load('assets/luna-reze.glb?v=20261219b176', function (gltf) {
-        var model = gltf.scene;
-        model.traverse(function (o) {
-          if (o.isMesh) {
-            if (o.geometry && !o.geometry.attributes.normal) o.geometry.computeVertexNormals();
-            o.castShadow = true; o.receiveShadow = false;
-            if (o.material) { o.material.vertexColors = true; o.material.needsUpdate = true; }
-          }
-        });
-        model.scale.setScalar(2.5);
-        model.rotation.y = Math.PI / 2 - 0.18;
-        glbRoot.add(model);
-        glbRoot.position.y = glbBaseY;
-        glbRoot.visible = true;
-        root.visible = false;
-      }, undefined, function () { /* zaxira procedural qoladi */ });
-    }).catch(function () {});
-    var body = new THREE.Group(); root.add(body);
-    root.position.y = 0.05;
-    root.scale.setScalar(0.76);
-
-    /* Oyoqlar: tana nisbati cho'zilgan, paypoq va poshnali poyabzal */
-    [-1, 1].forEach(function (side) {
-      var x = 0.34 * side;
-      mesh(body, capsule(0.19, 0.82), M.skin, x, -1.83, 0, 0.92, 1, 0.92, 0, 0, 0.025 * side);
-      mesh(body, capsule(0.175, 0.62), M.white, x + 0.012 * side, -2.42, 0.012, 0.94, 1, 0.94);
-      mesh(body, torus(0.175, 0.045), M.lace, x, -2.08, 0.015, 1, 1, 1, Math.PI / 2);
-      bow(body, x, -2.1, 0.19, 0.42, M.black, M.gold);
-      mesh(body, sphere(0.3), M.black, x, -2.91, 0.16, 0.78, 0.42, 1.34);
-      mesh(body, new THREE.CylinderGeometry(0.055, 0.085, 0.34, 20), M.black, x, -3.02, -0.1, 1, 1, 1, 0.08 * side);
-      mesh(body, torus(0.18, 0.032), M.black, x, -2.72, 0.025, 1, 1, 1, Math.PI / 2);
-      mesh(body, sphere(0.07), M.gold, x, -2.72, 0.22, 1, 0.75, 0.45);
-    });
-
-    /* Ko'ylak: lathe profil, korset, qatlamli yubka va dantel */
-    var bodicePts = [[0.01, 0.28], [0.42, 0.24], [0.58, 0.02], [0.55, -0.42], [0.48, -0.82], [0.58, -1.08], [0.01, -1.1]].map(function (p) { return new THREE.Vector2(p[0], p[1]); });
-    var bodice = mesh(body, new THREE.LatheGeometry(bodicePts, 56), M.white, 0, -0.02, 0, 1, 1, 0.82);
-    bodice.castShadow = true;
-    var skirtPts = [[0.5, -0.96], [0.72, -1.14], [1.02, -1.48], [1.25, -1.86], [1.34, -2.08], [1.2, -2.12], [0.72, -2.02], [0.48, -1.78]].map(function (p) { return new THREE.Vector2(p[0], p[1]); });
-    var skirt = new THREE.Group(); body.add(skirt);
-    mesh(skirt, new THREE.LatheGeometry(skirtPts, 72), M.black, 0, 0, 0, 1, 1, 0.88);
-    mesh(skirt, torus(1.31, 0.07), M.lace, 0, -2.07, 0, 1, 0.88, 1, Math.PI / 2);
-    for (var fi = 0; fi < 18; fi++) {
-      var a = fi / 18 * Math.PI * 2;
-      mesh(skirt, sphere(0.13), fi % 2 ? M.lace : M.white, Math.cos(a) * 1.3, -2.1 - (fi % 2) * 0.025, Math.sin(a) * 1.14, 1.15, 0.58, 0.8);
-      if (fi % 2 === 0) tube(skirt, [[Math.cos(a) * 0.58, -1.08, Math.sin(a) * 0.5], [Math.cos(a) * 0.94, -1.55, Math.sin(a) * 0.82], [Math.cos(a) * 1.25, -2.02, Math.sin(a) * 1.09]], 0.018, M.blackSoft);
-    }
-    mesh(body, torus(0.56, 0.065), M.gold, 0, -1.0, 0.01, 1, 0.84, 1, Math.PI / 2);
-    mesh(body, sphere(0.16), M.gold, 0, -1.0, 0.5, 1.25, 0.72, 0.38);
-    /* Korset bog'ichlari */
-    for (var ci = 0; ci < 5; ci++) {
-      var cy = -0.28 - ci * 0.16;
-      mesh(body, sphere(0.03), M.dark, 0, cy, 0.52);
-      
-      mesh(body, sphere(0.032), M.gold, -0.22, cy - 0.05, 0.5);
-      mesh(body, sphere(0.032), M.gold, 0.22, cy - 0.05, 0.5);
-    }
-    mesh(body, cone(0.5, 0.46), M.lace, 0, 0.13, 0.04, 1.08, 1, 0.68, Math.PI);
-    bow(body, 0, -0.1, 0.58, 0.92, M.black, M.gold);
-    mesh(body, sphere(0.09), M.cyan, 0, -0.1, 0.69, 0.8, 1.05, 0.45);
-
-    /* Qo'llar: yelka + tirsak + barmoqlar */
-    function makeArm(side) {
-      var arm = new THREE.Group(); arm.position.set(0.58 * side, 0.02, 0.03); body.add(arm);
-      mesh(arm, sphere(0.36), M.white, 0.1 * side, 0.02, 0, 1.05, 0.86, 0.94);
-      mesh(arm, torus(0.29, 0.055), M.lace, 0.18 * side, -0.2, 0.02, 1, 1, 1, Math.PI / 2, 0, 0.28 * side);
-      mesh(arm, capsule(0.145, 0.58), M.skin, 0.24 * side, -0.48, 0.025, 0.92, 1, 0.92, 0, 0, 0.18 * side);
-      var fore = new THREE.Group(); fore.position.set(0.36 * side, -0.82, 0.04); arm.add(fore);
-      mesh(fore, capsule(0.125, 0.52), M.skin, 0.07 * side, -0.3, 0.015, 0.9, 1, 0.9, 0, 0, 0.1 * side);
-      mesh(fore, torus(0.145, 0.04), M.lace, 0.11 * side, -0.52, 0.025, 1, 1, 1, Math.PI / 2, 0, 0.12 * side);
-      var hand = new THREE.Group(); hand.position.set(0.15 * side, -0.68, 0.05); fore.add(hand);
-      mesh(hand, sphere(0.17), M.skin, 0, 0, 0, 0.82, 1.12, 0.72);
-      for (var f = 0; f < 4; f++) {
-        mesh(hand, capsule(0.032, 0.13), M.skin, (-0.075 + f * 0.05) * side, -0.2, 0.035, 1, 1, 1, 0.12, 0, (-0.12 + f * 0.08) * side);
-      }
-      mesh(hand, capsule(0.034, 0.11), M.skin, -0.13 * side, -0.08, 0.055, 1, 1, 1, 0.2, 0, 0.72 * side);
-      arm.rotation.z = 0.14 * side;
-      fore.rotation.z = 0.08 * side;
-      return { arm: arm, fore: fore, hand: hand, side: side };
-    }
-    var armL = makeArm(-1), armR = makeArm(1);
-
-    /* Bo'yin, choker va bosh */
-    mesh(body, capsule(0.19, 0.3), M.skin, 0, 0.36, 0);
-    mesh(body, torus(0.29, 0.052), M.black, 0, 0.42, 0.04, 1, 0.9, 1, Math.PI / 2);
-    mesh(body, torus(0.09, 0.018), M.silver, 0, 0.3, 0.34, 1, 1, 1, 0.25); mesh(body, sphere(0.035), M.silver, 0, 0.42, 0.33);
-    var head = new THREE.Group(); head.position.set(0, 1.28, 0); body.add(head);
-    mesh(head, sphere(0.9), M.skin, 0, 0.02, 0, 0.9, 1.02, 0.88);
-    mesh(head, sphere(0.48), M.skin, 0, -0.52, 0.18, 0.82, 0.72, 0.72);
-    mesh(head, cone(0.28, 0.42), M.skin, 0, -0.78, 0.3, 0.9, 1, 0.62, Math.PI);
-    mesh(head, sphere(0.3), M.skin, -0.8, -0.1, 0.02, 0.38, 0.68, 0.48);
-    mesh(head, sphere(0.3), M.skin, 0.8, -0.1, 0.02, 0.38, 0.68, 0.48);
-    mesh(head, sphere(0.07), M.gold, -0.84, -0.38, 0.08, 0.65, 1.25, 0.45);
-    mesh(head, sphere(0.07), M.gold, 0.84, -0.38, 0.08, 0.65, 1.25, 0.45);
-
-    /* Soch: hajmli orqa qatlam, alohida tolalar va uzun ikki dum */
-    var hair = new THREE.Group(); head.add(hair);
-    mesh(hair, sphere(0.98), M.hair, 0, 0.3, -0.2, 0.98, 0.94, 0.94);
-    mesh(hair, sphere(0.76), M.hairLight, 0, 0.68, 0.28, 1.08, 0.58, 0.74);
-    mesh(hair, sphere(0.82), M.hairDark, 0, -0.22, -0.48, 0.94, 1.18, 0.62);
-    for (var bi = 0; bi < 9; bi++) {
-      var bx = -0.64 + bi * 0.16;
-      var bl = 0.58 + (bi % 3) * 0.13;
-      mesh(hair, cone(0.17, bl), bi % 2 ? M.hair : M.hairLight, bx, 0.56 - bl * 0.18, 0.68 - Math.abs(bx) * 0.12, 1, 1, 0.52, Math.PI - 0.08, 0, bx * 0.34);
-    }
-    tube(hair, [[-0.1, 0.98, 0.42], [0.08, 1.22, 0.34], [0.34, 1.18, 0.2]], 0.045, M.hairLight);
-    tube(hair, [[0.02, 1.0, 0.4], [-0.18, 1.2, 0.3], [-0.4, 1.1, 0.16]], 0.038, M.hair);
-    var tails = [];
-    [-1, 1].forEach(function (side) {
-      var tail = new THREE.Group(); tail.position.set(0.8 * side, 0.52, -0.1); tail.scale.set(1, 0.42, 1); hair.add(tail); tails.push(tail);
-      for (var strand = 0; strand < 4; strand++) {
-        var off = (strand - 1.5) * 0.13;
-        tube(tail, [
-          [off * side, 0.02, -0.04 + strand * 0.035],
-          [(0.28 + off) * side, -0.72, -0.1 + strand * 0.03],
-          [(0.42 + off * 0.7) * side, -1.52, -0.16 + strand * 0.025],
-          [(0.36 + off * 0.45) * side, -2.28, -0.2 + strand * 0.02],
-          [(0.48 + off * 0.25) * side, -2.92, -0.22]
-        ], 0.155 - strand * 0.012, strand % 2 ? M.hairDark : (strand === 1 ? M.hairLight : M.hair));
-      }
-      for (var curl = 0; curl < 7; curl++) {
-        mesh(tail, sphere(0.3 - curl * 0.018), curl % 2 ? M.hair : M.hairLight,
-          (0.24 + Math.sin(curl * 1.35) * 0.1) * side, -0.42 - curl * 0.36, -0.08 - curl * 0.018,
-          0.88, 1.22, 0.84, 0, 0, Math.sin(curl * 1.2) * 0.16 * side);
-      }
-      mesh(tail, cone(0.24, 0.72), M.hair, 0.5 * side, -3.08, -0.22, 1, 1, 0.78, Math.PI, 0, 0.1 * side);
-      bow(tail, 0.02 * side, 0.12, 0.36, 0.82, M.black, M.gold);
-      tube(hair, [[0.72 * side, 0.28, 0.48], [0.82 * side, -0.34, 0.52], [0.74 * side, -0.96, 0.42], [0.84 * side, -1.34, 0.3]], 0.13, M.hair);
-      tube(hair, [[0.62 * side, 0.34, 0.56], [0.7 * side, -0.2, 0.6], [0.63 * side, -0.78, 0.5]], 0.075, M.hairLight);
-    });
-
-    /* Yuz: katta qatlamli ko'zlar, kipriklar, qosh, burun, lab */
-    var eyes = [], pupils = [];
-    [-1, 1].forEach(function (side) {
-      var x = 0.34 * side;
-      var eye = new THREE.Group(); eye.position.set(x, 0.02, 0.76); head.add(eye); eyes.push(eye);
-      mesh(eye, sphere(0.205), M.white, 0, 0, 0, 0.84, 1.28, 0.34);
-      var pupil = new THREE.Group(); pupil.position.z = 0.055; eye.add(pupil); pupils.push(pupil);
-      mesh(pupil, sphere(0.145), M.blue, 0, -0.018, 0, 0.84, 1.28, 0.3);
-      mesh(pupil, sphere(0.105), M.cyan, 0, -0.055, 0.035, 0.82, 1.12, 0.28);
-      mesh(pupil, sphere(0.068), M.dark, 0, -0.012, 0.07, 0.8, 1.3, 0.28);
-      mesh(pupil, sphere(0.042), M.white, -0.04, 0.085, 0.105, 1, 1, 0.35);
-      mesh(pupil, sphere(0.022), M.white, 0.05, -0.085, 0.105, 1, 1, 0.35);
-      mesh(pupil, sphere(0.014), M.white, 0.018, 0.035, 0.11, 1, 1, 0.35);
-      var lash = mesh(eye, torus(0.185, 0.032, Math.PI), M.dark, 0, 0.1, 0.075, 0.94, 0.76, 1);
-      lash.castShadow = false;
-      for (var li = 0; li < 4; li++) {
-        mesh(eye, cone(0.025, 0.16), M.dark, side * (0.1 + li * 0.045), 0.18 + li * 0.018, 0.09, 1, 1, 0.55, 0, 0, side * (0.75 + li * 0.18));
-      }
-      var brow = mesh(head, torus(0.18, 0.02, Math.PI * 0.68), M.hairDark, x, 0.36, 0.78, 1, 0.52, 1, 0, 0, side < 0 ? 0.32 : Math.PI - 0.32 - Math.PI * 0.68);
-      brow.castShadow = false;
-    });
-    mesh(head, sphere(0.052), M.skinShade, 0, -0.2, 0.84, 0.68, 1.12, 0.52);
-    mesh(head, sphere(0.18), M.pink, -0.53, -0.31, 0.68, 1.18, 0.52, 0.2);
-    mesh(head, sphere(0.18), M.pink, 0.53, -0.31, 0.68, 1.18, 0.52, 0.2);
-    var mouth = new THREE.Group(); mouth.position.set(0, -0.47, 0.79); head.add(mouth);
-    var mouthInner = mesh(mouth, sphere(0.115), M.mouth, 0, 0, 0, 1.12, 0.4, 0.28);
-    var tongue = mesh(mouth, sphere(0.075), M.tongue, 0, -0.045, 0.025, 1.05, 0.42, 0.3);
-    mesh(mouth, torus(0.108, 0.027, Math.PI), M.lip, 0, 0.018, 0.028, 1.16, 0.62, 1);
-    mesh(mouth, torus(0.098, 0.025, Math.PI), M.lip, 0, -0.027, 0.028, 1.13, 0.58, 1, 0, 0, Math.PI);
-
-    /* Uchqunlar va yurakchalar */
-    var sparkles = [];
-    for (var pi = 0; pi < 26; pi++) {
-      var mat = pi % 4 === 0 ? M.cyan : (pi % 3 ? M.gold : M.white);
-      var s = mesh(scene, new THREE.OctahedronGeometry(0.035 + (pi % 4) * 0.014), mat,
-        Math.sin(pi * 2.37) * (1.45 + (pi % 5) * 0.24), -2.45 + (pi % 11) * 0.52, -1.15 + (pi % 4) * 0.34);
-      s.castShadow = false;
-      s.userData = { phase: pi * 0.71, baseY: s.position.y, baseX: s.position.x };
-      sparkles.push(s);
-    }
-
-    var targetRotY = 0, rotY = 0, targetRotX = 0, rotX = 0, dragging = false, lastX = 0, lastY = 0;
-    var pointerX = 0, pointerY = 0, pointerSeen = false;
-    stage.addEventListener('pointerdown', function (e) {
-      dragging = true; lastX = e.clientX; lastY = e.clientY;
-      try { stage.setPointerCapture(e.pointerId); } catch (err) {}
-    });
-    stage.addEventListener('pointermove', function (e) {
-      var r = stage.getBoundingClientRect();
-      pointerSeen = true;
-      pointerX = ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 2;
-      pointerY = ((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 2;
-      if (!dragging) return;
-      targetRotY = Math.max(-0.85, Math.min(0.85, targetRotY + (e.clientX - lastX) * 0.008));
-      targetRotX = Math.max(-0.16, Math.min(0.16, targetRotX + (e.clientY - lastY) * 0.004));
-      lastX = e.clientX; lastY = e.clientY;
-    });
-    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (name) {
-      stage.addEventListener(name, function () { dragging = false; });
-    });
-
-    function resize() {
-      var w = Math.max(1, stage.clientWidth), h = Math.max(1, stage.clientHeight);
-      renderer.setSize(w, h, false);
-      camera.aspect = w / h;
-      if (camera.aspect < 0.62) { camera.position.set(0, 0.3, 11.1); root.scale.setScalar(0.7); root.position.y = 0.34; }
-      else if (camera.aspect < 0.92) { camera.position.set(0, 0.24, 9.8); root.scale.setScalar(0.74); root.position.y = 0.2; }
-      else if (camera.aspect < 1.38) { camera.position.set(0, 0.18, 8.9); root.scale.setScalar(0.78); root.position.y = 0.06; }
-      else { camera.position.set(0, 0.14, 8.15); root.scale.setScalar(0.8); root.position.y = 0; }
-      camera.lookAt(0, -0.08, 0);
-      camera.updateProjectionMatrix();
-    }
-    if (window.ResizeObserver) new ResizeObserver(resize).observe(stage);
-    window.addEventListener('resize', resize);
-    resize();
-
-    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var currentState = 'idle', currentTalkUntil = 0, blinkAt = performance.now() + 1700, blinkUntil = 0;
-    var running = false;
-    function lerpAngle(obj, prop, target, amount) { obj[prop] += (target - obj[prop]) * amount; }
-    function frame(now) {
-      if (!running) return;
-      raf = requestAnimationFrame(frame);
-      var time = now * 0.001;
-      var talking = currentState === 'talking' && now < currentTalkUntil;
-      var thinking = currentState === 'thinking';
-      if (currentState === 'talking' && !talking) { currentState = baseState; state = baseState; if (statusEl) statusEl.textContent = t(baseState); }
-      var amp = reduced ? 0.16 : 1;
-      var wave = !thinking && !talking && (time % 11) > 8.7 && (time % 11) < 10.25;
-
-      body.position.y = Math.sin(time * (thinking ? 2.7 : 1.65)) * 0.045 * amp;
-      body.rotation.z = Math.sin(time * 1.08) * 0.018 * amp;
-      body.rotation.y = Math.sin(time * 0.62) * 0.025 * amp;
-      skirt.rotation.y = Math.sin(time * 1.25) * 0.035 * amp;
-      skirt.scale.x = skirt.scale.z = 1 + Math.sin(time * 1.65) * 0.008 * amp;
-      head.rotation.z = (thinking ? -0.1 : Math.sin(time * 0.82) * 0.035) * amp;
-      head.rotation.x = (thinking ? -0.07 : talking ? Math.sin(time * 7.2) * 0.026 : Math.sin(time * 1.02) * 0.018) * amp;
-      head.rotation.y = (dragging ? 0 : (pointerSeen ? pointerX * 0.14 : Math.sin(time * 0.48) * 0.055) + (thinking ? Math.sin(time * 1.55) * 0.07 : 0)) * amp;
-      pupils.forEach(function (p) {
-        p.position.x += (((pointerSeen ? pointerX * 0.035 : 0)) - p.position.x) * 0.08;
-        p.position.y += (((pointerSeen ? -pointerY * 0.025 : 0) + (thinking ? 0.025 : 0)) - p.position.y) * 0.08;
-      });
-      tails[0].rotation.z = Math.sin(time * 1.55) * 0.05 * amp;
-      tails[1].rotation.z = -Math.sin(time * 1.55 + 0.55) * 0.05 * amp;
-      tails[0].rotation.x = Math.sin(time * 1.18) * 0.025 * amp;
-      tails[1].rotation.x = Math.sin(time * 1.18 + 0.8) * 0.025 * amp;
-
-      lerpAngle(armL.arm.rotation, 'z', -0.15 + Math.sin(time * 1.55) * 0.065 * amp, 0.08);
-      lerpAngle(armL.arm.rotation, 'x', Math.sin(time * 1.22) * 0.055 * amp, 0.08);
-      lerpAngle(armL.fore.rotation, 'z', -0.1 + Math.sin(time * 1.8) * 0.05 * amp, 0.08);
-      lerpAngle(armL.fore.rotation, 'x', -0.08 + Math.cos(time * 1.3) * 0.05 * amp, 0.08);
-      if (thinking) {
-        lerpAngle(armR.arm.rotation, 'z', 0.72, 0.075);
-        lerpAngle(armR.arm.rotation, 'x', -0.32, 0.075);
-        lerpAngle(armR.fore.rotation, 'z', 1.72, 0.075);
-        lerpAngle(armR.fore.rotation, 'x', -0.55, 0.075);
-      } else if (talking) {
-        lerpAngle(armR.arm.rotation, 'z', 0.38 + Math.sin(time * 5.8) * 0.15 * amp, 0.16);
-        lerpAngle(armR.arm.rotation, 'x', -0.3 + Math.cos(time * 5.1) * 0.11 * amp, 0.16);
-        lerpAngle(armR.fore.rotation, 'z', 0.42 + Math.sin(time * 6.7) * 0.18 * amp, 0.16);
-        lerpAngle(armR.fore.rotation, 'x', -0.28 + Math.cos(time * 6.1) * 0.1 * amp, 0.16);
-      } else if (wave) {
-        lerpAngle(armR.arm.rotation, 'z', 2.48, 0.1);
-        lerpAngle(armR.arm.rotation, 'x', -0.12, 0.1);
-        lerpAngle(armR.fore.rotation, 'z', 0.42 + Math.sin(time * 10.5) * 0.42 * amp, 0.22);
-        lerpAngle(armR.fore.rotation, 'x', -0.08, 0.1);
-      } else {
-        lerpAngle(armR.arm.rotation, 'z', 0.15 + Math.sin(time * 1.55 + 1) * 0.065 * amp, 0.08);
-        lerpAngle(armR.arm.rotation, 'x', Math.sin(time * 1.22 + 1) * 0.055 * amp, 0.08);
-        lerpAngle(armR.fore.rotation, 'z', 0.1 + Math.sin(time * 1.8 + 1) * 0.05 * amp, 0.08);
-        lerpAngle(armR.fore.rotation, 'x', -0.08 + Math.cos(time * 1.3 + 1) * 0.05 * amp, 0.08);
-      }
-
-      if (now > blinkAt) { blinkUntil = now + 125; blinkAt = now + 2100 + Math.random() * 2600; }
-      var eyeScale = now < blinkUntil ? 0.08 : 1;
-      eyes.forEach(function (eye) { eye.scale.y += (eyeScale - eye.scale.y) * 0.55; });
-      var mouthOpen = talking ? 0.58 + Math.abs(Math.sin(time * 13.2) * 0.72 + Math.sin(time * 7.1) * 0.34) : 0.4;
-      mouthInner.scale.y += (mouthOpen - mouthInner.scale.y) * 0.45;
-      tongue.position.y += ((talking ? -0.065 : -0.045) - tongue.position.y) * 0.3;
-      mouth.scale.x = talking ? 1 + Math.sin(time * 8.8) * 0.045 : 1;
-
-      sparkles.forEach(function (s) {
-        s.rotation.y += 0.026 * amp; s.rotation.x += 0.013 * amp;
-        s.position.y = s.userData.baseY + Math.sin(time * 1.45 + s.userData.phase) * 0.09 * amp;
-        s.position.x = s.userData.baseX + Math.cos(time * 0.9 + s.userData.phase) * 0.045 * amp;
-      });
-      stars.rotation.z = Math.sin(time * 0.035) * 0.012 * amp;
-      halo.material.opacity = 0.82 + Math.sin(time * 1.25) * 0.1 * amp;
-      if (!dragging) {
-        targetRotY += (((pointerSeen ? pointerX * 0.13 : Math.sin(time * 0.42) * 0.035)) - targetRotY) * 0.012;
-        targetRotX += (((pointerSeen ? pointerY * 0.035 : 0)) - targetRotX) * 0.012;
-      }
-      rotY += (targetRotY - rotY) * 0.085;
-      rotX += (targetRotX - rotX) * 0.085;
-      root.rotation.y = rotY;
-      root.rotation.x = rotX;
-      if (glbRoot.visible) {
-        glbRoot.position.y = glbBaseY + Math.sin(time * (thinking ? 2.7 : 1.65)) * 0.05 * amp + (talking ? Math.abs(Math.sin(time * 6.4)) * 0.045 * amp : 0);
-        glbRoot.rotation.y = rotY + Math.sin(time * 0.55) * 0.045 * amp + (thinking ? Math.sin(time * 1.4) * 0.06 * amp : 0);
-        glbRoot.rotation.x = rotX + (thinking ? -0.045 : talking ? Math.sin(time * 7.2) * 0.02 : 0) * amp;
-        glbRoot.rotation.z = Math.sin(time * 1.08) * 0.02 * amp;
-        var gs = camera.aspect < 0.62 ? 0.92 : camera.aspect < 0.92 ? 0.97 : 1;
-        glbRoot.scale.setScalar(gs);
-      }
-      renderer.render(scene, camera);
-    }
-    return {
-      setState: function (next, until) { currentState = next || 'idle'; currentTalkUntil = until || 0; },
-      resize: resize,
-      resume: function () { if (!running && enabled && !document.hidden) { running = true; resize(); raf = requestAnimationFrame(frame); } },
-      pause: function () { running = false; cancelAnimationFrame(raf); }
-    };
-  }
-
-  document.addEventListener('visibilitychange', function () {
-    if (!api) return;
-    if (document.hidden) {
-      api.pause();
-      if (greetingActive) { greetingActive = false; speaking = false; setState(baseState); }
-    } else if (enabled) api.resume();
-  });
-  refreshLabels();
-  applyEnabled();
 })();
