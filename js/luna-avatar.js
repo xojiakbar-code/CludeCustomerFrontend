@@ -1,4 +1,4 @@
-/* b204: telefonda holat/xato doim ko‘rinadi, VAD sezgir, qotish watchdog; b203: PWA ichida SpeechRecognition ishlamasa MediaRecorder + server STT (/api/stt), sahna yuklanishi qotmaydi (kadr darhol ko'rinadi); b202: mikrofon ruxsati — kub bosilganda (harakat ichida) ruxsat olinadi, xato bo'lsa qotib qolmaydi, ekranni bosish qayta ochadi, eski yozuv tugamasdan yangisi ochilmaydi; b201: telefonda real-time suhbat — tepada faqat kub, pastda qizil qo'ng'iroq tugatish tugmasi, mikrofon tugmasi yo'q, Luna o'zi tinglab/gapirib turadi; b200: eski 3D GLB/procedural zaxira butunlay olib tashlandi; b199: xira fon chetlarni to'ldiradi, Luna markazda to'liq bo'y; b198: to'liq bo'y kesilmaydigan kadr (contain); b197: bosh kesilmaydigan kadr; b196: bir xil video kadri, identity savolida 1-video; b195: mikrofon faqat tugma bosilganda; Luna band/xato holati telefonda ham ko'rinadi */
+/* b205: telefon auto-listen faqat MediaRecorder+server STT (SpeechRecognition qayta ochilib kubni qizil/oq miltillatmaydi), mikrofon oqimi suhbat davomida bitta, VAD ovozga moslashib ketmaydi, jim yozuv ham tekshiruv uchun serverga boradi; b204: telefonda holat/xato doim ko‘rinadi, VAD sezgir, qotish watchdog; b203: PWA ichida SpeechRecognition ishlamasa MediaRecorder + server STT (/api/stt), sahna yuklanishi qotmaydi (kadr darhol ko'rinadi); b202: mikrofon ruxsati — kub bosilganda (harakat ichida) ruxsat olinadi, xato bo'lsa qotib qolmaydi, ekranni bosish qayta ochadi, eski yozuv tugamasdan yangisi ochilmaydi; b201: telefonda real-time suhbat — tepada faqat kub, pastda qizil qo'ng'iroq tugatish tugmasi, mikrofon tugmasi yo'q, Luna o'zi tinglab/gapirib turadi; b200: eski 3D GLB/procedural zaxira butunlay olib tashlandi; b199: xira fon chetlarni to'ldiradi, Luna markazda to'liq bo'y; b198: to'liq bo'y kesilmaydigan kadr (contain); b197: bosh kesilmaydigan kadr; b196: bir xil video kadri, identity savolida 1-video; b195: mikrofon faqat tugma bosilganda; Luna band/xato holati telefonda ham ko'rinadi */
 (function () {
   'use strict';
   var panel = document.getElementById('aiAvatar3d');
@@ -55,7 +55,7 @@
     toggle.setAttribute('aria-label', toggle.title);
     toggle.setAttribute('aria-pressed', enabled ? 'true' : 'false');
     toggle.classList.toggle('active', enabled);
-    toggle.classList.toggle('listening', !!(enabled && listening));
+    toggle.classList.remove('listening'); /* b205: kub rangi tinglashda almashmaydi */
     var vb = document.getElementById('aiAvatarVoiceBtn');
     if (vb) { vb.title = voiceOn ? t('voiceOn') : t('voiceOff'); vb.setAttribute('aria-label', vb.title); vb.classList.toggle('off', !voiceOn); }
     var mb = document.getElementById('aiMicBtn');
@@ -441,6 +441,7 @@
   var micStoppingUntil = 0;   /* b202: eski yozuv yopilmasdan yangisi ochilmaydi */
   var micTapArmed = false;    /* b202: ekranni bosish mikrofonni qayta ochadi */
   var recorder = null, recStream = null, recCtx = null, recRaf = 0, recDiscard = false;
+  var micStream = null, micStreamPromise = null, silentSttCount = 0; /* b205: bitta oqim */
   var useRecorder = false;    /* b203: PWA/SR yo'q bo'lsa yozib server STT'ga yuboriladi */
   function isStandalonePwa() {
     try { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; }
@@ -463,11 +464,29 @@
      Ilgari tinglash salom videosidan keyin, harakatsiz boshlanardi —
      Android Chrome ruxsat berilgan bo'lsa ham 'not-allowed' qaytarib,
      xato qotib qolardi (telefonda qayta bosadigan mikrofon tugmasi yo'q). */
+  function getMicStream() {
+    if (micStream) {
+      var live = micStream.getAudioTracks().some(function (tr) { return tr.readyState === 'live' && tr.enabled; });
+      if (live) return Promise.resolve(micStream);
+      micStream = null;
+    }
+    if (micStreamPromise) return micStreamPromise;
+    micStreamPromise = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(function (stream) {
+      micStream = stream; micStreamPromise = null; return stream;
+    }).catch(function (err) { micStreamPromise = null; throw err; });
+    return micStreamPromise;
+  }
+  function releaseMicStream() {
+    if (micStream) { try { micStream.getTracks().forEach(function (tr) { tr.stop(); }); } catch (e) {} }
+    micStream = null; micStreamPromise = null; silentSttCount = 0;
+  }
   function primeMicPermission() {
     if (!isPhoneAnime()) return;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
-    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
-      try { stream.getTracks().forEach(function (tr) { tr.stop(); }); } catch (e) {}
+    /* Oqim yopilmaydi: salomdan keyin xuddi shu oqimdan yoziladi.
+       Har safar ochib-yopish Androidda tanishni qayta boshlab,
+       kubni qizil/oq qilib miltillatardi va ovoz serverga yetmasdi. */
+    getMicStream().then(function () {
       micDenied = false; micRetryCount = 0; hideNotice();
       scheduleAutoListen(700);
     }).catch(function () { armMicTap(); });
@@ -491,8 +510,9 @@
     cancelAnimationFrame(recRaf); recRaf = 0;
     var r = recorder; recorder = null;
     if (r && r.state !== 'inactive') { try { r.stop(); } catch (e) {} }
-    if (recStream) { try { recStream.getTracks().forEach(function (tr) { tr.stop(); }); } catch (e) {} recStream = null; }
+    recStream = null; /* umumiy micStream suhbat tugaguncha ochiq qoladi */
     if (recCtx) { try { recCtx.close(); } catch (e) {} recCtx = null; }
+    if (!callActive) releaseMicStream();
   }
   function stopMic(silent) {
     micSeq++;
@@ -504,6 +524,7 @@
     if (rec) { try { rec.onresult = rec.onend = rec.onerror = rec.onstart = null; } catch (e) {}
       try { rec.abort(); } catch (e) {}
       try { rec.stop(); } catch (e) {} }
+    if (!enabled || !callActive) releaseMicStream();
     if (was || !silent) refreshLabels();
     if (statusEl && !listening) statusEl.textContent = t(state);
   }
@@ -525,7 +546,7 @@
     /* b203: o'rnatilgan PWA/TWA ichida SpeechRecognition yo'q yoki
        ruxsat berilgan bo'lsa ham 'service-not-allowed' beradi —
        u yerda darhol yozib server STT ishlatiladi. */
-    if (!SR || useRecorder || (auto && isStandalonePwa())) { startRecorder(auto); return; }
+    if (!SR || useRecorder || (auto && isPhoneAnime())) { startRecorder(auto); return; } /* b205: telefonda SR loopi yo'q */
     hideNotice();
     stopSpeech();
     var mySeq = ++micSeq;
@@ -649,6 +670,7 @@
   function fetchStt(b64, mime) {
     var token = '';
     try { token = localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken') || ''; } catch (e) {}
+    if (!token) return Promise.reject(new Error('no_token'));
     function once(base) {
       var ctrl = window.AbortController ? new AbortController() : null;
       var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 60000) : 0;
@@ -683,8 +705,8 @@
     hideNotice();
     stopSpeech();
     var mySeq = ++micSeq;
-    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then(function (stream) {
-      if (mySeq !== micSeq || !enabled) { stream.getTracks().forEach(function (tr) { tr.stop(); }); return; }
+    getMicStream().then(function (stream) {
+      if (mySeq !== micSeq || !enabled) return;
       micDenied = false; micRetryCount = 0;
       recStream = stream; recDiscard = false;
       var mime = '';
@@ -696,7 +718,7 @@
       try { rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream); }
       catch (e) { rec = new MediaRecorder(stream); }
       recorder = rec;
-      var chunks = [], startedAt = Date.now(), speechAt = 0, lastLoudAt = 0, stopped = false, peakRms = 0, noiseFloor = 0.006, loudFrames = 0;
+      var chunks = [], startedAt = Date.now(), speechAt = 0, lastLoudAt = 0, stopped = false, peakRms = 0, noiseFloor = 0.003, loudFrames = 0, lastLevelAt = 0;
       rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) chunks.push(ev.data); };
       rec.onstop = function () {
         var wasDiscard = recDiscard;
@@ -705,15 +727,21 @@
         if (statusEl) statusEl.textContent = t(state);
         if (wasDiscard || mySeq !== micSeq || !enabled) return;
         var blob = new Blob(chunks, { type: rec.mimeType || mime || 'audio/webm' });
-        if (blob.size < 1200) { setCallStatus(t('noVoice')+' ('+lastVoiceError+')'); scheduleAutoListen(500); return; }
-        if (!speechAt && peakRms < 0.004) { setCallStatus(t('noVoice')+' ('+lastVoiceError+')'); scheduleAutoListen(700); return; }
+        if (blob.size < 1200) { lastVoiceError='small_'+blob.size; setCallStatus(t('noVoice')+' ('+lastVoiceError+')', true); scheduleAutoListen(700); return; }
+        /* VAD jim deb hisoblasa ham birinchi yozuvlar serverga boradi:
+           analizator xato qilsa ham gap STT'da topiladi va diag'da ko'rinadi.
+           Ketma-ket jimlikda kvota yemasin deb 2 tadan keyin tashlanadi. */
+        if (!speechAt && peakRms < 0.004) {
+          silentSttCount++;
+          if (silentSttCount > 2) { lastVoiceError='vad_peak_'+peakRms.toFixed(3); setCallStatus(t('noVoice')+' ('+lastVoiceError+')', true); scheduleAutoListen(900); return; }
+        } else silentSttCount = 0;
         setCallStatus(t('sttWait'), true); showNotice(t('sttWait'), 30000);
         blobToBase64(blob).then(function (b64) {
           return fetchStt(b64, blob.type);
         }).then(function (text) {
           hideNotice();
           if (!enabled) return;
-          if (text) { setCallStatus(t('thinking'));
+          if (text) { silentSttCount = 0; setCallStatus(t('thinking'));
             input.value = text;
             input.dispatchEvent(new Event('input', { bubbles: true }));
             if (sendBtn && !sendBtn.classList.contains('stop')) { sendBtn.click(); return; }
@@ -728,7 +756,8 @@
       function stopRecorderCleanupOnly() {
         cancelAnimationFrame(recRaf); recRaf = 0;
         if (recorder === rec) recorder = null;
-        if (recStream === stream) { try { stream.getTracks().forEach(function (tr) { tr.stop(); }); } catch (e) {} recStream = null; }
+        if (recStream === stream) recStream = null; /* oqim keyingi gap uchun ochiq qoladi */
+        if (!callActive) releaseMicStream();
         if (recCtx) { try { recCtx.close(); } catch (e) {} recCtx = null; }
       }
       function finishRecord() {
@@ -743,7 +772,7 @@
           recCtx = new AC(); if (recCtx.resume) recCtx.resume().catch(function(){});
           var src = recCtx.createMediaStreamSource(stream);
           var analyser = recCtx.createAnalyser();
-          analyser.fftSize = 512;
+          analyser.fftSize = 512; analyser.smoothingTimeConstant = 0.25;
           src.connect(analyser);
           var data = new Uint8Array(analyser.frequencyBinCount);
           var tick = function () {
@@ -754,12 +783,15 @@
             var rms = Math.sqrt(sum / data.length);
             var now = Date.now();
             if (rms > peakRms) peakRms = rms;
-            if (!speechAt && rms < 0.03) noiseFloor = noiseFloor * 0.96 + rms * 0.04;
-            var threshold = Math.max(0.011, noiseFloor * 2.8);
+            /* Shovqin faqat boshida va juda past bo'lsa o'rganiladi;
+               ilgari ovozning o'zi 'shovqin' bo'lib chegara ko'tarilib ketardi */
+            if (!speechAt && now - startedAt < 700 && rms < 0.012) noiseFloor = Math.min(0.005, noiseFloor * 0.92 + rms * 0.08);
+            var threshold = Math.max(0.0075, Math.min(0.014, noiseFloor * 2.2));
+            if (now - lastLevelAt > 600) { lastLevelAt = now; setCallStatus((speechAt ? t('heard') : t('speakNow')) + ' • ' + rms.toFixed(3), true); }
             if (rms > threshold) { loudFrames++; if (loudFrames >= 2) { if (!speechAt) { speechAt = now; setCallStatus(t('heard'), true); } lastLoudAt = now; } }
             else loudFrames = 0;
             if (speechAt && now - lastLoudAt > 1100 && now - speechAt > 450) { finishRecord(); return; }
-            if (!speechAt && now - startedAt > 7000) { lastVoiceError='vad_peak_'+peakRms.toFixed(3); finishRecord(); return; }
+            if (!speechAt && now - startedAt > 8000) { lastVoiceError='vad_peak_'+peakRms.toFixed(3); finishRecord(); return; }
             if (now - startedAt > 25000) { finishRecord(); return; }
             recRaf = requestAnimationFrame(tick);
           };
@@ -851,7 +883,7 @@
   setupMic(); setupVoiceBtn(); setupHangup();
 
   function showFallback(msg, retry) {
-    stage.innerHTML = '<div class="ai-avatar3d-fallback"><div><img src="assets/luna-sparkle.png?v=20261219b204" alt="Luna"><div>' + msg + '</div>' +
+    stage.innerHTML = '<div class="ai-avatar3d-fallback"><div><img src="assets/luna-sparkle.png?v=20261219b205" alt="Luna"><div>' + msg + '</div>' +
       (retry ? '<button type="button" class="ai-btn" id="aiAvatar3dRetry" style="margin-top:14px">' + t('retry') + '</button>' : '') + '</div></div>';
     var btn = document.getElementById('aiAvatar3dRetry');
     if (btn) btn.addEventListener('click', function () { failed = false; started = false; start(); });
@@ -944,9 +976,9 @@
         v.load();
       });
     }
-    var greetVideo = makeVideo('assets/luna-reze-voice.mp4?v=20261219b204', 'ai-avatar3d-video-greet');
-    var talkVideo = makeVideo('assets/luna-reze-talking.mp4?v=20261219b204', 'ai-avatar3d-video-talk');
-    var idleVideo = makeVideo('assets/luna-reze-idle-still.mp4?v=20261219b204', 'ai-avatar3d-video-idle');
+    var greetVideo = makeVideo('assets/luna-reze-voice.mp4?v=20261219b205', 'ai-avatar3d-video-greet');
+    var talkVideo = makeVideo('assets/luna-reze-talking.mp4?v=20261219b205', 'ai-avatar3d-video-talk');
+    var idleVideo = makeVideo('assets/luna-reze-idle-still.mp4?v=20261219b205', 'ai-avatar3d-video-idle');
     talkVideo.loop = true;
     idleVideo.loop = true;
     idleVideo.autoplay = true;
@@ -979,8 +1011,8 @@
     stage.innerHTML = '';
     talkVideo.style.visibility = 'hidden';
     greetVideo.style.visibility = 'hidden';
-    idleVideo.poster = 'assets/luna-reze-poster.jpg?v=20261219b204';
-    greetVideo.poster = 'assets/luna-reze-poster.jpg?v=20261219b204';
+    idleVideo.poster = 'assets/luna-reze-poster.jpg?v=20261219b205';
+    greetVideo.poster = 'assets/luna-reze-poster.jpg?v=20261219b205';
     stage.appendChild(idleBg); stage.appendChild(idleVideo);
     stage.appendChild(talkBg); stage.appendChild(talkVideo);
     stage.appendChild(greetBg); stage.appendChild(greetVideo);
