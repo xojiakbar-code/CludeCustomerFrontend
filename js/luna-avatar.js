@@ -1,4 +1,4 @@
-/* b185: salom videosi, javobda ovozsiz og'iz/qo'l harakatli talking video, keyin still idle + TTS/subtitr */
+/* b186: javob ovozida og'iz harakati to'xtab qolmaydi (idle holati gapirishni uzmaydi) */
 (function () {
   'use strict';
   var panel = document.getElementById('aiAvatar3d');
@@ -51,6 +51,11 @@
     if (listening && statusEl) statusEl.textContent = t('listening');
   }
   function setState(next) {
+    /* Gapirib turganda tashqi 'idle/thinking' (masalan yuborish tugmasi
+       holati) og'iz harakatini to'xtatmasin — faqat qaytish holati yangilanadi.
+       Ilgari __lunaSpeak dan keyin setSendState(false) idle qilib,
+       talking video darhol stillga qaytib ketardi. */
+    if (next !== 'talking' && (speaking || greetingActive)) { baseState = next || 'idle'; return; }
     if (next === 'talking') {
       talkUntil = performance.now() + 1100;
       clearTimeout(talkTimer);

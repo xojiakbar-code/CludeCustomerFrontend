@@ -1132,8 +1132,9 @@
       }
     } finally {
       activity.finish(errorMsg); persist();
-      if (!errorMsg && state.answerText && window.__lunaSpeak) window.__lunaSpeak(state.answerText);
       busy = false; abortCtl = null; confirmResolve = null; setSendState(false);
+      // Ovoz idle holatidan KEYIN boshlanadi — aks holda idle talking videoni to'xtatadi
+      if (!errorMsg && state.answerText && window.__lunaSpeak) window.__lunaSpeak(state.answerText);
       $('aiInput').focus();
     }
   }
