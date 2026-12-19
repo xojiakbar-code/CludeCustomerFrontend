@@ -639,6 +639,7 @@
     b.innerHTML = icon(isBusy ? 'square' : 'arrow-up', isBusy ? 17 : 19);
     b.setAttribute('aria-label', isBusy ? "To'xtatish" : 'Yuborish');
     b.title = isBusy ? "To'xtatish" : 'Yuborish';
+    if (window.__lunaAvatarState) window.__lunaAvatarState(isBusy ? 'thinking' : 'idle');
   }
   function stopGeneration() {
     if (!busy) return;
@@ -1063,7 +1064,7 @@
         else if (ev.type === 'images') activity.images(ev.images || [], false, ev.factual);
         else if (ev.type === 'chart') activity.chart(ev.chart);
         else if (ev.type === 'sources') activity.sources(ev.sources || []);
-        else if (ev.type === 'text') { answerText += ev.delta; activity.answer(md(answerText), answerText); }
+        else if (ev.type === 'text') { answerText += ev.delta; if (window.__lunaAvatarTalk) window.__lunaAvatarTalk(); activity.answer(md(answerText), answerText); }
         else if (ev.type === 'confirm_request') { state.confirm = ev; messages = ev.messages || messages; }
         else if (ev.type === 'done') { messages = ev.messages || messages; state.executed = ev.executed || state.executed; }
         else if (ev.type === 'error') { const err = new Error(ev.message); err.executed = ev.executed || []; err.canContinue = ev.canContinue; throw err; }
