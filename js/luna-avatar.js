@@ -1,4 +1,4 @@
-/* b178: Luna ovozi (TTS), mikrofon, har xil harakatlar */
+/* b179: Luna ovozi (TTS), mikrofon, har xil harakatlar */
 (function () {
   'use strict';
   var panel = document.getElementById('aiAvatar3d');
@@ -70,7 +70,7 @@
   window.__lunaAvatarTalk = function () { setState('talking'); };
 
 
-  /* b178: Ovoz — javobni ovoz chiqarib o'qiydi (TTS), mikrofon bilan gapirish */
+  /* b179: Ovoz — javobni ovoz chiqarib o'qiydi (TTS), mikrofon bilan gapirish */
   function cleanForSpeech(text) {
     return String(text || '')
       .replace(/```[\s\S]*?```/g, ' ')
@@ -83,40 +83,111 @@
   function pickVoice(code) {
     try {
       var vs = speechSynthesis.getVoices() || [];
-      var pref = vs.filter(function (v) { return v.lang && v.lang.toLowerCase().indexOf(code) === 0; });
-      var female = pref.filter(function (v) { return /female|woman|zira|dilnoza|sevara|madina|aigul|elena|irina|katya|milena/i.test(v.name); });
-      return female[0] || pref[0] || null;
+      if (!vs.length) return null;
+      var order = code === 'uz' ? ['uz', 'ru', 'en'] : code === 'ru' ? ['ru', 'en', 'uz'] : ['en', 'ru', 'uz'];
+      for (var i = 0; i < order.length; i++) {
+        var pref = vs.filter(function (v) { return v.lang && v.lang.toLowerCase().indexOf(order[i]) === 0; });
+        if (pref.length) {
+          var female = pref.filter(function (v) { return /female|woman|zira|dilnoza|sevara|madina|aigul|elena|irina|katya|milena|google/i.test(v.name); });
+          return female[0] || pref[0];
+        }
+      }
+      return vs.filter(function (v) { return v.default; })[0] || vs[0];
     } catch (e) { return null; }
   }
+  var speakSeq = 0, speakWatch = 0;
   function stopSpeech() {
-    speaking = false;
+    speaking = false; speakSeq++;
+    clearInterval(speakWatch);
     try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
   }
+  /* Brauzer ovozni faqat foydalanuvchi harakati ichida ochadi — kub/mikrofon bosilganda tayyorlaymiz */
+  window.__lunaPrimeVoice = function () {
+    try {
+      if (!window.speechSynthesis) return;
+      speechSynthesis.getVoices();
+      if (speechSynthesis.paused) speechSynthesis.resume();
+    } catch (e) {}
+  };
   window.__lunaSpeak = function (text) {
     if (!enabled || !voiceOn || !window.speechSynthesis) return;
     var clean = cleanForSpeech(text);
     if (!clean) return;
+    stopMic(true);
+    var wasBusy = false;
+    try { wasBusy = speechSynthesis.speaking || speechSynthesis.pending; } catch (e) {}
     stopSpeech();
+    var mySeq = ++speakSeq;
     var code = lang() === 'ru' ? 'ru' : lang() === 'en' ? 'en' : 'uz';
-    var chunks = clean.match(/[^.!?…]+[.!?…]*/g) || [clean];
+    var chunks = (clean.match(/[^.!?…]+[.!?…]*/g) || [clean]).map(function (c) { return c.trim(); }).filter(Boolean);
     speaking = true;
     setState('talking');
-    var left = chunks.length;
-    chunks.forEach(function (chunk) {
-      var u = new SpeechSynthesisUtterance(chunk.trim());
-      u.lang = code === 'uz' ? 'uz-UZ' : code === 'ru' ? 'ru-RU' : 'en-US';
-      var v = pickVoice(code); if (v) u.voice = v;
-      u.rate = 1.02; u.pitch = 1.12;
-      u.onend = u.onerror = function () {
-        if (--left <= 0) { speaking = false; talkUntil = 0; setState(baseState); }
-      };
-      speechSynthesis.speak(u);
-    });
+    function begin(attempt) {
+      if (mySeq !== speakSeq || !enabled || !voiceOn) return;
+      var voice = pickVoice(code);
+      if (!voice && attempt < 6) { setTimeout(function () { begin(attempt + 1); }, 250); return; }
+      var left = chunks.length, retried = false;
+      clearInterval(speakWatch);
+      speakWatch = setInterval(function () {
+        try { if (speechSynthesis.paused) speechSynthesis.resume(); } catch (e) {}
+      }, 1000);
+      var deadline = Date.now() + Math.max(8000, clean.length * 220);
+      var guard = setInterval(function () {
+        if (mySeq !== speakSeq) { clearInterval(guard); return; }
+        if (Date.now() > deadline) {
+          clearInterval(guard); clearInterval(speakWatch);
+          speaking = false; talkUntil = 0; setState(baseState);
+        }
+      }, 1000);
+      chunks.forEach(function (chunk) {
+        var u = new SpeechSynthesisUtterance(chunk);
+        /* O'zbek ovozi bo'lmasa tanlangan ovozning o'z tilida o'qiydi — jim qolmaydi */
+        u.lang = voice && voice.lang ? voice.lang : (code === 'uz' ? 'uz-UZ' : code === 'ru' ? 'ru-RU' : 'en-US');
+        if (voice) u.voice = voice;
+        u.volume = 1; u.rate = 1.0; u.pitch = 1.1;
+        u.onend = function () {
+          if (mySeq !== speakSeq) return;
+          if (--left <= 0) { clearInterval(guard); clearInterval(speakWatch); speaking = false; talkUntil = 0; setState(baseState); }
+        };
+        u.onerror = function (ev) {
+          if (mySeq !== speakSeq) return;
+          if (ev && (ev.error === 'interrupted' || ev.error === 'canceled')) return;
+          if (!retried) {
+            retried = true;
+            try {
+              var u2 = new SpeechSynthesisUtterance(chunk);
+              u2.volume = 1; u2.rate = 1.0;
+              u2.onend = u.onend; u2.onerror = u.onend;
+              setTimeout(function () { if (mySeq === speakSeq) speechSynthesis.speak(u2); }, 120);
+              return;
+            } catch (e) {}
+          }
+          u.onend();
+        };
+        speechSynthesis.speak(u);
+      });
+      try { if (speechSynthesis.paused) speechSynthesis.resume(); } catch (e) {}
+    }
+    /* cancel() dan keyin darhol speak() Chrome'da ovozni yo'qotadi — qisqa kutamiz */
+    setTimeout(function () { begin(0); }, wasBusy ? 180 : 60);
   };
-  if (window.speechSynthesis) speechSynthesis.onvoiceschanged = function () {};
+  if (window.speechSynthesis) speechSynthesis.onvoiceschanged = function () { try { speechSynthesis.getVoices(); } catch (e) {} };
 
-  /* Mikrofon: gapirsa yozuvga aylanadi, anime rejimida avtomatik yuboriladi */
-  var recognition = null;
+  /* Mikrofon: gapirsa yozuvga aylanadi, anime rejimida avtomatik yuboriladi.
+     Qayta bosilsa darhol o'chadi (abort + holat tozalanadi, eski callbacklar e'tiborsiz). */
+  var recognition = null, micSeq = 0, micTimer = 0;
+  function stopMic(silent) {
+    micSeq++;
+    clearTimeout(micTimer);
+    var rec = recognition; recognition = null;
+    var was = listening; listening = false;
+    if (rec) { try { rec.onresult = rec.onend = rec.onerror = rec.onstart = null; } catch (e) {}
+      try { rec.abort(); } catch (e) {}
+      try { rec.stop(); } catch (e) {} }
+    if (was || !silent) refreshLabels();
+    if (statusEl && !listening) statusEl.textContent = t(state);
+  }
+  window.__lunaStopMic = stopMic;
   function setupMic() {
     var boxEl = document.querySelector('.ai-composer-box');
     var input = document.getElementById('aiInput');
@@ -127,17 +198,23 @@
     btn.className = 'ai-btn ai-icon-btn ai-mic-btn';
     btn.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>';
     boxEl.insertBefore(btn, sendBtn);
+    if (sendBtn) sendBtn.addEventListener('click', function () { if (listening) stopMic(true); window.__lunaPrimeVoice(); });
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     btn.addEventListener('click', function () {
+      window.__lunaPrimeVoice();
+      if (listening || recognition) { stopMic(); return; }
       if (!SR) { btn.title = t('micNo'); input.placeholder = t('micNo'); return; }
-      if (listening && recognition) { recognition.stop(); return; }
       stopSpeech();
-      recognition = new SR();
-      recognition.lang = lang() === 'ru' ? 'ru-RU' : lang() === 'en' ? 'en-US' : 'uz-UZ';
-      recognition.interimResults = true;
-      recognition.continuous = false;
+      var mySeq = ++micSeq;
+      var rec = new SR(); recognition = rec;
+      rec.lang = lang() === 'ru' ? 'ru-RU' : lang() === 'en' ? 'en-US' : 'uz-UZ';
+      rec.interimResults = true;
+      rec.continuous = false;
+      rec.maxAlternatives = 1;
       var finalText = '';
-      recognition.onresult = function (ev) {
+      rec.onstart = function () { if (mySeq === micSeq) { listening = true; refreshLabels(); } };
+      rec.onresult = function (ev) {
+        if (mySeq !== micSeq) return;
         var interim = '';
         for (var i = ev.resultIndex; i < ev.results.length; i++) {
           if (ev.results[i].isFinal) finalText += ev.results[i][0].transcript;
@@ -146,12 +223,22 @@
         input.value = (finalText + interim).trim();
         input.dispatchEvent(new Event('input', { bubbles: true }));
       };
-      recognition.onend = function () {
-        listening = false; refreshLabels();
+      rec.onend = function () {
+        if (mySeq !== micSeq) return;
+        recognition = null; listening = false; clearTimeout(micTimer); refreshLabels();
+        if (statusEl) statusEl.textContent = t(state);
         if (enabled && finalText.trim() && sendBtn) sendBtn.click();
       };
-      recognition.onerror = function () { listening = false; refreshLabels(); };
-      try { recognition.start(); listening = true; refreshLabels(); } catch (e) { listening = false; }
+      rec.onerror = function () {
+        if (mySeq !== micSeq) return;
+        recognition = null; listening = false; clearTimeout(micTimer); refreshLabels();
+        if (statusEl) statusEl.textContent = t(state);
+      };
+      try {
+        rec.start(); listening = true; refreshLabels();
+        clearTimeout(micTimer);
+        micTimer = setTimeout(function () { if (mySeq === micSeq && listening) stopMic(); }, 20000);
+      } catch (e) { recognition = null; listening = false; refreshLabels(); }
     });
   }
   function setupVoiceBtn() {
@@ -164,15 +251,17 @@
     btn.addEventListener('click', function () {
       voiceOn = !voiceOn;
       try { localStorage.setItem('cludeLunaVoice', voiceOn ? 'on' : 'off'); } catch (e) {}
+      window.__lunaPrimeVoice();
       if (!voiceOn) stopSpeech();
       refreshLabels();
+      if (voiceOn && enabled) window.__lunaSpeak(lang() === 'ru' ? 'Голос включён.' : lang() === 'en' ? 'Voice on.' : 'Ovoz yoqildi.');
     });
     head.appendChild(btn);
   }
   setupMic(); setupVoiceBtn();
 
   function showFallback(msg, retry) {
-    stage.innerHTML = '<div class="ai-avatar3d-fallback"><div><img src="assets/luna-sparkle.png?v=20261219b178" alt="Luna"><div>' + msg + '</div>' +
+    stage.innerHTML = '<div class="ai-avatar3d-fallback"><div><img src="assets/luna-sparkle.png?v=20261219b179" alt="Luna"><div>' + msg + '</div>' +
       (retry ? '<button type="button" class="ai-btn" id="aiAvatar3dRetry" style="margin-top:14px">' + t('retry') + '</button>' : '') + '</div></div>';
     var btn = document.getElementById('aiAvatar3dRetry');
     if (btn) btn.addEventListener('click', function () { failed = false; started = false; start(); });
@@ -187,10 +276,11 @@
     refreshLabels();
     try { localStorage.setItem('cludeLunaAnimeMode', enabled ? 'full' : 'off'); } catch (e) {}
     if (enabled) { start(); scrollMessages(); }
-    else { if (api) api.pause(); stopSpeech(); }
+    else { if (api) api.pause(); stopSpeech(); stopMic(true); }
     if (api) requestAnimationFrame(function () { api.resize(); });
   }
   toggle.addEventListener('click', function () {
+    window.__lunaPrimeVoice();
     enabled = !enabled;
     applyEnabled();
   });
@@ -218,7 +308,7 @@
     return new Promise(function (resolve, reject) {
       var video = document.createElement('video');
       video.className = 'ai-avatar3d-video';
-      video.src = 'assets/luna-reze-loop.mp4?v=20261219b178';
+      video.src = 'assets/luna-reze-loop.mp4?v=20261219b179';
       video.autoplay = true;
       video.muted = true;
       video.defaultMuted = true;
@@ -236,39 +326,12 @@
         settled = true; clearTimeout(timer);
         stage.innerHTML = '';
         stage.appendChild(video);
-        /* Har xil harakat: bo'laklar aralashtirib o'ynatiladi, tezlik/kadr o'zgaradi */
-        var segs = [[0, 2.1], [2.1, 4.2], [4.2, 6.1], [6.1, 8.05]];
-        var order = [], segIdx = 0, curState = 'idle';
-        function shuffle() {
-          order = segs.slice();
-          for (var i = order.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var tmp = order[i]; order[i] = order[j]; order[j] = tmp; }
-          segIdx = 0;
-        }
-        function applySeg() {
-          var seg = order[segIdx];
-          try { video.currentTime = seg[0] + 0.02; } catch (e) {}
-          var zoom = 1 + Math.random() * 0.09;
-          var dx = (Math.random() - 0.5) * 2.4, dy = (Math.random() - 0.5) * 1.6;
-          var flip = Math.random() < 0.28 ? -1 : 1;
-          video.style.transform = 'scale(' + (zoom * flip) + ',' + zoom + ') translate(' + dx + '%,' + dy + '%)';
-          video.playbackRate = curState === 'talking' ? 1.12 + Math.random() * 0.14
-            : curState === 'thinking' ? 0.78 + Math.random() * 0.12
-            : 0.88 + Math.random() * 0.28;
-        }
-        shuffle();
-        video.addEventListener('timeupdate', function () {
-          if (!order.length) return;
-          if (video.currentTime >= order[segIdx][1] || video.ended) {
-            segIdx++;
-            if (segIdx >= order.length) shuffle();
-            applySeg();
-          }
-        });
-        applySeg();
+        video.style.transform = 'none';
+        var curState = 'idle';
         resolve({
           setState: function (next) {
             curState = next;
-            video.playbackRate = next === 'talking' ? 1.18 : next === 'thinking' ? 0.82 : 0.88 + Math.random() * 0.28;
+            video.playbackRate = next === 'talking' ? 1.15 : next === 'thinking' ? 0.85 : 1;
           },
           resize: function () {},
           resume: function () {
