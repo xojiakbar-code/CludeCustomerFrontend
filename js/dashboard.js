@@ -955,7 +955,7 @@ function renderStats(stats) {
 }
 
 // ============================================================
-// DOUGHNUT CHART - BO'SH HOLAT BILAN
+// PIE CHART - BO'SH HOLAT BILAN
 // ============================================================
 function createDashboardChart(stats) {
     const ctx = document.getElementById('dashboardChart');
@@ -1038,30 +1038,34 @@ function createDashboardChart(stats) {
     const textColor = isDark ? '#ffffff' : '#1c1c1e';
 
     dashboardChart = new Chart(ctx, {
-        type: 'doughnut',
+        type: 'pie',
         data: {
             labels: labels,
             datasets: [{
                 data: dataValues,
                 backgroundColor: backgroundColors,
-                borderColor: colors,
-                borderWidth: 3,
-                hoverOffset: 10
+                borderColor: isDark ? '#1c1c1e' : '#ffffff',
+                borderWidth: 2,
+                hoverOffset: 6,
+                hoverBorderWidth: 2
             }]
         },
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            cutout: '55%',
+            radius: '92%',
+            layout: { padding: { top: 4, bottom: 2 } },
             plugins: {
                 legend: {
                     position: 'bottom',
                     labels: {
                         usePointStyle: true,
                         pointStyle: 'circle',
-                        padding: 20,
+                        padding: window.innerWidth <= 768 ? 14 : 20,
+                        boxWidth: 10,
+                        boxHeight: 10,
                         font: {
-                            size: 13,
+                            size: window.innerWidth <= 480 ? 12 : 13,
                             family: 'Inter',
                             weight: '600'
                         },

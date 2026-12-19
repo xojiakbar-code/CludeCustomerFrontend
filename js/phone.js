@@ -71,12 +71,14 @@
     }
 })();
 
-/* b231: Yangi yil qori (js/snow.js) — barcha sahifalarda, xarita ham */
+/* b232: Yangi yil qori (js/snow.js) — barcha sahifalarda, xarita ham */
 (function () {
     'use strict';
+    /* Mavsum tugagach qor o'zi o'chadi (2027-01-15 dan keyin yuklanmaydi) */
+    if (Date.now() > new Date('2027-01-15T23:59:59+05:00').getTime()) return;
     if (document.querySelector('script[src*="js/snow.js"]')) return;
     var s = document.createElement('script');
-    s.src = 'js/snow.js?v=20261219b231';
+    s.src = 'js/snow.js?v=20261219b232';
     s.defer = true;
     document.body.appendChild(s);
 })();

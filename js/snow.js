@@ -1,4 +1,4 @@
-/* b231: chiroyli Yangi yil qori — faqat yog'adi, kartalar ustida to'planmaydi.
+/* b232: chiroyli Yangi yil qori — faqat yog'adi, kartalar ustida to'planmaydi.
    Uch qatlam chuqurlik: uzoqdagi mayda xira, o'rtadagi, yaqindagi yirik yumshoq
    parchalar; ba'zilari kristall shaklida aylanadi va yaltiraydi. Pastda juda
    yengil yorug'lik chizig'i bor, uyum o'smaydi. */
@@ -9,7 +9,7 @@
 
     var style = document.createElement('style');
     style.textContent =
-        '#cludeSnowCanvas{position:fixed;inset:0;width:100vw;height:100dvh;pointer-events:none;z-index:9990}';
+        '#cludeSnowCanvas{position:fixed;inset:0;width:100vw;height:100dvh;pointer-events:none;z-index:9990}@media print{#cludeSnowCanvas{display:none}}';
     document.head.appendChild(style);
 
     var canvas = document.createElement('canvas');
@@ -17,6 +17,18 @@
     canvas.setAttribute('aria-hidden', 'true');
     document.body.appendChild(canvas);
     var ctx = canvas.getContext('2d');
+
+    /* Nur uchun tayyor sprite — har kadrda gradient yaratilmaydi (telefon yengil ishlaydi) */
+    function makeGlow(rgb) {
+        var c = document.createElement('canvas'); c.width = c.height = 64;
+        var g = c.getContext('2d');
+        var grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+        grad.addColorStop(0, 'rgba(' + rgb + ',1)');
+        grad.addColorStop(1, 'rgba(' + rgb + ',0)');
+        g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+        return c;
+    }
+    var glowDark = makeGlow('255,255,255'), glowLight = makeGlow('160,195,220');
 
     var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var W = 0, H = 0, flakes = [], raf = 0, last = 0, elapsed = 0;
@@ -136,14 +148,8 @@
             /* Yaqindagi parchalar yumshoq nur bilan */
             if (f.depth > 0.62) {
                 var glowR = f.r * 3.4;
-                var glow = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, glowR);
-                glow.addColorStop(0, dark ? 'rgba(255,255,255,' + (alpha * 0.32) + ')' : 'rgba(160,195,220,' + (alpha * 0.30) + ')');
-                glow.addColorStop(1, 'rgba(255,255,255,0)');
-                ctx.globalAlpha = 1;
-                ctx.fillStyle = glow;
-                ctx.beginPath();
-                ctx.arc(f.x, f.y, glowR, 0, Math.PI * 2);
-                ctx.fill();
+                ctx.globalAlpha = alpha * (dark ? 0.32 : 0.30);
+                ctx.drawImage(dark ? glowDark : glowLight, f.x - glowR, f.y - glowR, glowR * 2, glowR * 2);
             }
             ctx.globalAlpha = alpha;
             ctx.fillStyle = color;
