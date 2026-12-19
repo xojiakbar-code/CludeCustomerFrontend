@@ -1211,8 +1211,8 @@ function showAddStudentModal() {
                             </div>
                         </div>
                         <div class="form-group">
-                            <label>Telefon</label>
-                            <input type="text" id="studentPhone" placeholder="+998 90 123 45 67"
+                            <label>Telefon *</label>
+                            <input type="tel" id="studentPhone" required placeholder="+998 90 123 45 67"
                                    style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);box-sizing:border-box;" />
                         </div>
                     </div>
@@ -1378,8 +1378,8 @@ function showAddStudentModal() {
         const group = modal.querySelector('#studentGroup').value.trim();
         const comment = modal.querySelector('#studentComment').value.trim();
 
-        if (!fullName || !password || !teacherId) {
-            showError('Barcha majburiy maydonlarni to\'ldiring!');
+        if (!fullName || !password || !teacherId || phone.replace(/\D/g, '').length < 9) {
+            showError('F.I.SH, telefon, parol va o\'qituvchini to\'ldiring! Telefon ota-ona paneliga kirish uchun kerak.');
             return;
         }
         if (!(paymentAmount > 0)) {
