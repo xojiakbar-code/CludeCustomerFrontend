@@ -1,26 +1,13 @@
-/* b227: Yangi yil qori — yengil canvas effekti, barcha panellarda.
-   pointer-events:none, sahifa ochiq bo'lmasa to'xtaydi, tugma bilan o'chiriladi. */
+/* b228: Yangi yil qori — avtomatik, tugmasiz; pastda yengil to'planadi (Snowhush uslubi).
+   pointer-events:none, sahifa ochiq bo'lmasa to'xtaydi. */
 (function () {
     'use strict';
     if (window.__cludeSnow) return;
     window.__cludeSnow = true;
 
-    var KEY = 'cludecrm-snow';
-    var enabled = true;
-    try {
-        var saved = localStorage.getItem(KEY);
-        if (saved === 'off') enabled = false;
-        else if (saved === null && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) enabled = false;
-    } catch (e) {}
-
     var style = document.createElement('style');
     style.textContent =
-        '#cludeSnowCanvas{position:fixed;inset:0;width:100vw;height:100dvh;pointer-events:none;z-index:9990}' +
-        '#cludeSnowToggle{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));width:36px;height:36px;border-radius:50%;border:1px solid rgba(128,128,128,.35);background:rgba(20,20,20,.55);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:9991;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:0;opacity:.75;transition:opacity .2s,background .2s}' +
-        '#cludeSnowToggle:hover{opacity:1;background:rgba(20,20,20,.8)}' +
-        '#cludeSnowToggle svg{width:19px;height:19px;pointer-events:none}' +
-        '#cludeSnowToggle.off{opacity:.45}' +
-        '@media(max-width:640px){#cludeSnowToggle{width:32px;height:32px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px))}}';
+        '#cludeSnowCanvas{position:fixed;inset:0;width:100vw;height:100dvh;pointer-events:none;z-index:9990}';
     document.head.appendChild(style);
 
     var canvas = document.createElement('canvas');
@@ -29,21 +16,42 @@
     document.body.appendChild(canvas);
     var ctx = canvas.getContext('2d');
 
-    var btn = document.createElement('button');
-    btn.id = 'cludeSnowToggle';
-    btn.type = 'button';
-    btn.title = 'Qor';
-    btn.setAttribute('aria-label', 'Qor effektini yoqish/o‘chirish');
-    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2v20M4 6l16 12M20 6L4 18M12 2l-2 3M12 2l2 3M12 22l-2-3M12 22l2-3M4 6l3.6.4M4 6l.4 3.6M20 18l-3.6-.4M20 18l-.4-3.6M20 6l-3.6.4M20 6l-.4 3.6M4 18l3.6-.4M4 18l.4-3.6"/></svg>';
-    document.body.appendChild(btn);
-
     var W = 0, H = 0, flakes = [], raf = 0, last = 0;
+    var STEP = 4, ground = [], maxGround = 22;
+
+    function groundAt(x) {
+        if (!ground.length) return 0;
+        var i = Math.max(0, Math.min(ground.length - 1, Math.round(x / STEP)));
+        return ground[i];
+    }
+    function addSnow(x, amount) {
+        var c = Math.round(x / STEP);
+        for (var d = -3; d <= 3; d++) {
+            var i = c + d;
+            if (i < 0 || i >= ground.length) continue;
+            var falloff = 1 - Math.abs(d) / 4;
+            ground[i] = Math.min(maxGround, ground[i] + amount * falloff);
+        }
+    }
     function resize() {
         var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        var oldGround = ground, oldW = W;
         W = window.innerWidth; H = window.innerHeight;
         canvas.width = Math.round(W * dpr);
         canvas.height = Math.round(H * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        maxGround = W <= 640 ? 16 : 24;
+        var cols = Math.ceil(W / STEP) + 1;
+        ground = new Array(cols);
+        for (var i = 0; i < cols; i++) {
+            if (oldGround.length && oldW) {
+                var oi = Math.min(oldGround.length - 1, Math.round(i * STEP / oldW * (oldGround.length - 1)));
+                ground[i] = Math.min(maxGround, oldGround[oi]);
+            } else {
+                /* boshlang'ich yengil uyumlar — darhol ko'rinadi */
+                ground[i] = 4 + Math.sin(i / 18) * 1.6 + Math.sin(i / 47 + 1.3) * 1.8;
+            }
+        }
         var count = Math.max(28, Math.min(90, Math.round(W * H / 22000)));
         while (flakes.length < count) flakes.push(spawn(true));
         flakes.length = count;
@@ -51,7 +59,7 @@
     function spawn(anywhere) {
         return {
             x: Math.random() * W,
-            y: anywhere ? Math.random() * H : -6,
+            y: anywhere ? Math.random() * Math.max(1, H - 30) : -6,
             r: 1 + Math.random() * 2.4,
             vy: 22 + Math.random() * 42,
             sway: Math.random() * Math.PI * 2,
@@ -59,20 +67,58 @@
             alpha: 0.35 + Math.random() * 0.6
         };
     }
+    function drawGround(dark) {
+        if (!ground.length) return;
+        ctx.beginPath();
+        ctx.moveTo(-STEP, H + 2);
+        for (var i = 0; i < ground.length; i++) {
+            var x = i * STEP, y = H - ground[i];
+            if (i === 0) ctx.lineTo(x, y);
+            else {
+                var px = (i - 1) * STEP, py = H - ground[i - 1];
+                ctx.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2);
+            }
+        }
+        ctx.lineTo(W + STEP, H - ground[ground.length - 1]);
+        ctx.lineTo(W + STEP, H + 2);
+        ctx.closePath();
+        var grad = ctx.createLinearGradient(0, H - maxGround - 6, 0, H);
+        if (dark) {
+            grad.addColorStop(0, 'rgba(255,255,255,.92)');
+            grad.addColorStop(1, 'rgba(226,238,248,.82)');
+        } else {
+            grad.addColorStop(0, 'rgba(255,255,255,.96)');
+            grad.addColorStop(1, 'rgba(198,219,235,.9)');
+        }
+        ctx.fillStyle = grad;
+        ctx.shadowColor = dark ? 'rgba(255,255,255,.35)' : 'rgba(120,160,190,.35)';
+        ctx.shadowBlur = 6;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+    }
     function frame(t) {
-        if (!enabled || document.hidden) { raf = 0; return; }
+        if (document.hidden) { raf = 0; return; }
         var dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016);
         last = t;
         ctx.clearRect(0, 0, W, H);
         var dark = document.documentElement.getAttribute('data-theme') !== 'light';
+        /* juda sekin erish — uyum cheksiz o'smaydi */
+        for (var g = 0; g < ground.length; g++) {
+            if (ground[g] > 3) ground[g] = Math.max(3, ground[g] - 0.018 * dt);
+        }
+        drawGround(dark);
         ctx.fillStyle = dark ? '#ffffff' : '#9db8cc';
         for (var i = 0; i < flakes.length; i++) {
             var f = flakes[i];
             f.y += f.vy * dt;
             f.sway += f.swaySpeed * dt;
             f.x += Math.sin(f.sway) * 14 * dt;
-            if (f.y > H + 6) flakes[i] = f = spawn(false);
             if (f.x < -6) f.x = W + 6; else if (f.x > W + 6) f.x = -6;
+            if (f.y + f.r >= H - groundAt(f.x)) {
+                addSnow(f.x, 0.05 + f.r * 0.035);
+                flakes[i] = f = spawn(false);
+                continue;
+            }
             ctx.globalAlpha = f.alpha;
             ctx.beginPath();
             ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
@@ -82,15 +128,8 @@
         raf = requestAnimationFrame(frame);
     }
     function start() {
-        canvas.style.display = enabled ? '' : 'none';
-        btn.classList.toggle('off', !enabled);
-        if (enabled && !raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); }
+        if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); }
     }
-    btn.addEventListener('click', function () {
-        enabled = !enabled;
-        try { localStorage.setItem(KEY, enabled ? 'on' : 'off'); } catch (e) {}
-        start();
-    });
     document.addEventListener('visibilitychange', start);
     var resizeTimer = 0;
     window.addEventListener('resize', function () {
