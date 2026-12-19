@@ -218,3 +218,14 @@ body.luna-anime-mode .ai-composer textarea{height:40px;min-height:40px;max-heigh
   body.luna-anime-mode .ai-composer{bottom:calc(18px + env(safe-area-inset-bottom,0px));padding:0;background:transparent}
   html[data-theme="light"] body.luna-anime-mode .ai-composer{background:transparent}
 }
+
+/* b198: Luna to'liq bo'yi — boshdan oyoqqacha, hech qayeri kesilmaydi.
+   cover har doim bir tomonni kesadi (bosh yoki oyoq), shuning uchun
+   contain: 9:16 video butunligicha sig'adi, yon bo'shliq sahna foniga
+   qo'shilib ketadi (qora chiziq ko'rinmaydi). Telefon/planshetda sahna
+   mikrofon tugmasidan yuqorida tugaydi — oyoq tugma ostida qolmaydi. */
+body.luna-anime-mode .ai-avatar3d{background:radial-gradient(circle at 50% 40%,#26262f 0%,#121218 46%,#070709 78%)}
+body.luna-anime-mode .ai-avatar3d-video{object-fit:contain!important;object-position:center center!important;background:transparent}
+@media(max-width:1024px),(hover:none) and (pointer:coarse) and (max-width:1366px){
+  body.luna-anime-mode .ai-avatar3d-stage{bottom:calc(98px + env(safe-area-inset-bottom,0px))}
+}
