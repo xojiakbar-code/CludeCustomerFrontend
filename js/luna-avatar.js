@@ -1,4 +1,4 @@
-/* b177: Luna Reze video loop (muted) + GLB/procedural zaxira */
+/* b178: Luna ovozi (TTS), mikrofon, har xil harakatlar */
 (function () {
   'use strict';
   var panel = document.getElementById('aiAvatar3d');
@@ -9,9 +9,9 @@
   if (!panel || !stage || !toggle) return;
 
   var LABELS = {
-    uz: { title: 'Luna 3D', idle: 'Tayyor', thinking: "O'ylanyapti", talking: 'Gapiryapti', hint: 'Esc — chiqish', show: "To'liq ekran anime rejimini ochish", hide: 'Anime rejimidan chiqish', loading: 'Anime sahnasi yuklanyapti...', failed: "Anime sahnasi yuklanmadi. Internetni tekshirib, qayta urining.", retry: 'Qayta urinish' },
-    ru: { title: 'Luna 3D', idle: 'Готова', thinking: 'Думает', talking: 'Говорит', hint: 'Esc — выйти', show: 'Открыть полноэкранный аниме-режим', hide: 'Выйти из аниме-режима', loading: 'Аниме-сцена загружается...', failed: 'Аниме-сцена не загрузилась. Проверьте интернет и попробуйте снова.', retry: 'Повторить' },
-    en: { title: 'Luna 3D', idle: 'Ready', thinking: 'Thinking', talking: 'Talking', hint: 'Esc to exit', show: 'Open full-screen anime mode', hide: 'Exit anime mode', loading: 'Loading anime scene...', failed: 'The anime scene could not load. Check your connection and try again.', retry: 'Try again' }
+    uz: { title: 'Luna 3D', idle: 'Tayyor', thinking: "O'ylanyapti", talking: 'Gapiryapti', hint: 'Esc — chiqish', show: "To'liq ekran anime rejimini ochish", hide: 'Anime rejimidan chiqish', loading: 'Anime sahnasi yuklanyapti...', failed: "Anime sahnasi yuklanmadi. Internetni tekshirib, qayta urining.", retry: 'Qayta urinish', voiceOn: "Ovozni o'chirish", voiceOff: 'Ovozni yoqish', mic: 'Mikrofon bilan gapirish', listening: 'Eshityapman', micNo: 'Mikrofon bu brauzerda ishlamaydi' },
+    ru: { title: 'Luna 3D', idle: 'Готова', thinking: 'Думает', talking: 'Говорит', hint: 'Esc — выйти', show: 'Открыть полноэкранный аниме-режим', hide: 'Выйти из аниме-режима', loading: 'Аниме-сцена загружается...', failed: 'Аниме-сцена не загрузилась. Проверьте интернет и попробуйте снова.', retry: 'Повторить', voiceOn: 'Выключить голос', voiceOff: 'Включить голос', mic: 'Говорить в микрофон', listening: 'Слушаю', micNo: 'Микрофон не работает в этом браузере' },
+    en: { title: 'Luna 3D', idle: 'Ready', thinking: 'Thinking', talking: 'Talking', hint: 'Esc to exit', show: 'Open full-screen anime mode', hide: 'Exit anime mode', loading: 'Loading anime scene...', failed: 'The anime scene could not load. Check your connection and try again.', retry: 'Try again', voiceOn: 'Mute voice', voiceOff: 'Unmute voice', mic: 'Speak with microphone', listening: 'Listening', micNo: 'Microphone is not supported in this browser' }
   };
   function lang() {
     var l = (window.I18N && I18N.currentLanguage) || localStorage.getItem('admin-language') || document.documentElement.lang || 'uz';
@@ -29,6 +29,10 @@
   var failed = false;
   var raf = 0;
   var api = null;
+  var voiceOn = true;
+  try { voiceOn = localStorage.getItem('cludeLunaVoice') !== 'off'; } catch (e) {}
+  var speaking = false;
+  var listening = false;
 
   function refreshLabels() {
     var title = panel.querySelector('.ai-avatar3d-title');
@@ -40,13 +44,18 @@
     toggle.setAttribute('aria-label', toggle.title);
     toggle.setAttribute('aria-pressed', enabled ? 'true' : 'false');
     toggle.classList.toggle('active', enabled);
+    var vb = document.getElementById('aiAvatarVoiceBtn');
+    if (vb) { vb.title = voiceOn ? t('voiceOn') : t('voiceOff'); vb.setAttribute('aria-label', vb.title); vb.classList.toggle('off', !voiceOn); }
+    var mb = document.getElementById('aiMicBtn');
+    if (mb) { mb.title = listening ? t('listening') : t('mic'); mb.setAttribute('aria-label', mb.title); mb.classList.toggle('listening', listening); }
+    if (listening && statusEl) statusEl.textContent = t('listening');
   }
   function setState(next) {
     if (next === 'talking') {
       talkUntil = performance.now() + 1100;
       clearTimeout(talkTimer);
       talkTimer = setTimeout(function () {
-        if (state === 'talking' && performance.now() >= talkUntil) {
+        if (state === 'talking' && !speaking && performance.now() >= talkUntil) {
           state = baseState;
           if (statusEl) statusEl.textContent = t(state);
           if (api) api.setState(state, talkUntil);
@@ -60,8 +69,110 @@
   window.__lunaAvatarState = setState;
   window.__lunaAvatarTalk = function () { setState('talking'); };
 
+
+  /* b178: Ovoz — javobni ovoz chiqarib o'qiydi (TTS), mikrofon bilan gapirish */
+  function cleanForSpeech(text) {
+    return String(text || '')
+      .replace(/```[\s\S]*?```/g, ' ')
+      .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+      .replace(/https?:\/\/\S+/g, ' ')
+      .replace(/[#>*_`|~]/g, ' ')
+      .replace(/\s+/g, ' ').trim().slice(0, 1200);
+  }
+  function pickVoice(code) {
+    try {
+      var vs = speechSynthesis.getVoices() || [];
+      var pref = vs.filter(function (v) { return v.lang && v.lang.toLowerCase().indexOf(code) === 0; });
+      var female = pref.filter(function (v) { return /female|woman|zira|dilnoza|sevara|madina|aigul|elena|irina|katya|milena/i.test(v.name); });
+      return female[0] || pref[0] || null;
+    } catch (e) { return null; }
+  }
+  function stopSpeech() {
+    speaking = false;
+    try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+  }
+  window.__lunaSpeak = function (text) {
+    if (!enabled || !voiceOn || !window.speechSynthesis) return;
+    var clean = cleanForSpeech(text);
+    if (!clean) return;
+    stopSpeech();
+    var code = lang() === 'ru' ? 'ru' : lang() === 'en' ? 'en' : 'uz';
+    var chunks = clean.match(/[^.!?…]+[.!?…]*/g) || [clean];
+    speaking = true;
+    setState('talking');
+    var left = chunks.length;
+    chunks.forEach(function (chunk) {
+      var u = new SpeechSynthesisUtterance(chunk.trim());
+      u.lang = code === 'uz' ? 'uz-UZ' : code === 'ru' ? 'ru-RU' : 'en-US';
+      var v = pickVoice(code); if (v) u.voice = v;
+      u.rate = 1.02; u.pitch = 1.12;
+      u.onend = u.onerror = function () {
+        if (--left <= 0) { speaking = false; talkUntil = 0; setState(baseState); }
+      };
+      speechSynthesis.speak(u);
+    });
+  };
+  if (window.speechSynthesis) speechSynthesis.onvoiceschanged = function () {};
+
+  /* Mikrofon: gapirsa yozuvga aylanadi, anime rejimida avtomatik yuboriladi */
+  var recognition = null;
+  function setupMic() {
+    var boxEl = document.querySelector('.ai-composer-box');
+    var input = document.getElementById('aiInput');
+    var sendBtn = document.getElementById('aiSend');
+    if (!boxEl || !input || document.getElementById('aiMicBtn')) return;
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.id = 'aiMicBtn';
+    btn.className = 'ai-btn ai-icon-btn ai-mic-btn';
+    btn.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>';
+    boxEl.insertBefore(btn, sendBtn);
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    btn.addEventListener('click', function () {
+      if (!SR) { btn.title = t('micNo'); input.placeholder = t('micNo'); return; }
+      if (listening && recognition) { recognition.stop(); return; }
+      stopSpeech();
+      recognition = new SR();
+      recognition.lang = lang() === 'ru' ? 'ru-RU' : lang() === 'en' ? 'en-US' : 'uz-UZ';
+      recognition.interimResults = true;
+      recognition.continuous = false;
+      var finalText = '';
+      recognition.onresult = function (ev) {
+        var interim = '';
+        for (var i = ev.resultIndex; i < ev.results.length; i++) {
+          if (ev.results[i].isFinal) finalText += ev.results[i][0].transcript;
+          else interim += ev.results[i][0].transcript;
+        }
+        input.value = (finalText + interim).trim();
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+      recognition.onend = function () {
+        listening = false; refreshLabels();
+        if (enabled && finalText.trim() && sendBtn) sendBtn.click();
+      };
+      recognition.onerror = function () { listening = false; refreshLabels(); };
+      try { recognition.start(); listening = true; refreshLabels(); } catch (e) { listening = false; }
+    });
+  }
+  function setupVoiceBtn() {
+    var head = panel.querySelector('.ai-avatar3d-head');
+    if (!head || document.getElementById('aiAvatarVoiceBtn')) return;
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.id = 'aiAvatarVoiceBtn';
+    btn.className = 'ai-avatar3d-voice';
+    btn.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path class="vw" d="M15.5 8.5a5 5 0 0 1 0 7"/><path class="vw" d="M18.5 5.5a9.4 9.4 0 0 1 0 13"/></svg>';
+    btn.addEventListener('click', function () {
+      voiceOn = !voiceOn;
+      try { localStorage.setItem('cludeLunaVoice', voiceOn ? 'on' : 'off'); } catch (e) {}
+      if (!voiceOn) stopSpeech();
+      refreshLabels();
+    });
+    head.appendChild(btn);
+  }
+  setupMic(); setupVoiceBtn();
+
   function showFallback(msg, retry) {
-    stage.innerHTML = '<div class="ai-avatar3d-fallback"><div><img src="assets/luna-sparkle.png?v=20261219b177" alt="Luna"><div>' + msg + '</div>' +
+    stage.innerHTML = '<div class="ai-avatar3d-fallback"><div><img src="assets/luna-sparkle.png?v=20261219b178" alt="Luna"><div>' + msg + '</div>' +
       (retry ? '<button type="button" class="ai-btn" id="aiAvatar3dRetry" style="margin-top:14px">' + t('retry') + '</button>' : '') + '</div></div>';
     var btn = document.getElementById('aiAvatar3dRetry');
     if (btn) btn.addEventListener('click', function () { failed = false; started = false; start(); });
@@ -76,7 +187,7 @@
     refreshLabels();
     try { localStorage.setItem('cludeLunaAnimeMode', enabled ? 'full' : 'off'); } catch (e) {}
     if (enabled) { start(); scrollMessages(); }
-    else if (api) api.pause();
+    else { if (api) api.pause(); stopSpeech(); }
     if (api) requestAnimationFrame(function () { api.resize(); });
   }
   toggle.addEventListener('click', function () {
@@ -107,7 +218,7 @@
     return new Promise(function (resolve, reject) {
       var video = document.createElement('video');
       video.className = 'ai-avatar3d-video';
-      video.src = 'assets/luna-reze-loop.mp4?v=20261219b177';
+      video.src = 'assets/luna-reze-loop.mp4?v=20261219b178';
       video.autoplay = true;
       video.muted = true;
       video.defaultMuted = true;
@@ -125,9 +236,39 @@
         settled = true; clearTimeout(timer);
         stage.innerHTML = '';
         stage.appendChild(video);
+        /* Har xil harakat: bo'laklar aralashtirib o'ynatiladi, tezlik/kadr o'zgaradi */
+        var segs = [[0, 2.1], [2.1, 4.2], [4.2, 6.1], [6.1, 8.05]];
+        var order = [], segIdx = 0, curState = 'idle';
+        function shuffle() {
+          order = segs.slice();
+          for (var i = order.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var tmp = order[i]; order[i] = order[j]; order[j] = tmp; }
+          segIdx = 0;
+        }
+        function applySeg() {
+          var seg = order[segIdx];
+          try { video.currentTime = seg[0] + 0.02; } catch (e) {}
+          var zoom = 1 + Math.random() * 0.09;
+          var dx = (Math.random() - 0.5) * 2.4, dy = (Math.random() - 0.5) * 1.6;
+          var flip = Math.random() < 0.28 ? -1 : 1;
+          video.style.transform = 'scale(' + (zoom * flip) + ',' + zoom + ') translate(' + dx + '%,' + dy + '%)';
+          video.playbackRate = curState === 'talking' ? 1.12 + Math.random() * 0.14
+            : curState === 'thinking' ? 0.78 + Math.random() * 0.12
+            : 0.88 + Math.random() * 0.28;
+        }
+        shuffle();
+        video.addEventListener('timeupdate', function () {
+          if (!order.length) return;
+          if (video.currentTime >= order[segIdx][1] || video.ended) {
+            segIdx++;
+            if (segIdx >= order.length) shuffle();
+            applySeg();
+          }
+        });
+        applySeg();
         resolve({
           setState: function (next) {
-            video.playbackRate = next === 'talking' ? 1.18 : next === 'thinking' ? 0.82 : 1;
+            curState = next;
+            video.playbackRate = next === 'talking' ? 1.18 : next === 'thinking' ? 0.82 : 0.88 + Math.random() * 0.28;
           },
           resize: function () {},
           resume: function () {

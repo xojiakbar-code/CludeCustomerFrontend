@@ -1132,6 +1132,7 @@
       }
     } finally {
       activity.finish(errorMsg); persist();
+      if (!errorMsg && state.answerText && window.__lunaSpeak) window.__lunaSpeak(state.answerText);
       busy = false; abortCtl = null; confirmResolve = null; setSendState(false);
       $('aiInput').focus();
     }
