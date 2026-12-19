@@ -1268,13 +1268,31 @@ function renderProfile(staff) {
     const staffDayOrder = ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'];
     const staffDayShort = { 'Dushanba': 'DUSH', 'Seshanba': 'SESH', 'Chorshanba': 'CHOR', 'Payshanba': 'PAY', 'Juma': 'JUMA', 'Shanba': 'SHAN', 'Yakshanba': 'YAK' };
     const staffLockSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1.6" fill="currentColor" stroke="none"/></svg>';
+    // Holat belgisi: tugagan = ptichka, boshlanmagan = soat, davom etayotgan = play
+    const staffNowMin = (() => { const n = new Date(Date.now() + 5 * 60 * 60 * 1000); return n.getUTCHours() * 60 + n.getUTCMinutes(); })();
+    const staffTimeMin = t => { const a = String(t || '').split(':'); return a.length >= 2 ? (parseInt(a[0], 10) || 0) * 60 + (parseInt(a[1], 10) || 0) : null; };
+    const staffStatusSvg = {
+        finished: '<svg class="status-svg status-svg-finished" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="currentColor" opacity="0.15"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M8 12.5L11 15.5L16.5 9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+        future: '<svg class="status-svg status-svg-future" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="currentColor" opacity="0.12"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 7V12L15.5 14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+        live: '<svg class="status-svg status-svg-live" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="currentColor" opacity="0.18"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M10 8.5L16 12L10 15.5Z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>'
+    };
+    const staffWorkStatus = (day, d) => {
+        const di = staffDayOrder.indexOf(day), ti = staffDayOrder.indexOf(todayNameStaff);
+        if (di < ti) return { cls: 'finished', label: 'Tugagan' };
+        if (di > ti) return { cls: 'future', label: 'Kutilayotgan' };
+        const st = staffTimeMin(d.startTime), en = staffTimeMin(d.endTime);
+        if (st === null) return { cls: 'future', label: 'Kutilayotgan' };
+        if (staffNowMin < st) return { cls: 'future', label: 'Kutilayotgan' };
+        if (en !== null && staffNowMin >= en) return { cls: 'finished', label: 'Tugagan' };
+        return { cls: 'live', label: 'HOZIR' };
+    };
     const staffColumns = staffDayOrder.map(day => {
         const isToday = day === todayNameStaff;
         const dayWork = (Array.isArray(staff.workDays) ? staff.workDays : []).filter(d => d.day === day)
             .sort((a, b) => String(a.startTime || '').localeCompare(String(b.startTime || '')));
         const body = dayWork.length === 0
             ? `<div class="timetable-column-empty"><span class="empty-lock">${staffLockSvg}</span><span class="empty-title">Dam olish kuni</span><span class="empty-sub">${isToday ? "Bugun ish yo'q" : "Ish yo'q"}</span></div>`
-            : dayWork.map(d => `<div class="timetable-lesson no-click color-1"><div class="lesson-header-row"><div class="lesson-subject">${escapeHtml(d.subject || d.type || 'Ish vaqti')}</div></div><div class="lesson-time">${escapeHtml(d.startTime || '-')}—${escapeHtml(d.endTime || '-')}</div>${d.note ? `<div class="lesson-extra-text">${escapeHtml(d.note)}</div>` : ''}</div>`).join('');
+            : dayWork.map(d => { const ws = staffWorkStatus(day, d); return `<div class="timetable-lesson no-click color-1 status-${ws.cls}"><div class="lesson-header-row"><div class="lesson-subject">${escapeHtml(d.subject || d.type || 'Ish vaqti')}</div><span class="lesson-status-badge ${ws.cls}" title="${ws.label}">${staffStatusSvg[ws.cls]}</span></div><div class="lesson-time">${escapeHtml(d.startTime || '-')}—${escapeHtml(d.endTime || '-')}</div>${d.note ? `<div class="lesson-extra-text">${escapeHtml(d.note)}</div>` : ''}</div>`; }).join('');
         return `<div class="timetable-column ${isToday ? 'today-column' : ''}"><div class="timetable-column-header ${isToday ? 'today' : ''}">${staffDayShort[day] || day}</div><div class="timetable-column-body">${body}</div></div>`;
     }).join('');
     const workDaysHtml = `<div class="work-days-section"><div class="section-title">${SVG_ICONS.workDays} Ish kunlari</div><div class="weekly-timetable-wrapper"><div class="weekly-timetable">${staffColumns}</div></div></div>`;

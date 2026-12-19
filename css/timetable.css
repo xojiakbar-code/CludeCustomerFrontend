@@ -908,3 +908,10 @@
 /* Ish kartasi (bosilmaydi) */
 .timetable-lesson.no-click { cursor: default; }
 .timetable-lesson.no-click:hover { border-color: var(--g-card-border); box-shadow: var(--g-card-shadow); }
+
+/* b222: jadval holat belgilari — tugagan ptichka, kelgusi soat, davom etayotgan play */
+.lesson-status-badge.finished { color: #34c759; background: rgba(52, 199, 89, 0.15) !important; }
+.lesson-status-badge.live { color: #34c759; background: rgba(52, 199, 89, 0.15) !important; }
+.status-svg-finished { color: #34c759; }
+.status-svg-live { color: #34c759; }
+.timetable-lesson.status-finished { opacity: 0.92; }

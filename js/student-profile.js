@@ -101,11 +101,15 @@ function getSvgReason() {
 }
 
 function getSvgLive() {
-    return '<svg class="status-svg status-svg-live" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none"><circle cx="12" cy="12" r="9" fill="currentColor" opacity="0.2"/><circle cx="12" cy="12" r="5" fill="currentColor"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6" opacity="0.5"/></svg>';
+    return '<svg class="status-svg status-svg-live" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none"><circle cx="12" cy="12" r="9" fill="currentColor" opacity="0.18"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M10 8.5L16 12L10 15.5Z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+}
+
+function getSvgFinished() {
+    return '<svg class="status-svg status-svg-finished" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none"><circle cx="12" cy="12" r="9" fill="currentColor" opacity="0.15"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M8 12.5L11 15.5L16.5 9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 }
 
 function getSvgFuture() {
-    return '<svg class="status-svg status-svg-future" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none"><circle cx="6" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="18" cy="12" r="1.8" fill="currentColor"/></svg>';
+    return '<svg class="status-svg status-svg-future" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none"><circle cx="12" cy="12" r="9" fill="currentColor" opacity="0.12"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 7V12L15.5 14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 }
 
 function getSvgUnknown() {
@@ -117,6 +121,7 @@ function getStatusBadgeSvg(statusColor) {
     if (statusColor === 'absent') return getSvgAbsent();
     if (statusColor === 'reason') return getSvgReason();
     if (statusColor === 'live') return getSvgLive();
+    if (statusColor === 'finished') return getSvgFinished();
     if (statusColor === 'future') return getSvgFuture();
     return getSvgUnknown();
 }
@@ -235,7 +240,7 @@ function getTashkentDayNameFromDateStr(dateStr) {
 function getNowMinutes() {
     var now = new Date();
     var utcMinutes = now.getUTCHours() * 60 + now.getUTCMinutes();
-    return utcMinutes + 5 * 60;
+    return (utcMinutes + 5 * 60) % 1440;
 }
 
 // ============================================================
@@ -492,6 +497,19 @@ function getLessonStatusForDate(lesson, dateStr) {
     return { color: 'unknown', label: 'Belgilanmagan' };
 }
 
+// Haftalik jadval kartasi holati: tugagan = ptichka, boshlanmagan = soat,
+// davom etayotgan = play (puls). Davomat belgilangan bo'lsa o'sha belgi qoladi.
+function getWeeklyLessonStatus(lesson) {
+    var todayName = getTodayNameTashkent();
+    var todayIdx = DAY_ORDER.indexOf(todayName);
+    var lessonIdx = DAY_ORDER.indexOf(lesson.day);
+    if (lessonIdx < todayIdx) return { color: 'finished', label: 'Tugagan' };
+    if (lessonIdx > todayIdx) return { color: 'future', label: 'Kutilayotgan' };
+    var st = getLessonStatusForDate(lesson, getTodayDateTashkent());
+    if (st && st.color === 'unknown') return { color: 'finished', label: 'Tugagan' };
+    return st || { color: 'future', label: 'Kutilayotgan' };
+}
+
 // ============================================================
 // HAFTALIK DARS JADVALI
 // ============================================================
@@ -538,7 +556,7 @@ function renderWeeklyTimetable(lessons) {
             html += getEmptyColumnHtml(isToday, 'lesson');
         } else {
             dayLessons.forEach(function(lesson, idx) {
-                var status = getLessonStatusForDate(lesson, getTodayDateTashkent());
+                var status = getWeeklyLessonStatus(lesson);
                 var colorClass = getLessonColor(lesson.subject);
                 var statusClass = status ? status.color : 'unknown';
                 var statusBadge = getStatusBadgeSvg(statusClass);
@@ -547,7 +565,7 @@ function renderWeeklyTimetable(lessons) {
                 html += '<div class="timetable-lesson ' + colorClass + ' status-' + statusClass + '" data-day="' + escapeHtml(day) + '" data-index="' + idx + '">';
                 html += '<div class="lesson-header-row">';
                 html += '<div class="lesson-subject">' + escapeHtml(lesson.subject || 'Fan') + (lesson.group ? ' - ' + escapeHtml(lesson.group) : '') + '</div>';
-                html += '<span class="lesson-status-badge ' + statusClass + '">' + statusBadge + '</span>';
+                html += '<span class="lesson-status-badge ' + statusClass + '" title="' + escapeHtml(status ? status.label : '') + '">' + statusBadge + '</span>';
                 html += '</div>';
                 html += '<div class="lesson-time">' + escapeHtml(lesson.startTime || '') + '—' + escapeHtml(lesson.endTime || '') + '</div>';
                 if (teacherLabel) html += '<div class="lesson-extra-text">' + escapeHtml(teacherLabel) + '</div>';
@@ -566,7 +584,7 @@ function renderWeeklyTimetable(lessons) {
             var dayLessons = studentLessonsCache.filter(function(l) { return l.day === day; });
             dayLessons.sort(function(a, b) { return timeToMinutes(a.startTime) - timeToMinutes(b.startTime); });
             var lesson = dayLessons[idx];
-            if (lesson) showLessonDetail(lesson, getLessonStatusForDate(lesson, getTodayDateTashkent()));
+            if (lesson) showLessonDetail(lesson, getWeeklyLessonStatus(lesson));
         });
     });
 }
