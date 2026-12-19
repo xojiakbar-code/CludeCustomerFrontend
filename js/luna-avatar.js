@@ -1,4 +1,4 @@
-/* b198: to'liq bo'y kesilmaydigan kadr (contain); b197: bosh kesilmaydigan kadr; b196: bir xil video kadri, identity savolida 1-video; b195: mikrofon faqat tugma bosilganda; Luna band/xato holati telefonda ham ko'rinadi */
+/* b199: xira fon chetlarni to'ldiradi, Luna markazda to'liq bo'y; b198: to'liq bo'y kesilmaydigan kadr (contain); b197: bosh kesilmaydigan kadr; b196: bir xil video kadri, identity savolida 1-video; b195: mikrofon faqat tugma bosilganda; Luna band/xato holati telefonda ham ko'rinadi */
 (function () {
   'use strict';
   var panel = document.getElementById('aiAvatar3d');
@@ -525,7 +525,7 @@
   setupMic(); setupVoiceBtn();
 
   function showFallback(msg, retry) {
-    stage.innerHTML = '<div class="ai-avatar3d-fallback"><div><img src="assets/luna-sparkle.png?v=20261219b198" alt="Luna"><div>' + msg + '</div>' +
+    stage.innerHTML = '<div class="ai-avatar3d-fallback"><div><img src="assets/luna-sparkle.png?v=20261219b199" alt="Luna"><div>' + msg + '</div>' +
       (retry ? '<button type="button" class="ai-btn" id="aiAvatar3dRetry" style="margin-top:14px">' + t('retry') + '</button>' : '') + '</div></div>';
     var btn = document.getElementById('aiAvatar3dRetry');
     if (btn) btn.addEventListener('click', function () { failed = false; started = false; start(); });
@@ -611,12 +611,34 @@
         v.load();
       });
     }
-    var greetVideo = makeVideo('assets/luna-reze-voice.mp4?v=20261219b198', 'ai-avatar3d-video-greet');
-    var talkVideo = makeVideo('assets/luna-reze-talking.mp4?v=20261219b198', 'ai-avatar3d-video-talk');
-    var idleVideo = makeVideo('assets/luna-reze-idle-still.mp4?v=20261219b198', 'ai-avatar3d-video-idle');
+    var greetVideo = makeVideo('assets/luna-reze-voice.mp4?v=20261219b199', 'ai-avatar3d-video-greet');
+    var talkVideo = makeVideo('assets/luna-reze-talking.mp4?v=20261219b199', 'ai-avatar3d-video-talk');
+    var idleVideo = makeVideo('assets/luna-reze-idle-still.mp4?v=20261219b199', 'ai-avatar3d-video-idle');
     talkVideo.loop = true;
     idleVideo.loop = true;
     idleVideo.autoplay = true;
+    /* b199: har videoning xira nusxasi fon bo'lib ekran chetlarini
+       to'ldiradi; asosiy video markazda contain — to'liq bo'y kesilmaydi.
+       Fon nusxa ovozsiz, asosiy video bilan birga o'ynaydi/to'xtaydi va
+       ko'rinishi ham unga ergashadi. */
+    function makeBg(fg) {
+      var bg = makeVideo(fg.src, 'ai-avatar3d-video-bg');
+      bg.loop = true; bg.muted = true; bg.defaultMuted = true;
+      bg.setAttribute('muted', '');
+      function syncVis() { bg.style.visibility = fg.style.visibility || 'visible'; }
+      if (window.MutationObserver) new MutationObserver(syncVis).observe(fg, { attributes: true, attributeFilter: ['style'] });
+      fg.addEventListener('play', function () {
+        syncVis();
+        try { if (Math.abs(bg.currentTime - fg.currentTime) > 0.6) bg.currentTime = fg.currentTime; } catch (e) {}
+        if (enabled && !document.hidden) { var pr = bg.play(); if (pr && pr.catch) pr.catch(function () {}); }
+      });
+      fg.addEventListener('pause', function () { bg.pause(); syncVis(); });
+      syncVis();
+      return bg;
+    }
+    var greetBg = makeBg(greetVideo);
+    var talkBg = makeBg(talkVideo);
+    var idleBg = makeBg(idleVideo);
     return Promise.all([
       waitCanPlay(greetVideo, 9000),
       /* Still video kelmasa ham salom videosi oxirgi kadrda to'xtab still bo'lib turadi */
@@ -627,8 +649,9 @@
       var idleReady = !!ready[1];
       var talkReady = !!ready[2];
       stage.innerHTML = '';
-      if (idleReady) stage.appendChild(idleVideo);
-      if (talkReady) stage.appendChild(talkVideo);
+      if (idleReady) { stage.appendChild(idleBg); stage.appendChild(idleVideo); }
+      if (talkReady) { stage.appendChild(talkBg); stage.appendChild(talkVideo); }
+      stage.appendChild(greetBg);
       stage.appendChild(greetVideo);
       var greeting = false, greetingOpts = null;
       var mode = 'idle'; /* idle | greet | talk */

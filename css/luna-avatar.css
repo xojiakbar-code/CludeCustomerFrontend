@@ -229,3 +229,20 @@ body.luna-anime-mode .ai-avatar3d-video{object-fit:contain!important;object-posi
 @media(max-width:1024px),(hover:none) and (pointer:coarse) and (max-width:1366px){
   body.luna-anime-mode .ai-avatar3d-stage{bottom:calc(98px + env(safe-area-inset-bottom,0px))}
 }
+
+/* b199: ekran chetlari bo'sh qolmaydi — videoning xira, kattalashtirilgan
+   nusxasi fon bo'lib butun sahnani to'ldiradi; asosiy video markazda
+   contain turadi, Luna boshdan oyoqqacha to'liq ko'rinadi. Asosiy video
+   qirralari yumshoq mask bilan xira fonga qo'shilib ketadi — qora
+   to'rtburchak chegarasi ko'rinmaydi. */
+body.luna-anime-mode .ai-avatar3d-stage{overflow:hidden;background:#070709}
+body.luna-anime-mode .ai-avatar3d-video-bg{position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover!important;object-position:center center!important;filter:blur(30px) brightness(.52) saturate(1.25);transform:scale(1.18)!important;pointer-events:none}
+body.luna-anime-mode .ai-avatar3d-video-idle{z-index:1}
+body.luna-anime-mode .ai-avatar3d-video-talk{z-index:2}
+body.luna-anime-mode .ai-avatar3d-video-greet{z-index:3}
+body.luna-anime-mode .ai-avatar3d-video:not(.ai-avatar3d-video-bg){
+  -webkit-mask-image:linear-gradient(to right,transparent 0,#000 13%,#000 87%,transparent 100%),linear-gradient(to bottom,transparent 0,#000 4%,#000 96%,transparent 100%);
+  -webkit-mask-composite:source-in;
+  mask-image:linear-gradient(to right,transparent 0,#000 13%,#000 87%,transparent 100%),linear-gradient(to bottom,transparent 0,#000 4%,#000 96%,transparent 100%);
+  mask-composite:intersect;
+}
