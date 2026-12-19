@@ -1,4 +1,4 @@
-/* b174: Luna full-screen 3D anime — procedural Three.js model, tashqi model fayli yo'q */
+/* b175: Luna Reze-inspired 3D anime — procedural Three.js (bepul, premium eksport kerak emas) */
 (function () {
   'use strict';
   var panel = document.getElementById('aiAvatar3d');
@@ -22,6 +22,7 @@
   var enabled = false;
   try { enabled = localStorage.getItem('cludeLunaAnimeMode') === 'full'; } catch (e) {}
   var state = 'idle';
+  var baseState = 'idle'; /* gapirish tugagach shu holatga qaytadi (thinking yo'qolmasin) */
   var talkUntil = 0;
   var started = false;
   var failed = false;
@@ -41,6 +42,7 @@
   }
   function setState(next) {
     if (next === 'talking') talkUntil = performance.now() + 1100;
+    else baseState = next || 'idle';
     state = next || 'idle';
     if (statusEl) statusEl.textContent = t(state);
     if (api) api.setState(state, talkUntil);
@@ -49,7 +51,7 @@
   window.__lunaAvatarTalk = function () { setState('talking'); };
 
   function showFallback(msg, retry) {
-    stage.innerHTML = '<div class="ai-avatar3d-fallback"><div><img src="assets/luna-sparkle.png?v=20261219b174" alt="Luna"><div>' + msg + '</div>' +
+    stage.innerHTML = '<div class="ai-avatar3d-fallback"><div><img src="assets/luna-sparkle.png?v=20261219b175" alt="Luna"><div>' + msg + '</div>' +
       (retry ? '<button type="button" class="ai-btn" id="aiAvatar3dRetry" style="margin-top:14px">' + t('retry') + '</button>' : '') + '</div></div>';
     var btn = document.getElementById('aiAvatar3dRetry');
     if (btn) btn.addEventListener('click', function () { failed = false; started = false; start(); });
@@ -73,11 +75,21 @@
   });
   document.addEventListener('keydown', function (e) {
     if (enabled && e.key === 'Escape' && !document.querySelector('.ai-modal-bg.open,.ai-lightbox.open')) {
+      var hist = document.getElementById('aiHistory');
+      if (hist && !hist.hidden) { hist.hidden = true; return; }
       enabled = false;
       applyEnabled();
     }
   });
   new MutationObserver(refreshLabels).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+  var composer = document.querySelector('.ai-composer');
+  function syncComposerOffset() {
+    if (!composer) return;
+    var h = composer.offsetHeight || 0;
+    document.body.style.setProperty('--luna-messages-bottom', (h + 20) + 'px');
+  }
+  if (composer && window.ResizeObserver) new ResizeObserver(syncComposerOffset).observe(composer);
+  syncComposerOffset();
 
   async function start() {
     if (started) { if (api) api.resume(); return; }
@@ -100,13 +112,19 @@
   function build(THREE) {
     stage.innerHTML = '';
     var renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.25));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth <= 768 ? 1.75 : 2.25));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     stage.appendChild(renderer.domElement);
+    renderer.domElement.addEventListener('webglcontextlost', function (e) {
+      e.preventDefault();
+      if (api) api.pause();
+      api = null; started = false; failed = true;
+      if (enabled) showFallback(t('failed'), true);
+    });
 
     var scene = new THREE.Scene();
     scene.fog = new THREE.Fog(0x0b0b14, 11, 24);
@@ -134,15 +152,15 @@
     var M = {
       skin: physical(0xffdcc7, 0.58, { clearcoat: 0.12, clearcoatRoughness: 0.7 }),
       skinShade: physical(0xf4bda4, 0.64),
-      hair: physical(0xf7c948, 0.38, { clearcoat: 0.55, clearcoatRoughness: 0.32, sheen: 0.65, sheenColor: new THREE.Color(0xffe59a) }),
-      hairLight: physical(0xffe08a, 0.34, { clearcoat: 0.65, clearcoatRoughness: 0.28, sheen: 0.8, sheenColor: new THREE.Color(0xfff3bd) }),
-      hairDark: physical(0xd99025, 0.46, { clearcoat: 0.35, clearcoatRoughness: 0.42 }),
+      hair: physical(0x4b2a5a, 0.38, { clearcoat: 0.55, clearcoatRoughness: 0.32, sheen: 0.65, sheenColor: new THREE.Color(0xc9a0dc) }),
+      hairLight: physical(0x7a4a8a, 0.34, { clearcoat: 0.65, clearcoatRoughness: 0.28, sheen: 0.8, sheenColor: new THREE.Color(0xe6c8f2) }),
+      hairDark: physical(0x2e1838, 0.46, { clearcoat: 0.35, clearcoatRoughness: 0.42 }),
       black: physical(0x15151c, 0.42, { clearcoat: 0.28, clearcoatRoughness: 0.5, sheen: 0.55, sheenColor: new THREE.Color(0x777788) }),
       blackSoft: physical(0x23232d, 0.55, { sheen: 0.7, sheenColor: new THREE.Color(0x9999aa) }),
       white: physical(0xffffff, 0.38, { clearcoat: 0.22, sheen: 0.5, sheenColor: new THREE.Color(0xffffff) }),
       lace: physical(0xfff8ee, 0.62, { sheen: 0.85, sheenColor: new THREE.Color(0xffffff) }),
-      blue: physical(0x2477e8, 0.18, { clearcoat: 1, clearcoatRoughness: 0.08 }),
-      cyan: physical(0x67d7ff, 0.16, { clearcoat: 1, clearcoatRoughness: 0.06 }),
+      blue: physical(0x1f9d63, 0.18, { clearcoat: 1, clearcoatRoughness: 0.08 }),
+      cyan: physical(0x7be495, 0.16, { clearcoat: 1, clearcoatRoughness: 0.06 }),
       dark: physical(0x0d0d13, 0.28, { clearcoat: 0.7 }),
       pink: physical(0xff9eb8, 0.58, { transparent: true, opacity: 0.62 }),
       lip: physical(0xd95773, 0.34, { clearcoat: 0.75, clearcoatRoughness: 0.25 }),
@@ -230,7 +248,7 @@
 
     /* Ko'ylak: lathe profil, korset, qatlamli yubka va dantel */
     var bodicePts = [[0.01, 0.28], [0.42, 0.24], [0.58, 0.02], [0.55, -0.42], [0.48, -0.82], [0.58, -1.08], [0.01, -1.1]].map(function (p) { return new THREE.Vector2(p[0], p[1]); });
-    var bodice = mesh(body, new THREE.LatheGeometry(bodicePts, 56), M.black, 0, -0.02, 0, 1, 1, 0.82);
+    var bodice = mesh(body, new THREE.LatheGeometry(bodicePts, 56), M.white, 0, -0.02, 0, 1, 1, 0.82);
     bodice.castShadow = true;
     var skirtPts = [[0.5, -0.96], [0.72, -1.14], [1.02, -1.48], [1.25, -1.86], [1.34, -2.08], [1.2, -2.12], [0.72, -2.02], [0.48, -1.78]].map(function (p) { return new THREE.Vector2(p[0], p[1]); });
     var skirt = new THREE.Group(); body.add(skirt);
@@ -246,8 +264,8 @@
     /* Korset bog'ichlari */
     for (var ci = 0; ci < 5; ci++) {
       var cy = -0.28 - ci * 0.16;
-      tube(body, [[-0.2, cy, 0.49], [0.2, cy - 0.11, 0.5]], 0.018, M.lace);
-      tube(body, [[0.2, cy, 0.49], [-0.2, cy - 0.11, 0.5]], 0.018, M.lace);
+      mesh(body, sphere(0.03), M.dark, 0, cy, 0.52);
+      
       mesh(body, sphere(0.032), M.gold, -0.22, cy - 0.05, 0.5);
       mesh(body, sphere(0.032), M.gold, 0.22, cy - 0.05, 0.5);
     }
@@ -258,7 +276,7 @@
     /* Qo'llar: yelka + tirsak + barmoqlar */
     function makeArm(side) {
       var arm = new THREE.Group(); arm.position.set(0.58 * side, 0.02, 0.03); body.add(arm);
-      mesh(arm, sphere(0.36), M.black, 0.1 * side, 0.02, 0, 1.05, 0.86, 0.94);
+      mesh(arm, sphere(0.36), M.white, 0.1 * side, 0.02, 0, 1.05, 0.86, 0.94);
       mesh(arm, torus(0.29, 0.055), M.lace, 0.18 * side, -0.2, 0.02, 1, 1, 1, Math.PI / 2, 0, 0.28 * side);
       mesh(arm, capsule(0.145, 0.58), M.skin, 0.24 * side, -0.48, 0.025, 0.92, 1, 0.92, 0, 0, 0.18 * side);
       var fore = new THREE.Group(); fore.position.set(0.36 * side, -0.82, 0.04); arm.add(fore);
@@ -279,7 +297,7 @@
     /* Bo'yin, choker va bosh */
     mesh(body, capsule(0.19, 0.3), M.skin, 0, 0.36, 0);
     mesh(body, torus(0.29, 0.052), M.black, 0, 0.42, 0.04, 1, 0.9, 1, Math.PI / 2);
-    mesh(body, sphere(0.075), M.gold, 0, 0.34, 0.31, 0.82, 1.15, 0.45);
+    mesh(body, torus(0.09, 0.018), M.silver, 0, 0.3, 0.34, 1, 1, 1, 0.25); mesh(body, sphere(0.035), M.silver, 0, 0.42, 0.33);
     var head = new THREE.Group(); head.position.set(0, 1.28, 0); body.add(head);
     mesh(head, sphere(0.9), M.skin, 0, 0.02, 0, 0.9, 1.02, 0.88);
     mesh(head, sphere(0.48), M.skin, 0, -0.52, 0.18, 0.82, 0.72, 0.72);
@@ -303,7 +321,7 @@
     tube(hair, [[0.02, 1.0, 0.4], [-0.18, 1.2, 0.3], [-0.4, 1.1, 0.16]], 0.038, M.hair);
     var tails = [];
     [-1, 1].forEach(function (side) {
-      var tail = new THREE.Group(); tail.position.set(0.8 * side, 0.52, -0.1); hair.add(tail); tails.push(tail);
+      var tail = new THREE.Group(); tail.position.set(0.8 * side, 0.52, -0.1); tail.scale.set(1, 0.42, 1); hair.add(tail); tails.push(tail);
       for (var strand = 0; strand < 4; strand++) {
         var off = (strand - 1.5) * 0.13;
         tube(tail, [
@@ -411,7 +429,7 @@
       var time = now * 0.001;
       var talking = currentState === 'talking' && now < currentTalkUntil;
       var thinking = currentState === 'thinking';
-      if (currentState === 'talking' && !talking) { currentState = 'idle'; state = 'idle'; if (statusEl) statusEl.textContent = t('idle'); }
+      if (currentState === 'talking' && !talking) { currentState = baseState; state = baseState; if (statusEl) statusEl.textContent = t(baseState); }
       var amp = reduced ? 0.16 : 1;
       var wave = !thinking && !talking && (time % 11) > 8.7 && (time % 11) < 10.25;
 

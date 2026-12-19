@@ -1,4 +1,4 @@
-/* b174: Luna full-screen 3D anime mode */
+/* b175: Luna full-screen 3D anime mode (audit fixlar) */
 .ai-avatar3d{display:none}
 .ai-avatar3d[hidden]{display:none!important}
 .ai-avatar3d-toggle.active{background:var(--text-primary)!important;color:var(--bg-card,#fff)!important;border-color:var(--text-primary)!important}
@@ -8,7 +8,12 @@
 body.luna-anime-mode{overflow:hidden!important;background:#07070b}
 body.luna-anime-mode .sidebar,
 body.luna-anime-mode .sidebar-overlay,
-body.luna-anime-mode .top-header{display:none!important}
+body.luna-anime-mode .top-header,
+/* phone.css telefonda header'ni kuchli selektor + !important bilan qayta ochadi;
+   anime rejimida u baribir yashirinishi uchun selektor undan kuchliroq */
+html body.luna-anime-mode .app-container .sidebar,
+html body.luna-anime-mode .app-container .sidebar-overlay,
+html body.luna-anime-mode .app-container .main-content .top-header{display:none!important}
 body.luna-anime-mode .app-container,
 body.luna-anime-mode .main-content{width:100%;height:100dvh;min-height:100dvh;margin:0!important;padding:0!important;overflow:hidden!important}
 body.luna-anime-mode .ai-wrap{position:relative;width:100%;max-width:none;height:100dvh;min-height:100dvh;margin:0;padding:0;overflow:hidden;background:radial-gradient(circle at 50% 18%,rgba(255,214,232,.30),transparent 34%),radial-gradient(circle at 18% 78%,rgba(125,211,252,.18),transparent 32%),radial-gradient(circle at 84% 70%,rgba(250,204,21,.13),transparent 30%),linear-gradient(180deg,#11111a 0%,#090910 52%,#050508 100%)}
@@ -34,14 +39,18 @@ html[data-theme="light"] body.luna-anime-mode .ai-toolbar{border-color:rgba(20,2
 body.luna-anime-mode .ai-toolbar .ai-status{color:rgba(255,255,255,.78)}
 html[data-theme="light"] body.luna-anime-mode .ai-toolbar .ai-status{color:rgba(39,39,42,.72)}
 body.luna-anime-mode .ai-body{position:static}
-body.luna-anime-mode .ai-messages{position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom,0px));width:min(860px,calc(100% - 24px));height:auto;max-height:min(38dvh,390px);box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;padding:42px 8px 10px;scrollbar-width:none;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 42px,#000 calc(100% - 8px),transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 42px,#000 calc(100% - 8px),transparent 100%)}
+body.luna-anime-mode .ai-messages{position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:calc(var(--luna-messages-bottom,72px) + env(safe-area-inset-bottom,0px));width:min(860px,calc(100% - 24px));height:auto;max-height:min(38dvh,390px);box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;padding:42px 8px 10px;scrollbar-width:none;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 42px,#000 calc(100% - 8px),transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 42px,#000 calc(100% - 8px),transparent 100%)}
 body.luna-anime-mode .ai-messages::-webkit-scrollbar{display:none}
 body.luna-anime-mode .ai-msg{margin:8px 0}
+body.luna-anime-mode .ai-pending{border:1px solid;border-radius:999px;padding:6px 12px;width:fit-content}
+body.luna-anime-mode .ai-setup{color:inherit}
 body.luna-anime-mode .ai-bubble,
 body.luna-anime-mode .ai-activity,
 body.luna-anime-mode .ai-confirm,
 body.luna-anime-mode .ai-summary,
-body.luna-anime-mode .ai-chip{border-color:rgba(255,255,255,.20)!important;background:rgba(12,12,18,.52)!important;color:#fff!important;box-shadow:0 12px 34px rgba(0,0,0,.22);backdrop-filter:blur(16px) saturate(1.25);-webkit-backdrop-filter:blur(16px) saturate(1.25)}
+body.luna-anime-mode .ai-chip,
+body.luna-anime-mode .ai-pending,
+body.luna-anime-mode .ai-setup{border-color:rgba(255,255,255,.20)!important;background:rgba(12,12,18,.52)!important;color:#fff!important;box-shadow:0 12px 34px rgba(0,0,0,.22);backdrop-filter:blur(16px) saturate(1.25);-webkit-backdrop-filter:blur(16px) saturate(1.25)}
 body.luna-anime-mode .ai-msg.assistant .ai-bubble{padding:10px 14px}
 body.luna-anime-mode .ai-msg.user .ai-bubble{background:rgba(255,255,255,.92)!important;color:#111116!important}
 body.luna-anime-mode .ai-bubble :is(h1,h2,h3,h4,h5,p,li,td,th,strong,span,div),
@@ -56,7 +65,9 @@ html[data-theme="light"] body.luna-anime-mode .ai-bubble,
 html[data-theme="light"] body.luna-anime-mode .ai-activity,
 html[data-theme="light"] body.luna-anime-mode .ai-confirm,
 html[data-theme="light"] body.luna-anime-mode .ai-summary,
-html[data-theme="light"] body.luna-anime-mode .ai-chip{border-color:rgba(20,20,28,.13)!important;background:rgba(255,255,255,.66)!important;color:#18181b!important;box-shadow:0 12px 34px rgba(80,80,120,.16)}
+html[data-theme="light"] body.luna-anime-mode .ai-chip,
+html[data-theme="light"] body.luna-anime-mode .ai-pending,
+html[data-theme="light"] body.luna-anime-mode .ai-setup{border-color:rgba(20,20,28,.13)!important;background:rgba(255,255,255,.66)!important;color:#18181b!important;box-shadow:0 12px 34px rgba(80,80,120,.16)}
 html[data-theme="light"] body.luna-anime-mode .ai-msg.user .ai-bubble{background:rgba(17,17,22,.92)!important;color:#fff!important}
 html[data-theme="light"] body.luna-anime-mode .ai-empty,
 html[data-theme="light"] body.luna-anime-mode .ai-empty h2,
@@ -82,7 +93,7 @@ body.luna-anime-mode .ai-attach-row{position:relative;z-index:2}
   body.luna-anime-mode .ai-avatar3d-head{top:calc(58px + env(safe-area-inset-top,0px));left:12px}
   body.luna-anime-mode .ai-avatar3d-title{font-size:.92rem}
   body.luna-anime-mode .ai-avatar3d-hint{display:none}
-  body.luna-anime-mode .ai-messages{bottom:calc(82px + env(safe-area-inset-bottom,0px));width:calc(100% - 16px);max-height:34dvh;padding:38px 2px 8px}
+  body.luna-anime-mode .ai-messages{bottom:calc(var(--luna-messages-bottom,62px) + env(safe-area-inset-bottom,0px));width:calc(100% - 16px);max-height:34dvh;padding:38px 2px 8px}
   body.luna-anime-mode .ai-composer{bottom:calc(8px + env(safe-area-inset-bottom,0px));width:calc(100% - 16px)}
   body.luna-anime-mode .ai-bubble{max-width:90%}
   body.luna-anime-mode .ai-empty{padding-top:4px}

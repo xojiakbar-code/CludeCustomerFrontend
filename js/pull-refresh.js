@@ -38,6 +38,7 @@
   }
   function blocked(target){
     if(refreshing||document.fullscreenElement)return true;
+    if(document.body&&document.body.classList.contains('luna-anime-mode'))return true;
     if(!target||!target.closest)return false;
     if(isLuna&&!target.closest('.ai-messages'))return true;
     if(target.closest('input,textarea,select,[contenteditable="true"],.leaflet-container,[data-no-ptr]'))return true;
