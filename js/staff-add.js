@@ -479,7 +479,7 @@ async function saveStaff() {
     const fullName = document.getElementById('fullName').value.trim();
     const position = getPositionValue();
     const gender = document.querySelector('input[name="gender"]:checked')?.value || 'erkak';
-    const phone = document.getElementById('phone').value.trim();
+    const phone = CountryPhone.value(document, 'phone');
     const birthDate = document.getElementById('birthDate').value;
     const salary = parseInt(document.getElementById('salary').value, 10) || 0;
     const paymentType = document.getElementById('paymentType')?.value || 'monthly_end';
@@ -604,7 +604,8 @@ async function loadStaffData(id) {
                 });
             }
 
-            document.getElementById('phone').value = staff.phone || '';
+            const phoneBox = document.querySelector('[data-cp-box="phone"]');
+            if (phoneBox) { phoneBox.outerHTML = CountryPhone.html('phone', staff.phone || ''); CountryPhone.init(document, 'phone'); }
             document.getElementById('birthDate').value = staff.birthDate || staff.birthdate || '';
 
             const amountVal = staff.paymentAmount || staff.paymentamount || staff.salary || '';
@@ -712,6 +713,8 @@ document.addEventListener('DOMContentLoaded', async function() {
     if (window.__staffAddInit) return;
     window.__staffAddInit = true;
     if (!getAuthToken()) { window.location.href = 'index.html'; return; }
+    const phoneMount = document.getElementById('phoneMount');
+    if (phoneMount) { phoneMount.innerHTML = CountryPhone.html('phone', ''); CountryPhone.init(document, 'phone'); }
 
     const user = Auth.getUser();
     if (user) {

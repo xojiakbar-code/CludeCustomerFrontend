@@ -1082,8 +1082,7 @@ function showAddTeacherModal() {
                         </div>
                         <div class="form-group">
                             <label>Telefon</label>
-                            <input type="text" id="teacherPhone" placeholder="+998 90 123 45 67"
-                                   style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);" />
+                            ${CountryPhone.html('teacherPhone', '')}
                         </div>
                     </div>
                     <div class="teacher-form-grid">
@@ -1192,6 +1191,7 @@ function showAddTeacherModal() {
         </div>
     `;
     document.body.appendChild(modal);
+    CountryPhone.init(modal, 'teacherPhone');
 
     modal.addEventListener('click', (e) => {
         if (e.target === modal) modal.remove();
@@ -1255,7 +1255,7 @@ function showAddTeacherModal() {
         const fullName = modal.querySelector('#teacherName').value.trim();
         const email = modal.querySelector('#teacherEmail').value.trim();
         const password = modal.querySelector('#teacherPassword').value;
-        const phone = modal.querySelector('#teacherPhone').value.trim();
+        const phone = CountryPhone.value(modal, 'teacherPhone');
         const subject = modal.querySelector('#teacherSubject').value.trim();
         const birthDate = modal.querySelector('#teacherBirthDate').value;
         const paymentType = modal.querySelector('#teacherPaymentType').value;
@@ -1430,8 +1430,7 @@ async function editTeacher(id) {
                     <div class="teacher-form-grid">
                         <div class="form-group">
                             <label>Telefon</label>
-                            <input type="text" id="editTeacherPhone" value="${escapeHtml(teacher.phone || '')}"
-                                   style="width:100%;padding:8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);" />
+                            ${CountryPhone.html('editTeacherPhone', teacher.phone || '')}
                         </div>
                         <div class="form-group">
                             <label>Fan</label>
@@ -1551,6 +1550,7 @@ async function editTeacher(id) {
     `;
     loadingModal.remove();
     document.body.appendChild(modal);
+    CountryPhone.init(modal, 'editTeacherPhone');
 
     modal.addEventListener('click', (e) => {
         if (e.target === modal) modal.remove();
@@ -1636,7 +1636,7 @@ async function editTeacher(id) {
 
         const fullName = modal.querySelector('#editTeacherName').value.trim();
         const email = modal.querySelector('#editTeacherEmail').value.trim();
-        const phone = modal.querySelector('#editTeacherPhone').value.trim();
+        const phone = CountryPhone.value(modal, 'editTeacherPhone');
         const subject = modal.querySelector('#editTeacherSubject').value.trim();
         const birthDate = modal.querySelector('#editTeacherBirthDate').value;
         const paymentType = modal.querySelector('#editTeacherPaymentType').value;
