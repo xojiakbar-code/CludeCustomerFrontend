@@ -1,4 +1,4 @@
-/* b180: Luna ovozi — server TTS (telefonda ham chiqadi), mikrofon */
+/* b181: Luna subtitri + ovozi — server TTS (telefonda ham chiqadi), mikrofon */
 (function () {
   'use strict';
   var panel = document.getElementById('aiAvatar3d');
@@ -70,7 +70,7 @@
   window.__lunaAvatarTalk = function () { setState('talking'); };
 
 
-  /* b180: Ovoz — avval server TTS (MP3), bo'lmasa brauzer ovozi; mikrofon */
+  /* b181: Subtitr + ovoz — avval server TTS (MP3), bo'lmasa brauzer ovozi; mikrofon */
   function cleanForSpeech(text) {
     return String(text || '')
       .replace(/```[\s\S]*?```/g, ' ')
@@ -95,11 +95,73 @@
       return vs.filter(function (v) { return v.default; })[0] || vs[0];
     } catch (e) { return null; }
   }
+
+  /* b181: Subtitr — Luna gapirgan so'zlar ekranda ovoz bilan birga chiqadi.
+     Har bo'lak audiosi boshlanganda uning matni ko'rinadi, so'zlar
+     audio vaqti bo'yicha ketma-ket yoritiladi. Ovoz chiqmasa ham matn chiqadi. */
+  var captionEl=null, captionWords=[], captionTimer=0, captionHideTimer=0;
+  function ensureCaption(){
+    if(captionEl) return captionEl;
+    captionEl=document.createElement('div');
+    captionEl.id='aiAvatarCaption';
+    captionEl.className='ai-avatar-caption';
+    captionEl.setAttribute('aria-live','polite');
+    captionEl.hidden=true;
+    panel.appendChild(captionEl);
+    return captionEl;
+  }
+  function showCaption(text){
+    var el=ensureCaption();
+    clearTimeout(captionHideTimer); clearInterval(captionTimer);
+    captionWords=String(text||'').split(/\s+/).filter(Boolean);
+    el.innerHTML='';
+    captionWords.forEach(function(w,i){
+      var sp=document.createElement('span');
+      sp.className='ai-avatar-caption-word'; sp.textContent=w;
+      el.appendChild(sp);
+      if(i<captionWords.length-1) el.appendChild(document.createTextNode(' '));
+    });
+    el.hidden=false;
+    document.body.classList.add('luna-speaking');
+    highlightCaption(0);
+  }
+  function highlightCaption(idx){
+    if(!captionEl) return;
+    var spans=captionEl.children;
+    for(var i=0;i<spans.length;i++){
+      spans[i].classList.toggle('said', i<idx);
+      spans[i].classList.toggle('now', i===idx);
+    }
+  }
+  /* So'zlarni taxminiy/aniq davomiylik bo'yicha yoritish */
+  function runCaptionClock(durationMs, getProgress){
+    clearInterval(captionTimer);
+    if(!captionWords.length) return;
+    var total=captionWords.join(' ').length||1, starts=[], acc=0;
+    captionWords.forEach(function(w){ starts.push(acc/total); acc+=w.length+1; });
+    var t0=performance.now();
+    captionTimer=setInterval(function(){
+      var pr=getProgress?getProgress():Math.min(1,(performance.now()-t0)/Math.max(600,durationMs||captionWords.length*380));
+      if(pr==null||isNaN(pr)) pr=Math.min(1,(performance.now()-t0)/Math.max(600,durationMs||captionWords.length*380));
+      var idx=0;
+      for(var i=0;i<starts.length;i++){ if(pr>=starts[i]) idx=i; }
+      highlightCaption(idx);
+      if(pr>=1){ clearInterval(captionTimer); highlightCaption(captionWords.length); }
+    },90);
+  }
+  function hideCaption(delay){
+    clearInterval(captionTimer);
+    clearTimeout(captionHideTimer);
+    captionHideTimer=setTimeout(function(){
+      if(captionEl) captionEl.hidden=true;
+      document.body.classList.remove('luna-speaking');
+    }, delay==null?700:delay);
+  }
   var speakSeq = 0, speakWatch = 0;
   var voiceAudio = null, voiceAudioUrl = '';
   function stopSpeech() {
     speaking = false; speakSeq++;
-    clearInterval(speakWatch);
+    clearInterval(speakWatch); hideCaption(0);
     try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
     if (voiceAudio) {
       try { voiceAudio.pause(); voiceAudio.removeAttribute('src'); voiceAudio.load(); } catch (e) {}
@@ -131,20 +193,26 @@
   function fetchTtsChunk(text, code) {
     var token = '';
     try { token = localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken') || ''; } catch (e) {}
-    var ctrl = window.AbortController ? new AbortController() : null;
-    var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 30000) : 0;
-    return fetch(ttsApiBase() + '/api/tts', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-      body: JSON.stringify({ text: text, lang: code }),
-      signal: ctrl ? ctrl.signal : undefined
-    }).then(function (res) {
-      clearTimeout(timer);
-      if (!res.ok) throw new Error('tts_' + res.status);
-      return res.blob();
-    }).then(function (blob) {
-      if (!blob || blob.size < 500) throw new Error('tts_empty');
-      return URL.createObjectURL(blob);
+    function once(base) {
+      var ctrl = window.AbortController ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 30000) : 0;
+      return fetch(base + '/api/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ text: text, lang: code }),
+        signal: ctrl ? ctrl.signal : undefined
+      }).then(function (res) {
+        clearTimeout(timer);
+        if (!res.ok) throw new Error('tts_' + res.status);
+        return res.blob();
+      }).then(function (blob) {
+        if (!blob || blob.size < 500) throw new Error('tts_empty');
+        return URL.createObjectURL(blob);
+      });
+    }
+    /* LB javob bermasa to'g'ridan-to'g'ri Render'dan olamiz (telefonda ovoz yo'qolmasin) */
+    return once(ttsApiBase()).catch(function () {
+      return once('https://cludecustomerbackend.onrender.com');
     });
   }
   function speechChunks(clean, size) {
@@ -170,11 +238,11 @@
   }
   function finishSpeaking(mySeq) {
     if (mySeq !== speakSeq) return;
-    speaking = false; talkUntil = 0; setState(baseState);
+    speaking = false; talkUntil = 0; hideCaption(900); setState(baseState);
   }
   /* Server TTS: MP3 bo'laklab keladi, keyingi bo'lak oldindan yuklanadi */
   function speakServer(clean, code, mySeq, onFail) {
-    var chunks = speechChunks(clean, 400);
+    var chunks = speechChunks(clean, 170);
     if (!chunks.length) { onFail(); return; }
     if (!voiceAudio) { voiceAudio = new Audio(); voiceAudio.preload = 'auto'; }
     var idx = 0, started = false;
@@ -183,6 +251,7 @@
       if (mySeq !== speakSeq || !enabled || !voiceOn) return;
       if (idx >= chunks.length) { finishSpeaking(mySeq); return; }
       var current = nextPromise;
+      var chunkText = chunks[idx];
       idx++;
       nextPromise = idx < chunks.length ? fetchTtsChunk(chunks[idx], code) : null;
       if (nextPromise) nextPromise.catch(function () {});
@@ -190,7 +259,16 @@
         if (mySeq !== speakSeq || !enabled || !voiceOn) { try { URL.revokeObjectURL(url); } catch (e) {} return; }
         if (voiceAudioUrl) { try { URL.revokeObjectURL(voiceAudioUrl); } catch (e) {} }
         voiceAudioUrl = url;
+        voiceAudio.muted = false; voiceAudio.volume = 1;
         voiceAudio.src = url;
+        voiceAudio.onplaying = function () {
+          if (mySeq !== speakSeq) return;
+          started = true;
+          showCaption(chunkText);
+          runCaptionClock((voiceAudio.duration && isFinite(voiceAudio.duration) ? voiceAudio.duration * 1000 : chunkText.split(/\s+/).length * 380), function () {
+            return (voiceAudio.duration && isFinite(voiceAudio.duration) && voiceAudio.duration > 0) ? voiceAudio.currentTime / voiceAudio.duration : null;
+          });
+        };
         voiceAudio.onended = function () { if (mySeq === speakSeq) playNext(); };
         voiceAudio.onerror = function () {
           if (mySeq !== speakSeq) return;
@@ -198,7 +276,7 @@
         };
         var p = voiceAudio.play();
         if (p && p.then) {
-          p.then(function () { started = true; }).catch(function () {
+          p.then(function () { started = true; if (captionEl && captionEl.hidden) { showCaption(chunkText); runCaptionClock(chunkText.split(/\s+/).length * 380, null); } }).catch(function () {
             if (mySeq !== speakSeq) return;
             if (!started) onFail(); else playNext();
           });
@@ -236,6 +314,12 @@
         u.lang = voice && voice.lang ? voice.lang : (code === 'uz' ? 'uz-UZ' : code === 'ru' ? 'ru-RU' : 'en-US');
         if (voice) u.voice = voice;
         u.volume = 1; u.rate = 1.0; u.pitch = 1.1;
+        u.onstart = function () { if (mySeq === speakSeq) { showCaption(chunk); runCaptionClock(chunk.split(/\s+/).length * 400, null); } };
+        u.onboundary = function (ev) {
+          if (mySeq !== speakSeq || !ev || ev.charIndex == null) return;
+          var upto = chunk.slice(0, ev.charIndex).trim();
+          highlightCaption(upto ? upto.split(/\s+/).length - 1 : 0);
+        };
         u.onend = function () {
           if (mySeq !== speakSeq) return;
           if (--left <= 0) { clearInterval(guard); clearInterval(speakWatch); finishSpeaking(mySeq); }
@@ -262,7 +346,7 @@
     setTimeout(function () { begin(0); }, 60);
   }
   window.__lunaSpeak = function (text) {
-    if (!enabled || !voiceOn) return;
+    if (!enabled) return;
     var clean = cleanForSpeech(text);
     if (!clean) return;
     stopMic(true);
@@ -272,8 +356,27 @@
     var code = cyr > clean.length * 0.25 ? 'ru' : lang() === 'ru' ? 'ru' : lang() === 'en' ? 'en' : 'uz';
     speaking = true;
     setState('talking');
+    /* Subtitr darhol chiqadi — ovoz kechiksa ham so'zlar ko'rinadi,
+       audio boshlanganda bo'lak matni bilan aniq sinxronlashadi */
+    var first = speechChunks(clean, 170)[0] || clean;
+    showCaption(first);
+    runCaptionClock(first.split(/\s+/).length * 380, null);
+    if (!voiceOn) {
+      /* Ovoz o'chirilgan: subtitr o'qish tezligida bo'laklab chiqadi */
+      var parts = speechChunks(clean, 170), pi = 0;
+      (function nextPart() {
+        if (mySeq !== speakSeq || !enabled) return;
+        if (pi >= parts.length) { finishSpeaking(mySeq); return; }
+        var part = parts[pi++];
+        showCaption(part);
+        runCaptionClock(part.split(/\s+/).length * 380, null);
+        setTimeout(nextPart, Math.max(1400, part.split(/\s+/).length * 380));
+      })();
+      return;
+    }
     speakServer(clean, code, mySeq, function () {
       if (mySeq === speakSeq && enabled && voiceOn) speakLocal(clean, code, mySeq);
+      else if (mySeq === speakSeq) finishSpeaking(mySeq);
     });
   };
   if (window.speechSynthesis) speechSynthesis.onvoiceschanged = function () { try { speechSynthesis.getVoices(); } catch (e) {} };
@@ -366,7 +469,7 @@
   setupMic(); setupVoiceBtn();
 
   function showFallback(msg, retry) {
-    stage.innerHTML = '<div class="ai-avatar3d-fallback"><div><img src="assets/luna-sparkle.png?v=20261219b179" alt="Luna"><div>' + msg + '</div>' +
+    stage.innerHTML = '<div class="ai-avatar3d-fallback"><div><img src="assets/luna-sparkle.png?v=20261219b181" alt="Luna"><div>' + msg + '</div>' +
       (retry ? '<button type="button" class="ai-btn" id="aiAvatar3dRetry" style="margin-top:14px">' + t('retry') + '</button>' : '') + '</div></div>';
     var btn = document.getElementById('aiAvatar3dRetry');
     if (btn) btn.addEventListener('click', function () { failed = false; started = false; start(); });
@@ -380,7 +483,12 @@
     panel.hidden = !enabled;
     refreshLabels();
     try { localStorage.setItem('cludeLunaAnimeMode', enabled ? 'full' : 'off'); } catch (e) {}
-    if (enabled) { start(); scrollMessages(); }
+    if (enabled) {
+      start(); scrollMessages();
+      setTimeout(function () {
+        if (enabled && !speaking) window.__lunaSpeak(lang() === 'ru' ? 'Привет! Я Луна. Чем могу помочь?' : lang() === 'en' ? 'Hello! I am Luna. How can I help?' : 'Salom! Men Luna. Qanday yordam bera olaman?');
+      }, 650);
+    }
     else { if (api) api.pause(); stopSpeech(); stopMic(true); }
     if (api) requestAnimationFrame(function () { api.resize(); });
   }
@@ -413,7 +521,7 @@
     return new Promise(function (resolve, reject) {
       var video = document.createElement('video');
       video.className = 'ai-avatar3d-video';
-      video.src = 'assets/luna-reze-loop.mp4?v=20261219b179';
+      video.src = 'assets/luna-reze-loop.mp4?v=20261219b181';
       video.autoplay = true;
       video.muted = true;
       video.defaultMuted = true;
