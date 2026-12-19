@@ -1,5 +1,5 @@
-/* b229: Snowhush kloni — qor karta/oyna/tugma tepasida uyum bo'lib to'planadi, qirov (frost) bilan; pastda ham o'sadi.
-   pointer-events:none, sahifa ochiq bo'lmasa to'xtaydi. */
+/* b230: yengil Yangi yil qori — panellar tepasida yupqa uyum, scroll bilan real vaqtda harakatlanadi.
+   Qor ustiga hover/bosilsa uyum tushib yo'qoladi, keyin sekin qayta to'planadi. */
 (function () {
     'use strict';
     if (window.__cludeSnow) return;
@@ -16,10 +16,20 @@
     document.body.appendChild(canvas);
     var ctx = canvas.getContext('2d');
 
-    var W = 0, H = 0, flakes = [], raf = 0, last = 0;
-    var STEP = 4, ground = [], maxGround = 22;
-    var surfaces = [], surfaceTimer = 0;
+    var W = 0, H = 0, flakes = [], chunks = [], raf = 0, last = 0;
+    var STEP = 4, ground = [], maxGround = 12;
+    var surfaceEls = [], surfaceTimer = 0, rects = [];
+    var states = new WeakMap();
+    var pointer = null;
 
+    function stateFor(el) {
+        var st = states.get(el);
+        if (!st) {
+            st = { seed: Math.random() * 100, amount: 0.3 + Math.random() * 0.15, regrowAt: 0 };
+            states.set(el, st);
+        }
+        return st;
+    }
     function groundAt(x) {
         if (!ground.length) return 0;
         var i = Math.max(0, Math.min(ground.length - 1, Math.round(x / STEP)));
@@ -27,101 +37,129 @@
     }
     function addSnow(x, amount) {
         var c = Math.round(x / STEP);
-        for (var d = -3; d <= 3; d++) {
+        for (var d = -2; d <= 2; d++) {
             var i = c + d;
             if (i < 0 || i >= ground.length) continue;
-            var falloff = 1 - Math.abs(d) / 4;
-            ground[i] = Math.min(maxGround, ground[i] + amount * falloff);
+            ground[i] = Math.min(maxGround, ground[i] + amount * (1 - Math.abs(d) / 3));
         }
     }
 
     function collectSurfaces() {
+        /* Faqat katta panellar/kartalar — har tugma/input ustida qor bo'lmaydi */
         var els = document.querySelectorAll('.modal-content,.modal-dialog,.login-card,.auth-card,.card,.stat-card,.sidebar,.topbar,.header,header,.panel,.table-card,.schedule-card');
-        var smallEls = document.querySelectorAll('button,.btn,input,select,textarea');
-        els = Array.prototype.slice.call(els).concat(Array.prototype.slice.call(smallEls));
-        var found = [];
-        for (var i = 0; i < els.length && found.length < 90; i++) {
+        var found = [], seen = [];
+        for (var i = 0; i < els.length && found.length < 70; i++) {
             var el = els[i];
-            if (el.closest && el.closest('#cludeSnowCanvas')) continue;
             var r = el.getBoundingClientRect();
-            if (r.width < 64 || r.height < 26 || r.bottom < 10 || r.top > H - 10 || r.right < 0 || r.left > W) continue;
+            if (r.width < 90 || r.height < 34) continue;
             var st = window.getComputedStyle(el);
             if (st.display === 'none' || st.visibility === 'hidden' || Number(st.opacity) === 0) continue;
             var dup = false;
-            for (var j = 0; j < found.length; j++) {
-                var q = found[j];
-                if (Math.abs(q.x - r.left) < 3 && Math.abs(q.y - r.top) < 3 && Math.abs(q.w - r.width) < 6) { dup = true; break; }
+            for (var j = 0; j < seen.length; j++) {
+                var q = seen[j];
+                if (Math.abs(q.left - r.left) < 8 && Math.abs(q.top - r.top) < 8 && Math.abs(q.width - r.width) < 16) { dup = true; break; }
             }
             if (dup) continue;
-            var key = Math.round(r.left) + ':' + Math.round(r.top) + ':' + Math.round(r.width);
-            var old = null;
-            for (var k = 0; k < surfaces.length; k++) if (surfaces[k].key === key) { old = surfaces[k]; break; }
-            found.push({ key: key, x: r.left, y: r.top, w: r.width, h: r.height,
-                small: r.height < 52 || r.width < 150,
-                seed: old ? old.seed : Math.random() * 100,
-                amount: old ? old.amount : 0.55 + Math.random() * 0.2 });
+            seen.push(r);
+            found.push(el);
+            stateFor(el);
         }
-        surfaces = found;
+        surfaceEls = found;
     }
     function scheduleSurfaces() {
         clearTimeout(surfaceTimer);
-        surfaceTimer = setTimeout(collectSurfaces, 120);
+        surfaceTimer = setTimeout(collectSurfaces, 250);
     }
-    function capHeight(su) { return (su.small ? 4.5 : 8) * su.amount; }
-    function drawCaps(dark, dt) {
-        for (var i = 0; i < surfaces.length; i++) {
-            var su = surfaces[i];
-            su.amount = Math.min(1, su.amount + dt * 0.004);
-            var cap = capHeight(su), x0 = su.x + 2, x1 = su.x + su.w - 2, y = su.y;
-            if (x1 - x0 < 20) continue;
-            /* qirov: yuqori ichki qismda yengil muzlash */
-            var frost = ctx.createLinearGradient(0, y, 0, y + Math.min(22, su.h * 0.4));
-            frost.addColorStop(0, dark ? 'rgba(220,240,255,.16)' : 'rgba(255,255,255,.35)');
+    /* Har kadrda jonli rect — scroll paytida qor panel bilan teng harakatlanadi */
+    function liveRects() {
+        var out = [];
+        for (var i = 0; i < surfaceEls.length; i++) {
+            var el = surfaceEls[i];
+            if (!el.isConnected) continue;
+            var r = el.getBoundingClientRect();
+            if (r.width < 90 || r.height < 34 || r.bottom < -8 || r.top > H + 8 || r.right < 0 || r.left > W) continue;
+            out.push({ el: el, x: r.left, y: r.top, w: r.width, h: r.height, st: stateFor(el) });
+        }
+        return out;
+    }
+    function capHeight(st) { return 5 * st.amount; }
+
+    function knockOff(su) {
+        var st = su.st;
+        if (st.amount < 0.08) return;
+        var n = Math.max(6, Math.min(22, Math.round(su.w / 22)));
+        for (var i = 0; i < n; i++) {
+            chunks.push({
+                x: su.x + 6 + Math.random() * Math.max(1, su.w - 12),
+                y: su.y - capHeight(st) + Math.random() * 3,
+                vx: (Math.random() - 0.5) * 36,
+                vy: 12 + Math.random() * 42,
+                r: 1.2 + Math.random() * 2.6,
+                alpha: 0.95
+            });
+        }
+        st.amount = 0;
+        st.regrowAt = performance.now() + 2500;
+    }
+    function pointerHit() {
+        if (!pointer) return;
+        for (var i = 0; i < rects.length; i++) {
+            var su = rects[i], cap = capHeight(su.st);
+            if (pointer.x >= su.x + 4 && pointer.x <= su.x + su.w - 4 &&
+                pointer.y >= su.y - cap - 3 && pointer.y <= su.y + 4) {
+                knockOff(su);
+            }
+        }
+        pointer = null;
+    }
+
+    function drawCaps(dark, dt, now) {
+        for (var i = 0; i < rects.length; i++) {
+            var su = rects[i], st = su.st;
+            /* Sekin to'planish: to'liq uyum ~2.5 daqiqada */
+            if (now >= st.regrowAt) st.amount = Math.min(1, st.amount + dt * 0.006);
+            if (st.amount < 0.04) continue;
+            var cap = capHeight(st), x0 = su.x + 6, x1 = su.x + su.w - 6, y = su.y;
+            if (x1 - x0 < 24) continue;
+            /* Juda yengil qirov */
+            var frostH = Math.min(10, su.h * 0.25);
+            var frost = ctx.createLinearGradient(0, y, 0, y + frostH);
+            frost.addColorStop(0, dark ? 'rgba(220,240,255,.07)' : 'rgba(255,255,255,.18)');
             frost.addColorStop(1, 'rgba(220,240,255,0)');
             ctx.fillStyle = frost;
-            ctx.fillRect(x0 + 3, y + 1, x1 - x0 - 6, Math.min(22, su.h * 0.4));
-            /* qor uyumi: to'lqinli yuqori qirra, pastga ozgina osiladi */
+            ctx.fillRect(x0 + 3, y + 1, x1 - x0 - 6, frostH);
+            /* Yupqa to'lqinli uyum */
             ctx.beginPath();
-            ctx.moveTo(x0, y + 2.5);
-            var steps = Math.max(4, Math.round((x1 - x0) / 46));
+            ctx.moveTo(x0, y + 1.5);
+            var steps = Math.max(4, Math.round((x1 - x0) / 60));
             for (var n = 0; n <= steps; n++) {
                 var px = x0 + (x1 - x0) * n / steps;
-                var wave = Math.sin(su.seed + n * 1.7) * cap * 0.28 + Math.sin(su.seed * 2 + n * 3.1) * cap * 0.14;
-                var edge = Math.min(1, Math.min(n, steps - n) / 1.2 + 0.25);
+                var wave = Math.sin(st.seed + n * 1.7) * cap * 0.18;
+                var edge = Math.min(1, Math.min(n, steps - n) / 1.2 + 0.2);
                 var py = y - cap * edge + wave * edge;
                 if (n === 0) ctx.lineTo(px, py);
                 else {
                     var mx = x0 + (x1 - x0) * (n - 0.5) / steps;
-                    ctx.quadraticCurveTo(mx, py - cap * 0.35, px, py);
+                    ctx.quadraticCurveTo(mx, py - cap * 0.25, px, py);
                 }
             }
-            ctx.lineTo(x1, y + 2.5);
-            /* osilib turgan tomchilar / muz nayzalari */
-            var drips = Math.max(1, Math.round((x1 - x0) / 130));
-            for (var d = drips; d >= 1; d--) {
-                var dx = x0 + (x1 - x0) * d / (drips + 1) + Math.sin(su.seed + d * 7) * 8;
-                ctx.lineTo(dx + 3, y + 2.5);
-                ctx.lineTo(dx, y + 2.5 + 3 + ((su.seed + d * 13) % 4));
-                ctx.lineTo(dx - 3, y + 2.5);
-            }
-            ctx.lineTo(x0, y + 2.5);
+            ctx.lineTo(x1, y + 1.5);
             ctx.closePath();
-            var grad = ctx.createLinearGradient(0, y - cap - 3, 0, y + 5);
-            grad.addColorStop(0, 'rgba(255,255,255,.98)');
-            grad.addColorStop(0.7, dark ? 'rgba(240,248,255,.94)' : 'rgba(232,244,252,.96)');
-            grad.addColorStop(1, dark ? 'rgba(205,228,245,.88)' : 'rgba(190,216,236,.92)');
+            var grad = ctx.createLinearGradient(0, y - cap - 2, 0, y + 3);
+            grad.addColorStop(0, 'rgba(255,255,255,.96)');
+            grad.addColorStop(1, dark ? 'rgba(215,233,247,.88)' : 'rgba(198,221,238,.9)');
             ctx.fillStyle = grad;
-            ctx.shadowColor = dark ? 'rgba(255,255,255,.28)' : 'rgba(120,160,190,.30)';
-            ctx.shadowBlur = 4;
+            ctx.shadowColor = dark ? 'rgba(255,255,255,.18)' : 'rgba(120,160,190,.22)';
+            ctx.shadowBlur = 2;
             ctx.fill();
             ctx.shadowBlur = 0;
         }
     }
     function hitSurface(f, prevY) {
-        for (var i = 0; i < surfaces.length; i++) {
-            var su = surfaces[i], top = su.y - capHeight(su);
-            if (f.x >= su.x + 3 && f.x <= su.x + su.w - 3 && prevY + f.r < top + 2 && f.y + f.r >= top) {
-                su.amount = Math.min(1, su.amount + 0.012);
+        for (var i = 0; i < rects.length; i++) {
+            var su = rects[i], top = su.y - capHeight(su.st);
+            if (f.x >= su.x + 6 && f.x <= su.x + su.w - 6 && prevY + f.r < top + 1 && f.y + f.r >= top) {
+                su.st.amount = Math.min(1, su.st.amount + 0.002);
                 return true;
             }
         }
@@ -134,7 +172,7 @@
         canvas.width = Math.round(W * dpr);
         canvas.height = Math.round(H * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        maxGround = W <= 640 ? 16 : 24;
+        maxGround = W <= 640 ? 10 : 13;
         var cols = Math.ceil(W / STEP) + 1;
         ground = new Array(cols);
         for (var i = 0; i < cols; i++) {
@@ -142,11 +180,10 @@
                 var oi = Math.min(oldGround.length - 1, Math.round(i * STEP / oldW * (oldGround.length - 1)));
                 ground[i] = Math.min(maxGround, oldGround[oi]);
             } else {
-                /* boshlang'ich yengil uyumlar — darhol ko'rinadi */
-                ground[i] = 4 + Math.sin(i / 18) * 1.6 + Math.sin(i / 47 + 1.3) * 1.8;
+                ground[i] = 1.6 + Math.sin(i / 18) * 0.7 + Math.sin(i / 47 + 1.3) * 0.8;
             }
         }
-        var count = Math.max(28, Math.min(90, Math.round(W * H / 22000)));
+        var count = Math.max(18, Math.min(52, Math.round(W * H / 38000)));
         while (flakes.length < count) flakes.push(spawn(true));
         flakes.length = count;
         scheduleSurfaces();
@@ -155,11 +192,11 @@
         return {
             x: Math.random() * W,
             y: anywhere ? Math.random() * Math.max(1, H - 30) : -6,
-            r: 1 + Math.random() * 2.4,
-            vy: 22 + Math.random() * 42,
+            r: 0.8 + Math.random() * 1.7,
+            vy: 14 + Math.random() * 20,
             sway: Math.random() * Math.PI * 2,
-            swaySpeed: 0.5 + Math.random() * 1.1,
-            alpha: 0.35 + Math.random() * 0.6
+            swaySpeed: 0.4 + Math.random() * 0.8,
+            alpha: 0.3 + Math.random() * 0.55
         };
     }
     function drawGround(dark) {
@@ -177,19 +214,11 @@
         ctx.lineTo(W + STEP, H - ground[ground.length - 1]);
         ctx.lineTo(W + STEP, H + 2);
         ctx.closePath();
-        var grad = ctx.createLinearGradient(0, H - maxGround - 6, 0, H);
-        if (dark) {
-            grad.addColorStop(0, 'rgba(255,255,255,.92)');
-            grad.addColorStop(1, 'rgba(226,238,248,.82)');
-        } else {
-            grad.addColorStop(0, 'rgba(255,255,255,.96)');
-            grad.addColorStop(1, 'rgba(198,219,235,.9)');
-        }
+        var grad = ctx.createLinearGradient(0, H - maxGround - 4, 0, H);
+        grad.addColorStop(0, dark ? 'rgba(255,255,255,.9)' : 'rgba(255,255,255,.94)');
+        grad.addColorStop(1, dark ? 'rgba(226,238,248,.8)' : 'rgba(198,219,235,.88)');
         ctx.fillStyle = grad;
-        ctx.shadowColor = dark ? 'rgba(255,255,255,.35)' : 'rgba(120,160,190,.35)';
-        ctx.shadowBlur = 6;
         ctx.fill();
-        ctx.shadowBlur = 0;
     }
     function frame(t) {
         if (document.hidden) { raf = 0; return; }
@@ -197,23 +226,38 @@
         last = t;
         ctx.clearRect(0, 0, W, H);
         var dark = document.documentElement.getAttribute('data-theme') !== 'light';
-        /* juda sekin erish — uyum cheksiz o'smaydi */
+        rects = liveRects();
+        pointerHit();
         for (var g = 0; g < ground.length; g++) {
-            if (ground[g] > 3) ground[g] = Math.max(3, ground[g] - 0.010 * dt);
+            if (ground[g] > 1.2) ground[g] = Math.max(1.2, ground[g] - 0.006 * dt);
         }
         drawGround(dark);
-        drawCaps(dark, dt);
+        drawCaps(dark, dt, t);
+        /* Tushgan qor bo'laklari */
+        ctx.fillStyle = dark ? '#ffffff' : '#c7dcea';
+        for (var c = chunks.length - 1; c >= 0; c--) {
+            var ch = chunks[c];
+            ch.vy += 300 * dt;
+            ch.x += ch.vx * dt;
+            ch.y += ch.vy * dt;
+            ch.alpha -= dt * 0.9;
+            if (ch.alpha <= 0 || ch.y > H + 8) { chunks.splice(c, 1); continue; }
+            ctx.globalAlpha = Math.max(0, ch.alpha);
+            ctx.beginPath();
+            ctx.arc(ch.x, ch.y, ch.r, 0, Math.PI * 2);
+            ctx.fill();
+        }
         ctx.fillStyle = dark ? '#ffffff' : '#9db8cc';
         for (var i = 0; i < flakes.length; i++) {
             var f = flakes[i];
             var prevY = f.y;
             f.y += f.vy * dt;
             f.sway += f.swaySpeed * dt;
-            f.x += Math.sin(f.sway) * 14 * dt;
+            f.x += Math.sin(f.sway) * 10 * dt;
             if (f.x < -6) f.x = W + 6; else if (f.x > W + 6) f.x = -6;
             if (hitSurface(f, prevY)) { flakes[i] = f = spawn(false); continue; }
             if (f.y + f.r >= H - groundAt(f.x)) {
-                addSnow(f.x, 0.35 + f.r * 0.20);
+                addSnow(f.x, 0.10 + f.r * 0.05);
                 flakes[i] = f = spawn(false);
                 continue;
             }
@@ -229,14 +273,20 @@
         if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); }
     }
     document.addEventListener('visibilitychange', start);
+    /* Hover/bosish: qor ustiga tegilsa uyum tushadi (canvas pointer-events:none, tinglovchi windowda) */
+    window.addEventListener('pointermove', function (e) {
+        if (e.pointerType === 'mouse' || e.pointerType === 'pen') pointer = { x: e.clientX, y: e.clientY };
+    }, { passive: true });
+    window.addEventListener('pointerdown', function (e) {
+        pointer = { x: e.clientX, y: e.clientY };
+    }, { passive: true });
     var resizeTimer = 0;
     window.addEventListener('resize', function () {
         clearTimeout(resizeTimer);
         resizeTimer = setTimeout(resize, 150);
     });
-    window.addEventListener('scroll', scheduleSurfaces, { passive: true, capture: true });
     if (window.MutationObserver) new MutationObserver(scheduleSurfaces).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
-    setInterval(collectSurfaces, 1500);
+    setInterval(collectSurfaces, 2000);
     resize();
     collectSurfaces();
     start();
