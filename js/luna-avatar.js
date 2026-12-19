@@ -352,9 +352,9 @@
     }
     setTimeout(function () { begin(0); }, 60);
   }
-  /* b182: Salomlashuv — Reze videoning O'Z ovozi (unmuted) bir marta o'ynaydi,
-     subtitr video vaqti bilan sinxron; tugagach video ovozsiz loop bo'ladi,
-     keyingi javoblar TTS bilan o'qiladi. Video bo'lmasa (3D zaxira) TTS salom beradi. */
+  /* b183: Salomlashuv — yangi Reze videosi: avval salomlashib gapiradi (o'z ovozi,
+     unmuted), keyin jim turgan idle qismi ovozsiz loop bo'ladi. Subtitr video vaqti
+     bilan sinxron; keyingi javoblar TTS bilan o'qiladi. Video bo'lmasa TTS salom beradi. */
   function finishGreeting() {
     if (!greetingActive) return;
     greetingActive = false; speaking = false; talkUntil = 0;
@@ -383,7 +383,7 @@
     api.playGreeting(voiceOn, {
       onStart: function () {
         if (!greetingActive) return;
-        runCaptionClock(8000, function () {
+        runCaptionClock(6500, function () {
           return (api && api.greetingProgress) ? api.greetingProgress() : null;
         });
       },
@@ -392,8 +392,8 @@
         /* Brauzer ovozni blokladi (sahifa o'zi ochilgan): subtitr chiqadi,
            birinchi bosishda salom ovoz bilan qayta o'ynaydi */
         if (!greetingActive) return;
-        runCaptionClock(8000, null);
-        setTimeout(function () { finishGreeting(); armGreetingTap(); }, 8200);
+        runCaptionClock(6500, null);
+        setTimeout(function () { finishGreeting(); armGreetingTap(); }, 6700);
       }
     });
   }
@@ -522,7 +522,7 @@
   setupMic(); setupVoiceBtn();
 
   function showFallback(msg, retry) {
-    stage.innerHTML = '<div class="ai-avatar3d-fallback"><div><img src="assets/luna-sparkle.png?v=20261219b182" alt="Luna"><div>' + msg + '</div>' +
+    stage.innerHTML = '<div class="ai-avatar3d-fallback"><div><img src="assets/luna-sparkle.png?v=20261219b183" alt="Luna"><div>' + msg + '</div>' +
       (retry ? '<button type="button" class="ai-btn" id="aiAvatar3dRetry" style="margin-top:14px">' + t('retry') + '</button>' : '') + '</div></div>';
     var btn = document.getElementById('aiAvatar3dRetry');
     if (btn) btn.addEventListener('click', function () { failed = false; started = false; start(); });
@@ -567,17 +567,19 @@
   if (composer && window.ResizeObserver) new ResizeObserver(syncComposerOffset).observe(composer);
   syncComposerOffset();
 
-  /* b182: Reze video — salomlashuvda asl ovoz bilan bir marta, keyin ovozsiz loop.
+  /* b183: Reze video (12s) — 0–6.5s salomlashuv asl ovoz bilan bir marta,
+     6.5–12s jim turgan idle qismi ovozsiz loop bo'ladi (salom takrorlanmaydi).
      Video yuklanmasa eski 3D sahna zaxira bo'lib ochiladi. */
+  var GREET_END = 6.5, IDLE_START = 6.5;
   function buildVideo() {
     return new Promise(function (resolve, reject) {
       var video = document.createElement('video');
       video.className = 'ai-avatar3d-video';
-      video.src = 'assets/luna-reze-voice.mp4?v=20261219b182';
+      video.src = 'assets/luna-reze-greet-idle.mp4?v=20261219b183';
       video.autoplay = true;
       video.muted = true;
       video.defaultMuted = true;
-      video.loop = true;
+      video.loop = false;
       video.playsInline = true;
       video.preload = 'auto';
       video.setAttribute('muted', '');
@@ -594,22 +596,53 @@
         video.style.transform = 'none';
         var curState = 'idle';
         var greeting = false, greetingOpts = null;
+        /* Boshlanishda jim turgan idle qismidan boshlaydi; salom alohida chaqiriladi */
+        try { video.currentTime = IDLE_START; } catch (e) {}
         function toMutedLoop(play) {
           greeting = false; greetingOpts = null;
           video.muted = true; video.defaultMuted = true;
           video.setAttribute('muted', '');
-          video.loop = true; video.playbackRate = 1;
+          video.loop = false; video.playbackRate = 1;
+          if (video.currentTime < IDLE_START) { try { video.currentTime = IDLE_START; } catch (e) {} }
           if (play && enabled && !document.hidden) {
             var pr = video.play();
             if (pr && pr.catch) pr.catch(function () {});
           }
         }
-        video.addEventListener('ended', function () {
-          if (!greeting) return;
+        function finishGreetingVideo() {
           var opts = greetingOpts;
-          try { video.currentTime = 0; } catch (e) {}
-          toMutedLoop(true);
+          greeting = false; greetingOpts = null;
+          video.muted = true; video.defaultMuted = true;
+          video.setAttribute('muted', '');
+          video.loop = false;
+          /* Salom tugadi — video to'xtamasdan idle qismida davom etadi */
+          if (enabled && !document.hidden) {
+            var pr = video.play();
+            if (pr && pr.catch) pr.catch(function () {});
+          }
           if (opts && opts.onEnd) opts.onEnd();
+        }
+        video.addEventListener('timeupdate', function () {
+          if (greeting) {
+            if (video.currentTime >= GREET_END) finishGreetingVideo();
+            return;
+          }
+          /* Idle loop: oxiriga yetganda idle boshiga qaytadi, salom qismi o'ynamaydi */
+          if (video.duration && isFinite(video.duration) && video.currentTime >= video.duration - 0.08) {
+            try { video.currentTime = IDLE_START; } catch (e) {}
+            if (enabled && !document.hidden) {
+              var pr = video.play();
+              if (pr && pr.catch) pr.catch(function () {});
+            }
+          }
+        });
+        video.addEventListener('ended', function () {
+          if (greeting) { finishGreetingVideo(); return; }
+          try { video.currentTime = IDLE_START; } catch (e) {}
+          if (enabled && !document.hidden) {
+            var pr = video.play();
+            if (pr && pr.catch) pr.catch(function () {});
+          }
         });
         resolve({
           setState: function (next) {
@@ -619,15 +652,16 @@
           resize: function () {},
           resume: function () {
             if (enabled && !document.hidden && !greeting) {
+              if (video.currentTime < IDLE_START) { try { video.currentTime = IDLE_START; } catch (e) {} }
               var pr = video.play();
               if (pr && pr.catch) pr.catch(function () {});
             }
           },
           pause: function () {
             video.pause();
-            if (greeting) { toMutedLoop(false); try { video.currentTime = 0; } catch (e) {} }
+            if (greeting) toMutedLoop(false);
           },
-          /* Salomlashuv: boshidan, ovoz bilan (voiceOn bo'lsa), loop'siz */
+          /* Salomlashuv: boshidan, ovoz bilan (voiceOn bo'lsa), 6.5s da idle'ga o'tadi */
           playGreeting: function (withSound, opts) {
             greeting = true; greetingOpts = opts || {};
             video.loop = false; video.playbackRate = 1; video.volume = 1;
@@ -647,8 +681,8 @@
           },
           stopGreeting: function () { if (greeting) toMutedLoop(true); },
           greetingProgress: function () {
-            return (video.duration && isFinite(video.duration) && video.duration > 0)
-              ? Math.min(1, video.currentTime / video.duration) : null;
+            /* Ovoz ~1.0s da boshlanib ~6.2s da tugaydi — subtitr shunga sinxron */
+            return Math.max(0, Math.min(1, (video.currentTime - 1.0) / 5.2));
           }
         });
       });
