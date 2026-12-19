@@ -1,4 +1,4 @@
-/* b184: eski Reze salom videosi, keyin qimirlamaydigan still idle video + TTS/subtitr */
+/* b185: salom videosi, javobda ovozsiz og'iz/qo'l harakatli talking video, keyin still idle + TTS/subtitr */
 (function () {
   'use strict';
   var panel = document.getElementById('aiAvatar3d');
@@ -174,6 +174,7 @@
       try { voiceAudio.pause(); voiceAudio.removeAttribute('src'); voiceAudio.load(); } catch (e) {}
     }
     if (voiceAudioUrl) { try { URL.revokeObjectURL(voiceAudioUrl); } catch (e) {} voiceAudioUrl = ''; }
+    if (state === 'talking') setState(baseState);
   }
   /* Telefon brauzeri ovozni faqat foydalanuvchi harakati ichida ochadi —
      kub/mikrofon/yuborish bosilganda audio elementni jim ovoz bilan ochib qo'yamiz */
@@ -523,7 +524,7 @@
   setupMic(); setupVoiceBtn();
 
   function showFallback(msg, retry) {
-    stage.innerHTML = '<div class="ai-avatar3d-fallback"><div><img src="assets/luna-sparkle.png?v=20261219b184" alt="Luna"><div>' + msg + '</div>' +
+    stage.innerHTML = '<div class="ai-avatar3d-fallback"><div><img src="assets/luna-sparkle.png?v=20261219b185" alt="Luna"><div>' + msg + '</div>' +
       (retry ? '<button type="button" class="ai-btn" id="aiAvatar3dRetry" style="margin-top:14px">' + t('retry') + '</button>' : '') + '</div></div>';
     var btn = document.getElementById('aiAvatar3dRetry');
     if (btn) btn.addEventListener('click', function () { failed = false; started = false; start(); });
@@ -568,13 +569,14 @@
   if (composer && window.ResizeObserver) new ResizeObserver(syncComposerOffset).observe(composer);
   syncComposerOffset();
 
-  /* b184: Ikki video tartibi —
+  /* b185: Uch video tartibi —
      1-video: eski Reze salom videosi (luna-reze-voice.mp4, 8s, o'z ovozi bilan);
-     2-video: qimirlamaydigan still idle (luna-reze-idle-still.mp4 — eski videoning
-     oxirgi neytral kadri, muzlatilgan). Birinchi video tugashi bilan avtomatik
-     ikkinchisiga o'tiladi; savol berilguncha ham, javobdan keyin ham still turadi
-     (thinking/talking holatida ham tezlik/transform o'zgarmaydi — qimirlamaydi).
-     Video yuklanmasa eski 3D sahna zaxira bo'lib ochiladi. */
+     2-video: javob berayotganda ovozsiz talking video (luna-reze-talking.mp4 —
+     og'zi qimirlaydi, qo'llari harakatlanadi, loop; ovoz TTS'dan keladi);
+     3-video: qimirlamaydigan still idle (luna-reze-idle-still.mp4).
+     Salom tugashi bilan stillga, javob (streaming/TTS) boshlanishi bilan
+     talking'ga, javob tugashi bilan yana stillga o'tiladi.
+     Talking video yuklanmasa still turadi; salom videosi yuklanmasa 3D zaxira. */
   function buildVideo() {
     function makeVideo(src, cls) {
       var v = document.createElement('video');
@@ -605,29 +607,38 @@
         v.load();
       });
     }
-    var greetVideo = makeVideo('assets/luna-reze-voice.mp4?v=20261219b184', 'ai-avatar3d-video-greet');
-    var idleVideo = makeVideo('assets/luna-reze-idle-still.mp4?v=20261219b184', 'ai-avatar3d-video-idle');
+    var greetVideo = makeVideo('assets/luna-reze-voice.mp4?v=20261219b185', 'ai-avatar3d-video-greet');
+    var talkVideo = makeVideo('assets/luna-reze-talking.mp4?v=20261219b185', 'ai-avatar3d-video-talk');
+    var idleVideo = makeVideo('assets/luna-reze-idle-still.mp4?v=20261219b185', 'ai-avatar3d-video-idle');
+    talkVideo.loop = true;
     idleVideo.loop = true;
     idleVideo.autoplay = true;
     return Promise.all([
       waitCanPlay(greetVideo, 9000),
       /* Still video kelmasa ham salom videosi oxirgi kadrda to'xtab still bo'lib turadi */
-      waitCanPlay(idleVideo, 9000).catch(function () { return null; })
+      waitCanPlay(idleVideo, 9000).catch(function () { return null; }),
+      /* Talking video kelmasa javobda still turadi, ovoz/subtitr ishlayveradi */
+      waitCanPlay(talkVideo, 9000).catch(function () { return null; })
     ]).then(function (ready) {
       var idleReady = !!ready[1];
+      var talkReady = !!ready[2];
       stage.innerHTML = '';
       if (idleReady) stage.appendChild(idleVideo);
+      if (talkReady) stage.appendChild(talkVideo);
       stage.appendChild(greetVideo);
       var greeting = false, greetingOpts = null;
+      var mode = 'idle'; /* idle | greet | talk */
       function playQuiet(v) {
         if (enabled && !document.hidden) {
           var pr = v.play();
           if (pr && pr.catch) pr.catch(function () {});
         }
       }
-      /* Ikkinchi (still) videoga o'tish: qimirlamasdan turadi, ovozsiz loop */
+      /* Still videoga o'tish: qimirlamasdan turadi, ovozsiz loop */
       function showIdle(play) {
-        greeting = false; greetingOpts = null;
+        greeting = false; greetingOpts = null; mode = 'idle';
+        talkVideo.pause();
+        talkVideo.style.visibility = 'hidden';
         greetVideo.pause();
         greetVideo.muted = true; greetVideo.defaultMuted = true;
         greetVideo.setAttribute('muted', '');
@@ -644,6 +655,23 @@
             try { greetVideo.currentTime = Math.max(0, greetVideo.duration - 0.05); } catch (e) {}
           }
         }
+      }
+      /* Javob berayotganda: ovozsiz talking video (og'iz + qo'llar), loop.
+         Har streaming bo'lagida qayta boshlanmaydi — faqat o'tishda o'ynaydi. */
+      function showTalk() {
+        if (greeting || !talkReady) return;
+        if (mode === 'talk') { playQuiet(talkVideo); return; }
+        mode = 'talk';
+        greetVideo.pause();
+        greetVideo.style.visibility = 'hidden';
+        idleVideo.pause();
+        idleVideo.style.visibility = 'hidden';
+        talkVideo.style.visibility = 'visible';
+        talkVideo.muted = true; talkVideo.defaultMuted = true;
+        talkVideo.setAttribute('muted', '');
+        talkVideo.loop = true; talkVideo.playbackRate = 1;
+        talkVideo.style.transform = 'none';
+        playQuiet(talkVideo);
       }
       function finishGreetingVideo() {
         var opts = greetingOpts;
@@ -662,30 +690,39 @@
       /* Boshlanishda still turadi; salom alohida chaqiriladi */
       showIdle(true);
       return {
-        setState: function () {
-          /* Savol kutilayotganda ham, javob berilayotgandan keyin ham still
-             qimirlamaydi: tezlik ham, transform ham o'zgarmaydi */
+        setState: function (next) {
           greetVideo.playbackRate = 1;
+          talkVideo.playbackRate = 1;
           idleVideo.playbackRate = 1;
           greetVideo.style.transform = 'none';
+          talkVideo.style.transform = 'none';
           idleVideo.style.transform = 'none';
+          if (greeting) return; /* salom videosi ustun turadi */
+          /* Javob berayotganda talking, o'ylayotganda/kutayotganda still */
+          if (next === 'talking') showTalk();
+          else if (mode === 'talk') showIdle(true);
         },
         resize: function () {},
         resume: function () {
           if (!enabled || document.hidden) return;
           if (greeting) playQuiet(greetVideo);
+          else if (mode === 'talk') playQuiet(talkVideo);
           else showIdle(true);
         },
         pause: function () {
           greetVideo.pause();
+          talkVideo.pause();
           idleVideo.pause();
           if (greeting) showIdle(false);
         },
         /* 1-video: eski salom videosi boshidan, ovoz bilan (voiceOn bo'lsa);
            tugashi bilan avtomatik 2-video (still) ga o'tadi */
         playGreeting: function (withSound, opts) {
-          greeting = true; greetingOpts = opts || {};
+          greeting = true; greetingOpts = opts || {}; mode = 'greet';
+          talkVideo.pause();
+          talkVideo.style.visibility = 'hidden';
           idleVideo.pause();
+          idleVideo.style.visibility = 'hidden';
           greetVideo.style.visibility = 'visible';
           greetVideo.loop = false; greetVideo.playbackRate = 1; greetVideo.volume = 1;
           greetVideo.muted = !withSound; greetVideo.defaultMuted = !withSound;
