@@ -1,4 +1,4 @@
-/* b176: Luna Reze GLB (TRELLIS.2, optimallashtirilgan 265KB) + procedural zaxira */
+/* b177: Luna Reze video loop (muted) + GLB/procedural zaxira */
 (function () {
   'use strict';
   var panel = document.getElementById('aiAvatar3d');
@@ -9,9 +9,9 @@
   if (!panel || !stage || !toggle) return;
 
   var LABELS = {
-    uz: { title: 'Luna 3D', idle: 'Tayyor', thinking: "O'ylanyapti", talking: 'Gapiryapti', hint: 'Aylantirish uchun suring · Esc — chiqish', show: "To'liq ekran anime rejimini ochish", hide: 'Anime rejimidan chiqish', loading: 'Anime sahnasi yuklanyapti...', failed: "Anime sahnasi yuklanmadi. Internetni tekshirib, qayta urining.", retry: 'Qayta urinish' },
-    ru: { title: 'Luna 3D', idle: 'Готова', thinking: 'Думает', talking: 'Говорит', hint: 'Проведите, чтобы повернуть · Esc — выйти', show: 'Открыть полноэкранный аниме-режим', hide: 'Выйти из аниме-режима', loading: 'Аниме-сцена загружается...', failed: 'Аниме-сцена не загрузилась. Проверьте интернет и попробуйте снова.', retry: 'Повторить' },
-    en: { title: 'Luna 3D', idle: 'Ready', thinking: 'Thinking', talking: 'Talking', hint: 'Drag to rotate · Esc to exit', show: 'Open full-screen anime mode', hide: 'Exit anime mode', loading: 'Loading anime scene...', failed: 'The anime scene could not load. Check your connection and try again.', retry: 'Try again' }
+    uz: { title: 'Luna 3D', idle: 'Tayyor', thinking: "O'ylanyapti", talking: 'Gapiryapti', hint: 'Esc — chiqish', show: "To'liq ekran anime rejimini ochish", hide: 'Anime rejimidan chiqish', loading: 'Anime sahnasi yuklanyapti...', failed: "Anime sahnasi yuklanmadi. Internetni tekshirib, qayta urining.", retry: 'Qayta urinish' },
+    ru: { title: 'Luna 3D', idle: 'Готова', thinking: 'Думает', talking: 'Говорит', hint: 'Esc — выйти', show: 'Открыть полноэкранный аниме-режим', hide: 'Выйти из аниме-режима', loading: 'Аниме-сцена загружается...', failed: 'Аниме-сцена не загрузилась. Проверьте интернет и попробуйте снова.', retry: 'Повторить' },
+    en: { title: 'Luna 3D', idle: 'Ready', thinking: 'Thinking', talking: 'Talking', hint: 'Esc to exit', show: 'Open full-screen anime mode', hide: 'Exit anime mode', loading: 'Loading anime scene...', failed: 'The anime scene could not load. Check your connection and try again.', retry: 'Try again' }
   };
   function lang() {
     var l = (window.I18N && I18N.currentLanguage) || localStorage.getItem('admin-language') || document.documentElement.lang || 'uz';
@@ -24,6 +24,7 @@
   var state = 'idle';
   var baseState = 'idle'; /* gapirish tugagach shu holatga qaytadi (thinking yo'qolmasin) */
   var talkUntil = 0;
+  var talkTimer = 0;
   var started = false;
   var failed = false;
   var raf = 0;
@@ -41,8 +42,17 @@
     toggle.classList.toggle('active', enabled);
   }
   function setState(next) {
-    if (next === 'talking') talkUntil = performance.now() + 1100;
-    else baseState = next || 'idle';
+    if (next === 'talking') {
+      talkUntil = performance.now() + 1100;
+      clearTimeout(talkTimer);
+      talkTimer = setTimeout(function () {
+        if (state === 'talking' && performance.now() >= talkUntil) {
+          state = baseState;
+          if (statusEl) statusEl.textContent = t(state);
+          if (api) api.setState(state, talkUntil);
+        }
+      }, 1150);
+    } else baseState = next || 'idle';
     state = next || 'idle';
     if (statusEl) statusEl.textContent = t(state);
     if (api) api.setState(state, talkUntil);
@@ -51,7 +61,7 @@
   window.__lunaAvatarTalk = function () { setState('talking'); };
 
   function showFallback(msg, retry) {
-    stage.innerHTML = '<div class="ai-avatar3d-fallback"><div><img src="assets/luna-sparkle.png?v=20261219b176" alt="Luna"><div>' + msg + '</div>' +
+    stage.innerHTML = '<div class="ai-avatar3d-fallback"><div><img src="assets/luna-sparkle.png?v=20261219b177" alt="Luna"><div>' + msg + '</div>' +
       (retry ? '<button type="button" class="ai-btn" id="aiAvatar3dRetry" style="margin-top:14px">' + t('retry') + '</button>' : '') + '</div></div>';
     var btn = document.getElementById('aiAvatar3dRetry');
     if (btn) btn.addEventListener('click', function () { failed = false; started = false; start(); });
@@ -91,19 +101,69 @@
   if (composer && window.ResizeObserver) new ResizeObserver(syncComposerOffset).observe(composer);
   syncComposerOffset();
 
+  /* b177: Reze video loop — ovozisiz, avtomatik aylanadi.
+     Video yuklanmasa eski 3D sahna zaxira bo'lib ochiladi. */
+  function buildVideo() {
+    return new Promise(function (resolve, reject) {
+      var video = document.createElement('video');
+      video.className = 'ai-avatar3d-video';
+      video.src = 'assets/luna-reze-loop.mp4?v=20261219b177';
+      video.autoplay = true;
+      video.muted = true;
+      video.defaultMuted = true;
+      video.loop = true;
+      video.playsInline = true;
+      video.preload = 'auto';
+      video.setAttribute('muted', '');
+      video.setAttribute('playsinline', '');
+      video.setAttribute('aria-hidden', 'true');
+      video.disablePictureInPicture = true;
+      var settled = false;
+      var timer = setTimeout(function () { if (!settled) { settled = true; reject(new Error('video timeout')); } }, 9000);
+      video.addEventListener('canplay', function () {
+        if (settled) return;
+        settled = true; clearTimeout(timer);
+        stage.innerHTML = '';
+        stage.appendChild(video);
+        resolve({
+          setState: function (next) {
+            video.playbackRate = next === 'talking' ? 1.18 : next === 'thinking' ? 0.82 : 1;
+          },
+          resize: function () {},
+          resume: function () {
+            if (enabled && !document.hidden) {
+              var pr = video.play();
+              if (pr && pr.catch) pr.catch(function () {});
+            }
+          },
+          pause: function () { video.pause(); }
+        });
+      });
+      video.addEventListener('error', function () {
+        if (!settled) { settled = true; clearTimeout(timer); reject(new Error('video error')); }
+      }, true);
+      video.load();
+    });
+  }
+
   async function start() {
     if (started) { if (api) api.resume(); return; }
     started = true;
     showFallback(t('loading'), false);
-    var THREE;
     try {
-      THREE = await import('three').catch(function () { return import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'); });
-    } catch (e) {
-      failed = true; started = false; if (enabled) showFallback(t('failed'), true); return;
+      api = await buildVideo();
+    } catch (videoErr) {
+      var THREE;
+      try {
+        THREE = await import('three').catch(function () { return import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'); });
+      } catch (e) {
+        failed = true; started = false; if (enabled) showFallback(t('failed'), true); return;
+      }
+      if (!enabled) { started = false; return; }
+      try { api = build(THREE); }
+      catch (e) { failed = true; started = false; if (enabled) showFallback(t('failed'), true); return; }
     }
-    if (!enabled) { started = false; return; }
-    try { api = build(THREE); }
-    catch (e) { failed = true; started = false; if (enabled) showFallback(t('failed'), true); return; }
+    if (!enabled) { started = false; if (api) api.pause(); return; }
     failed = false;
     api.setState(state, talkUntil);
     api.resume();
