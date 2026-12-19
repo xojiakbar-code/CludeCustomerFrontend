@@ -1,4 +1,4 @@
-/* b201: telefonda real-time suhbat — tepada faqat kub, pastda qizil qo'ng'iroq tugatish tugmasi, mikrofon tugmasi yo'q, Luna o'zi tinglab/gapirib turadi; b200: eski 3D GLB/procedural zaxira butunlay olib tashlandi; b199: xira fon chetlarni to'ldiradi, Luna markazda to'liq bo'y; b198: to'liq bo'y kesilmaydigan kadr (contain); b197: bosh kesilmaydigan kadr; b196: bir xil video kadri, identity savolida 1-video; b195: mikrofon faqat tugma bosilganda; Luna band/xato holati telefonda ham ko'rinadi */
+/* b202: mikrofon ruxsati — kub bosilganda (harakat ichida) ruxsat olinadi, xato bo'lsa qotib qolmaydi, ekranni bosish qayta ochadi, eski yozuv tugamasdan yangisi ochilmaydi; b201: telefonda real-time suhbat — tepada faqat kub, pastda qizil qo'ng'iroq tugatish tugmasi, mikrofon tugmasi yo'q, Luna o'zi tinglab/gapirib turadi; b200: eski 3D GLB/procedural zaxira butunlay olib tashlandi; b199: xira fon chetlarni to'ldiradi, Luna markazda to'liq bo'y; b198: to'liq bo'y kesilmaydigan kadr (contain); b197: bosh kesilmaydigan kadr; b196: bir xil video kadri, identity savolida 1-video; b195: mikrofon faqat tugma bosilganda; Luna band/xato holati telefonda ham ko'rinadi */
 (function () {
   'use strict';
   var panel = document.getElementById('aiAvatar3d');
@@ -9,9 +9,9 @@
   if (!panel || !stage || !toggle) return;
 
   var LABELS = {
-    uz: { title: 'Luna 3D', idle: 'Tayyor', thinking: "O'ylanyapti", talking: 'Gapiryapti', hint: 'Esc — chiqish', show: "To'liq ekran anime rejimini ochish", hide: 'Anime rejimidan chiqish', loading: 'Anime sahnasi yuklanyapti...', failed: "Anime sahnasi yuklanmadi. Internetni tekshirib, qayta urining.", retry: 'Qayta urinish', voiceOn: "Ovozni o'chirish", voiceOff: 'Ovozni yoqish', mic: 'Mikrofon bilan gapirish', listening: 'Eshityapman', micNo: 'Mikrofon bu brauzerda ishlamaydi', micDenied: "Mikrofonga ruxsat berilmadi. Brauzer sozlamalaridan ruxsat bering.", micNoSpeech: 'Ovoz eshitilmadi, yana urinib ko\'ring', busy: "Luna o'ylanyapti, biroz kuting", confirmWait: 'Avval tasdiqlash kartasidagi tugmani bosing', hangup: "Qo'ng'iroqni tugatish" },
-    ru: { title: 'Luna 3D', idle: 'Готова', thinking: 'Думает', talking: 'Говорит', hint: 'Esc — выйти', show: 'Открыть полноэкранный аниме-режим', hide: 'Выйти из аниме-режима', loading: 'Аниме-сцена загружается...', failed: 'Аниме-сцена не загрузилась. Проверьте интернет и попробуйте снова.', retry: 'Повторить', voiceOn: 'Выключить голос', voiceOff: 'Включить голос', mic: 'Говорить в микрофон', listening: 'Слушаю', micNo: 'Микрофон не работает в этом браузере', micDenied: 'Нет доступа к микрофону. Разрешите его в настройках браузера.', micNoSpeech: 'Голос не услышан, попробуйте ещё раз', busy: 'Луна думает, подождите немного', confirmWait: 'Сначала нажмите кнопку на карточке подтверждения', hangup: 'Завершить звонок' },
-    en: { title: 'Luna 3D', idle: 'Ready', thinking: 'Thinking', talking: 'Talking', hint: 'Esc to exit', show: 'Open full-screen anime mode', hide: 'Exit anime mode', loading: 'Loading anime scene...', failed: 'The anime scene could not load. Check your connection and try again.', retry: 'Try again', voiceOn: 'Mute voice', voiceOff: 'Unmute voice', mic: 'Speak with microphone', listening: 'Listening', micNo: 'Microphone is not supported in this browser', micDenied: 'Microphone access was denied. Allow it in your browser settings.', micNoSpeech: 'No speech heard, please try again', busy: 'Luna is thinking, please wait', confirmWait: 'First tap a button on the confirmation card', hangup: 'End call' }
+    uz: { title: 'Luna 3D', idle: 'Tayyor', thinking: "O'ylanyapti", talking: 'Gapiryapti', hint: 'Esc — chiqish', show: "To'liq ekran anime rejimini ochish", hide: 'Anime rejimidan chiqish', loading: 'Anime sahnasi yuklanyapti...', failed: "Anime sahnasi yuklanmadi. Internetni tekshirib, qayta urining.", retry: 'Qayta urinish', voiceOn: "Ovozni o'chirish", voiceOff: 'Ovozni yoqish', mic: 'Mikrofon bilan gapirish', listening: 'Eshityapman', micNo: 'Mikrofon bu brauzerda ishlamaydi', micDenied: "Mikrofonga ruxsat berilmadi. Brauzer sozlamalaridan ruxsat bering.", micNoSpeech: 'Ovoz eshitilmadi, yana urinib ko\'ring', busy: "Luna o'ylanyapti, biroz kuting", confirmWait: 'Avval tasdiqlash kartasidagi tugmani bosing', hangup: "Qo'ng'iroqni tugatish", micTap: "Mikrofon ochilmadi. Ekranni bir marta bosing — Luna tinglay boshlaydi.", micBusy: "Mikrofon band ekan, qayta urinayapman..." },
+    ru: { title: 'Luna 3D', idle: 'Готова', thinking: 'Думает', talking: 'Говорит', hint: 'Esc — выйти', show: 'Открыть полноэкранный аниме-режим', hide: 'Выйти из аниме-режима', loading: 'Аниме-сцена загружается...', failed: 'Аниме-сцена не загрузилась. Проверьте интернет и попробуйте снова.', retry: 'Повторить', voiceOn: 'Выключить голос', voiceOff: 'Включить голос', mic: 'Говорить в микрофон', listening: 'Слушаю', micNo: 'Микрофон не работает в этом браузере', micDenied: 'Нет доступа к микрофону. Разрешите его в настройках браузера.', micNoSpeech: 'Голос не услышан, попробуйте ещё раз', busy: 'Луна думает, подождите немного', confirmWait: 'Сначала нажмите кнопку на карточке подтверждения', hangup: 'Завершить звонок', micTap: 'Микрофон не открылся. Коснитесь экрана один раз — Луна начнёт слушать.', micBusy: 'Микрофон занят, пробую ещё раз...' },
+    en: { title: 'Luna 3D', idle: 'Ready', thinking: 'Thinking', talking: 'Talking', hint: 'Esc to exit', show: 'Open full-screen anime mode', hide: 'Exit anime mode', loading: 'Loading anime scene...', failed: 'The anime scene could not load. Check your connection and try again.', retry: 'Try again', voiceOn: 'Mute voice', voiceOff: 'Unmute voice', mic: 'Speak with microphone', listening: 'Listening', micNo: 'Microphone is not supported in this browser', micDenied: 'Microphone access was denied. Allow it in your browser settings.', micNoSpeech: 'No speech heard, please try again', busy: 'Luna is thinking, please wait', confirmWait: 'First tap a button on the confirmation card', hangup: 'End call', micTap: 'Microphone did not open. Tap the screen once — Luna will start listening.', micBusy: 'Microphone is busy, retrying...' }
   };
   function lang() {
     var l = (window.I18N && I18N.currentLanguage) || localStorage.getItem('admin-language') || document.documentElement.lang || 'uz';
@@ -423,10 +423,55 @@
   }
   var recognition = null, micSeq = 0, micTimer = 0;
   var micDenied = false;
+  var micRetryCount = 0;      /* b202: ruxsat/band xatosida cheklangan qayta urinish */
+  var micLangIdx = 0;         /* b202: uz-UZ ishlamasa ru-RU, keyin en-US */
+  var micStoppingUntil = 0;   /* b202: eski yozuv yopilmasdan yangisi ochilmaydi */
+  var micTapArmed = false;    /* b202: ekranni bosish mikrofonni qayta ochadi */
+  function micLangs() {
+    return lang() === 'ru' ? ['ru-RU', 'en-US'] : lang() === 'en' ? ['en-US', 'ru-RU'] : ['uz-UZ', 'ru-RU', 'en-US'];
+  }
+  /* Ruxsat keyin berilsa (sozlamalardan) o'zi sezib tinglashni davom ettiradi */
+  try {
+    if (navigator.permissions && navigator.permissions.query) {
+      navigator.permissions.query({ name: 'microphone' }).then(function (perm) {
+        perm.onchange = function () {
+          if (perm.state === 'granted') { micDenied = false; micRetryCount = 0; hideNotice(); scheduleAutoListen(400); }
+        };
+      }).catch(function () {});
+    }
+  } catch (e) {}
+  /* b202: Kub bosilgan harakat ichida mikrofon ruxsatini olamiz.
+     Ilgari tinglash salom videosidan keyin, harakatsiz boshlanardi —
+     Android Chrome ruxsat berilgan bo'lsa ham 'not-allowed' qaytarib,
+     xato qotib qolardi (telefonda qayta bosadigan mikrofon tugmasi yo'q). */
+  function primeMicPermission() {
+    if (!isPhoneAnime()) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      try { stream.getTracks().forEach(function (tr) { tr.stop(); }); } catch (e) {}
+      micDenied = false; micRetryCount = 0; hideNotice();
+      scheduleAutoListen(700);
+    }).catch(function () { armMicTap(); });
+  }
+  /* Xato qotib qolmaydi: ekranni bir marta bosish (harakat ichida)
+     mikrofonni qayta ochadi. Qizil tugma/kub bosilishi bunga kirmaydi. */
+  function armMicTap() {
+    if (micTapArmed) return;
+    micTapArmed = true;
+    document.addEventListener('pointerdown', function handler(e) {
+      if (e.target && e.target.closest && e.target.closest('#aiLunaHangupBtn,#aiAvatar3dToggle')) return;
+      micTapArmed = false;
+      document.removeEventListener('pointerdown', handler, true);
+      if (!enabled || !callActive || speaking || greetingActive || busyThinking) return;
+      micDenied = false; micRetryCount = 0; hideNotice();
+      startMic(true);
+    }, true);
+  }
   function stopMic(silent) {
     micSeq++;
     clearTimeout(micTimer);
     var rec = recognition; recognition = null;
+    if (rec) micStoppingUntil = Date.now() + 500;
     var was = listening; listening = false;
     if (rec) { try { rec.onresult = rec.onend = rec.onerror = rec.onstart = null; } catch (e) {}
       try { rec.abort(); } catch (e) {}
@@ -440,6 +485,7 @@
     var sendBtn = document.getElementById('aiSend');
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!input || listening || recognition) return;
+    if (Date.now() < micStoppingUntil) { if (auto) scheduleAutoListen(550); return; }
     /* Luna band paytda mic ochilmaydi: aks holda yozuv tugashi Stop
        tugmasini bosib generatsiyani/tasdiqni bekor qilib yuborardi */
     if (auto && (speaking || greetingActive)) return;
@@ -453,12 +499,15 @@
     stopSpeech();
     var mySeq = ++micSeq;
     var rec = new SR(); recognition = rec;
-    rec.lang = lang() === 'ru' ? 'ru-RU' : lang() === 'en' ? 'en-US' : 'uz-UZ';
+    var langs = micLangs();
+    rec.lang = langs[Math.min(micLangIdx, langs.length - 1)];
     rec.interimResults = true;
     rec.continuous = false;
     rec.maxAlternatives = 1;
-    var finalText = '', sent = false;
-    rec.onstart = function () { if (mySeq === micSeq) { listening = true; refreshLabels(); } };
+    var finalText = '', sent = false, pendingErr = '', finished = false;
+    rec.onstart = function () {
+      if (mySeq === micSeq) { listening = true; micDenied = false; micRetryCount = 0; hideNotice(); refreshLabels(); }
+    };
     rec.onresult = function (ev) {
       if (mySeq !== micSeq) return;
       var interim = '';
@@ -469,33 +518,69 @@
       input.value = (finalText + interim).trim();
       input.dispatchEvent(new Event('input', { bubbles: true }));
     };
-    rec.onend = function () {
-      if (mySeq !== micSeq) return;
-      recognition = null; listening = false; clearTimeout(micTimer); refreshLabels();
+    /* b202: onerror dan keyin ham onend keladi — ikkalasi bitta finish
+       orqali o'tadi. Ilgari onerror recognition'ni darhol bo'shatib,
+       eski yozuv yopilmasdan yangisi ochilar va Chrome yana
+       'not-allowed' berardi; xato esa micDenied bilan qotib qolardi. */
+    function finishRec() {
+      if (finished || mySeq !== micSeq) return;
+      finished = true;
+      recognition = null; listening = false; clearTimeout(micTimer);
+      micStoppingUntil = Date.now() + 350;
+      refreshLabels();
       if (statusEl) statusEl.textContent = t(state);
       if (enabled && finalText.trim() && sendBtn && !sent && !sendBtn.classList.contains('stop')) {
         sent = true;
         sendBtn.click();
-      } else if (enabled && finalText.trim() && sendBtn && sendBtn.classList.contains('stop')) {
-        /* Yozuv paytida Luna band bo'lib qoldi — Stop bosilmaydi, matn saqlanadi */
-        showNotice(confirmPending() ? t('confirmWait') : t('busy'));
-      } else if (enabled && !finalText.trim()) {
-        input.value = '';
-        scheduleAutoListen(500); /* jimlik — suhbat davom etadi */
-      }
-    };
-    rec.onerror = function (ev) {
-      if (mySeq !== micSeq) return;
-      recognition = null; listening = false; clearTimeout(micTimer); refreshLabels();
-      if (statusEl) statusEl.textContent = t(state);
-      var err = ev && ev.error;
-      if (err === 'not-allowed' || err === 'service-not-allowed' || err === 'audio-capture') {
-        micDenied = true;
-        showNotice(t('micDenied'), 8000);
         return;
       }
-      if (err === 'no-speech') { if (auto) scheduleAutoListen(400); else showNotice(t('micNoSpeech')); return; }
-      if (auto && err !== 'aborted') scheduleAutoListen(1500);
+      if (enabled && finalText.trim() && sendBtn && sendBtn.classList.contains('stop')) {
+        showNotice(confirmPending() ? t('confirmWait') : t('busy'));
+        return;
+      }
+      if (!enabled) return;
+      var err = pendingErr;
+      if (err === 'not-allowed' || err === 'service-not-allowed') {
+        /* Ruxsat aslida berilgan bo'lishi mumkin (harakatsiz ochilish /
+           eski yozuv bilan to'qnashuv) — avval o'zi qayta urinadi,
+           bo'lmasa ekranni bosish ochadi. Qotib qolmaydi. */
+        if (auto && callActive && micRetryCount < 2) {
+          micRetryCount++;
+          scheduleAutoListen(1400);
+        } else {
+          micDenied = true;
+          showNotice(t('micTap'), 12000);
+          armMicTap();
+        }
+        return;
+      }
+      if (err === 'audio-capture') {
+        if (auto && callActive && micRetryCount < 3) {
+          micRetryCount++;
+          showNotice(t('micBusy'), 4000);
+          scheduleAutoListen(1600);
+        } else { showNotice(t('micTap'), 12000); armMicTap(); }
+        return;
+      }
+      if (err === 'language-not-supported') {
+        if (micLangIdx < micLangs().length - 1) { micLangIdx++; scheduleAutoListen(450); }
+        else if (auto) scheduleAutoListen(2000);
+        return;
+      }
+      if (err === 'no-speech') { if (auto) scheduleAutoListen(450); else showNotice(t('micNoSpeech')); return; }
+      if (err === 'network') { if (auto && callActive) scheduleAutoListen(2200); return; }
+      if (err && err !== 'aborted') { if (auto && callActive) scheduleAutoListen(1600); return; }
+      if (!finalText.trim()) {
+        input.value = '';
+        scheduleAutoListen(550); /* jimlik — suhbat davom etadi */
+      }
+    }
+    rec.onend = finishRec;
+    rec.onerror = function (ev) {
+      if (mySeq !== micSeq) return;
+      pendingErr = (ev && ev.error) || '';
+      /* onend kelmasa ham qotib qolmasin */
+      setTimeout(finishRec, 1200);
     };
     try {
       rec.start(); listening = true; refreshLabels();
@@ -505,6 +590,9 @@
       }, 30000);
     } catch (e) {
       recognition = null; listening = false; refreshLabels();
+      micStoppingUntil = Date.now() + 500;
+      if (auto && callActive && micRetryCount < 2) { micRetryCount++; scheduleAutoListen(1400); }
+      else if (callActive) { showNotice(t('micTap'), 12000); armMicTap(); }
     }
   }
   function setupMic() {
@@ -596,7 +684,7 @@
     if (enabled) {
       voiceOn = true;
       try { localStorage.setItem('cludeLunaVoice', 'on'); } catch (e) {}
-      micDenied = false;
+      micDenied = false; micRetryCount = 0; micLangIdx = 0;
       callActive = isPhoneAnime(); /* telefonda qo'ng'iroq boshlanadi */
       start(); scrollMessages();
       /* Salom: video asl ovozi bilan, keyin o'zi tinglaydi (real-time) */
@@ -609,6 +697,7 @@
   toggle.addEventListener('click', function () {
     window.__lunaPrimeVoice();
     enabled = !enabled;
+    if (enabled) primeMicPermission(); /* harakat ichida ruxsat olinadi */
     applyEnabled();
   });
   document.addEventListener('keydown', function (e) {
