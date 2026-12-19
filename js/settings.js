@@ -233,7 +233,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (el && document.activeElement !== el) el.value = value;
         };
         setIfNotFocused('settingsName', user.fullName || '');
-        setIfNotFocused('settingsPhone', user.phone || '');
+        mountSettingsPhone(user.phone || '');
         setIfNotFocused('settingsSchool', centerNameOf(user));
         document.getElementById('profileNameDisplay').textContent = user.fullName || '-';
         document.getElementById('profileEmailDisplay').textContent = user.email || '-';
@@ -713,6 +713,27 @@ function showBrandMessage(msg, type) {
     setTimeout(() => { div.style.display = 'none'; }, 4000);
 }
 
+// Profil telefoni: student/teacher/staff dagi kabi davlat kodi tanlagichi.
+// Fon yangilanishi yozilayotgan raqamni bosib ketmaydi.
+function mountSettingsPhone(value) {
+    const mount = document.getElementById('settingsPhoneMount');
+    if (!mount || typeof CountryPhone === 'undefined') return;
+    const box = mount.querySelector('[data-cp-box="settingsPhone"]');
+    if (box) {
+        if (box.contains(document.activeElement) || box.classList.contains('open') || box.dataset.dirty) return;
+        const cur = CountryPhone.value(document, 'settingsPhone').replace(/\D/g, '');
+        const next = String(value || '').replace(/\D/g, '');
+        if (cur === next) return;
+    }
+    mount.innerHTML = CountryPhone.html('settingsPhone', value || '');
+    CountryPhone.init(document, 'settingsPhone');
+    const input = mount.querySelector('[data-cp-input]');
+    if (input) input.addEventListener('input', () => {
+        const b = mount.querySelector('[data-cp-box="settingsPhone"]');
+        if (b) b.dataset.dirty = '1';
+    });
+}
+
 // ============================================================
 // LOAD SETTINGS (Profil + Brend)
 // ============================================================
@@ -727,7 +748,7 @@ function loadSettings() {
             if (el && document.activeElement !== el) el.value = value;
         };
         setIfNotFocused('settingsName', user.fullName || '');
-        setIfNotFocused('settingsPhone', user.phone || '');
+        mountSettingsPhone(user.phone || '');
         setIfNotFocused('settingsSchool', centerNameOf(user));
         document.getElementById('profileNameDisplay').textContent = user.fullName || '-';
         document.getElementById('profileEmailDisplay').textContent = user.email || '-';
@@ -820,7 +841,7 @@ function updateThemeUI() {
 async function saveProfile(e) {
     e.preventDefault();
     const fullName = document.getElementById('settingsName').value.trim();
-    const phone = document.getElementById('settingsPhone').value.trim();
+    const phone = (typeof CountryPhone !== 'undefined' ? CountryPhone.value(document, 'settingsPhone') : (document.getElementById('settingsPhone')?.value || '')).trim();
     const schoolName = document.getElementById('settingsSchool').value.trim();
     if (!fullName) return showProfileMessage('To\'liq ism majburiy!', 'error');
 
