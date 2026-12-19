@@ -104,7 +104,10 @@ body.luna-anime-mode .ai-attach-row{position:relative;z-index:2}
 @media(prefers-reduced-motion:reduce){body.luna-anime-mode .ai-messages{scroll-behavior:auto}}
 
 /* b178: ovoz tugmasi, mikrofon, har xil kadr */
-.ai-avatar3d-video{transition:transform 1.6s ease}
+/* b184: 1-video salom, 2-video qimirlamaydigan still idle (ustma-ust) */
+.ai-avatar3d-video{transition:none}
+body.luna-anime-mode .ai-avatar3d-video-idle{z-index:0}
+body.luna-anime-mode .ai-avatar3d-video-greet{z-index:1}
 .ai-avatar3d-voice{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:1px solid rgba(255,255,255,.24);border-radius:999px;background:rgba(10,10,16,.38);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;cursor:pointer;pointer-events:auto}
 .ai-avatar3d-voice.off{opacity:.55}
 .ai-avatar3d-voice.off .vw{display:none}
