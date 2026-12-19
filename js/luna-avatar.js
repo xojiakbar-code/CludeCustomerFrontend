@@ -1,4 +1,4 @@
-/* b206: NotReadableError — bitta getUserMedia (navbat+generation), salom/TTS ovozi paytida oqim ochiq turmaydi, recorder clone oqimda, clone faqat onstop dan keyin yopiladi, AudioContext qayta ishlatiladi, xatoda constraints yengillashib qayta urinadi; b205: telefon auto-listen faqat MediaRecorder+server STT (SpeechRecognition qayta ochilib kubni qizil/oq miltillatmaydi), mikrofon oqimi suhbat davomida bitta, VAD ovozga moslashib ketmaydi, jim yozuv ham tekshiruv uchun serverga boradi; b204: telefonda holat/xato doim ko‘rinadi, VAD sezgir, qotish watchdog; b203: PWA ichida SpeechRecognition ishlamasa MediaRecorder + server STT (/api/stt), sahna yuklanishi qotmaydi (kadr darhol ko'rinadi); b202: mikrofon ruxsati — kub bosilganda (harakat ichida) ruxsat olinadi, xato bo'lsa qotib qolmaydi, ekranni bosish qayta ochadi, eski yozuv tugamasdan yangisi ochilmaydi; b201: telefonda real-time suhbat — tepada faqat kub, pastda qizil qo'ng'iroq tugatish tugmasi, mikrofon tugmasi yo'q, Luna o'zi tinglab/gapirib turadi; b200: eski 3D GLB/procedural zaxira butunlay olib tashlandi; b199: xira fon chetlarni to'ldiradi, Luna markazda to'liq bo'y; b198: to'liq bo'y kesilmaydigan kadr (contain); b197: bosh kesilmaydigan kadr; b196: bir xil video kadri, identity savolida 1-video; b195: mikrofon faqat tugma bosilganda; Luna band/xato holati telefonda ham ko'rinadi */
+/* b207: NotReadableError chuqur tuzatish — holatda versiya ko'rinadi (b207), eski SW/kesh tozalanadi, mikrofon oldidan video/TTS pauza, har audio qurilma alohida sinaladi, bo'lmasa SpeechRecognition zaxira yo'li; b206: NotReadableError — bitta getUserMedia (navbat+generation), salom/TTS ovozi paytida oqim ochiq turmaydi, recorder clone oqimda, clone faqat onstop dan keyin yopiladi, AudioContext qayta ishlatiladi, xatoda constraints yengillashib qayta urinadi; b205: telefon auto-listen faqat MediaRecorder+server STT (SpeechRecognition qayta ochilib kubni qizil/oq miltillatmaydi), mikrofon oqimi suhbat davomida bitta, VAD ovozga moslashib ketmaydi, jim yozuv ham tekshiruv uchun serverga boradi; b204: telefonda holat/xato doim ko‘rinadi, VAD sezgir, qotish watchdog; b203: PWA ichida SpeechRecognition ishlamasa MediaRecorder + server STT (/api/stt), sahna yuklanishi qotmaydi (kadr darhol ko'rinadi); b202: mikrofon ruxsati — kub bosilganda (harakat ichida) ruxsat olinadi, xato bo'lsa qotib qolmaydi, ekranni bosish qayta ochadi, eski yozuv tugamasdan yangisi ochilmaydi; b201: telefonda real-time suhbat — tepada faqat kub, pastda qizil qo'ng'iroq tugatish tugmasi, mikrofon tugmasi yo'q, Luna o'zi tinglab/gapirib turadi; b200: eski 3D GLB/procedural zaxira butunlay olib tashlandi; b199: xira fon chetlarni to'ldiradi, Luna markazda to'liq bo'y; b198: to'liq bo'y kesilmaydigan kadr (contain); b197: bosh kesilmaydigan kadr; b196: bir xil video kadri, identity savolida 1-video; b195: mikrofon faqat tugma bosilganda; Luna band/xato holati telefonda ham ko'rinadi */
 (function () {
   'use strict';
   var panel = document.getElementById('aiAvatar3d');
@@ -27,6 +27,17 @@
   var talkTimer = 0;
   var started = false;
   var failed = false;
+  /* b207: eski service worker/kesh eski JSni ushlab qolmasin */
+  try {
+    if (localStorage.getItem('cludeLunaBuild') !== 'b207') {
+      localStorage.setItem('cludeLunaBuild','b207');
+      var hadController = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
+      var jobs=[];
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister();}));}));
+      if (window.caches && caches.keys) jobs.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k);}));}));
+      if (jobs.length) Promise.all(jobs).then(function(){ if(hadController) location.reload(); }).catch(function(){});
+    }
+  } catch(e) {}
   var api = null;
   var voiceOn = true;
   try { voiceOn = localStorage.getItem('cludeLunaVoice') !== 'off'; } catch (e) {}
@@ -38,7 +49,7 @@
   var identityTurn = false;
   var callStatusText = '', callStatusTimer = 0, lastVoiceError = '';
   function setCallStatus(text, sticky) {
-    callStatusText = text || '';
+    callStatusText = text ? (text + ' • b207') : '';
     var el = document.getElementById('aiLunaCallStatus');
     if (el) { el.textContent = callStatusText; el.classList.toggle('show', !!(enabled && callActive && callStatusText)); }
     clearTimeout(callStatusTimer);
@@ -479,8 +490,11 @@
     /* b206: NotReadableError ko'pincha constraints/audio-focus to'qnashuvidan.
        Tartib: sifatli (ideal) -> oddiy audio:true -> ishlovsiz.
        Har urinish orasida pauza: oldingi oqim Androidda to'liq yopilishi kerak. */
+    /* b207: mikrofon ochilishidan oldin ovoz chiqarayotgan hamma narsa pauza —
+       Androidda video/TTS audio-focusi mikrofonni NotReadableError qiladi */
+    try { document.querySelectorAll('video,audio').forEach(function(v){ if(!v.muted){ try{v.pause();}catch(e){} } }); } catch(e) {}
+    try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch(e) {}
     var attempts = [
-      { audio: { echoCancellation: { ideal: true }, noiseSuppression: { ideal: true }, autoGainControl: { ideal: true } } },
       { audio: true },
       { audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }
     ];
@@ -489,10 +503,13 @@
         var name = String(err && err.name || '');
         var retryable = name === 'NotReadableError' || name === 'AbortError' || name === 'OverconstrainedError' || name === 'TrackStartError';
         if (!retryable || i >= attempts.length - 1) throw err;
-        return new Promise(function (res) { setTimeout(res, 650); }).then(function () { return tryAt(i + 1); });
+        return new Promise(function (res) { setTimeout(res, 1400); }).then(function () { return tryAt(i + 1); });
       });
     }
-    micStreamPromise = tryAt(0).then(function (stream) {
+    micStreamPromise = (navigator.mediaDevices.enumerateDevices ? navigator.mediaDevices.enumerateDevices().catch(function(){return [];}) : Promise.resolve([])).then(function(devs){
+      (devs||[]).filter(function(d){return d.kind==='audioinput' && d.deviceId;}).forEach(function(d){ attempts.push({audio:{deviceId:{exact:d.deviceId}}}); });
+      return tryAt(0);
+    }).then(function (stream) {
       micStreamPromise = null;
       if (gen !== micStreamGen) { stopStreamTracks(stream); throw new Error('mic_released'); }
       micStream = stream;
@@ -589,7 +606,7 @@
     /* b203: o'rnatilgan PWA/TWA ichida SpeechRecognition yo'q yoki
        ruxsat berilgan bo'lsa ham 'service-not-allowed' beradi —
        u yerda darhol yozib server STT ishlatiladi. */
-    if (!SR || useRecorder || (auto && isPhoneAnime())) { startRecorder(auto); return; } /* b205: telefonda SR loopi yo'q */
+    if (!SR || useRecorder || (auto && isPhoneAnime() && !window.__lunaSrFallback)) { startRecorder(auto); return; } /* b205: telefonda SR loopi yo'q */
     hideNotice();
     stopSpeech();
     var mySeq = ++micSeq;
@@ -601,7 +618,7 @@
     rec.maxAlternatives = 1;
     var finalText = '', sent = false, pendingErr = '', finished = false;
     rec.onstart = function () {
-      if (mySeq === micSeq) { listening = true; micDenied = false; micRetryCount = 0; hideNotice(); setCallStatus(t('speakNow'), true); refreshLabels(); }
+      if (mySeq === micSeq) { listening = true; micDenied = false; micRetryCount = 0; window.__lunaSrFallback=false; hideNotice(); setCallStatus(t('speakNow'), true); refreshLabels(); }
     };
     rec.onresult = function (ev) {
       if (mySeq !== micSeq) return;
@@ -858,9 +875,14 @@
       if (mySeq !== micSeq) return;
       lastVoiceError=String(err&&err.name||err||'mic'); listening = false; refreshLabels(); setCallStatus(t('sttError')+': '+lastVoiceError, true);
       if (lastVoiceError === 'mic_released') { scheduleAutoListen(600); return; }
-      if (auto && callActive && micRetryCount < 4) {
-        micRetryCount++; releaseMicStream(); /* stale oqim qolmasin */
-        scheduleAutoListen(900 + micRetryCount * 700);
+      if (auto && callActive && micRetryCount < 2) {
+        micRetryCount++; releaseMicStream();
+        scheduleAutoListen(1500 + micRetryCount * 1200);
+      } else if (auto && callActive && (window.SpeechRecognition || window.webkitSpeechRecognition) && !window.__lunaSrFallback) {
+        /* b207: getUserMedia yo'li band bo'lsa nutq xizmati boshqa yo'l bilan ochadi */
+        window.__lunaSrFallback = true; useRecorder = false; micRetryCount = 0; releaseMicStream();
+        setCallStatus(t('micBusy'), true);
+        setTimeout(function(){ if(enabled && callActive && !listening) startMic(true); }, 1800);
       }
       else { showNotice(t('micTap'), 12000); armMicTap(); }
     });
@@ -938,7 +960,7 @@
   setupMic(); setupVoiceBtn(); setupHangup();
 
   function showFallback(msg, retry) {
-    stage.innerHTML = '<div class="ai-avatar3d-fallback"><div><img src="assets/luna-sparkle.png?v=20261219b206" alt="Luna"><div>' + msg + '</div>' +
+    stage.innerHTML = '<div class="ai-avatar3d-fallback"><div><img src="assets/luna-sparkle.png?v=20261219b207" alt="Luna"><div>' + msg + '</div>' +
       (retry ? '<button type="button" class="ai-btn" id="aiAvatar3dRetry" style="margin-top:14px">' + t('retry') + '</button>' : '') + '</div></div>';
     var btn = document.getElementById('aiAvatar3dRetry');
     if (btn) btn.addEventListener('click', function () { failed = false; started = false; start(); });
@@ -1031,9 +1053,9 @@
         v.load();
       });
     }
-    var greetVideo = makeVideo('assets/luna-reze-voice.mp4?v=20261219b206', 'ai-avatar3d-video-greet');
-    var talkVideo = makeVideo('assets/luna-reze-talking.mp4?v=20261219b206', 'ai-avatar3d-video-talk');
-    var idleVideo = makeVideo('assets/luna-reze-idle-still.mp4?v=20261219b206', 'ai-avatar3d-video-idle');
+    var greetVideo = makeVideo('assets/luna-reze-voice.mp4?v=20261219b207', 'ai-avatar3d-video-greet');
+    var talkVideo = makeVideo('assets/luna-reze-talking.mp4?v=20261219b207', 'ai-avatar3d-video-talk');
+    var idleVideo = makeVideo('assets/luna-reze-idle-still.mp4?v=20261219b207', 'ai-avatar3d-video-idle');
     talkVideo.loop = true;
     idleVideo.loop = true;
     idleVideo.autoplay = true;
@@ -1066,8 +1088,8 @@
     stage.innerHTML = '';
     talkVideo.style.visibility = 'hidden';
     greetVideo.style.visibility = 'hidden';
-    idleVideo.poster = 'assets/luna-reze-poster.jpg?v=20261219b206';
-    greetVideo.poster = 'assets/luna-reze-poster.jpg?v=20261219b206';
+    idleVideo.poster = 'assets/luna-reze-poster.jpg?v=20261219b207';
+    greetVideo.poster = 'assets/luna-reze-poster.jpg?v=20261219b207';
     stage.appendChild(idleBg); stage.appendChild(idleVideo);
     stage.appendChild(talkBg); stage.appendChild(talkVideo);
     stage.appendChild(greetBg); stage.appendChild(greetVideo);
