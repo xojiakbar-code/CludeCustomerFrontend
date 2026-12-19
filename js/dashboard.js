@@ -445,8 +445,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
                 if (dashboardChart.options?.plugins?.legend?.labels) {
                     dashboardChart.options.plugins.legend.labels.color = isDark ? '#ffffff' : '#1c1c1e';
-                    dashboardChart.update('none');
                 }
+                // Pie bo'laklari orasidagi chiziq ham tema bilan almashadi
+                const ds = dashboardChart.data?.datasets?.[0];
+                if (ds) ds.borderColor = isDark ? '#1c1c1e' : '#ffffff';
+                dashboardChart.update('none');
             }
         }
     });

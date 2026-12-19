@@ -88,11 +88,11 @@ img, video, canvas, svg { max-width: 100%; }
         color: var(--text-primary); font-size: 20px !important; cursor: pointer;
     }
     .top-header .menu-toggle i { font-size: 20px !important; line-height: 1; }
-    /* back arrow stays, smaller than hamburger */
+    /* back arrow: profile headerdagi yagona chap tugma, boshqalar kabi 40px */
     html body .app-container .main-content .top-header .back-button {
         display: inline-flex !important; align-items: center; justify-content: center;
-        width: 32px !important; height: 40px !important;
-        min-width: 32px !important; flex: 0 0 32px;
+        width: 40px !important; height: 40px !important;
+        min-width: 40px !important; flex: 0 0 40px;
         padding: 0 !important; margin: 0;
         background: transparent !important; border: none !important;
         box-shadow: none !important; color: var(--text-primary);
