@@ -205,10 +205,10 @@ html[data-theme="light"] body.luna-anime-mode .ai-luna-notice.show{border-color:
   body.luna-anime-mode .ai-luna-notice.show{margin-bottom:12px;text-align:center}
 }
 
-/* b196: barcha videolar bir xil kadr (talking asset salom kadri bilan
-   o'lcham/pozitsiya bo'yicha moslashtirildi); yozish joyi chap panel
-   pastida aniq joylashadi, xabarlar uning ustiga chiqmaydi. */
-body.luna-anime-mode .ai-avatar3d-video{object-fit:cover!important;object-position:center center!important}
+/* b197: barcha videolar bir xil kadr, lekin cover kesishi tepaga
+   tekislanadi — keng ekranda ham Luna boshi kesilmaydi (markazga
+   tekislash b196 da boshni kesib qo'ygan edi). */
+body.luna-anime-mode .ai-avatar3d-video{object-fit:cover!important;object-position:center top!important}
 body.luna-anime-mode .ai-messages{bottom:var(--luna-messages-bottom,96px);padding-bottom:18px}
 body.luna-anime-mode .ai-composer{bottom:0;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,transparent,rgba(8,8,13,.88) 28%)}
 html[data-theme="light"] body.luna-anime-mode .ai-composer{background:linear-gradient(180deg,transparent,rgba(255,255,255,.88) 28%)}
