@@ -71,12 +71,12 @@
     }
 })();
 
-/* b228: Yangi yil qori (js/snow.js) — barcha sahifalarda, xarita ham */
+/* b231: Yangi yil qori (js/snow.js) — barcha sahifalarda, xarita ham */
 (function () {
     'use strict';
     if (document.querySelector('script[src*="js/snow.js"]')) return;
     var s = document.createElement('script');
-    s.src = 'js/snow.js?v=20261219b230';
+    s.src = 'js/snow.js?v=20261219b231';
     s.defer = true;
     document.body.appendChild(s);
 })();

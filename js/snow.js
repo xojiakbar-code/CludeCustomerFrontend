@@ -1,5 +1,7 @@
-/* b230: yengil Yangi yil qori — panellar tepasida yupqa uyum, scroll bilan real vaqtda harakatlanadi.
-   Qor ustiga hover/bosilsa uyum tushib yo'qoladi, keyin sekin qayta to'planadi. */
+/* b231: chiroyli Yangi yil qori — faqat yog'adi, kartalar ustida to'planmaydi.
+   Uch qatlam chuqurlik: uzoqdagi mayda xira, o'rtadagi, yaqindagi yirik yumshoq
+   parchalar; ba'zilari kristall shaklida aylanadi va yaltiraydi. Pastda juda
+   yengil yorug'lik chizig'i bor, uyum o'smaydi. */
 (function () {
     'use strict';
     if (window.__cludeSnow) return;
@@ -16,252 +18,135 @@
     document.body.appendChild(canvas);
     var ctx = canvas.getContext('2d');
 
-    var W = 0, H = 0, flakes = [], chunks = [], raf = 0, last = 0;
-    var STEP = 4, ground = [], maxGround = 12;
-    var surfaceEls = [], surfaceTimer = 0, rects = [];
-    var states = new WeakMap();
-    var pointer = null;
+    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var W = 0, H = 0, flakes = [], raf = 0, last = 0, elapsed = 0;
 
-    function stateFor(el) {
-        var st = states.get(el);
-        if (!st) {
-            st = { seed: Math.random() * 100, amount: 0.3 + Math.random() * 0.15, regrowAt: 0 };
-            states.set(el, st);
-        }
-        return st;
-    }
-    function groundAt(x) {
-        if (!ground.length) return 0;
-        var i = Math.max(0, Math.min(ground.length - 1, Math.round(x / STEP)));
-        return ground[i];
-    }
-    function addSnow(x, amount) {
-        var c = Math.round(x / STEP);
-        for (var d = -2; d <= 2; d++) {
-            var i = c + d;
-            if (i < 0 || i >= ground.length) continue;
-            ground[i] = Math.min(maxGround, ground[i] + amount * (1 - Math.abs(d) / 3));
-        }
+    function spawn(anywhere) {
+        /* depth: 0 = uzoq (mayda, sekin, xira), 1 = yaqin (yirik, tezroq, yorqin) */
+        var depth = Math.pow(Math.random(), 1.35);
+        return {
+            x: Math.random() * (W + 40) - 20,
+            y: anywhere ? Math.random() * Math.max(1, H) : -8 - Math.random() * 24,
+            depth: depth,
+            r: 0.7 + depth * 2.3 + Math.random() * 0.5,
+            vy: (11 + depth * 26) * (0.75 + Math.random() * 0.5),
+            sway: Math.random() * Math.PI * 2,
+            swaySpeed: 0.35 + Math.random() * 0.75,
+            swayAmp: 5 + depth * 13,
+            alpha: 0.22 + depth * 0.58,
+            crystal: depth > 0.72 && Math.random() < 0.4,
+            rot: Math.random() * Math.PI,
+            rotSpeed: (Math.random() - 0.5) * 0.7,
+            twinkle: Math.random() * Math.PI * 2,
+            twinkleSpeed: 0.8 + Math.random() * 1.8
+        };
     }
 
-    function collectSurfaces() {
-        /* Faqat katta panellar/kartalar — har tugma/input ustida qor bo'lmaydi */
-        var els = document.querySelectorAll('.modal-content,.modal-dialog,.login-card,.auth-card,.card,.stat-card,.sidebar,.topbar,.header,header,.panel,.table-card,.schedule-card');
-        var found = [], seen = [];
-        for (var i = 0; i < els.length && found.length < 70; i++) {
-            var el = els[i];
-            var r = el.getBoundingClientRect();
-            if (r.width < 90 || r.height < 34) continue;
-            var st = window.getComputedStyle(el);
-            if (st.display === 'none' || st.visibility === 'hidden' || Number(st.opacity) === 0) continue;
-            var dup = false;
-            for (var j = 0; j < seen.length; j++) {
-                var q = seen[j];
-                if (Math.abs(q.left - r.left) < 8 && Math.abs(q.top - r.top) < 8 && Math.abs(q.width - r.width) < 16) { dup = true; break; }
-            }
-            if (dup) continue;
-            seen.push(r);
-            found.push(el);
-            stateFor(el);
-        }
-        surfaceEls = found;
-    }
-    function scheduleSurfaces() {
-        clearTimeout(surfaceTimer);
-        surfaceTimer = setTimeout(collectSurfaces, 250);
-    }
-    /* Har kadrda jonli rect — scroll paytida qor panel bilan teng harakatlanadi */
-    function liveRects() {
-        var out = [];
-        for (var i = 0; i < surfaceEls.length; i++) {
-            var el = surfaceEls[i];
-            if (!el.isConnected) continue;
-            var r = el.getBoundingClientRect();
-            if (r.width < 90 || r.height < 34 || r.bottom < -8 || r.top > H + 8 || r.right < 0 || r.left > W) continue;
-            out.push({ el: el, x: r.left, y: r.top, w: r.width, h: r.height, st: stateFor(el) });
-        }
-        return out;
-    }
-    function capHeight(st) { return 5 * st.amount; }
-
-    function knockOff(su) {
-        var st = su.st;
-        if (st.amount < 0.08) return;
-        var n = Math.max(6, Math.min(22, Math.round(su.w / 22)));
-        for (var i = 0; i < n; i++) {
-            chunks.push({
-                x: su.x + 6 + Math.random() * Math.max(1, su.w - 12),
-                y: su.y - capHeight(st) + Math.random() * 3,
-                vx: (Math.random() - 0.5) * 36,
-                vy: 12 + Math.random() * 42,
-                r: 1.2 + Math.random() * 2.6,
-                alpha: 0.95
-            });
-        }
-        st.amount = 0;
-        st.regrowAt = performance.now() + 2500;
-    }
-    function pointerHit() {
-        if (!pointer) return;
-        for (var i = 0; i < rects.length; i++) {
-            var su = rects[i], cap = capHeight(su.st);
-            if (pointer.x >= su.x + 4 && pointer.x <= su.x + su.w - 4 &&
-                pointer.y >= su.y - cap - 3 && pointer.y <= su.y + 4) {
-                knockOff(su);
-            }
-        }
-        pointer = null;
-    }
-
-    function drawCaps(dark, dt, now) {
-        for (var i = 0; i < rects.length; i++) {
-            var su = rects[i], st = su.st;
-            /* Sekin to'planish: to'liq uyum ~2.5 daqiqada */
-            if (now >= st.regrowAt) st.amount = Math.min(1, st.amount + dt * 0.006);
-            if (st.amount < 0.04) continue;
-            var cap = capHeight(st), x0 = su.x + 6, x1 = su.x + su.w - 6, y = su.y;
-            if (x1 - x0 < 24) continue;
-            /* Juda yengil qirov */
-            var frostH = Math.min(10, su.h * 0.25);
-            var frost = ctx.createLinearGradient(0, y, 0, y + frostH);
-            frost.addColorStop(0, dark ? 'rgba(220,240,255,.07)' : 'rgba(255,255,255,.18)');
-            frost.addColorStop(1, 'rgba(220,240,255,0)');
-            ctx.fillStyle = frost;
-            ctx.fillRect(x0 + 3, y + 1, x1 - x0 - 6, frostH);
-            /* Yupqa to'lqinli uyum */
-            ctx.beginPath();
-            ctx.moveTo(x0, y + 1.5);
-            var steps = Math.max(4, Math.round((x1 - x0) / 60));
-            for (var n = 0; n <= steps; n++) {
-                var px = x0 + (x1 - x0) * n / steps;
-                var wave = Math.sin(st.seed + n * 1.7) * cap * 0.18;
-                var edge = Math.min(1, Math.min(n, steps - n) / 1.2 + 0.2);
-                var py = y - cap * edge + wave * edge;
-                if (n === 0) ctx.lineTo(px, py);
-                else {
-                    var mx = x0 + (x1 - x0) * (n - 0.5) / steps;
-                    ctx.quadraticCurveTo(mx, py - cap * 0.25, px, py);
-                }
-            }
-            ctx.lineTo(x1, y + 1.5);
-            ctx.closePath();
-            var grad = ctx.createLinearGradient(0, y - cap - 2, 0, y + 3);
-            grad.addColorStop(0, 'rgba(255,255,255,.96)');
-            grad.addColorStop(1, dark ? 'rgba(215,233,247,.88)' : 'rgba(198,221,238,.9)');
-            ctx.fillStyle = grad;
-            ctx.shadowColor = dark ? 'rgba(255,255,255,.18)' : 'rgba(120,160,190,.22)';
-            ctx.shadowBlur = 2;
-            ctx.fill();
-            ctx.shadowBlur = 0;
-        }
-    }
-    function hitSurface(f, prevY) {
-        for (var i = 0; i < rects.length; i++) {
-            var su = rects[i], top = su.y - capHeight(su.st);
-            if (f.x >= su.x + 6 && f.x <= su.x + su.w - 6 && prevY + f.r < top + 1 && f.y + f.r >= top) {
-                su.st.amount = Math.min(1, su.st.amount + 0.002);
-                return true;
-            }
-        }
-        return false;
-    }
     function resize() {
         var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-        var oldGround = ground, oldW = W;
         W = window.innerWidth; H = window.innerHeight;
         canvas.width = Math.round(W * dpr);
         canvas.height = Math.round(H * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        maxGround = W <= 640 ? 10 : 13;
-        var cols = Math.ceil(W / STEP) + 1;
-        ground = new Array(cols);
-        for (var i = 0; i < cols; i++) {
-            if (oldGround.length && oldW) {
-                var oi = Math.min(oldGround.length - 1, Math.round(i * STEP / oldW * (oldGround.length - 1)));
-                ground[i] = Math.min(maxGround, oldGround[oi]);
-            } else {
-                ground[i] = 1.6 + Math.sin(i / 18) * 0.7 + Math.sin(i / 47 + 1.3) * 0.8;
-            }
-        }
-        var count = Math.max(18, Math.min(52, Math.round(W * H / 38000)));
+        var count = Math.round(W * H / 24000);
+        count = Math.max(26, Math.min(W <= 640 ? 64 : 110, count));
+        if (reduced) count = Math.round(count * 0.35);
         while (flakes.length < count) flakes.push(spawn(true));
         flakes.length = count;
-        scheduleSurfaces();
     }
-    function spawn(anywhere) {
-        return {
-            x: Math.random() * W,
-            y: anywhere ? Math.random() * Math.max(1, H - 30) : -6,
-            r: 0.8 + Math.random() * 1.7,
-            vy: 14 + Math.random() * 20,
-            sway: Math.random() * Math.PI * 2,
-            swaySpeed: 0.4 + Math.random() * 0.8,
-            alpha: 0.3 + Math.random() * 0.55
-        };
-    }
-    function drawGround(dark) {
-        if (!ground.length) return;
-        ctx.beginPath();
-        ctx.moveTo(-STEP, H + 2);
-        for (var i = 0; i < ground.length; i++) {
-            var x = i * STEP, y = H - ground[i];
-            if (i === 0) ctx.lineTo(x, y);
-            else {
-                var px = (i - 1) * STEP, py = H - ground[i - 1];
-                ctx.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2);
-            }
-        }
-        ctx.lineTo(W + STEP, H - ground[ground.length - 1]);
-        ctx.lineTo(W + STEP, H + 2);
-        ctx.closePath();
-        var grad = ctx.createLinearGradient(0, H - maxGround - 4, 0, H);
-        grad.addColorStop(0, dark ? 'rgba(255,255,255,.9)' : 'rgba(255,255,255,.94)');
-        grad.addColorStop(1, dark ? 'rgba(226,238,248,.8)' : 'rgba(198,219,235,.88)');
+
+    function drawBottomGlow(dark) {
+        /* Pastda juda yengil yorug'lik — uyum emas, o'smaydi */
+        var h = 26;
+        var grad = ctx.createLinearGradient(0, H - h, 0, H);
+        grad.addColorStop(0, 'rgba(220,240,255,0)');
+        grad.addColorStop(1, dark ? 'rgba(220,240,255,.10)' : 'rgba(170,200,225,.16)');
         ctx.fillStyle = grad;
-        ctx.fill();
+        ctx.fillRect(0, H - h, W, h);
+        ctx.beginPath();
+        for (var x = 0; x <= W; x += 14) {
+            var y = H - 1.6 - Math.sin(x / 130 + 1.2) * 0.9 - Math.sin(x / 47) * 0.4;
+            if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = dark ? 'rgba(255,255,255,.20)' : 'rgba(150,185,210,.30)';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
     }
+
+    function drawCrystal(f, color, alpha) {
+        var r = f.r * 2.1;
+        ctx.save();
+        ctx.translate(f.x, f.y);
+        ctx.rotate(f.rot);
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = Math.max(0.7, f.r * 0.42);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        for (var i = 0; i < 6; i++) {
+            var a = i * Math.PI / 3;
+            var ex = Math.cos(a) * r, ey = Math.sin(a) * r;
+            ctx.moveTo(0, 0);
+            ctx.lineTo(ex, ey);
+            /* kichik shoxchalar */
+            var bx = Math.cos(a) * r * 0.58, by = Math.sin(a) * r * 0.58;
+            ctx.moveTo(bx, by);
+            ctx.lineTo(bx + Math.cos(a - 0.7) * r * 0.34, by + Math.sin(a - 0.7) * r * 0.34);
+            ctx.moveTo(bx, by);
+            ctx.lineTo(bx + Math.cos(a + 0.7) * r * 0.34, by + Math.sin(a + 0.7) * r * 0.34);
+        }
+        ctx.stroke();
+        ctx.restore();
+    }
+
     function frame(t) {
         if (document.hidden) { raf = 0; return; }
         var dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016);
         last = t;
+        elapsed += dt;
         ctx.clearRect(0, 0, W, H);
         var dark = document.documentElement.getAttribute('data-theme') !== 'light';
-        rects = liveRects();
-        pointerHit();
-        for (var g = 0; g < ground.length; g++) {
-            if (ground[g] > 1.2) ground[g] = Math.max(1.2, ground[g] - 0.006 * dt);
-        }
-        drawGround(dark);
-        drawCaps(dark, dt, t);
-        /* Tushgan qor bo'laklari */
-        ctx.fillStyle = dark ? '#ffffff' : '#c7dcea';
-        for (var c = chunks.length - 1; c >= 0; c--) {
-            var ch = chunks[c];
-            ch.vy += 300 * dt;
-            ch.x += ch.vx * dt;
-            ch.y += ch.vy * dt;
-            ch.alpha -= dt * 0.9;
-            if (ch.alpha <= 0 || ch.y > H + 8) { chunks.splice(c, 1); continue; }
-            ctx.globalAlpha = Math.max(0, ch.alpha);
-            ctx.beginPath();
-            ctx.arc(ch.x, ch.y, ch.r, 0, Math.PI * 2);
-            ctx.fill();
-        }
-        ctx.fillStyle = dark ? '#ffffff' : '#9db8cc';
+        var color = dark ? '#ffffff' : '#8fb0c9';
+        /* Sekin o'zgaradigan yengil shamol */
+        var wind = reduced ? 0 : Math.sin(elapsed * 0.13) * 7 + Math.sin(elapsed * 0.047 + 2) * 5;
+
+        drawBottomGlow(dark);
+
         for (var i = 0; i < flakes.length; i++) {
             var f = flakes[i];
-            var prevY = f.y;
-            f.y += f.vy * dt;
+            f.y += f.vy * dt * (reduced ? 0.55 : 1);
             f.sway += f.swaySpeed * dt;
-            f.x += Math.sin(f.sway) * 10 * dt;
-            if (f.x < -6) f.x = W + 6; else if (f.x > W + 6) f.x = -6;
-            if (hitSurface(f, prevY)) { flakes[i] = f = spawn(false); continue; }
-            if (f.y + f.r >= H - groundAt(f.x)) {
-                addSnow(f.x, 0.10 + f.r * 0.05);
-                flakes[i] = f = spawn(false);
+            f.x += (Math.sin(f.sway) * f.swayAmp + wind * (0.35 + f.depth)) * dt;
+            f.rot += f.rotSpeed * dt;
+            f.twinkle += f.twinkleSpeed * dt;
+            if (f.x < -14) f.x = W + 14; else if (f.x > W + 14) f.x = -14;
+            if (f.y - f.r > H + 6) { flakes[i] = f = spawn(false); continue; }
+
+            /* Tepada paydo bo'lish va pastda erib ketish — to'planish yo'q */
+            var fade = Math.min(1, Math.max(0, (f.y + 10) / 46));
+            var bottomFade = Math.min(1, Math.max(0, (H - f.y) / 60));
+            var tw = reduced ? 1 : 0.82 + Math.sin(f.twinkle) * 0.18;
+            var alpha = f.alpha * fade * bottomFade * tw;
+            if (alpha <= 0.01) continue;
+
+            if (f.crystal) {
+                drawCrystal(f, color, alpha);
                 continue;
             }
-            ctx.globalAlpha = f.alpha;
+            /* Yaqindagi parchalar yumshoq nur bilan */
+            if (f.depth > 0.62) {
+                var glowR = f.r * 3.4;
+                var glow = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, glowR);
+                glow.addColorStop(0, dark ? 'rgba(255,255,255,' + (alpha * 0.32) + ')' : 'rgba(160,195,220,' + (alpha * 0.30) + ')');
+                glow.addColorStop(1, 'rgba(255,255,255,0)');
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = glow;
+                ctx.beginPath();
+                ctx.arc(f.x, f.y, glowR, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = color;
             ctx.beginPath();
             ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
             ctx.fill();
@@ -273,21 +158,11 @@
         if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); }
     }
     document.addEventListener('visibilitychange', start);
-    /* Hover/bosish: qor ustiga tegilsa uyum tushadi (canvas pointer-events:none, tinglovchi windowda) */
-    window.addEventListener('pointermove', function (e) {
-        if (e.pointerType === 'mouse' || e.pointerType === 'pen') pointer = { x: e.clientX, y: e.clientY };
-    }, { passive: true });
-    window.addEventListener('pointerdown', function (e) {
-        pointer = { x: e.clientX, y: e.clientY };
-    }, { passive: true });
     var resizeTimer = 0;
     window.addEventListener('resize', function () {
         clearTimeout(resizeTimer);
         resizeTimer = setTimeout(resize, 150);
     });
-    if (window.MutationObserver) new MutationObserver(scheduleSurfaces).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
-    setInterval(collectSurfaces, 2000);
     resize();
-    collectSurfaces();
     start();
 })();
