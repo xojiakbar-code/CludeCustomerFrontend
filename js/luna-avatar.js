@@ -1,4 +1,4 @@
-/* b203: PWA ichida SpeechRecognition ishlamasa MediaRecorder + server STT (/api/stt), sahna yuklanishi qotmaydi (kadr darhol ko'rinadi); b202: mikrofon ruxsati — kub bosilganda (harakat ichida) ruxsat olinadi, xato bo'lsa qotib qolmaydi, ekranni bosish qayta ochadi, eski yozuv tugamasdan yangisi ochilmaydi; b201: telefonda real-time suhbat — tepada faqat kub, pastda qizil qo'ng'iroq tugatish tugmasi, mikrofon tugmasi yo'q, Luna o'zi tinglab/gapirib turadi; b200: eski 3D GLB/procedural zaxira butunlay olib tashlandi; b199: xira fon chetlarni to'ldiradi, Luna markazda to'liq bo'y; b198: to'liq bo'y kesilmaydigan kadr (contain); b197: bosh kesilmaydigan kadr; b196: bir xil video kadri, identity savolida 1-video; b195: mikrofon faqat tugma bosilganda; Luna band/xato holati telefonda ham ko'rinadi */
+/* b204: telefonda holat/xato doim ko‘rinadi, VAD sezgir, qotish watchdog; b203: PWA ichida SpeechRecognition ishlamasa MediaRecorder + server STT (/api/stt), sahna yuklanishi qotmaydi (kadr darhol ko'rinadi); b202: mikrofon ruxsati — kub bosilganda (harakat ichida) ruxsat olinadi, xato bo'lsa qotib qolmaydi, ekranni bosish qayta ochadi, eski yozuv tugamasdan yangisi ochilmaydi; b201: telefonda real-time suhbat — tepada faqat kub, pastda qizil qo'ng'iroq tugatish tugmasi, mikrofon tugmasi yo'q, Luna o'zi tinglab/gapirib turadi; b200: eski 3D GLB/procedural zaxira butunlay olib tashlandi; b199: xira fon chetlarni to'ldiradi, Luna markazda to'liq bo'y; b198: to'liq bo'y kesilmaydigan kadr (contain); b197: bosh kesilmaydigan kadr; b196: bir xil video kadri, identity savolida 1-video; b195: mikrofon faqat tugma bosilganda; Luna band/xato holati telefonda ham ko'rinadi */
 (function () {
   'use strict';
   var panel = document.getElementById('aiAvatar3d');
@@ -9,9 +9,9 @@
   if (!panel || !stage || !toggle) return;
 
   var LABELS = {
-    uz: { title: 'Luna 3D', idle: 'Tayyor', thinking: "O'ylanyapti", talking: 'Gapiryapti', hint: 'Esc — chiqish', show: "To'liq ekran anime rejimini ochish", hide: 'Anime rejimidan chiqish', loading: 'Anime sahnasi yuklanyapti...', failed: "Anime sahnasi yuklanmadi. Internetni tekshirib, qayta urining.", retry: 'Qayta urinish', voiceOn: "Ovozni o'chirish", voiceOff: 'Ovozni yoqish', mic: 'Mikrofon bilan gapirish', listening: 'Eshityapman', micNo: 'Mikrofon bu brauzerda ishlamaydi', micDenied: "Mikrofonga ruxsat berilmadi. Brauzer sozlamalaridan ruxsat bering.", micNoSpeech: 'Ovoz eshitilmadi, yana urinib ko\'ring', busy: "Luna o'ylanyapti, biroz kuting", confirmWait: 'Avval tasdiqlash kartasidagi tugmani bosing', hangup: "Qo'ng'iroqni tugatish", micTap: "Mikrofon ochilmadi. Ekranni bir marta bosing — Luna tinglay boshlaydi.", micBusy: "Mikrofon band ekan, qayta urinayapman...", sttWait: "Ovoz matnga aylanyapti..." },
-    ru: { title: 'Luna 3D', idle: 'Готова', thinking: 'Думает', talking: 'Говорит', hint: 'Esc — выйти', show: 'Открыть полноэкранный аниме-режим', hide: 'Выйти из аниме-режима', loading: 'Аниме-сцена загружается...', failed: 'Аниме-сцена не загрузилась. Проверьте интернет и попробуйте снова.', retry: 'Повторить', voiceOn: 'Выключить голос', voiceOff: 'Включить голос', mic: 'Говорить в микрофон', listening: 'Слушаю', micNo: 'Микрофон не работает в этом браузере', micDenied: 'Нет доступа к микрофону. Разрешите его в настройках браузера.', micNoSpeech: 'Голос не услышан, попробуйте ещё раз', busy: 'Луна думает, подождите немного', confirmWait: 'Сначала нажмите кнопку на карточке подтверждения', hangup: 'Завершить звонок', micTap: 'Микрофон не открылся. Коснитесь экрана один раз — Луна начнёт слушать.', micBusy: 'Микрофон занят, пробую ещё раз...', sttWait: 'Преобразую голос в текст...' },
-    en: { title: 'Luna 3D', idle: 'Ready', thinking: 'Thinking', talking: 'Talking', hint: 'Esc to exit', show: 'Open full-screen anime mode', hide: 'Exit anime mode', loading: 'Loading anime scene...', failed: 'The anime scene could not load. Check your connection and try again.', retry: 'Try again', voiceOn: 'Mute voice', voiceOff: 'Unmute voice', mic: 'Speak with microphone', listening: 'Listening', micNo: 'Microphone is not supported in this browser', micDenied: 'Microphone access was denied. Allow it in your browser settings.', micNoSpeech: 'No speech heard, please try again', busy: 'Luna is thinking, please wait', confirmWait: 'First tap a button on the confirmation card', hangup: 'End call', micTap: 'Microphone did not open. Tap the screen once — Luna will start listening.', micBusy: 'Microphone is busy, retrying...', sttWait: 'Converting voice to text...' }
+    uz: { title: 'Luna 3D', idle: 'Tayyor', thinking: "O'ylanyapti", talking: 'Gapiryapti', hint: 'Esc — chiqish', show: "To'liq ekran anime rejimini ochish", hide: 'Anime rejimidan chiqish', loading: 'Anime sahnasi yuklanyapti...', failed: "Anime sahnasi yuklanmadi. Internetni tekshirib, qayta urining.", retry: 'Qayta urinish', voiceOn: "Ovozni o'chirish", voiceOff: 'Ovozni yoqish', mic: 'Mikrofon bilan gapirish', listening: 'Eshityapman', micNo: 'Mikrofon bu brauzerda ishlamaydi', micDenied: "Mikrofonga ruxsat berilmadi. Brauzer sozlamalaridan ruxsat bering.", micNoSpeech: 'Ovoz eshitilmadi, yana urinib ko\'ring', busy: "Luna o'ylanyapti, biroz kuting", confirmWait: 'Avval tasdiqlash kartasidagi tugmani bosing', hangup: "Qo'ng'iroqni tugatish", micTap: "Mikrofon ochilmadi. Ekranni bir marta bosing — Luna tinglay boshlaydi.", micBusy: "Mikrofon band ekan, qayta urinayapman...", sttWait: "Ovoz matnga aylanyapti...", speakNow: 'Gapiring — eshityapman', heard: 'Ovoz eshitildi...', sttError: 'Ovoz xatosi', noVoice: 'Ovoz kelmayapti. Yaqinroq gapiring yoki ekranni bosing.', waiting: 'Kutilyapti...' },
+    ru: { title: 'Luna 3D', idle: 'Готова', thinking: 'Думает', talking: 'Говорит', hint: 'Esc — выйти', show: 'Открыть полноэкранный аниме-режим', hide: 'Выйти из аниме-режима', loading: 'Аниме-сцена загружается...', failed: 'Аниме-сцена не загрузилась. Проверьте интернет и попробуйте снова.', retry: 'Повторить', voiceOn: 'Выключить голос', voiceOff: 'Включить голос', mic: 'Говорить в микрофон', listening: 'Слушаю', micNo: 'Микрофон не работает в этом браузере', micDenied: 'Нет доступа к микрофону. Разрешите его в настройках браузера.', micNoSpeech: 'Голос не услышан, попробуйте ещё раз', busy: 'Луна думает, подождите немного', confirmWait: 'Сначала нажмите кнопку на карточке подтверждения', hangup: 'Завершить звонок', micTap: 'Микрофон не открылся. Коснитесь экрана один раз — Луна начнёт слушать.', micBusy: 'Микрофон занят, пробую ещё раз...', sttWait: 'Преобразую голос в текст...', speakNow: 'Говорите — слушаю', heard: 'Голос услышан...', sttError: 'Ошибка голоса', noVoice: 'Голос не поступает. Говорите ближе или коснитесь экрана.', waiting: 'Ожидание...' },
+    en: { title: 'Luna 3D', idle: 'Ready', thinking: 'Thinking', talking: 'Talking', hint: 'Esc to exit', show: 'Open full-screen anime mode', hide: 'Exit anime mode', loading: 'Loading anime scene...', failed: 'The anime scene could not load. Check your connection and try again.', retry: 'Try again', voiceOn: 'Mute voice', voiceOff: 'Unmute voice', mic: 'Speak with microphone', listening: 'Listening', micNo: 'Microphone is not supported in this browser', micDenied: 'Microphone access was denied. Allow it in your browser settings.', micNoSpeech: 'No speech heard, please try again', busy: 'Luna is thinking, please wait', confirmWait: 'First tap a button on the confirmation card', hangup: 'End call', micTap: 'Microphone did not open. Tap the screen once — Luna will start listening.', micBusy: 'Microphone is busy, retrying...', sttWait: 'Converting voice to text...', speakNow: 'Speak — I am listening', heard: 'Voice heard...', sttError: 'Voice error', noVoice: 'No voice is coming through. Speak closer or tap the screen.', waiting: 'Waiting...' }
   };
   function lang() {
     var l = (window.I18N && I18N.currentLanguage) || localStorage.getItem('admin-language') || document.documentElement.lang || 'uz';
@@ -35,7 +35,15 @@
   var busyThinking = false;
   var callActive = false; /* b201: telefon real-time suhbat (qo'ng'iroq) rejimi */
   var autoTimer = 0;
-  var identityTurn = false; /* 'sen kimsan' kabi savolda talking emas, 1-salom videosi */
+  var identityTurn = false;
+  var callStatusText = '', callStatusTimer = 0, lastVoiceError = '';
+  function setCallStatus(text, sticky) {
+    callStatusText = text || '';
+    var el = document.getElementById('aiLunaCallStatus');
+    if (el) { el.textContent = callStatusText; el.classList.toggle('show', !!(enabled && callActive && callStatusText)); }
+    clearTimeout(callStatusTimer);
+    if (callStatusText && !sticky) callStatusTimer = setTimeout(function(){ if(callActive && !listening && !speaking) setCallStatus(t('waiting')); }, 7000);
+  } /* 'sen kimsan' kabi savolda talking emas, 1-salom videosi */
 
   function refreshLabels() {
     var title = panel.querySelector('.ai-avatar3d-title');
@@ -55,6 +63,7 @@
     var hb = document.getElementById('aiLunaHangupBtn');
     if (hb) { hb.title = t('hangup'); hb.setAttribute('aria-label', hb.title); hb.classList.toggle('listening', listening); }
     if (listening && statusEl) statusEl.textContent = t('listening');
+    var cs=document.getElementById('aiLunaCallStatus'); if(cs){cs.classList.toggle('show',!!(enabled&&callActive&&callStatusText)); if(callStatusText)cs.textContent=callStatusText;}
   }
   function setState(next) {
     if (next === 'thinking') busyThinking = true;
@@ -334,6 +343,8 @@
     greetingPending = false;
     stopMic(true);
     greetingActive = true; speaking = true;
+    setCallStatus(t('talking'));
+    setTimeout(function(){ if(greetingActive){ lastVoiceError='greeting_timeout'; finishGreeting(); } }, 11000);
     setState('talking');
     api.playGreeting(voiceOn, {
       onEnd: function () { finishGreeting(); },
@@ -388,6 +399,7 @@
     }
     el.textContent = text;
     el.classList.add('show');
+    setCallStatus(text, true);
     clearTimeout(noticeTimer);
     noticeTimer = setTimeout(hideNotice, ms || 6000);
   }
@@ -416,8 +428,9 @@
     if (!enabled || !callActive || !isPhoneAnime() || micDenied) return;
     autoTimer = setTimeout(function () {
       if (!enabled || !callActive || !isPhoneAnime() || micDenied || document.hidden) return;
-      if (speaking || greetingActive || listening || recognition) return; /* tugashi bilan qayta chaqiriladi */
-      if (greetingPending || busyThinking || confirmPending()) { scheduleAutoListen(800); return; }
+      if (speaking || greetingActive) { setCallStatus(t('talking')); scheduleAutoListen(900); return; }
+      if (listening || recognition || recorder) return;
+      if (greetingPending || busyThinking || confirmPending()) { setCallStatus(busyThinking?t('thinking'):t('waiting')); scheduleAutoListen(800); return; }
       startMic(true);
     }, delay || 400);
   }
@@ -524,7 +537,7 @@
     rec.maxAlternatives = 1;
     var finalText = '', sent = false, pendingErr = '', finished = false;
     rec.onstart = function () {
-      if (mySeq === micSeq) { listening = true; micDenied = false; micRetryCount = 0; hideNotice(); refreshLabels(); }
+      if (mySeq === micSeq) { listening = true; micDenied = false; micRetryCount = 0; hideNotice(); setCallStatus(t('speakNow'), true); refreshLabels(); }
     };
     rec.onresult = function (ev) {
       if (mySeq !== micSeq) return;
@@ -647,7 +660,7 @@
       }).then(function (res) {
         clearTimeout(timer);
         return res.json().catch(function () { return null; }).then(function (j) {
-          if (!res.ok || !j || !j.success) throw new Error((j && j.message) || ('stt_' + res.status));
+          if (!res.ok || !j || !j.success) throw new Error(((j && (j.code||j.error||j.message)) || ('stt_' + res.status)) + ' ['+res.status+']');
           return String(j.text || '').trim();
         });
       });
@@ -683,7 +696,7 @@
       try { rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream); }
       catch (e) { rec = new MediaRecorder(stream); }
       recorder = rec;
-      var chunks = [], startedAt = Date.now(), speechAt = 0, lastLoudAt = 0, stopped = false;
+      var chunks = [], startedAt = Date.now(), speechAt = 0, lastLoudAt = 0, stopped = false, peakRms = 0, noiseFloor = 0.006, loudFrames = 0;
       rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) chunks.push(ev.data); };
       rec.onstop = function () {
         var wasDiscard = recDiscard;
@@ -692,23 +705,24 @@
         if (statusEl) statusEl.textContent = t(state);
         if (wasDiscard || mySeq !== micSeq || !enabled) return;
         var blob = new Blob(chunks, { type: rec.mimeType || mime || 'audio/webm' });
-        if (!speechAt || blob.size < 1200) { scheduleAutoListen(500); return; } /* jimlik — yana tinglaydi */
-        showNotice(t('sttWait'), 30000);
+        if (blob.size < 1200) { setCallStatus(t('noVoice')+' ('+lastVoiceError+')'); scheduleAutoListen(500); return; }
+        if (!speechAt && peakRms < 0.004) { setCallStatus(t('noVoice')+' ('+lastVoiceError+')'); scheduleAutoListen(700); return; }
+        setCallStatus(t('sttWait'), true); showNotice(t('sttWait'), 30000);
         blobToBase64(blob).then(function (b64) {
           return fetchStt(b64, blob.type);
         }).then(function (text) {
           hideNotice();
           if (!enabled) return;
-          if (text) {
+          if (text) { setCallStatus(t('thinking'));
             input.value = text;
             input.dispatchEvent(new Event('input', { bubbles: true }));
             if (sendBtn && !sendBtn.classList.contains('stop')) { sendBtn.click(); return; }
             showNotice(confirmPending() ? t('confirmWait') : t('busy'));
           }
-          scheduleAutoListen(600);
-        }).catch(function () {
-          hideNotice();
-          if (enabled && callActive) { showNotice(t('micBusy'), 4000); scheduleAutoListen(2500); }
+          setCallStatus(t('micNoSpeech')); scheduleAutoListen(600);
+        }).catch(function (err) {
+          hideNotice(); lastVoiceError=String(err&&err.message||err||'stt');
+          if (enabled && callActive) { showNotice(t('sttError')+': '+lastVoiceError, 9000); scheduleAutoListen(2500); }
         });
       };
       function stopRecorderCleanupOnly() {
@@ -726,7 +740,7 @@
       try {
         var AC = window.AudioContext || window.webkitAudioContext;
         if (AC) {
-          recCtx = new AC();
+          recCtx = new AC(); if (recCtx.resume) recCtx.resume().catch(function(){});
           var src = recCtx.createMediaStreamSource(stream);
           var analyser = recCtx.createAnalyser();
           analyser.fftSize = 512;
@@ -739,9 +753,13 @@
             for (var i = 0; i < data.length; i++) { var d = (data[i] - 128) / 128; sum += d * d; }
             var rms = Math.sqrt(sum / data.length);
             var now = Date.now();
-            if (rms > 0.035) { if (!speechAt) speechAt = now; lastLoudAt = now; }
-            if (speechAt && now - lastLoudAt > 1200 && now - speechAt > 500) { finishRecord(); return; }
-            if (!speechAt && now - startedAt > 9000) { finishRecord(); return; }
+            if (rms > peakRms) peakRms = rms;
+            if (!speechAt && rms < 0.03) noiseFloor = noiseFloor * 0.96 + rms * 0.04;
+            var threshold = Math.max(0.011, noiseFloor * 2.8);
+            if (rms > threshold) { loudFrames++; if (loudFrames >= 2) { if (!speechAt) { speechAt = now; setCallStatus(t('heard'), true); } lastLoudAt = now; } }
+            else loudFrames = 0;
+            if (speechAt && now - lastLoudAt > 1100 && now - speechAt > 450) { finishRecord(); return; }
+            if (!speechAt && now - startedAt > 7000) { lastVoiceError='vad_peak_'+peakRms.toFixed(3); finishRecord(); return; }
             if (now - startedAt > 25000) { finishRecord(); return; }
             recRaf = requestAnimationFrame(tick);
           };
@@ -752,10 +770,10 @@
         }
       } catch (e) { setTimeout(finishRecord, 8000); speechAt = Date.now(); }
       rec.start(250);
-      listening = true; refreshLabels();
-    }).catch(function () {
+      listening = true; setCallStatus(t('speakNow'), true); refreshLabels();
+    }).catch(function (err) {
       if (mySeq !== micSeq) return;
-      listening = false; refreshLabels();
+      lastVoiceError=String(err&&err.name||err||'mic'); listening = false; refreshLabels(); setCallStatus(t('sttError')+': '+lastVoiceError, true);
       if (auto && callActive && micRetryCount < 2) { micRetryCount++; scheduleAutoListen(1600); }
       else { showNotice(t('micTap'), 12000); armMicTap(); }
     });
@@ -817,6 +835,7 @@
       applyEnabled();
     });
     panel.appendChild(btn);
+    if (!document.getElementById('aiLunaCallStatus')) { var cs=document.createElement('div'); cs.id='aiLunaCallStatus'; cs.className='ai-luna-call-status'; cs.setAttribute('role','status'); panel.appendChild(cs); }
     try {
       var mq = window.matchMedia('(max-width:1024px),(hover:none) and (pointer:coarse) and (max-width:1366px)');
       var onMq = function () {
@@ -832,7 +851,7 @@
   setupMic(); setupVoiceBtn(); setupHangup();
 
   function showFallback(msg, retry) {
-    stage.innerHTML = '<div class="ai-avatar3d-fallback"><div><img src="assets/luna-sparkle.png?v=20261219b203" alt="Luna"><div>' + msg + '</div>' +
+    stage.innerHTML = '<div class="ai-avatar3d-fallback"><div><img src="assets/luna-sparkle.png?v=20261219b204" alt="Luna"><div>' + msg + '</div>' +
       (retry ? '<button type="button" class="ai-btn" id="aiAvatar3dRetry" style="margin-top:14px">' + t('retry') + '</button>' : '') + '</div></div>';
     var btn = document.getElementById('aiAvatar3dRetry');
     if (btn) btn.addEventListener('click', function () { failed = false; started = false; start(); });
@@ -850,13 +869,13 @@
       voiceOn = true;
       try { localStorage.setItem('cludeLunaVoice', 'on'); } catch (e) {}
       micDenied = false; micRetryCount = 0; micLangIdx = 0;
-      callActive = isPhoneAnime(); /* telefonda qo'ng'iroq boshlanadi */
+      callActive = isPhoneAnime(); setCallStatus(callActive?t('waiting'):'', true);
       start(); scrollMessages();
       /* Salom: video asl ovozi bilan, keyin o'zi tinglaydi (real-time) */
       setTimeout(function () { if (enabled && !speaking) playGreeting(); }, 350);
       scheduleAutoListen(1800);
     }
-    else { callActive = false; clearTimeout(autoTimer); hideNotice(); if (api) api.pause(); stopSpeech(); stopMic(true); }
+    else { callActive = false; setCallStatus(''); clearTimeout(autoTimer); hideNotice(); if (api) api.pause(); stopSpeech(); stopMic(true); }
     if (api) requestAnimationFrame(function () { api.resize(); });
   }
   toggle.addEventListener('click', function () {
@@ -925,9 +944,9 @@
         v.load();
       });
     }
-    var greetVideo = makeVideo('assets/luna-reze-voice.mp4?v=20261219b203', 'ai-avatar3d-video-greet');
-    var talkVideo = makeVideo('assets/luna-reze-talking.mp4?v=20261219b203', 'ai-avatar3d-video-talk');
-    var idleVideo = makeVideo('assets/luna-reze-idle-still.mp4?v=20261219b203', 'ai-avatar3d-video-idle');
+    var greetVideo = makeVideo('assets/luna-reze-voice.mp4?v=20261219b204', 'ai-avatar3d-video-greet');
+    var talkVideo = makeVideo('assets/luna-reze-talking.mp4?v=20261219b204', 'ai-avatar3d-video-talk');
+    var idleVideo = makeVideo('assets/luna-reze-idle-still.mp4?v=20261219b204', 'ai-avatar3d-video-idle');
     talkVideo.loop = true;
     idleVideo.loop = true;
     idleVideo.autoplay = true;
@@ -960,8 +979,8 @@
     stage.innerHTML = '';
     talkVideo.style.visibility = 'hidden';
     greetVideo.style.visibility = 'hidden';
-    idleVideo.poster = 'assets/luna-reze-poster.jpg?v=20261219b203';
-    greetVideo.poster = 'assets/luna-reze-poster.jpg?v=20261219b203';
+    idleVideo.poster = 'assets/luna-reze-poster.jpg?v=20261219b204';
+    greetVideo.poster = 'assets/luna-reze-poster.jpg?v=20261219b204';
     stage.appendChild(idleBg); stage.appendChild(idleVideo);
     stage.appendChild(talkBg); stage.appendChild(talkVideo);
     stage.appendChild(greetBg); stage.appendChild(greetVideo);

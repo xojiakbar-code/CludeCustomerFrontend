@@ -257,3 +257,9 @@ body.luna-anime-mode .ai-avatar3d-video:not(.ai-avatar3d-video-bg){
   body.luna-anime-mode .ai-luna-hangup.listening{animation:lunaMicPulse 1.1s ease-in-out infinite}
   body.luna-anime-mode .ai-luna-hangup:active{background:#b91c1c}
 }
+
+/* b204: telefon realtime holat/xato qizil tugmadan yuqorida doim ko'rinadi */
+.ai-luna-call-status{display:none}
+@media(max-width:1024px),(hover:none) and (pointer:coarse) and (max-width:1366px){
+ body.luna-anime-mode .ai-luna-call-status.show{position:absolute;z-index:61;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));display:block;width:max-content;max-width:calc(100% - 32px);box-sizing:border-box;padding:10px 16px;border:1px solid rgba(255,255,255,.24);border-radius:999px;background:rgba(10,10,16,.78);color:#fff;font-size:.95rem;line-height:1.35;text-align:center;box-shadow:0 14px 36px rgba(0,0,0,.35);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);pointer-events:none}
+}
