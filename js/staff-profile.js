@@ -1230,6 +1230,21 @@ window.openStaffPayModal = function(prefillAmount = null, prefillNote = '') {
     });
 };
 
+function showStaffWorkDetail(card) {
+    const old = document.querySelector('.timetable-lesson-modal');
+    if (old) old.remove();
+    const modal = document.createElement('div');
+    modal.className = 'timetable-lesson-modal';
+    const row = (label, value) => `<div class="lesson-detail-row"><div class="detail-content"><span class="detail-label">${label}</span><span class="detail-value">${escapeHtml(value || '-')}</span></div></div>`;
+    modal.innerHTML = `<div class="timetable-lesson-modal-content"><div class="timetable-lesson-modal-header"><h3>${escapeHtml(card.dataset.title || 'Ish vaqti')}</h3><button class="timetable-lesson-modal-close" type="button" aria-label="Yopish" title="Yopish">×</button></div><div class="timetable-lesson-modal-body">${row('Holat', card.dataset.status)}${row('Kun', card.dataset.day)}${row('Vaqt', `${card.dataset.start || '-'} — ${card.dataset.end || '-'}`)}${card.dataset.note ? row('Izoh', card.dataset.note) : ''}</div></div>`;
+    document.body.appendChild(modal);
+    const close = () => { modal.remove(); document.removeEventListener('keydown', escHandler); };
+    const escHandler = e => { if (e.key === 'Escape') close(); };
+    modal.querySelector('.timetable-lesson-modal-close').addEventListener('click', close);
+    modal.addEventListener('click', e => { if (e.target === modal) close(); });
+    document.addEventListener('keydown', escHandler);
+}
+
 // ============================================================
 // PROFILNI RENDER QILISH
 // ============================================================
@@ -1293,7 +1308,7 @@ function renderProfile(staff) {
             .sort((a, b) => String(a.startTime || '').localeCompare(String(b.startTime || '')));
         const body = dayWork.length === 0
             ? `<div class="timetable-column-empty"><span class="empty-lock">${staffLockSvg}</span><span class="empty-title">Dam olish kuni</span><span class="empty-sub">${isToday ? "Bugun ish yo'q" : "Ish yo'q"}</span></div>`
-            : dayWork.map(d => { const ws = staffWorkStatus(day, d); return `<div class="timetable-lesson no-click color-1 status-${ws.cls}"><div class="lesson-header-row"><div class="lesson-subject">${escapeHtml(d.subject || d.type || 'Ish vaqti')}</div><span class="lesson-status-badge ${ws.cls}" title="${ws.label}">${staffStatusSvg[ws.cls]}</span></div><div class="lesson-time">${escapeHtml(d.startTime || '-')}—${escapeHtml(d.endTime || '-')}</div>${d.note ? `<div class="lesson-extra-text">${escapeHtml(d.note)}</div>` : ''}</div>`; }).join('');
+            : dayWork.map(d => { const ws = staffWorkStatus(day, d); return `<div class="timetable-lesson color-1 status-${ws.cls}" role="button" tabindex="0" onclick="showStaffWorkDetail(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showStaffWorkDetail(this);}" data-title="${escapeHtml(d.subject || d.type || 'Ish vaqti')}" data-status="${escapeHtml(ws.label)}" data-day="${escapeHtml(day)}" data-start="${escapeHtml(d.startTime || '-')}" data-end="${escapeHtml(d.endTime || '-')}" data-note="${escapeHtml(d.note || '')}"><div class="lesson-header-row"><div class="lesson-subject">${escapeHtml(d.subject || d.type || 'Ish vaqti')}</div><span class="lesson-status-badge ${ws.cls}" title="${ws.label}">${staffStatusSvg[ws.cls]}</span></div><div class="lesson-time">${escapeHtml(d.startTime || '-')}—${escapeHtml(d.endTime || '-')}</div>${d.note ? `<div class="lesson-extra-text">${escapeHtml(d.note)}</div>` : ''}</div>`; }).join('');
         return `<div class="timetable-column ${isToday ? 'today-column' : ''}"><div class="timetable-column-header ${isToday ? 'today' : ''}">${staffDayShort[day] || day}</div><div class="timetable-column-body">${body}</div></div>`;
     }).join('');
     const workDaysHtml = `<div class="work-days-section"><div class="section-title">${SVG_ICONS.workDays} Ish kunlari</div><div class="weekly-timetable-wrapper"><div class="weekly-timetable">${staffColumns}</div></div></div>`;

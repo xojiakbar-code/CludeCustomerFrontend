@@ -639,7 +639,7 @@ function showLessonDetail(lesson, status) {
         '<div class="timetable-lesson-modal-content">' +
             '<div class="timetable-lesson-modal-header">' +
                 '<h3>' + escapeHtml(lesson.subject || 'Fan') + (isEdited ? ' <span style="font-size:0.65rem;color:var(--color-warning);background:rgba(255,149,0,0.1);padding:2px 8px;border-radius:10px;">Tahrirlangan</span>' : '') + '</h3>' +
-                '<button class="timetable-lesson-modal-close" type="button">×</button>' +
+                '<button class="timetable-lesson-modal-close" type="button" aria-label="Yopish" title="Yopish">×</button>' +
             '</div>' +
             '<div class="timetable-lesson-modal-body">' +
                 '<div class="lesson-detail-row"><div class="detail-content"><span class="detail-label">Holat</span><span class="detail-value" style="color: ' + (status ? 'var(--color-' + (status.color === 'present' ? 'success' : status.color === 'absent' ? 'danger' : 'warning') + ')' : 'inherit') + ';">' + escapeHtml(statusLabel) + '</span></div></div>' +
