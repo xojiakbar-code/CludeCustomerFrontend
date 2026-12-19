@@ -1,12 +1,12 @@
-/* b212: anime rejimida kub paneli butunlay olib tashlandi — chiqish telefonda qizil qo'ng'iroq tugmasi, desktopda Esc orqali; kub faqat oddiy chat toolbarida kirish uchun qoladi; b211: telefon/planshet portretida alohida 9:16 vertikal videolar, kompyuterda 16:9 keng videolar; b210: salom mikrofon ochilishini kutadi, qayta urinishlar jimlikda ochiladi, voiceAudio pauza qilinadi, xatoda aniq diag (ruxsat/qurilma/ilova) ko'rinadi; b209: yangi yil videosi — archalar/chiroqlar/qor fonida salom (ovoz 0.9-6.0s), talking va idle ham xuddi shu yangi yil kadrida; b208: mikrofon oqimi kub bosilgan harakatda ochilib salom/TTS davomida YOPILMAY saqlanadi (track.enabled=false), tinglashda yoqiladi; salomdan keyin kechikish; WebRTC ovoz constraints; oxirgi zaxira — native audio fayl yozish (capture) + server STT; b207: NotReadableError chuqur tuzatish — holatda versiya ko'rinadi (b212), eski SW/kesh tozalanadi, mikrofon oldidan video/TTS pauza, har audio qurilma alohida sinaladi, bo'lmasa SpeechRecognition zaxira yo'li; b206: NotReadableError — bitta getUserMedia (navbat+generation), salom/TTS ovozi paytida oqim ochiq turmaydi, recorder clone oqimda, clone faqat onstop dan keyin yopiladi, AudioContext qayta ishlatiladi, xatoda constraints yengillashib qayta urinadi; b205: telefon auto-listen faqat MediaRecorder+server STT (SpeechRecognition qayta ochilib kubni qizil/oq miltillatmaydi), mikrofon oqimi suhbat davomida bitta, VAD ovozga moslashib ketmaydi, jim yozuv ham tekshiruv uchun serverga boradi; b204: telefonda holat/xato doim ko‘rinadi, VAD sezgir, qotish watchdog; b203: PWA ichida SpeechRecognition ishlamasa MediaRecorder + server STT (/api/stt), sahna yuklanishi qotmaydi (kadr darhol ko'rinadi); b202: mikrofon ruxsati — kub bosilganda (harakat ichida) ruxsat olinadi, xato bo'lsa qotib qolmaydi, ekranni bosish qayta ochadi, eski yozuv tugamasdan yangisi ochilmaydi; b201: telefonda real-time suhbat — tepada faqat kub, pastda qizil qo'ng'iroq tugatish tugmasi, mikrofon tugmasi yo'q, Luna o'zi tinglab/gapirib turadi; b200: eski 3D GLB/procedural zaxira butunlay olib tashlandi; b199: xira fon chetlarni to'ldiradi, Luna markazda to'liq bo'y; b198: to'liq bo'y kesilmaydigan kadr (contain); b197: bosh kesilmaydigan kadr; b196: bir xil video kadri, identity savolida 1-video; b195: mikrofon faqat tugma bosilganda; Luna band/xato holati telefonda ham ko'rinadi */
+/* b213: kub tugmasi hamma joydan olib tashlandi — anime rejimiga Luna logosini bosib kiriladi, chiqish telefonda qizil qo'ng'iroq tugmasi, desktopda Esc orqali; b211: telefon/planshet portretida alohida 9:16 vertikal videolar, kompyuterda 16:9 keng videolar; b210: salom mikrofon ochilishini kutadi, qayta urinishlar jimlikda ochiladi, voiceAudio pauza qilinadi, xatoda aniq diag (ruxsat/qurilma/ilova) ko'rinadi; b209: yangi yil videosi — archalar/chiroqlar/qor fonida salom (ovoz 0.9-6.0s), talking va idle ham xuddi shu yangi yil kadrida; b208: mikrofon oqimi kub bosilgan harakatda ochilib salom/TTS davomida YOPILMAY saqlanadi (track.enabled=false), tinglashda yoqiladi; salomdan keyin kechikish; WebRTC ovoz constraints; oxirgi zaxira — native audio fayl yozish (capture) + server STT; b207: NotReadableError chuqur tuzatish — holatda versiya ko'rinadi (b213), eski SW/kesh tozalanadi, mikrofon oldidan video/TTS pauza, har audio qurilma alohida sinaladi, bo'lmasa SpeechRecognition zaxira yo'li; b206: NotReadableError — bitta getUserMedia (navbat+generation), salom/TTS ovozi paytida oqim ochiq turmaydi, recorder clone oqimda, clone faqat onstop dan keyin yopiladi, AudioContext qayta ishlatiladi, xatoda constraints yengillashib qayta urinadi; b205: telefon auto-listen faqat MediaRecorder+server STT (SpeechRecognition qayta ochilib kubni qizil/oq miltillatmaydi), mikrofon oqimi suhbat davomida bitta, VAD ovozga moslashib ketmaydi, jim yozuv ham tekshiruv uchun serverga boradi; b204: telefonda holat/xato doim ko‘rinadi, VAD sezgir, qotish watchdog; b203: PWA ichida SpeechRecognition ishlamasa MediaRecorder + server STT (/api/stt), sahna yuklanishi qotmaydi (kadr darhol ko'rinadi); b202: mikrofon ruxsati — kub bosilganda (harakat ichida) ruxsat olinadi, xato bo'lsa qotib qolmaydi, ekranni bosish qayta ochadi, eski yozuv tugamasdan yangisi ochilmaydi; b201: telefonda real-time suhbat — tepada faqat kub, pastda qizil qo'ng'iroq tugatish tugmasi, mikrofon tugmasi yo'q, Luna o'zi tinglab/gapirib turadi; b200: eski 3D GLB/procedural zaxira butunlay olib tashlandi; b199: xira fon chetlarni to'ldiradi, Luna markazda to'liq bo'y; b198: to'liq bo'y kesilmaydigan kadr (contain); b197: bosh kesilmaydigan kadr; b196: bir xil video kadri, identity savolida 1-video; b195: mikrofon faqat tugma bosilganda; Luna band/xato holati telefonda ham ko'rinadi */
 (function () {
   'use strict';
   var panel = document.getElementById('aiAvatar3d');
   var stage = document.getElementById('aiAvatar3dStage');
-  var toggle = document.getElementById('aiAvatar3dToggle');
+  var entries = document.querySelectorAll('.luna-anime-entry');
   var statusEl = document.getElementById('aiAvatar3dStatus');
   var messages = document.getElementById('aiMessages');
-  if (!panel || !stage || !toggle) return;
+  if (!panel || !stage) return;
 
   var LABELS = {
     uz: { title: 'Luna 3D', idle: 'Tayyor', thinking: "O'ylanyapti", talking: 'Gapiryapti', hint: 'Esc — chiqish', show: "To'liq ekran anime rejimini ochish", hide: 'Anime rejimidan chiqish', loading: 'Anime sahnasi yuklanyapti...', failed: "Anime sahnasi yuklanmadi. Internetni tekshirib, qayta urining.", retry: 'Qayta urinish', voiceOn: "Ovozni o'chirish", voiceOff: 'Ovozni yoqish', mic: 'Mikrofon bilan gapirish', listening: 'Eshityapman', micNo: 'Mikrofon bu brauzerda ishlamaydi', micDenied: "Mikrofonga ruxsat berilmadi. Brauzer sozlamalaridan ruxsat bering.", micNoSpeech: 'Ovoz eshitilmadi, yana urinib ko\'ring', busy: "Luna o'ylanyapti, biroz kuting", confirmWait: 'Avval tasdiqlash kartasidagi tugmani bosing', hangup: "Qo'ng'iroqni tugatish", micTap: "Mikrofon ochilmadi. Ekranni bir marta bosing — Luna tinglay boshlaydi.", micBusy: "Mikrofon band ekan, qayta urinayapman...", sttWait: "Ovoz matnga aylanyapti...", speakNow: 'Gapiring — eshityapman', heard: 'Ovoz eshitildi...', sttError: 'Ovoz xatosi', noVoice: 'Ovoz kelmayapti. Yaqinroq gapiring yoki ekranni bosing.', waiting: 'Kutilyapti...' },
@@ -29,8 +29,8 @@
   var failed = false;
   /* b211: eski service worker/kesh eski JSni ushlab qolmasin */
   try {
-    if (localStorage.getItem('cludeLunaBuild') !== 'b212') {
-      localStorage.setItem('cludeLunaBuild','b212');
+    if (localStorage.getItem('cludeLunaBuild') !== 'b213') {
+      localStorage.setItem('cludeLunaBuild','b213');
       var hadController = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
       var jobs=[];
       if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister();}));}));
@@ -49,7 +49,7 @@
   var identityTurn = false;
   var callStatusText = '', callStatusTimer = 0, lastVoiceError = '';
   function setCallStatus(text, sticky) {
-    callStatusText = text ? (text + ' • b212') : '';
+    callStatusText = text ? (text + ' • b213') : '';
     var el = document.getElementById('aiLunaCallStatus');
     if (el) { el.textContent = callStatusText; el.classList.toggle('show', !!(enabled && callActive && callStatusText)); }
     clearTimeout(callStatusTimer);
@@ -62,11 +62,12 @@
     if (title) title.textContent = t('title');
     if (hint) hint.textContent = t('hint');
     if (statusEl) statusEl.textContent = t(state);
-    toggle.title = enabled ? t('hide') : t('show');
-    toggle.setAttribute('aria-label', toggle.title);
-    toggle.setAttribute('aria-pressed', enabled ? 'true' : 'false');
-    toggle.classList.toggle('active', enabled);
-    toggle.classList.remove('listening'); /* b205: kub rangi tinglashda almashmaydi */
+    entries.forEach(function (entry) {
+      entry.title = enabled ? t('hide') : t('show');
+      entry.setAttribute('aria-label', entry.title);
+      entry.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+      entry.classList.toggle('active', enabled);
+    });
     var vb = document.getElementById('aiAvatarVoiceBtn');
     if (vb) { vb.title = voiceOn ? t('voiceOn') : t('voiceOff'); vb.setAttribute('aria-label', vb.title); vb.classList.toggle('off', !voiceOn); }
     var mb = document.getElementById('aiMicBtn');
@@ -584,7 +585,7 @@
     if (micTapArmed) return;
     micTapArmed = true;
     document.addEventListener('pointerdown', function handler(e) {
-      if (e.target && e.target.closest && e.target.closest('#aiLunaHangupBtn,#aiAvatar3dToggle')) return;
+      if (e.target && e.target.closest && e.target.closest('#aiLunaHangupBtn,.luna-anime-entry,.ai-luna-hero .luna-logo-img')) return;
       micTapArmed = false;
       document.removeEventListener('pointerdown', handler, true);
       if (!enabled || !callActive || speaking || greetingActive || busyThinking) return;
@@ -944,7 +945,7 @@
     if (fileCaptureArmed) return;
     fileCaptureArmed = true;
     document.addEventListener('pointerdown', function handler(e) {
-      if (e.target && e.target.closest && e.target.closest('#aiLunaHangupBtn,#aiAvatar3dToggle')) return;
+      if (e.target && e.target.closest && e.target.closest('#aiLunaHangupBtn,.luna-anime-entry,.ai-luna-hero .luna-logo-img')) return;
       fileCaptureArmed = false;
       document.removeEventListener('pointerdown', handler, true);
       if (!enabled || !callActive || speaking || greetingActive || busyThinking) return;
@@ -1046,7 +1047,7 @@
   setupMic(); setupVoiceBtn(); setupHangup();
 
   function showFallback(msg, retry) {
-    stage.innerHTML = '<div class="ai-avatar3d-fallback"><div><img src="assets/luna-sparkle.png?v=20261219b212" alt="Luna"><div>' + msg + '</div>' +
+    stage.innerHTML = '<div class="ai-avatar3d-fallback"><div><img src="assets/luna-sparkle.png?v=20261219b213" alt="Luna"><div>' + msg + '</div>' +
       (retry ? '<button type="button" class="ai-btn" id="aiAvatar3dRetry" style="margin-top:14px">' + t('retry') + '</button>' : '') + '</div></div>';
     var btn = document.getElementById('aiAvatar3dRetry');
     if (btn) btn.addEventListener('click', function () { failed = false; started = false; start(); });
@@ -1080,7 +1081,7 @@
     else { callActive = false; setCallStatus(''); clearTimeout(autoTimer); hideNotice(); if (api) api.pause(); stopSpeech(); stopMic(true); }
     if (api) requestAnimationFrame(function () { api.resize(); });
   }
-  toggle.addEventListener('click', function () {
+  function toggleAnime() {
     enabled = !enabled;
     if (enabled) {
       var primeP = primeMicPermission(); /* b211: avval mikrofon oqimi harakat ichida ochiladi */
@@ -1089,6 +1090,11 @@
       else window.__lunaPrimeVoice();
     } else window.__lunaPrimeVoice();
     applyEnabled();
+  }
+  entries.forEach(function (entry) { entry.addEventListener('click', toggleAnime); });
+  /* Katta Luna logosi ham kirish: uni bosish anime rejimini ochadi */
+  document.addEventListener('click', function (e) {
+    if (!enabled && e.target && e.target.closest && e.target.closest('.ai-luna-hero .luna-logo-img')) toggleAnime();
   });
   document.addEventListener('keydown', function (e) {
     if (enabled && e.key === 'Escape' && !document.querySelector('.ai-modal-bg.open,.ai-lightbox.open')) {
@@ -1155,9 +1161,9 @@
     var phoneVideo = window.innerWidth <= 1024 && window.innerHeight > window.innerWidth;
     document.body.classList.toggle('luna-phone-video', phoneVideo);
     var srcPrefix = phoneVideo ? 'assets/luna-reze-phone-' : 'assets/luna-reze-';
-    var greetVideo = makeVideo(srcPrefix + 'voice.mp4?v=20261219b212', 'ai-avatar3d-video-greet');
-    var talkVideo = makeVideo(srcPrefix + 'talking.mp4?v=20261219b212', 'ai-avatar3d-video-talk');
-    var idleVideo = makeVideo(srcPrefix + 'idle-still.mp4?v=20261219b212', 'ai-avatar3d-video-idle');
+    var greetVideo = makeVideo(srcPrefix + 'voice.mp4?v=20261219b213', 'ai-avatar3d-video-greet');
+    var talkVideo = makeVideo(srcPrefix + 'talking.mp4?v=20261219b213', 'ai-avatar3d-video-talk');
+    var idleVideo = makeVideo(srcPrefix + 'idle-still.mp4?v=20261219b213', 'ai-avatar3d-video-idle');
     talkVideo.loop = true;
     idleVideo.loop = true;
     idleVideo.autoplay = true;
@@ -1190,7 +1196,7 @@
     stage.innerHTML = '';
     talkVideo.style.visibility = 'hidden';
     greetVideo.style.visibility = 'hidden';
-    var posterSrc = srcPrefix + 'poster.jpg?v=20261219b212';
+    var posterSrc = srcPrefix + 'poster.jpg?v=20261219b213';
     idleVideo.poster = posterSrc;
     greetVideo.poster = posterSrc;
     stage.appendChild(idleBg); stage.appendChild(idleVideo);

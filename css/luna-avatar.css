@@ -1,10 +1,8 @@
 /* b178: Luna full-screen anime mode — Reze video loop */
 .ai-avatar3d{display:none}
 .ai-avatar3d[hidden]{display:none!important}
-.ai-avatar3d-toggle.active{background:var(--text-primary)!important;color:var(--bg-card,#fff)!important;border-color:var(--text-primary)!important}
-[data-theme="dark"] .ai-avatar3d-toggle.active{color:#111!important}
 
-/* Kub bosilganda butun chat anime sahnasiga aylanadi. */
+/* Luna logosi bosilganda butun chat anime sahnasiga aylanadi. */
 body.luna-anime-mode{overflow:hidden!important;background:#07070b}
 body.luna-anime-mode .sidebar,
 body.luna-anime-mode .sidebar-overlay,
@@ -120,7 +118,7 @@ html[data-theme="light"] .ai-avatar3d-voice{border-color:rgba(20,20,28,.14);back
    Tasdiqlash kartasi (yozish amali) baribir chiqishi kerak — u qoladi. */
 body.luna-anime-mode .ai-toolbar{top:calc(10px + env(safe-area-inset-top,0px));left:auto;right:12px;transform:none;width:auto;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 html[data-theme="light"] body.luna-anime-mode .ai-toolbar{border:0;background:transparent;box-shadow:none}
-body.luna-anime-mode .ai-toolbar>*:not(#aiAvatar3dToggle){display:none!important}
+body.luna-anime-mode .ai-toolbar>*{display:none!important}
 body.luna-anime-mode .ai-avatar3d-head,
 body.luna-anime-mode .ai-avatar3d-hint,
 body.luna-anime-mode .ai-history{display:none!important}
@@ -130,8 +128,6 @@ body.luna-anime-mode .ai-attach-row,
 body.luna-anime-mode .ai-hint{display:none!important}
 body.luna-anime-mode .ai-confirm-dock{pointer-events:auto}
 body.luna-anime-mode .ai-confirm-dock:empty{display:none}
-/* Tinglayotganda kub qizil pulslaydi — yozuvsiz belgi */
-#aiAvatar3dToggle.listening{background:#dc2626!important;color:#fff!important;border-color:#dc2626!important;animation:lunaMicPulse 1.1s ease-in-out infinite}
 @media(max-width:768px){
   body.luna-anime-mode .ai-toolbar{top:calc(8px + env(safe-area-inset-top,0px));right:8px;width:auto;padding:0}
 }
@@ -264,15 +260,18 @@ body.luna-anime-mode .ai-avatar3d-video:not(.ai-avatar3d-video-bg){
  body.luna-anime-mode .ai-luna-call-status.show{position:absolute;z-index:61;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));display:block;width:max-content;max-width:calc(100% - 32px);box-sizing:border-box;padding:10px 16px;border:1px solid rgba(255,255,255,.24);border-radius:999px;background:rgba(10,10,16,.78);color:#fff;font-size:.95rem;line-height:1.35;text-align:center;box-shadow:0 14px 36px rgba(0,0,0,.35);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);pointer-events:none}
 }
 
-/* b205: kub tinglashda qizil/oq almashmaydi */
-#aiAvatar3dToggle.listening{background:inherit!important;color:inherit!important;border-color:inherit!important;animation:none!important}
-body.luna-anime-mode #aiAvatar3dToggle.listening{background:#fff!important;color:#111!important;border-color:rgba(255,255,255,.7)!important;animation:none!important}
 
 /* b211: telefon 9:16 video butun ekranni to'ldiradi, xira fon kerak emas */
 body.luna-anime-mode.luna-phone-video .ai-avatar3d-video:not(.ai-avatar3d-video-bg){object-fit:cover!important;object-position:center center!important}
 body.luna-anime-mode.luna-phone-video .ai-avatar3d-video-bg{display:none!important}
 
-/* b212: anime rejimida kub paneli butunlay yo'q — toolbar (ichida faqat kub
-   qolgan edi) ko'rinmaydi. Chiqish: telefonda qizil qo'ng'iroq tugmasi,
-   desktopda Esc. Oddiy chatda kub kirish tugmasi sifatida qoladi. */
+/* b213: kub tugmasi hamma joydan olib tashlandi — anime rejimiga Luna
+   logosini bosib kiriladi. Anime rejimida toolbar ko'rinmaydi; chiqish
+   telefonda qizil qo'ng'iroq tugmasi, desktopda Esc. */
 body.luna-anime-mode .ai-toolbar{display:none!important}
+
+/* b213: Luna logosi — anime rejimiga kirish tugmasi (kub yo'q) */
+.luna-anime-entry{display:inline-flex;align-items:center;justify-content:center;margin:0;padding:4px 6px;border:0;border-radius:10px;background:transparent;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.luna-anime-entry:hover{opacity:.82}
+.luna-anime-entry:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.ai-luna-hero .luna-logo-img{cursor:pointer;-webkit-tap-highlight-color:transparent}
