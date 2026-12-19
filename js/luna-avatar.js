@@ -1,4 +1,4 @@
-/* b179: Luna ovozi (TTS), mikrofon, har xil harakatlar */
+/* b180: Luna ovozi — server TTS (telefonda ham chiqadi), mikrofon */
 (function () {
   'use strict';
   var panel = document.getElementById('aiAvatar3d');
@@ -70,7 +70,7 @@
   window.__lunaAvatarTalk = function () { setState('talking'); };
 
 
-  /* b179: Ovoz — javobni ovoz chiqarib o'qiydi (TTS), mikrofon bilan gapirish */
+  /* b180: Ovoz — avval server TTS (MP3), bo'lmasa brauzer ovozi; mikrofon */
   function cleanForSpeech(text) {
     return String(text || '')
       .replace(/```[\s\S]*?```/g, ' ')
@@ -78,7 +78,7 @@
       .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
       .replace(/https?:\/\/\S+/g, ' ')
       .replace(/[#>*_`|~]/g, ' ')
-      .replace(/\s+/g, ' ').trim().slice(0, 1200);
+      .replace(/\s+/g, ' ').trim().slice(0, 2400);
   }
   function pickVoice(code) {
     try {
@@ -96,32 +96,124 @@
     } catch (e) { return null; }
   }
   var speakSeq = 0, speakWatch = 0;
+  var voiceAudio = null, voiceAudioUrl = '';
   function stopSpeech() {
     speaking = false; speakSeq++;
     clearInterval(speakWatch);
     try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+    if (voiceAudio) {
+      try { voiceAudio.pause(); voiceAudio.removeAttribute('src'); voiceAudio.load(); } catch (e) {}
+    }
+    if (voiceAudioUrl) { try { URL.revokeObjectURL(voiceAudioUrl); } catch (e) {} voiceAudioUrl = ''; }
   }
-  /* Brauzer ovozni faqat foydalanuvchi harakati ichida ochadi — kub/mikrofon bosilganda tayyorlaymiz */
+  /* Telefon brauzeri ovozni faqat foydalanuvchi harakati ichida ochadi —
+     kub/mikrofon/yuborish bosilganda audio elementni jim ovoz bilan ochib qo'yamiz */
+  var SILENT_MP3 = 'data:audio/wav;base64,UklGRmQGAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YUAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
   window.__lunaPrimeVoice = function () {
     try {
-      if (!window.speechSynthesis) return;
-      speechSynthesis.getVoices();
-      if (speechSynthesis.paused) speechSynthesis.resume();
+      if (!voiceAudio) { voiceAudio = new Audio(); voiceAudio.preload = 'auto'; }
+      if (!speaking && voiceAudio.paused) {
+        voiceAudio.src = SILENT_MP3;
+        var p = voiceAudio.play();
+        if (p && p.catch) p.catch(function () {});
+      }
+    } catch (e) {}
+    try {
+      if (window.speechSynthesis) {
+        speechSynthesis.getVoices();
+        if (speechSynthesis.paused) speechSynthesis.resume();
+      }
     } catch (e) {}
   };
-  window.__lunaSpeak = function (text) {
-    if (!enabled || !voiceOn || !window.speechSynthesis) return;
-    var clean = cleanForSpeech(text);
-    if (!clean) return;
-    stopMic(true);
-    var wasBusy = false;
-    try { wasBusy = speechSynthesis.speaking || speechSynthesis.pending; } catch (e) {}
-    stopSpeech();
-    var mySeq = ++speakSeq;
-    var code = lang() === 'ru' ? 'ru' : lang() === 'en' ? 'en' : 'uz';
-    var chunks = (clean.match(/[^.!?…]+[.!?…]*/g) || [clean]).map(function (c) { return c.trim(); }).filter(Boolean);
-    speaking = true;
-    setState('talking');
+  function ttsApiBase() {
+    return (window.__API_BASE_URL__ || 'https://cloud-api-lb.xojiakbarxasanboyev28.workers.dev').replace(/\/$/, '');
+  }
+  function fetchTtsChunk(text, code) {
+    var token = '';
+    try { token = localStorage.getItem('customerToken') || sessionStorage.getItem('customerToken') || ''; } catch (e) {}
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 30000) : 0;
+    return fetch(ttsApiBase() + '/api/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({ text: text, lang: code }),
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (res) {
+      clearTimeout(timer);
+      if (!res.ok) throw new Error('tts_' + res.status);
+      return res.blob();
+    }).then(function (blob) {
+      if (!blob || blob.size < 500) throw new Error('tts_empty');
+      return URL.createObjectURL(blob);
+    });
+  }
+  function speechChunks(clean, size) {
+    var sentences = clean.replace(/(\d)\.(\d)/g, '$1\u0001$2').match(/[^.!?…]+[.!?…]*/g) || [clean];
+    var out = [];
+    sentences.forEach(function (sent) {
+      var rest = sent.replace(/\u0001/g, '.').trim();
+      while (rest.length > size) {
+        var cut = rest.lastIndexOf(' ', size);
+        if (cut < size * 0.4) cut = size;
+        out.push(rest.slice(0, cut).trim());
+        rest = rest.slice(cut).trim();
+      }
+      if (rest) out.push(rest);
+    });
+    /* Kichik bo'laklarni birlashtiramiz — so'rovlar kam bo'ladi */
+    var merged = [];
+    out.forEach(function (c) {
+      if (merged.length && (merged[merged.length - 1].length + c.length + 1) <= size) merged[merged.length - 1] += ' ' + c;
+      else merged.push(c);
+    });
+    return merged.filter(Boolean);
+  }
+  function finishSpeaking(mySeq) {
+    if (mySeq !== speakSeq) return;
+    speaking = false; talkUntil = 0; setState(baseState);
+  }
+  /* Server TTS: MP3 bo'laklab keladi, keyingi bo'lak oldindan yuklanadi */
+  function speakServer(clean, code, mySeq, onFail) {
+    var chunks = speechChunks(clean, 400);
+    if (!chunks.length) { onFail(); return; }
+    if (!voiceAudio) { voiceAudio = new Audio(); voiceAudio.preload = 'auto'; }
+    var idx = 0, started = false;
+    var nextPromise = fetchTtsChunk(chunks[0], code);
+    function playNext() {
+      if (mySeq !== speakSeq || !enabled || !voiceOn) return;
+      if (idx >= chunks.length) { finishSpeaking(mySeq); return; }
+      var current = nextPromise;
+      idx++;
+      nextPromise = idx < chunks.length ? fetchTtsChunk(chunks[idx], code) : null;
+      if (nextPromise) nextPromise.catch(function () {});
+      current.then(function (url) {
+        if (mySeq !== speakSeq || !enabled || !voiceOn) { try { URL.revokeObjectURL(url); } catch (e) {} return; }
+        if (voiceAudioUrl) { try { URL.revokeObjectURL(voiceAudioUrl); } catch (e) {} }
+        voiceAudioUrl = url;
+        voiceAudio.src = url;
+        voiceAudio.onended = function () { if (mySeq === speakSeq) playNext(); };
+        voiceAudio.onerror = function () {
+          if (mySeq !== speakSeq) return;
+          if (!started) onFail(); else playNext();
+        };
+        var p = voiceAudio.play();
+        if (p && p.then) {
+          p.then(function () { started = true; }).catch(function () {
+            if (mySeq !== speakSeq) return;
+            if (!started) onFail(); else playNext();
+          });
+        } else started = true;
+      }).catch(function () {
+        if (mySeq !== speakSeq) return;
+        if (!started) onFail(); else playNext();
+      });
+    }
+    playNext();
+  }
+  /* Zaxira: brauzerning o'z ovozi */
+  function speakLocal(clean, code, mySeq) {
+    if (!window.speechSynthesis) { finishSpeaking(mySeq); return; }
+    var chunks = speechChunks(clean, 140);
     function begin(attempt) {
       if (mySeq !== speakSeq || !enabled || !voiceOn) return;
       var voice = pickVoice(code);
@@ -136,18 +228,17 @@
         if (mySeq !== speakSeq) { clearInterval(guard); return; }
         if (Date.now() > deadline) {
           clearInterval(guard); clearInterval(speakWatch);
-          speaking = false; talkUntil = 0; setState(baseState);
+          finishSpeaking(mySeq);
         }
       }, 1000);
       chunks.forEach(function (chunk) {
         var u = new SpeechSynthesisUtterance(chunk);
-        /* O'zbek ovozi bo'lmasa tanlangan ovozning o'z tilida o'qiydi — jim qolmaydi */
         u.lang = voice && voice.lang ? voice.lang : (code === 'uz' ? 'uz-UZ' : code === 'ru' ? 'ru-RU' : 'en-US');
         if (voice) u.voice = voice;
         u.volume = 1; u.rate = 1.0; u.pitch = 1.1;
         u.onend = function () {
           if (mySeq !== speakSeq) return;
-          if (--left <= 0) { clearInterval(guard); clearInterval(speakWatch); speaking = false; talkUntil = 0; setState(baseState); }
+          if (--left <= 0) { clearInterval(guard); clearInterval(speakWatch); finishSpeaking(mySeq); }
         };
         u.onerror = function (ev) {
           if (mySeq !== speakSeq) return;
@@ -168,8 +259,22 @@
       });
       try { if (speechSynthesis.paused) speechSynthesis.resume(); } catch (e) {}
     }
-    /* cancel() dan keyin darhol speak() Chrome'da ovozni yo'qotadi — qisqa kutamiz */
-    setTimeout(function () { begin(0); }, wasBusy ? 180 : 60);
+    setTimeout(function () { begin(0); }, 60);
+  }
+  window.__lunaSpeak = function (text) {
+    if (!enabled || !voiceOn) return;
+    var clean = cleanForSpeech(text);
+    if (!clean) return;
+    stopMic(true);
+    stopSpeech();
+    var mySeq = ++speakSeq;
+    var cyr = (clean.match(/[\u0400-\u04FF]/g) || []).length;
+    var code = cyr > clean.length * 0.25 ? 'ru' : lang() === 'ru' ? 'ru' : lang() === 'en' ? 'en' : 'uz';
+    speaking = true;
+    setState('talking');
+    speakServer(clean, code, mySeq, function () {
+      if (mySeq === speakSeq && enabled && voiceOn) speakLocal(clean, code, mySeq);
+    });
   };
   if (window.speechSynthesis) speechSynthesis.onvoiceschanged = function () { try { speechSynthesis.getVoices(); } catch (e) {} };
 
