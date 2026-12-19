@@ -1,4 +1,4 @@
-/* b190: tepada faqat kub, yozish chati/Esc yozuvi yo'q, Luna avtomatik tinglaydi */
+/* b193: mikrofon faqat tugma bosilganda ishlaydi, avtomatik tinglash yo'q */
 (function () {
   'use strict';
   var panel = document.getElementById('aiAvatar3d');
@@ -201,7 +201,6 @@
   function finishSpeaking(mySeq) {
     if (mySeq !== speakSeq) return;
     speaking = false; talkUntil = 0; setState(baseState);
-    scheduleAutoListen(400);
   }
   /* Server TTS: MP3 bo'laklab keladi, keyingi bo'lak oldindan yuklanadi */
   function speakServer(clean, code, mySeq, onFail) {
@@ -306,7 +305,6 @@
     if (!greetingActive) return;
     greetingActive = false; speaking = false; talkUntil = 0;
     setState(baseState);
-    scheduleAutoListen(400);
   }
   function armGreetingTap() {
     if (greetingTapArmed) return;
@@ -357,30 +355,9 @@
   };
   if (window.speechSynthesis) speechSynthesis.onvoiceschanged = function () { try { speechSynthesis.getVoices(); } catch (e) {} };
 
-  /* b190: Mikrofon avtomatik tinglaydi (anime rejimida yozish chati yo'q).
-     Salom/javob ovozi tugashi bilan o'zi eshitishga o'tadi, gap tugasa
-     yuboradi, javobdan keyin yana tinglaydi. O'z ovozini eshitmasligi uchun
-     gapirish/o'ylash paytida mikrofon o'chadi. Ruxsat rad etilsa qayta
-     urinmaydi — ekranni bosish qayta yoqadi. */
+  /* b193: Mikrofon faqat tugma bosilganda yoqiladi; salom/javobdan keyin o'zi tinglamaydi. */
   var recognition = null, micSeq = 0, micTimer = 0;
-  var autoMicTimer = 0, micDenied = false, micFails = 0, inputFocused = false;
-  function confirmPending() {
-    var dock = document.getElementById('aiConfirmDock');
-    return !!(dock && dock.children.length);
-  }
-  function scheduleAutoListen(delay) {
-    clearTimeout(autoMicTimer);
-    if (!enabled || micDenied) return;
-    autoMicTimer = setTimeout(function () {
-      if (!enabled || micDenied) return;
-      if (listening || recognition || speaking || greetingActive || greetingPending ||
-          state === 'thinking' || document.hidden || confirmPending() || inputFocused) {
-        scheduleAutoListen(1500);
-        return;
-      }
-      startMic(true);
-    }, delay || 500);
-  }
+  var micDenied = false;
   function stopMic(silent) {
     micSeq++;
     clearTimeout(micTimer);
@@ -393,13 +370,13 @@
     if (statusEl && !listening) statusEl.textContent = t(state);
   }
   window.__lunaStopMic = stopMic;
-  function startMic(auto) {
+  function startMic() {
     var input = document.getElementById('aiInput');
     var sendBtn = document.getElementById('aiSend');
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!input || listening || recognition || (auto && inputFocused)) return;
-    if (!SR) { micDenied = true; if (!auto && input) input.placeholder = t('micNo'); return; }
-    if (!auto) stopSpeech();
+    if (!input || listening || recognition) return;
+    if (!SR) { micDenied = true; input.placeholder = t('micNo'); return; }
+    stopSpeech();
     var mySeq = ++micSeq;
     var rec = new SR(); recognition = rec;
     rec.lang = lang() === 'ru' ? 'ru-RU' : lang() === 'en' ? 'en-US' : 'uz-UZ';
@@ -422,14 +399,11 @@
       if (mySeq !== micSeq) return;
       recognition = null; listening = false; clearTimeout(micTimer); refreshLabels();
       if (statusEl) statusEl.textContent = t(state);
-      micFails = 0;
       if (enabled && finalText.trim() && sendBtn && !sent) {
         sent = true;
         sendBtn.click();
-        scheduleAutoListen(2500);
-      } else if (enabled) {
+      } else if (enabled && !finalText.trim()) {
         input.value = '';
-        scheduleAutoListen(600);
       }
     };
     rec.onerror = function (ev) {
@@ -441,17 +415,15 @@
         micDenied = true;
         return;
       }
-      if (enabled) scheduleAutoListen(Math.min(5000, 800 + (++micFails) * 700));
     };
     try {
       rec.start(); listening = true; refreshLabels();
       clearTimeout(micTimer);
       micTimer = setTimeout(function () {
-        if (mySeq === micSeq && listening) { stopMic(true); scheduleAutoListen(600); }
+        if (mySeq === micSeq && listening) stopMic(true);
       }, 30000);
     } catch (e) {
       recognition = null; listening = false; refreshLabels();
-      if (enabled) scheduleAutoListen(1500);
     }
   }
   function setupMic() {
@@ -465,31 +437,17 @@
     btn.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>';
     boxEl.insertBefore(btn, sendBtn);
     if (sendBtn) sendBtn.addEventListener('click', function () { if (listening) stopMic(true); window.__lunaPrimeVoice(); });
-    /* b191: chap chatda yozayotganda avtomatik mikrofon matnni buzmaydi */
-    input.addEventListener('focus', function () { inputFocused = true; clearTimeout(autoMicTimer); if (listening || recognition) stopMic(true); });
-    input.addEventListener('blur', function () { inputFocused = false; if (enabled && !input.value.trim()) scheduleAutoListen(800); });
+    /* Yozishga bosilsa mikrofon o'chadi — matn buzilmaydi */
+    input.addEventListener('focus', function () { if (listening || recognition) stopMic(true); });
     btn.addEventListener('click', function () {
       window.__lunaPrimeVoice();
       if (listening || recognition) { stopMic(); return; }
       micDenied = false;
-      startMic(false);
-    });
-    /* Anime rejimida ekranni bosish: ruxsat berilmagan bo'lsa tinglashni yoqadi */
-    stage.addEventListener('pointerdown', function () {
-      if (!enabled || listening || recognition || speaking || greetingActive || greetingTapArmed) return;
-      micDenied = false;
-      window.__lunaPrimeVoice();
-      scheduleAutoListen(150);
+      startMic();
     });
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) stopMic(true);
-      else if (enabled) scheduleAutoListen(600);
     });
-    var dock = document.getElementById('aiConfirmDock');
-    if (dock && window.MutationObserver) {
-      new MutationObserver(function () { if (enabled && !confirmPending()) scheduleAutoListen(800); })
-        .observe(dock, { childList: true });
-    }
   }
   function setupVoiceBtn() {
     var head = panel.querySelector('.ai-avatar3d-head');
@@ -530,13 +488,10 @@
       try { localStorage.setItem('cludeLunaVoice', 'on'); } catch (e) {}
       micDenied = false;
       start(); scrollMessages();
-      /* Salom: video asl ovozi bilan; api hali tayyor bo'lmasa pending bo'ladi.
-         Salom tugagach avtomatik tinglash boshlanadi (scheduleAutoListen
-         salom/gapirish tugaguncha kutib turadi). */
+      /* Salom: video asl ovozi bilan. Mikrofon o'zi yoqilmaydi — faqat tugma bosilganda. */
       setTimeout(function () { if (enabled && !speaking) playGreeting(); }, 350);
-      scheduleAutoListen(900);
     }
-    else { clearTimeout(autoMicTimer); if (api) api.pause(); stopSpeech(); stopMic(true); }
+    else { if (api) api.pause(); stopSpeech(); stopMic(true); }
     if (api) requestAnimationFrame(function () { api.resize(); });
   }
   toggle.addEventListener('click', function () {
