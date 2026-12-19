@@ -47,12 +47,14 @@
   function resultHtml(d, markedMsg) {
     const lessons = (d.todayLessons || []).map(l =>
       `<div class="qr-lesson"><i class="fas fa-book"></i> ${esc(l.subject || l.group || 'Dars')} ${l.startTime ? esc(l.startTime) + '–' + esc(l.endTime) : ''} ${l.group ? '(' + esc(l.group) + ')' : ''}</div>`).join('');
+    const attLabels = { present: 'Keldi ✓', absent: 'Kelmadi', late: 'Kechikdi', excused: 'Sababli' };
     const att = d.attendance === 'present' ? '<span class="qr-badge ok">Davomat: Keldi ✓</span>'
-      : d.attendance ? '<span class="qr-badge warn">Davomat: ' + esc(d.attendance) + '</span>'
+      : d.attendance ? '<span class="qr-badge warn">Davomat: ' + esc(attLabels[d.attendance] || d.attendance) + '</span>'
       : '<span class="qr-badge">Davomat belgilanmagan</span>';
+    const inactive = d.student.status && d.student.status !== 'active' ? '<span class="qr-badge warn">O\'quvchi faol emas</span>' : '';
     return `<h3>${esc(d.student.fullName)}</h3>
       <p class="text-muted">${esc(d.student.group || '')}${d.student.teacher ? ' • ' + esc(d.student.teacher) : ''}</p>
-      ${d.hasLessonToday ? '<span class="qr-badge ok">Bugun darsi bor</span>' : '<span class="qr-badge warn">Bugun darsi yo\'q</span>'} ${att}
+      ${d.hasLessonToday ? '<span class="qr-badge ok">Bugun darsi bor</span>' : '<span class="qr-badge warn">Bugun darsi yo\'q</span>'} ${att} ${inactive}
       ${lessons}${markedMsg ? '<p class="qr-marked">' + esc(markedMsg) + '</p>' : ''}`;
   }
 
@@ -64,7 +66,8 @@
       const msg = r.marked ? 'Davomat belgilandi: Keldi ✓'
         : r.reason === 'already' ? 'Davomat allaqachon belgilangan'
         : r.reason === 'no_lesson' ? 'Bugun darsi yo\'q — davomat belgilanmadi'
-        : r.reason === 'locked' ? 'Davomat muzlatilgan — belgilanmadi' : '';
+        : r.reason === 'locked' ? 'Davomat muzlatilgan — belgilanmadi'
+        : r.reason === 'inactive' ? 'O\'quvchi faol emas — davomat belgilanmadi' : '';
       box.innerHTML = resultHtml(r, msg);
     } catch (e) { box.innerHTML = '<p style="color:#e5484d">QR noto\'g\'ri yoki eskirgan</p>'; }
   }
@@ -73,26 +76,34 @@
     if (scanning) return stopScan();
     try {
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-    } catch (e) { alert('Kameraga ruxsat berilmadi'); return; }
+    } catch (e) { const b = $('scanResult'); b.style.display = 'block'; b.innerHTML = '<p style="color:#e5484d">Kameraga ruxsat berilmadi</p>'; return; }
     scanning = true; lastScan = '';
     $('scanBtn').innerHTML = '<i class="fas fa-stop"></i> Skanerni to\'xtatish';
     const video = $('scanVideo'); video.style.display = 'block';
     video.srcObject = stream; await video.play();
     const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d', { willReadFrequently: true });
+    let frame = 0, misses = 0;
     (function tick() {
       if (!scanning) return;
-      if (video.readyState === video.HAVE_ENOUGH_DATA && window.jsQR) {
-        canvas.width = video.videoWidth; canvas.height = video.videoHeight;
-        ctx.drawImage(video, 0, 0);
+      // har ikkinchi kadr + kichraytirilgan rasm: telefon qizib ketmaydi
+      if ((frame++ % 2 === 0) && video.readyState === video.HAVE_ENOUGH_DATA && window.jsQR) {
+        const scale = Math.min(1, 720 / (video.videoWidth || 720));
+        canvas.width = Math.round(video.videoWidth * scale); canvas.height = Math.round(video.videoHeight * scale);
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
         const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
         const code = jsQR(img.data, img.width, img.height);
-        if (code && code.data && code.data !== lastScan) {
-          lastScan = code.data;
-          let token = code.data;
-          try { token = new URL(code.data).searchParams.get('t') || code.data; } catch (e) {}
-          if (navigator.vibrate) navigator.vibrate(120);
-          checkin(token);
-          setTimeout(() => { lastScan = ''; }, 4000);
+        if (code && code.data) {
+          misses = 0;
+          if (code.data !== lastScan) {
+            lastScan = code.data;
+            let token = code.data;
+            try { token = new URL(code.data).searchParams.get('t') || code.data; } catch (e) {}
+            if (navigator.vibrate) navigator.vibrate(120);
+            checkin(token);
+          }
+        } else if (++misses > 30) {
+          // QR kadrdan chiqdi — endi xuddi shu QR qayta skanerlanishi mumkin
+          lastScan = ''; misses = 0;
         }
       }
       requestAnimationFrame(tick);
@@ -118,10 +129,33 @@
       a.click();
     });
     $('qrPrint').addEventListener('click', () => window.print());
+    let regenArmed = false, regenTimer = null;
     $('qrRegen').addEventListener('click', async () => {
-      if (!confirm('Barcha eski QR kodlar ishlamay qoladi. Davom etasizmi?')) return;
+      if (!regenArmed) {
+        regenArmed = true;
+        $('qrRegen').innerHTML = '<i class="fas fa-triangle-exclamation"></i> Eski QRlar ishlamaydi. Tasdiqlash uchun yana bosing';
+        regenTimer = setTimeout(() => { regenArmed = false; $('qrRegen').innerHTML = '<i class="fas fa-rotate"></i> QRlarni yangilash'; }, 5000);
+        return;
+      }
+      clearTimeout(regenTimer); regenArmed = false;
+      $('qrRegen').innerHTML = '<i class="fas fa-rotate"></i> QRlarni yangilash';
       await API.request('/api/qr/regenerate', { method: 'POST' }, 0, false);
       current = null; load();
+    });
+    $('qrPrintAll').addEventListener('click', () => {
+      const area = $('qrPrintArea'); area.innerHTML = '';
+      students.forEach(st => {
+        const card = document.createElement('div'); card.className = 'qr-print-card';
+        const box = document.createElement('div'); box.className = 'qr-print-box';
+        card.appendChild(box);
+        const name = document.createElement('b'); name.textContent = st.fullName; card.appendChild(name);
+        const grp = document.createElement('small'); grp.textContent = st.group || ''; card.appendChild(grp);
+        area.appendChild(card);
+        if (window.QRCode) new QRCode(box, { text: scanUrl(st.token), width: 180, height: 180, correctLevel: QRCode.CorrectLevel.M });
+      });
+      document.body.classList.add('print-all-qr');
+      window.print();
+      setTimeout(() => document.body.classList.remove('print-all-qr'), 500);
     });
     load();
   });
