@@ -1074,7 +1074,7 @@ function showAddTeacherModal() {
                             <div style="position:relative;">
                                 <input type="password" id="teacherPassword" placeholder="••••••" required
                                        style="width:100%;padding:8px 36px 8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);box-sizing:border-box;" />
-                                <button type="button" onclick="togglePassword('teacherPassword',this)"
+                                <button type="button" class="form-password-toggle" onclick="togglePassword('teacherPassword',this)"
                                         style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text-muted);">
                                     <i class="fas fa-eye"></i>
                                 </button>
@@ -1511,7 +1511,7 @@ async function editTeacher(id) {
                         <div style="position:relative;">
                             <input type="password" id="editTeacherPassword" placeholder="Yangi parol kiriting..."
                                    style="width:100%;padding:8px 36px 8px 12px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-input);color:var(--text-primary);box-sizing:border-box;" />
-                            <button type="button" onclick="togglePassword('editTeacherPassword',this)"
+                            <button type="button" class="form-password-toggle" onclick="togglePassword('editTeacherPassword',this)"
                                     style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text-muted);">
                                 <i class="fas fa-eye"></i>
                             </button>
