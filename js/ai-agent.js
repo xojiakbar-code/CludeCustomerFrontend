@@ -116,7 +116,10 @@
     clearTimeout(syncTimer);
     syncTimer = setTimeout(() => { syncTimer = null; syncChat(); }, 1200);
   }
+  const deletedIds = () => { try { return JSON.parse(localStorage.getItem('cludeLunaDeletedChats') || '[]'); } catch (e) { return []; } };
+  const markDeletedLocal = id => { if (!id) return; try { const d = deletedIds().filter(x => x !== id); d.push(id); localStorage.setItem('cludeLunaDeletedChats', JSON.stringify(d.slice(-200))); } catch (e) {} };
   async function syncChat() {
+    if (currentChatId && deletedIds().includes(currentChatId)) { syncPending = false; return; }
     if (!display.some(m => m.role === 'user')) { syncPending = !!syncTimer; return; }
     try {
       const { messages: cleanMessages, display: cleanDisplay } = cleanForSync();
@@ -125,6 +128,12 @@
         body: JSON.stringify({ id: currentChatId, display: cleanDisplay, messages: cleanMessages })
       });
       const d = await res.json();
+      if (d.deleted) { // chat boshqa joyda o'chirilgan — qayta tiriltirmaymiz
+        markDeletedLocal(currentChatId); currentChatId = null; localStorage.removeItem('cludeLunaChatId');
+        messages = []; display = []; lastServerSig = null; lastServerUpdatedAt = null;
+        try { localStorage.setItem(LS_KEY, JSON.stringify({ messages: [], display: [] })); } catch (e) {}
+        renderEmpty(); loadHistory(true); return;
+      }
       if (d.success && d.id) {
         currentChatId = d.id; localStorage.setItem('cludeLunaChatId', d.id);
         lastServerSig = chatSig(cleanDisplay, cleanMessages);
@@ -1403,8 +1412,11 @@
       list.querySelectorAll('[data-del]').forEach(btn => btn.onclick = async e => {
         e.stopPropagation();
         if (!confirm('Bu chat o\'chirilsinmi?')) return;
-        await fetch(apiBase() + '/api/ai/chats/' + btn.dataset.del, { method: 'DELETE', headers: { Authorization: 'Bearer ' + token() } });
-        if (btn.dataset.del === currentChatId) newChat();
+        const delId = btn.dataset.del;
+        markDeletedLocal(delId);
+        if (delId === currentChatId) { clearTimeout(syncTimer); syncTimer = null; syncPending = false; }
+        await fetch(apiBase() + '/api/ai/chats/' + delId, { method: 'DELETE', headers: { Authorization: 'Bearer ' + token() } });
+        if (delId === currentChatId) newChat();
         loadHistory();
       });
       list.querySelectorAll('[data-rename]').forEach(btn => btn.onclick = async e => {
@@ -1461,6 +1473,7 @@
       if (busy || syncPending || currentChatId !== polledId || document.hidden) return;
       if (d.success && !d.chat) {
         // Chat boshqa qurilmada o'chirilgan
+        markDeletedLocal(currentChatId); clearTimeout(syncTimer); syncTimer = null; syncPending = false;
         currentChatId = null; localStorage.removeItem('cludeLunaChatId');
         messages = []; display = []; lastServerSig = null; lastServerUpdatedAt = null;
         try { localStorage.setItem(LS_KEY, JSON.stringify({ messages: [], display: [] })); } catch (e) {}
@@ -1510,10 +1523,14 @@
     if (currentChatId) {
       const d = chatData;
       if (d && d.success && d.chat) { display = d.chat.display || []; messages = d.chat.messages || []; loadedFromServer = true; lastServerSig = chatSig(display, messages); lastServerUpdatedAt = d.chat.updatedAt || null; }
-      else if (d) { currentChatId = null; localStorage.removeItem('cludeLunaChatId'); }
+      else if (d) { // chat o'chirilgan: kesh ham tozalanadi, qayta yuborilmaydi
+        markDeletedLocal(currentChatId); currentChatId = null; localStorage.removeItem('cludeLunaChatId');
+        messages = []; display = [];
+        try { localStorage.setItem(LS_KEY, JSON.stringify({ messages: [], display: [] })); } catch (e) {}
+      }
     }
     renderDisplay();
-    if (!loadedFromServer && display.length) scheduleSync();
+    if (!loadedFromServer && display.length && !currentChatId) scheduleSync();
     // Jonli sinxron polling: 3 soniyada bir, ko'rinib turganda va busy bo'lmaganda
     setInterval(pollLunaSync, 3000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) pollLunaSync(); });
