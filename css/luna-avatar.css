@@ -116,3 +116,24 @@ html[data-theme="light"] .ai-avatar3d-voice{border-color:rgba(20,20,28,.14);back
 
 /* b187: subtitr yo'q — Luna faqat ovoz bilan gapiradi */
 .ai-avatar-caption{display:none!important}
+
+/* b190: anime rejimida tepada faqat kub, pastda yozish chati yo'q,
+   "Esc — chiqish" kabi yozuvlar yo'q; Luna avtomatik tinglab turadi.
+   Tasdiqlash kartasi (yozish amali) baribir chiqishi kerak — u qoladi. */
+body.luna-anime-mode .ai-toolbar{top:calc(10px + env(safe-area-inset-top,0px));left:auto;right:12px;transform:none;width:auto;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-theme="light"] body.luna-anime-mode .ai-toolbar{border:0;background:transparent;box-shadow:none}
+body.luna-anime-mode .ai-toolbar>*:not(#aiAvatar3dToggle){display:none!important}
+body.luna-anime-mode .ai-avatar3d-head,
+body.luna-anime-mode .ai-avatar3d-hint,
+body.luna-anime-mode .ai-history{display:none!important}
+body.luna-anime-mode .ai-composer{pointer-events:none}
+body.luna-anime-mode .ai-composer-box,
+body.luna-anime-mode .ai-attach-row,
+body.luna-anime-mode .ai-hint{display:none!important}
+body.luna-anime-mode .ai-confirm-dock{pointer-events:auto}
+body.luna-anime-mode .ai-confirm-dock:empty{display:none}
+/* Tinglayotganda kub qizil pulslaydi — yozuvsiz belgi */
+#aiAvatar3dToggle.listening{background:#dc2626!important;color:#fff!important;border-color:#dc2626!important;animation:lunaMicPulse 1.1s ease-in-out infinite}
+@media(max-width:768px){
+  body.luna-anime-mode .ai-toolbar{top:calc(8px + env(safe-area-inset-top,0px));right:8px;width:auto;padding:0}
+}
