@@ -1,21 +1,91 @@
-/* b173: Luna 3D anime avatar */
-.ai-avatar3d{position:relative;flex:0 0 252px;width:252px;min-height:0;overflow:hidden;border:1px solid var(--border-color,rgba(128,128,128,.25));border-radius:20px;background:radial-gradient(circle at 50% 24%,rgba(255,255,255,.18),transparent 42%),linear-gradient(180deg,rgba(128,128,128,.10),rgba(128,128,128,.03));box-shadow:0 16px 42px rgba(0,0,0,.16)}
+/* b174: Luna full-screen 3D anime mode */
+.ai-avatar3d{display:none}
 .ai-avatar3d[hidden]{display:none!important}
-.ai-avatar3d-head{position:absolute;z-index:3;top:0;left:0;right:0;display:flex;align-items:center;gap:7px;padding:10px 11px;pointer-events:none}
-.ai-avatar3d-title{font-size:.82rem;font-weight:800;letter-spacing:.01em;color:var(--text-primary)}
-.ai-avatar3d-status{margin-left:auto;max-width:118px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid rgba(128,128,128,.25);border-radius:999px;padding:3px 8px;background:rgba(127,127,127,.14);backdrop-filter:blur(10px);font-size:.68rem;font-weight:700;color:var(--text-muted)}
-.ai-avatar3d-stage{position:absolute;inset:0;cursor:grab;touch-action:none}
-.ai-avatar3d-stage:active{cursor:grabbing}
-.ai-avatar3d-stage canvas{display:block;width:100%!important;height:100%!important}
-.ai-avatar3d-fallback{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--text-muted);font-size:.8rem}
-.ai-avatar3d-fallback img{width:72px;height:72px;object-fit:contain;margin:0 auto 10px}
-.ai-avatar3d-hint{position:absolute;z-index:3;left:10px;right:10px;bottom:10px;text-align:center;font-size:.68rem;font-weight:650;color:var(--text-muted);pointer-events:none;text-shadow:0 1px 8px rgba(0,0,0,.22)}
 .ai-avatar3d-toggle.active{background:var(--text-primary)!important;color:var(--bg-card,#fff)!important;border-color:var(--text-primary)!important}
 [data-theme="dark"] .ai-avatar3d-toggle.active{color:#111!important}
-@media(max-width:1100px){.ai-avatar3d{flex-basis:218px;width:218px}}
+
+/* Kub bosilganda butun chat anime sahnasiga aylanadi. */
+body.luna-anime-mode{overflow:hidden!important;background:#07070b}
+body.luna-anime-mode .sidebar,
+body.luna-anime-mode .sidebar-overlay,
+body.luna-anime-mode .top-header{display:none!important}
+body.luna-anime-mode .app-container,
+body.luna-anime-mode .main-content{width:100%;height:100dvh;min-height:100dvh;margin:0!important;padding:0!important;overflow:hidden!important}
+body.luna-anime-mode .ai-wrap{position:relative;width:100%;max-width:none;height:100dvh;min-height:100dvh;margin:0;padding:0;overflow:hidden;background:radial-gradient(circle at 50% 18%,rgba(255,214,232,.30),transparent 34%),radial-gradient(circle at 18% 78%,rgba(125,211,252,.18),transparent 32%),radial-gradient(circle at 84% 70%,rgba(250,204,21,.13),transparent 30%),linear-gradient(180deg,#11111a 0%,#090910 52%,#050508 100%)}
+html[data-theme="light"] body.luna-anime-mode .ai-wrap{background:radial-gradient(circle at 50% 16%,rgba(255,255,255,.96),transparent 38%),radial-gradient(circle at 16% 78%,rgba(186,230,253,.58),transparent 34%),radial-gradient(circle at 86% 68%,rgba(254,240,138,.42),transparent 32%),linear-gradient(180deg,#f8f7ff 0%,#eef2ff 55%,#e5e7eb 100%)}
+body.luna-anime-mode .ai-avatar3d{position:fixed;inset:0;z-index:20;display:block;width:100%;height:100dvh;min-height:100dvh;overflow:hidden;border:0;border-radius:0;background:transparent;box-shadow:none}
+body.luna-anime-mode .ai-avatar3d-stage{position:absolute;inset:0;cursor:grab;touch-action:none}
+body.luna-anime-mode .ai-avatar3d-stage:active{cursor:grabbing}
+body.luna-anime-mode .ai-avatar3d-stage canvas{display:block;width:100%!important;height:100%!important}
+body.luna-anime-mode .ai-avatar3d-head{position:absolute;z-index:4;top:calc(58px + env(safe-area-inset-top,0px));left:18px;display:flex;align-items:center;gap:8px;pointer-events:none}
+body.luna-anime-mode .ai-avatar3d-title{font-size:1rem;font-weight:850;letter-spacing:.01em;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.45)}
+html[data-theme="light"] body.luna-anime-mode .ai-avatar3d-title{color:#17171c;text-shadow:0 2px 18px rgba(255,255,255,.75)}
+body.luna-anime-mode .ai-avatar3d-status{border:1px solid rgba(255,255,255,.24);border-radius:999px;padding:4px 10px;background:rgba(10,10,16,.38);backdrop-filter:blur(14px) saturate(1.25);-webkit-backdrop-filter:blur(14px) saturate(1.25);font-size:.72rem;font-weight:750;color:#fff}
+html[data-theme="light"] body.luna-anime-mode .ai-avatar3d-status{border-color:rgba(20,20,28,.14);background:rgba(255,255,255,.55);color:#27272a}
+body.luna-anime-mode .ai-avatar3d-hint{position:absolute;z-index:4;right:18px;bottom:calc(112px + env(safe-area-inset-bottom,0px));font-size:.7rem;font-weight:700;color:rgba(255,255,255,.72);pointer-events:none;text-shadow:0 1px 10px rgba(0,0,0,.5)}
+html[data-theme="light"] body.luna-anime-mode .ai-avatar3d-hint{color:rgba(39,39,42,.66);text-shadow:0 1px 10px rgba(255,255,255,.8)}
+.ai-avatar3d-fallback{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#e4e4e7;font-size:.9rem}
+html[data-theme="light"] .ai-avatar3d-fallback{color:#3f3f46}
+.ai-avatar3d-fallback img{width:84px;height:84px;object-fit:contain;margin:0 auto 12px;filter:drop-shadow(0 12px 28px rgba(0,0,0,.28))}
+
+/* Toolbar, xabarlar va composer sahna ustida shisha qatlam bo'lib qoladi. */
+body.luna-anime-mode .ai-toolbar{position:fixed;z-index:50;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(980px,calc(100% - 24px));box-sizing:border-box;padding:7px;border:1px solid rgba(255,255,255,.20);border-radius:18px;background:rgba(12,12,18,.42);box-shadow:0 18px 50px rgba(0,0,0,.28);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3)}
+html[data-theme="light"] body.luna-anime-mode .ai-toolbar{border-color:rgba(20,20,28,.12);background:rgba(255,255,255,.58);box-shadow:0 18px 50px rgba(80,80,120,.18)}
+body.luna-anime-mode .ai-toolbar .ai-status{color:rgba(255,255,255,.78)}
+html[data-theme="light"] body.luna-anime-mode .ai-toolbar .ai-status{color:rgba(39,39,42,.72)}
+body.luna-anime-mode .ai-body{position:static}
+body.luna-anime-mode .ai-messages{position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom,0px));width:min(860px,calc(100% - 24px));height:auto;max-height:min(38dvh,390px);box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;padding:42px 8px 10px;scrollbar-width:none;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 42px,#000 calc(100% - 8px),transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 42px,#000 calc(100% - 8px),transparent 100%)}
+body.luna-anime-mode .ai-messages::-webkit-scrollbar{display:none}
+body.luna-anime-mode .ai-msg{margin:8px 0}
+body.luna-anime-mode .ai-bubble,
+body.luna-anime-mode .ai-activity,
+body.luna-anime-mode .ai-confirm,
+body.luna-anime-mode .ai-summary,
+body.luna-anime-mode .ai-chip{border-color:rgba(255,255,255,.20)!important;background:rgba(12,12,18,.52)!important;color:#fff!important;box-shadow:0 12px 34px rgba(0,0,0,.22);backdrop-filter:blur(16px) saturate(1.25);-webkit-backdrop-filter:blur(16px) saturate(1.25)}
+body.luna-anime-mode .ai-msg.assistant .ai-bubble{padding:10px 14px}
+body.luna-anime-mode .ai-msg.user .ai-bubble{background:rgba(255,255,255,.92)!important;color:#111116!important}
+body.luna-anime-mode .ai-bubble :is(h1,h2,h3,h4,h5,p,li,td,th,strong,span,div),
+body.luna-anime-mode .ai-activity :is(div,span,button),
+body.luna-anime-mode .ai-confirm :is(h4,p,div,span),
+body.luna-anime-mode .ai-summary :is(div,span,li){color:inherit!important}
+body.luna-anime-mode .ai-empty{padding:12px 10px 4px;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.45)}
+body.luna-anime-mode .ai-empty h2,
+body.luna-anime-mode .ai-empty p{color:#fff!important}
+body.luna-anime-mode .luna-logo-img{height:42px;filter:drop-shadow(0 8px 24px rgba(0,0,0,.35))}
+html[data-theme="light"] body.luna-anime-mode .ai-bubble,
+html[data-theme="light"] body.luna-anime-mode .ai-activity,
+html[data-theme="light"] body.luna-anime-mode .ai-confirm,
+html[data-theme="light"] body.luna-anime-mode .ai-summary,
+html[data-theme="light"] body.luna-anime-mode .ai-chip{border-color:rgba(20,20,28,.13)!important;background:rgba(255,255,255,.66)!important;color:#18181b!important;box-shadow:0 12px 34px rgba(80,80,120,.16)}
+html[data-theme="light"] body.luna-anime-mode .ai-msg.user .ai-bubble{background:rgba(17,17,22,.92)!important;color:#fff!important}
+html[data-theme="light"] body.luna-anime-mode .ai-empty,
+html[data-theme="light"] body.luna-anime-mode .ai-empty h2,
+html[data-theme="light"] body.luna-anime-mode .ai-empty p{color:#27272a!important;text-shadow:0 2px 18px rgba(255,255,255,.8)}
+body.luna-anime-mode .ai-composer{position:fixed;z-index:50;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));width:min(860px,calc(100% - 24px));box-sizing:border-box;padding:0;background:transparent}
+body.luna-anime-mode .ai-composer-box{border-color:rgba(255,255,255,.24);background:rgba(12,12,18,.58);box-shadow:0 20px 55px rgba(0,0,0,.34);backdrop-filter:blur(20px) saturate(1.3);-webkit-backdrop-filter:blur(20px) saturate(1.3)}
+body.luna-anime-mode .ai-composer textarea{color:#fff}
+body.luna-anime-mode .ai-composer textarea::placeholder{color:rgba(255,255,255,.62)}
+body.luna-anime-mode .ai-hint{display:none}
+html[data-theme="light"] body.luna-anime-mode .ai-composer-box{border-color:rgba(20,20,28,.14);background:rgba(255,255,255,.72);box-shadow:0 20px 55px rgba(80,80,120,.20)}
+html[data-theme="light"] body.luna-anime-mode .ai-composer textarea{color:#18181b}
+html[data-theme="light"] body.luna-anime-mode .ai-composer textarea::placeholder{color:rgba(39,39,42,.55)}
+body.luna-anime-mode .ai-history{position:fixed;z-index:70;top:calc(64px + env(safe-area-inset-top,0px));bottom:calc(92px + env(safe-area-inset-bottom,0px));left:12px;width:min(320px,calc(100vw - 24px));max-height:none;margin:0;border-color:rgba(255,255,255,.20);background:rgba(12,12,18,.72);color:#fff;box-shadow:0 24px 70px rgba(0,0,0,.38);backdrop-filter:blur(20px) saturate(1.3);-webkit-backdrop-filter:blur(20px) saturate(1.3)}
+body.luna-anime-mode .ai-history :is(div,span,button,strong){color:inherit}
+html[data-theme="light"] body.luna-anime-mode .ai-history{border-color:rgba(20,20,28,.13);background:rgba(255,255,255,.78);color:#18181b}
+body.luna-anime-mode .ai-confirm-dock{position:relative;z-index:2}
+body.luna-anime-mode .ai-attach-row{position:relative;z-index:2}
+
 @media(max-width:768px){
-  .ai-avatar3d{position:fixed;z-index:45;right:9px;bottom:calc(88px + env(safe-area-inset-bottom,0px));width:132px;height:178px;flex:none;border-radius:18px;background:radial-gradient(circle at 50% 20%,rgba(255,255,255,.20),transparent 46%),linear-gradient(180deg,rgba(24,24,27,.88),rgba(24,24,27,.72));box-shadow:0 14px 36px rgba(0,0,0,.34)}
-  [data-theme="light"] .ai-avatar3d{background:radial-gradient(circle at 50% 20%,rgba(255,255,255,.95),transparent 48%),linear-gradient(180deg,rgba(255,255,255,.94),rgba(244,244,245,.86))}
-  .ai-avatar3d-head{padding:7px 8px}.ai-avatar3d-title{font-size:.72rem}.ai-avatar3d-status{display:none}.ai-avatar3d-hint{display:none}
+  body.luna-anime-mode .ai-toolbar{top:calc(8px + env(safe-area-inset-top,0px));width:calc(100% - 16px);gap:5px;padding:6px;border-radius:16px}
+  body.luna-anime-mode .ai-toolbar h3{display:none}
+  body.luna-anime-mode .ai-toolbar .ai-status{font-size:.68rem}
+  body.luna-anime-mode .ai-avatar3d-head{top:calc(58px + env(safe-area-inset-top,0px));left:12px}
+  body.luna-anime-mode .ai-avatar3d-title{font-size:.92rem}
+  body.luna-anime-mode .ai-avatar3d-hint{display:none}
+  body.luna-anime-mode .ai-messages{bottom:calc(82px + env(safe-area-inset-bottom,0px));width:calc(100% - 16px);max-height:34dvh;padding:38px 2px 8px}
+  body.luna-anime-mode .ai-composer{bottom:calc(8px + env(safe-area-inset-bottom,0px));width:calc(100% - 16px)}
+  body.luna-anime-mode .ai-bubble{max-width:90%}
+  body.luna-anime-mode .ai-empty{padding-top:4px}
+  body.luna-anime-mode .luna-logo-img{height:34px}
 }
-@media(prefers-reduced-motion:reduce){.ai-avatar3d{scroll-behavior:auto}}
+@media(prefers-reduced-motion:reduce){body.luna-anime-mode .ai-messages{scroll-behavior:auto}}
