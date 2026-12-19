@@ -565,7 +565,7 @@
 
   // Markdown (xavfsiz: avval escape) — sarlavha, ro'yxat, jadval, summa uzilmaydi
   function md(text, final) {
-    const lines = String(text ?? '').replace(/^[ \t`]*\b(?:poof|web|search|add|edit|delete|mark|list|get|make|generate|chart|reports|dashboard|attendance)_[a-z_]+\s*\([^\n]*\)[ \t`]*$/gim, '').split('\n'); let html = '', inList = null, inTable = false, tableRow = 0, codeIdx = 0;
+    const lines = String(text ?? '').replace(/^[ \t`]*\b(?:poof|web|search|add|edit|delete|mark|list|get|make|generate|chart|reports|dashboard|attendance)_[a-z_]+\s*\([^\n]*\)[ \t`]*$/gim, '').split('\n'); let html = '', inList = null, inTable = false, tableRow = 0, tableCols = [], codeIdx = 0;
     const inline = s => s
       .replace(/!\[([^\]]*)\]\((https:\/\/[^)\s]+|data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+)\)/g, (m, alt, url) => `<img class="ai-md-img" src="${url}" alt="${alt}" loading="lazy" data-zoom="${url}">`)
       .replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
@@ -605,9 +605,20 @@
         closeList();
         const cells = line.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
         if (cells.every(c => /^[-: ]+$/.test(c))) continue;
-        if (!inTable) { html += '<div class="ai-table-wrap"><table><tbody>'; inTable = true; tableRow = 0; }
-        const tag = tableRow === 0 ? 'th' : 'td'; tableRow++;
-        html += '<tr>' + cells.map(c => `<${tag}>${inline(c)}</${tag}>`).join('') + '</tr>'; continue;
+        if (!inTable) { html += '<div class="ai-table-wrap"><table>'; inTable = true; tableRow = 0; tableCols = []; }
+        if (tableRow === 0) {
+          tableCols = cells.map(c => { const h = c.toLowerCase(); return /ism|name|f\.i|фио|имя/.test(h) ? 'name' : /telefon|phone|телефон/.test(h) ? 'phone' : /holat|status|статус|состояние/.test(h) ? 'status' : /summa|amount|narx|сумма|цена/.test(h) ? 'amount' : /^(№|#|no\.?)$/.test(h) ? 'num' : ''; });
+          html += '<thead><tr>' + cells.map((c, i) => `<th class="ai-col-${tableCols[i] || 'text'}">${inline(c)}</th>`).join('') + '</tr></thead><tbody>';
+        } else {
+          html += '<tr>' + cells.map((c, i) => {
+            const col = tableCols[i] || '';
+            let v = inline(c);
+            if (col === 'status' && c && c !== '—') { const ok = /faol|active|актив/i.test(c); v = `<span class="ai-status-pill${ok ? ' ok' : ''}">${v}</span>`; }
+            if (col === 'phone' && /^\+?[\d ]{7,}$/.test(c)) v = `<a class="ai-phone-link" href="tel:${c.replace(/[^+\d]/g, '')}">${v}</a>`;
+            return `<td class="ai-col-${col || 'text'}">${v}</td>`;
+          }).join('') + '</tr>';
+        }
+        tableRow++; continue;
       }
       closeTable();
       const h = line.match(/^\s*(#{1,3})\s+(.*)/);

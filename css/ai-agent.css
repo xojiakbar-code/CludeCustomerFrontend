@@ -548,3 +548,25 @@ body.luna-page .sidebar .btn-logout{padding:7px 9px;gap:8px;font-size:.78rem}
 
 /* b120: Manba to'liq chiqadi, qisqarmaydi */
 .ai-img-save{white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;min-width:max-content!important;flex:0 0 auto!important}
+
+/* b192: javoblar dizayni — jadval karta, ustunlar siqilmaydi */
+.ai-bubble{line-height:1.65}
+.ai-bubble p{margin:0 0 10px}
+.ai-table-wrap{overflow-x:auto;overflow-y:hidden;margin:12px 0;border:1px solid var(--border-color);border-radius:16px;background:var(--bg-card);box-shadow:0 10px 30px rgba(0,0,0,.10);scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.ai-bubble .ai-table-wrap table{display:table;width:max-content;min-width:100%;border-collapse:separate;border-spacing:0;margin:0;font-size:.92em}
+.ai-bubble .ai-table-wrap th{background:linear-gradient(180deg,var(--bg-hover),var(--bg-card));font-size:.72rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--text-secondary);white-space:nowrap;padding:11px 14px;border:none;border-bottom:1px solid var(--border-color);text-align:left}
+.ai-bubble .ai-table-wrap td{border:none;border-bottom:1px solid var(--border-color);padding:11px 14px;vertical-align:middle;white-space:nowrap;word-break:normal;overflow-wrap:normal;color:var(--text-primary)}
+.ai-bubble .ai-table-wrap tbody tr:nth-child(even) td{background:var(--bg-hover)}
+.ai-bubble .ai-table-wrap tbody tr:hover td{background:var(--bg-active)}
+.ai-bubble .ai-table-wrap tr:last-child td{border-bottom:none}
+.ai-bubble .ai-table-wrap .ai-col-num{text-align:center;color:var(--text-muted);font-weight:700;width:44px}
+.ai-bubble .ai-table-wrap .ai-col-name{min-width:170px;white-space:normal;word-break:normal;overflow-wrap:break-word;font-weight:650;line-height:1.4}
+.ai-bubble .ai-table-wrap .ai-col-phone{font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.ai-bubble .ai-table-wrap .ai-col-amount{text-align:right;font-weight:750;font-variant-numeric:tabular-nums}
+.ai-bubble .ai-table-wrap th.ai-col-amount{text-align:right}
+.ai-phone-link{color:inherit;text-decoration:none;font-weight:600}
+.ai-status-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:var(--bg-hover);border:1px solid var(--border-color);font-size:.8rem;font-weight:700;line-height:1.2}
+.ai-status-pill:before{content:'';width:7px;height:7px;border-radius:50%;background:var(--text-muted)}
+.ai-status-pill.ok{background:rgba(48,209,88,.14);border-color:rgba(48,209,88,.35);color:#248a3d}
+.ai-status-pill.ok:before{background:#30d158}
+[data-theme="dark"] .ai-status-pill.ok{color:#30d158}

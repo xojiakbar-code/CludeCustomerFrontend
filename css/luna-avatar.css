@@ -162,3 +162,17 @@ body.luna-anime-mode .ai-empty{padding-top:18px}
   body.luna-anime-mode .ai-empty p{font-size:.8rem}
   body.luna-anime-mode .ai-chip{font-size:.74rem;padding:6px 9px}
 }
+
+/* b192: Luna videosi yon qora chiziqlarsiz to'liq to'ldiradi */
+body.luna-anime-mode .ai-avatar3d-video{object-fit:cover!important;object-position:center 16%}
+@media(min-aspect-ratio:1/1){body.luna-anime-mode .ai-avatar3d-video{object-fit:cover!important;object-position:center 14%}}
+body.luna-anime-mode .ai-table-wrap{background:rgba(255,255,255,.055);border-color:rgba(255,255,255,.16);box-shadow:0 14px 36px rgba(0,0,0,.28)}
+body.luna-anime-mode .ai-bubble .ai-table-wrap th{background:rgba(255,255,255,.09);color:rgba(255,255,255,.72);border-bottom-color:rgba(255,255,255,.14)}
+body.luna-anime-mode .ai-bubble .ai-table-wrap td{border-bottom-color:rgba(255,255,255,.10)}
+body.luna-anime-mode .ai-bubble .ai-table-wrap tbody tr:nth-child(even) td{background:rgba(255,255,255,.045)}
+body.luna-anime-mode .ai-bubble .ai-table-wrap tbody tr:hover td{background:rgba(255,255,255,.09)}
+html[data-theme="light"] body.luna-anime-mode .ai-table-wrap{background:rgba(255,255,255,.55);border-color:rgba(20,20,28,.12)}
+html[data-theme="light"] body.luna-anime-mode .ai-bubble .ai-table-wrap th{background:rgba(20,20,28,.06);color:rgba(20,20,28,.62);border-bottom-color:rgba(20,20,28,.10)}
+html[data-theme="light"] body.luna-anime-mode .ai-bubble .ai-table-wrap td{border-bottom-color:rgba(20,20,28,.08)}
+html[data-theme="light"] body.luna-anime-mode .ai-bubble .ai-table-wrap tbody tr:nth-child(even) td{background:rgba(20,20,28,.035)}
+html[data-theme="light"] body.luna-anime-mode .ai-bubble .ai-table-wrap tbody tr:hover td{background:rgba(20,20,28,.07)}
