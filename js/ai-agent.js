@@ -1133,6 +1133,7 @@
     const simpleChat = /^(salom|assalom|assalomu alaykum|hello|hi|hey|rahmat|tashakkur|yaxshimisiz|qandaysiz|sen kimsan|kimsan|isming nima|nima qila olasan)[\s!?.]*$/i.test(text.trim());
     activity.startPending(simpleChat, /hokim|kim|qachon|qayer|qancha|rahbar|prezident|vazir|yangilik|narx|who|when|where|кто|когда|где/i.test(text)); // darhol Thinking... / yozish nuqtalari
     const state = { doneCount: 0, answerText: '', confirm: null, running: null, executed: [] };
+    if (window.__lunaPrepareAnswer) window.__lunaPrepareAnswer(text);
     let errorMsg = null;
     try {
       if (/poof|poff/i.test(text) && /\b\d{1,2}[:.\s]\d{2}\b/.test(text) && !currentChatId) { clearTimeout(syncTimer); syncTimer = null; await syncChat(); }
@@ -1154,11 +1155,12 @@
       activity.finish(errorMsg); persist();
       busy = false; abortCtl = null; confirmResolve = null; setSendState(false);
       // Ovoz idle holatidan KEYIN boshlanadi — aks holda idle talking videoni to'xtatadi
-      if (!errorMsg && state.answerText && window.__lunaSpeak) window.__lunaSpeak(state.answerText);
+      if (!errorMsg && state.answerText && window.__lunaSpeak) window.__lunaSpeak(state.answerText, text);
       else if (errorMsg && document.body.classList.contains('luna-anime-mode') &&
                window.matchMedia('(max-width:1024px),(hover:none) and (pointer:coarse) and (max-width:1366px)').matches) {
         // Telefonda chat yashirin: xato jim qolmasin — ko'rinadi va o'qiladi
         if (window.__lunaNotice) window.__lunaNotice(errorMsg, 12000);
+        if (window.__lunaPrepareAnswer) window.__lunaPrepareAnswer('');
         if (window.__lunaSpeak) window.__lunaSpeak(errorMsg);
       }
       $('aiInput').focus();

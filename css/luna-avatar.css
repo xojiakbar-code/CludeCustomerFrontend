@@ -204,3 +204,17 @@ html[data-theme="light"] body.luna-anime-mode .ai-luna-notice.show{border-color:
 @media(max-width:1024px),(hover:none) and (pointer:coarse) and (max-width:1366px){
   body.luna-anime-mode .ai-luna-notice.show{margin-bottom:12px;text-align:center}
 }
+
+/* b196: barcha videolar bir xil kadr (talking asset salom kadri bilan
+   o'lcham/pozitsiya bo'yicha moslashtirildi); yozish joyi chap panel
+   pastida aniq joylashadi, xabarlar uning ustiga chiqmaydi. */
+body.luna-anime-mode .ai-avatar3d-video{object-fit:cover!important;object-position:center center!important}
+body.luna-anime-mode .ai-messages{bottom:var(--luna-messages-bottom,96px);padding-bottom:18px}
+body.luna-anime-mode .ai-composer{bottom:0;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,transparent,rgba(8,8,13,.88) 28%)}
+html[data-theme="light"] body.luna-anime-mode .ai-composer{background:linear-gradient(180deg,transparent,rgba(255,255,255,.88) 28%)}
+body.luna-anime-mode .ai-composer-box{align-items:center;min-height:52px}
+body.luna-anime-mode .ai-composer textarea{height:40px;min-height:40px;max-height:120px;padding:9px 6px;line-height:1.35}
+@media(max-width:1024px),(hover:none) and (pointer:coarse) and (max-width:1366px){
+  body.luna-anime-mode .ai-composer{bottom:calc(18px + env(safe-area-inset-bottom,0px));padding:0;background:transparent}
+  html[data-theme="light"] body.luna-anime-mode .ai-composer{background:transparent}
+}

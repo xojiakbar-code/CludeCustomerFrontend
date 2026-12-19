@@ -1,4 +1,4 @@
-/* b195: mikrofon faqat tugma bosilganda; Luna band/xato holati telefonda ham ko'rinadi */
+/* b196: bir xil video kadri, identity savolida 1-video; b195: mikrofon faqat tugma bosilganda; Luna band/xato holati telefonda ham ko'rinadi */
 (function () {
   'use strict';
   var panel = document.getElementById('aiAvatar3d');
@@ -33,7 +33,8 @@
   try { voiceOn = localStorage.getItem('cludeLunaVoice') !== 'off'; } catch (e) {}
   var speaking = false;
   var listening = false;
-  var busyThinking = false; /* Luna javob tayyorlayapti (tasdiq kutish ham shu ichida) */
+  var busyThinking = false;
+  var identityTurn = false; /* 'sen kimsan' kabi savolda talking emas, 1-salom videosi */
 
   function refreshLabels() {
     var title = panel.querySelector('.ai-avatar3d-title');
@@ -61,6 +62,7 @@
        Ilgari __lunaSpeak dan keyin setSendState(false) idle qilib,
        talking video darhol stillga qaytib ketardi. */
     if (next === 'thinking' && listening) stopMic(true);
+    if (identityTurn && next === 'talking' && !greetingActive) next = 'idle';
     if (next !== 'talking' && (speaking || greetingActive)) { baseState = next || 'idle'; return; }
     if (next === 'talking') {
       talkUntil = performance.now() + 1100;
@@ -340,12 +342,22 @@
     });
   }
   window.__lunaPlayGreeting = playGreeting;
-  window.__lunaSpeak = function (text) {
+  function isIdentityQuestion(text) {
+    var q = String(text || '').toLowerCase().replace(/[’']/g, "'");
+    return /(sen\s+kimsan|kimsan|kimman\s+deding|isming\s+nima|o'zing\s+kim|who\s+are\s+you|what\s+is\s+your\s+name|кто\s+ты|как\s+тебя\s+зовут)/i.test(q);
+  }
+  window.__lunaPrepareAnswer = function (userText) { identityTurn = isIdentityQuestion(userText); };
+  window.__lunaSpeak = function (text, userText) {
     if (!enabled) return;
     var clean = cleanForSpeech(text);
     if (!clean) return;
     stopMic(true);
     stopSpeech();
+    if (identityTurn || isIdentityQuestion(userText)) {
+      identityTurn = false;
+      playGreeting(); /* 1-video o'z ovozi bilan, talking/TTS emas */
+      return;
+    }
     var mySeq = ++speakSeq;
     var cyr = (clean.match(/[\u0400-\u04FF]/g) || []).length;
     var code = cyr > clean.length * 0.25 ? 'ru' : lang() === 'ru' ? 'ru' : lang() === 'en' ? 'en' : 'uz';
@@ -513,7 +525,7 @@
   setupMic(); setupVoiceBtn();
 
   function showFallback(msg, retry) {
-    stage.innerHTML = '<div class="ai-avatar3d-fallback"><div><img src="assets/luna-sparkle.png?v=20261219b185" alt="Luna"><div>' + msg + '</div>' +
+    stage.innerHTML = '<div class="ai-avatar3d-fallback"><div><img src="assets/luna-sparkle.png?v=20261219b196" alt="Luna"><div>' + msg + '</div>' +
       (retry ? '<button type="button" class="ai-btn" id="aiAvatar3dRetry" style="margin-top:14px">' + t('retry') + '</button>' : '') + '</div></div>';
     var btn = document.getElementById('aiAvatar3dRetry');
     if (btn) btn.addEventListener('click', function () { failed = false; started = false; start(); });
@@ -599,9 +611,9 @@
         v.load();
       });
     }
-    var greetVideo = makeVideo('assets/luna-reze-voice.mp4?v=20261219b185', 'ai-avatar3d-video-greet');
-    var talkVideo = makeVideo('assets/luna-reze-talking.mp4?v=20261219b185', 'ai-avatar3d-video-talk');
-    var idleVideo = makeVideo('assets/luna-reze-idle-still.mp4?v=20261219b185', 'ai-avatar3d-video-idle');
+    var greetVideo = makeVideo('assets/luna-reze-voice.mp4?v=20261219b196', 'ai-avatar3d-video-greet');
+    var talkVideo = makeVideo('assets/luna-reze-talking.mp4?v=20261219b196', 'ai-avatar3d-video-talk');
+    var idleVideo = makeVideo('assets/luna-reze-idle-still.mp4?v=20261219b196', 'ai-avatar3d-video-idle');
     talkVideo.loop = true;
     idleVideo.loop = true;
     idleVideo.autoplay = true;
