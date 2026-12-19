@@ -82,7 +82,12 @@
       .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
       .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
       .replace(/https?:\/\/\S+/g, ' ')
-      .replace(/[#>*_`|~]/g, ' ')
+      .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, ' ')
+      .replace(/[#>*_`|~•·]/g, ' ')
+      .replace(/[—–]/g, ', ')
+      .replace(/[()\[\]{}]/g, ' ')
+      .replace(/\s+([,.!?…:;])/g, '$1')
+      .replace(/([.!?…])\1+/g, '$1')
       .replace(/\s+/g, ' ').trim().slice(0, 2400);
   }
   function pickVoice(code) {
@@ -101,67 +106,7 @@
     } catch (e) { return null; }
   }
 
-  /* b181: Subtitr — Luna gapirgan so'zlar ekranda ovoz bilan birga chiqadi.
-     Har bo'lak audiosi boshlanganda uning matni ko'rinadi, so'zlar
-     audio vaqti bo'yicha ketma-ket yoritiladi. Ovoz chiqmasa ham matn chiqadi. */
-  var captionEl=null, captionWords=[], captionTimer=0, captionHideTimer=0;
-  function ensureCaption(){
-    if(captionEl) return captionEl;
-    captionEl=document.createElement('div');
-    captionEl.id='aiAvatarCaption';
-    captionEl.className='ai-avatar-caption';
-    captionEl.setAttribute('aria-live','polite');
-    captionEl.hidden=true;
-    panel.appendChild(captionEl);
-    return captionEl;
-  }
-  function showCaption(text){
-    var el=ensureCaption();
-    clearTimeout(captionHideTimer); clearInterval(captionTimer);
-    captionWords=String(text||'').split(/\s+/).filter(Boolean);
-    el.innerHTML='';
-    captionWords.forEach(function(w,i){
-      var sp=document.createElement('span');
-      sp.className='ai-avatar-caption-word'; sp.textContent=w;
-      el.appendChild(sp);
-      if(i<captionWords.length-1) el.appendChild(document.createTextNode(' '));
-    });
-    el.hidden=false;
-    document.body.classList.add('luna-speaking');
-    highlightCaption(0);
-  }
-  function highlightCaption(idx){
-    if(!captionEl) return;
-    var spans=captionEl.children;
-    for(var i=0;i<spans.length;i++){
-      spans[i].classList.toggle('said', i<idx);
-      spans[i].classList.toggle('now', i===idx);
-    }
-  }
-  /* So'zlarni taxminiy/aniq davomiylik bo'yicha yoritish */
-  function runCaptionClock(durationMs, getProgress){
-    clearInterval(captionTimer);
-    if(!captionWords.length) return;
-    var total=captionWords.join(' ').length||1, starts=[], acc=0;
-    captionWords.forEach(function(w){ starts.push(acc/total); acc+=w.length+1; });
-    var t0=performance.now();
-    captionTimer=setInterval(function(){
-      var pr=getProgress?getProgress():Math.min(1,(performance.now()-t0)/Math.max(600,durationMs||captionWords.length*380));
-      if(pr==null||isNaN(pr)) pr=Math.min(1,(performance.now()-t0)/Math.max(600,durationMs||captionWords.length*380));
-      var idx=0;
-      for(var i=0;i<starts.length;i++){ if(pr>=starts[i]) idx=i; }
-      highlightCaption(idx);
-      if(pr>=1){ clearInterval(captionTimer); highlightCaption(captionWords.length); }
-    },90);
-  }
-  function hideCaption(delay){
-    clearInterval(captionTimer);
-    clearTimeout(captionHideTimer);
-    captionHideTimer=setTimeout(function(){
-      if(captionEl) captionEl.hidden=true;
-      document.body.classList.remove('luna-speaking');
-    }, delay==null?700:delay);
-  }
+  /* b187: subtitr chiqmaydi — Luna faqat ovoz bilan gapiradi */
   var speakSeq = 0, speakWatch = 0;
   var greetingActive = false, greetingPending = false, greetingTapArmed = false;
   var GREETING_TEXT = 'Salom! Men Luna. Qanday yordam bera olaman?';
@@ -173,7 +118,7 @@
       greetingActive = false;
       if (api && api.stopGreeting) api.stopGreeting();
     }
-    clearInterval(speakWatch); hideCaption(0);
+    clearInterval(speakWatch);
     try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
     if (voiceAudio) {
       try { voiceAudio.pause(); voiceAudio.removeAttribute('src'); voiceAudio.load(); } catch (e) {}
@@ -228,7 +173,7 @@
       return once('https://cludecustomerbackend.onrender.com');
     });
   }
-  function speechChunks(clean, size) {
+  function speechChunks(clean, size, firstSize) {
     var sentences = clean.replace(/(\d)\.(\d)/g, '$1\u0001$2').match(/[^.!?…]+[.!?…]*/g) || [clean];
     var out = [];
     sentences.forEach(function (sent) {
@@ -241,21 +186,23 @@
       }
       if (rest) out.push(rest);
     });
-    /* Kichik bo'laklarni birlashtiramiz — so'rovlar kam bo'ladi */
+    /* Kichik bo'laklarni birlashtiramiz — so'rovlar kam bo'ladi.
+       Birinchi bo'lak kichik qoladi: ovoz tez boshlanadi. */
     var merged = [];
     out.forEach(function (c) {
-      if (merged.length && (merged[merged.length - 1].length + c.length + 1) <= size) merged[merged.length - 1] += ' ' + c;
+      var limit = merged.length === 1 && firstSize ? firstSize : size;
+      if (merged.length && (merged[merged.length - 1].length + c.length + 1) <= limit) merged[merged.length - 1] += ' ' + c;
       else merged.push(c);
     });
     return merged.filter(Boolean);
   }
   function finishSpeaking(mySeq) {
     if (mySeq !== speakSeq) return;
-    speaking = false; talkUntil = 0; hideCaption(900); setState(baseState);
+    speaking = false; talkUntil = 0; setState(baseState);
   }
   /* Server TTS: MP3 bo'laklab keladi, keyingi bo'lak oldindan yuklanadi */
   function speakServer(clean, code, mySeq, onFail) {
-    var chunks = speechChunks(clean, 170);
+    var chunks = speechChunks(clean, 340, 150);
     if (!chunks.length) { onFail(); return; }
     if (!voiceAudio) { voiceAudio = new Audio(); voiceAudio.preload = 'auto'; }
     var idx = 0, started = false;
@@ -277,10 +224,6 @@
         voiceAudio.onplaying = function () {
           if (mySeq !== speakSeq) return;
           started = true;
-          showCaption(chunkText);
-          runCaptionClock((voiceAudio.duration && isFinite(voiceAudio.duration) ? voiceAudio.duration * 1000 : chunkText.split(/\s+/).length * 380), function () {
-            return (voiceAudio.duration && isFinite(voiceAudio.duration) && voiceAudio.duration > 0) ? voiceAudio.currentTime / voiceAudio.duration : null;
-          });
         };
         voiceAudio.onended = function () { if (mySeq === speakSeq) playNext(); };
         voiceAudio.onerror = function () {
@@ -289,7 +232,7 @@
         };
         var p = voiceAudio.play();
         if (p && p.then) {
-          p.then(function () { started = true; if (captionEl && captionEl.hidden) { showCaption(chunkText); runCaptionClock(chunkText.split(/\s+/).length * 380, null); } }).catch(function () {
+          p.then(function () { started = true; }).catch(function () {
             if (mySeq !== speakSeq) return;
             if (!started) onFail(); else playNext();
           });
@@ -326,13 +269,7 @@
         var u = new SpeechSynthesisUtterance(chunk);
         u.lang = voice && voice.lang ? voice.lang : (code === 'uz' ? 'uz-UZ' : code === 'ru' ? 'ru-RU' : 'en-US');
         if (voice) u.voice = voice;
-        u.volume = 1; u.rate = 1.0; u.pitch = 1.1;
-        u.onstart = function () { if (mySeq === speakSeq) { showCaption(chunk); runCaptionClock(chunk.split(/\s+/).length * 400, null); } };
-        u.onboundary = function (ev) {
-          if (mySeq !== speakSeq || !ev || ev.charIndex == null) return;
-          var upto = chunk.slice(0, ev.charIndex).trim();
-          highlightCaption(upto ? upto.split(/\s+/).length - 1 : 0);
-        };
+        u.volume = 1; u.rate = 0.98; u.pitch = 1.05;
         u.onend = function () {
           if (mySeq !== speakSeq) return;
           if (--left <= 0) { clearInterval(guard); clearInterval(speakWatch); finishSpeaking(mySeq); }
@@ -365,7 +302,7 @@
   function finishGreeting() {
     if (!greetingActive) return;
     greetingActive = false; speaking = false; talkUntil = 0;
-    hideCaption(900); setState(baseState);
+    setState(baseState);
   }
   function armGreetingTap() {
     if (greetingTapArmed) return;
@@ -386,21 +323,12 @@
     greetingPending = false;
     greetingActive = true; speaking = true;
     setState('talking');
-    showCaption(GREETING_TEXT);
     api.playGreeting(voiceOn, {
-      onStart: function () {
-        if (!greetingActive) return;
-        runCaptionClock(8000, function () {
-          return (api && api.greetingProgress) ? api.greetingProgress() : null;
-        });
-      },
       onEnd: function () { finishGreeting(); },
       onBlocked: function () {
-        /* Brauzer ovozni blokladi (sahifa o'zi ochilgan): subtitr chiqadi,
-           birinchi bosishda salom ovoz bilan qayta o'ynaydi */
+        /* Brauzer ovozni blokladi: birinchi bosishda salom ovoz bilan o'ynaydi */
         if (!greetingActive) return;
-        runCaptionClock(8000, null);
-        setTimeout(function () { finishGreeting(); armGreetingTap(); }, 8200);
+        finishGreeting(); armGreetingTap();
       }
     });
   }
@@ -414,26 +342,9 @@
     var mySeq = ++speakSeq;
     var cyr = (clean.match(/[\u0400-\u04FF]/g) || []).length;
     var code = cyr > clean.length * 0.25 ? 'ru' : lang() === 'ru' ? 'ru' : lang() === 'en' ? 'en' : 'uz';
+    if (!voiceOn) { speaking = false; setState(baseState); return; }
     speaking = true;
     setState('talking');
-    /* Subtitr darhol chiqadi — ovoz kechiksa ham so'zlar ko'rinadi,
-       audio boshlanganda bo'lak matni bilan aniq sinxronlashadi */
-    var first = speechChunks(clean, 170)[0] || clean;
-    showCaption(first);
-    runCaptionClock(first.split(/\s+/).length * 380, null);
-    if (!voiceOn) {
-      /* Ovoz o'chirilgan: subtitr o'qish tezligida bo'laklab chiqadi */
-      var parts = speechChunks(clean, 170), pi = 0;
-      (function nextPart() {
-        if (mySeq !== speakSeq || !enabled) return;
-        if (pi >= parts.length) { finishSpeaking(mySeq); return; }
-        var part = parts[pi++];
-        showCaption(part);
-        runCaptionClock(part.split(/\s+/).length * 380, null);
-        setTimeout(nextPart, Math.max(1400, part.split(/\s+/).length * 380));
-      })();
-      return;
-    }
     speakServer(clean, code, mySeq, function () {
       if (mySeq === speakSeq && enabled && voiceOn) speakLocal(clean, code, mySeq);
       else if (mySeq === speakSeq) finishSpeaking(mySeq);
@@ -1211,7 +1122,7 @@
     if (!api) return;
     if (document.hidden) {
       api.pause();
-      if (greetingActive) { greetingActive = false; speaking = false; hideCaption(0); setState(baseState); }
+      if (greetingActive) { greetingActive = false; speaking = false; setState(baseState); }
     } else if (enabled) api.resume();
   });
   refreshLabels();
