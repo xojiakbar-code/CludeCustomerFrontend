@@ -271,3 +271,8 @@ body.luna-anime-mode #aiAvatar3dToggle.listening{background:#fff!important;color
 /* b211: telefon 9:16 video butun ekranni to'ldiradi, xira fon kerak emas */
 body.luna-anime-mode.luna-phone-video .ai-avatar3d-video:not(.ai-avatar3d-video-bg){object-fit:cover!important;object-position:center center!important}
 body.luna-anime-mode.luna-phone-video .ai-avatar3d-video-bg{display:none!important}
+
+/* b212: anime rejimida kub paneli butunlay yo'q — toolbar (ichida faqat kub
+   qolgan edi) ko'rinmaydi. Chiqish: telefonda qizil qo'ng'iroq tugmasi,
+   desktopda Esc. Oddiy chatda kub kirish tugmasi sifatida qoladi. */
+body.luna-anime-mode .ai-toolbar{display:none!important}
