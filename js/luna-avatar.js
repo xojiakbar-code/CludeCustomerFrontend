@@ -1,4 +1,4 @@
-/* b175: Luna Reze-inspired 3D anime — procedural Three.js (bepul, premium eksport kerak emas) */
+/* b176: Luna Reze GLB (TRELLIS.2, optimallashtirilgan 265KB) + procedural zaxira */
 (function () {
   'use strict';
   var panel = document.getElementById('aiAvatar3d');
@@ -51,7 +51,7 @@
   window.__lunaAvatarTalk = function () { setState('talking'); };
 
   function showFallback(msg, retry) {
-    stage.innerHTML = '<div class="ai-avatar3d-fallback"><div><img src="assets/luna-sparkle.png?v=20261219b175" alt="Luna"><div>' + msg + '</div>' +
+    stage.innerHTML = '<div class="ai-avatar3d-fallback"><div><img src="assets/luna-sparkle.png?v=20261219b176" alt="Luna"><div>' + msg + '</div>' +
       (retry ? '<button type="button" class="ai-btn" id="aiAvatar3dRetry" style="margin-top:14px">' + t('retry') + '</button>' : '') + '</div></div>';
     var btn = document.getElementById('aiAvatar3dRetry');
     if (btn) btn.addEventListener('click', function () { failed = false; started = false; start(); });
@@ -97,7 +97,7 @@
     showFallback(t('loading'), false);
     var THREE;
     try {
-      THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+      THREE = await import('three').catch(function () { return import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'); });
     } catch (e) {
       failed = true; started = false; if (enabled) showFallback(t('failed'), true); return;
     }
@@ -229,6 +229,28 @@
     });
 
     var root = new THREE.Group(); scene.add(root);
+    /* b176: Reze GLB modeli (ranglar vertex-color, normal JS'da hisoblanadi).
+       Yuklanmasa procedural model zaxira bo'lib qoladi. */
+    var glbRoot = new THREE.Group(); glbRoot.visible = false; scene.add(glbRoot);
+    var glbBaseY = -0.58;
+    import('three/addons/loaders/GLTFLoader.js').then(function (mod) {
+      new mod.GLTFLoader().load('assets/luna-reze.glb?v=20261219b176', function (gltf) {
+        var model = gltf.scene;
+        model.traverse(function (o) {
+          if (o.isMesh) {
+            if (o.geometry && !o.geometry.attributes.normal) o.geometry.computeVertexNormals();
+            o.castShadow = true; o.receiveShadow = false;
+            if (o.material) { o.material.vertexColors = true; o.material.needsUpdate = true; }
+          }
+        });
+        model.scale.setScalar(2.5);
+        model.rotation.y = Math.PI / 2 - 0.18;
+        glbRoot.add(model);
+        glbRoot.position.y = glbBaseY;
+        glbRoot.visible = true;
+        root.visible = false;
+      }, undefined, function () { /* zaxira procedural qoladi */ });
+    }).catch(function () {});
     var body = new THREE.Group(); root.add(body);
     root.position.y = 0.05;
     root.scale.setScalar(0.76);
@@ -499,6 +521,14 @@
       rotX += (targetRotX - rotX) * 0.085;
       root.rotation.y = rotY;
       root.rotation.x = rotX;
+      if (glbRoot.visible) {
+        glbRoot.position.y = glbBaseY + Math.sin(time * (thinking ? 2.7 : 1.65)) * 0.05 * amp + (talking ? Math.abs(Math.sin(time * 6.4)) * 0.045 * amp : 0);
+        glbRoot.rotation.y = rotY + Math.sin(time * 0.55) * 0.045 * amp + (thinking ? Math.sin(time * 1.4) * 0.06 * amp : 0);
+        glbRoot.rotation.x = rotX + (thinking ? -0.045 : talking ? Math.sin(time * 7.2) * 0.02 : 0) * amp;
+        glbRoot.rotation.z = Math.sin(time * 1.08) * 0.02 * amp;
+        var gs = camera.aspect < 0.62 ? 0.92 : camera.aspect < 0.92 ? 0.97 : 1;
+        glbRoot.scale.setScalar(gs);
+      }
       renderer.render(scene, camera);
     }
     return {
