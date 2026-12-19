@@ -176,3 +176,21 @@ html[data-theme="light"] body.luna-anime-mode .ai-bubble .ai-table-wrap th{backg
 html[data-theme="light"] body.luna-anime-mode .ai-bubble .ai-table-wrap td{border-bottom-color:rgba(20,20,28,.08)}
 html[data-theme="light"] body.luna-anime-mode .ai-bubble .ai-table-wrap tbody tr:nth-child(even) td{background:rgba(20,20,28,.035)}
 html[data-theme="light"] body.luna-anime-mode .ai-bubble .ai-table-wrap tbody tr:hover td{background:rgba(20,20,28,.07)}
+
+/* b194: telefon va planshetda anime rejimida chat paneli/tugmasi yo'q;
+   Luna to'liq ekran, pastda faqat mikrofon tugmasi turadi. */
+@media(max-width:1024px),(hover:none) and (pointer:coarse) and (max-width:1366px){
+  body.luna-anime-mode .ai-avatar3d{left:0;right:0;width:100%}
+  body.luna-anime-mode .ai-messages,
+  body.luna-anime-mode .ai-history,
+  body.luna-anime-mode .ai-attach-row,
+  body.luna-anime-mode .ai-hint{display:none!important}
+  body.luna-anime-mode .ai-composer{left:50%;right:auto;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));width:min(560px,calc(100% - 24px));padding:0;pointer-events:none}
+  body.luna-anime-mode .ai-composer-box{display:flex!important;justify-content:center;align-items:center;padding:0;border:0;background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none}
+  html[data-theme="light"] body.luna-anime-mode .ai-composer-box{border:0;background:transparent;box-shadow:none}
+  body.luna-anime-mode .ai-composer-box>*:not(#aiMicBtn){display:none!important}
+  body.luna-anime-mode #aiMicBtn{display:inline-flex!important;width:64px;height:64px;min-width:64px;min-height:64px;border-radius:50%;pointer-events:auto;box-shadow:0 16px 42px rgba(0,0,0,.38)}
+  body.luna-anime-mode #aiMicBtn svg{width:26px;height:26px}
+  body.luna-anime-mode .ai-confirm-dock{pointer-events:auto;margin-bottom:12px}
+  body.luna-anime-mode .ai-confirm-dock:empty{display:none!important}
+}
