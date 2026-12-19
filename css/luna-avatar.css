@@ -194,3 +194,13 @@ html[data-theme="light"] body.luna-anime-mode .ai-bubble .ai-table-wrap tbody tr
   body.luna-anime-mode .ai-confirm-dock{pointer-events:auto;margin-bottom:12px}
   body.luna-anime-mode .ai-confirm-dock:empty{display:none!important}
 }
+
+/* b195: mic band holati + telefonda ko'rinadigan xabar kartasi */
+.ai-mic-btn.thinking{animation:lunaMicThink 1.2s ease-in-out infinite}
+@keyframes lunaMicThink{0%,100%{box-shadow:0 0 0 0 rgba(127,127,140,.45)}50%{box-shadow:0 0 0 8px rgba(127,127,140,0)}}
+.ai-luna-notice{display:none}
+body.luna-anime-mode .ai-luna-notice.show{display:block;position:relative;z-index:2;margin-bottom:10px;padding:11px 14px;border:1px solid rgba(255,255,255,.22);border-radius:16px;background:rgba(12,12,18,.66);color:#fff;font-size:.9rem;line-height:1.5;max-height:32dvh;overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;box-shadow:0 14px 36px rgba(0,0,0,.30);backdrop-filter:blur(16px) saturate(1.25);-webkit-backdrop-filter:blur(16px) saturate(1.25)}
+html[data-theme="light"] body.luna-anime-mode .ai-luna-notice.show{border-color:rgba(20,20,28,.14);background:rgba(255,255,255,.78);color:#18181b;box-shadow:0 14px 36px rgba(80,80,120,.20)}
+@media(max-width:1024px),(hover:none) and (pointer:coarse) and (max-width:1366px){
+  body.luna-anime-mode .ai-luna-notice.show{margin-bottom:12px;text-align:center}
+}

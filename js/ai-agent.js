@@ -1155,6 +1155,12 @@
       busy = false; abortCtl = null; confirmResolve = null; setSendState(false);
       // Ovoz idle holatidan KEYIN boshlanadi — aks holda idle talking videoni to'xtatadi
       if (!errorMsg && state.answerText && window.__lunaSpeak) window.__lunaSpeak(state.answerText);
+      else if (errorMsg && document.body.classList.contains('luna-anime-mode') &&
+               window.matchMedia('(max-width:1024px),(hover:none) and (pointer:coarse) and (max-width:1366px)').matches) {
+        // Telefonda chat yashirin: xato jim qolmasin — ko'rinadi va o'qiladi
+        if (window.__lunaNotice) window.__lunaNotice(errorMsg, 12000);
+        if (window.__lunaSpeak) window.__lunaSpeak(errorMsg);
+      }
       $('aiInput').focus();
     }
   }
