@@ -1491,6 +1491,49 @@ async function deleteStaff(id) {
     }
 }
 
+
+// Ish jadvali holat belgilari (ptichka/soat/play) sahifa ochiq turganda
+// o'zi yangilanadi — o'qituvchi/o'quvchi profilidagi kabi har 30 soniyada.
+// Faqat belgilar joyida yangilanadi, profil qayta chizilmaydi.
+function refreshStaffWorkStatusBadges() {
+    const cards = document.querySelectorAll('.work-days-section .timetable-lesson[data-day]');
+    if (!cards.length) return;
+    const dayOrder = ['Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba', 'Yakshanba'];
+    const now = new Date(Date.now() + 5 * 60 * 60 * 1000);
+    const today = ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba'][now.getUTCDay()];
+    const nowMin = now.getUTCHours() * 60 + now.getUTCMinutes();
+    const toMin = t => { const a = String(t || '').split(':'); return a.length >= 2 && a[0] !== '-' ? (parseInt(a[0], 10) || 0) * 60 + (parseInt(a[1], 10) || 0) : null; };
+    const svgs = {
+        finished: '<svg class="status-svg status-svg-finished" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="currentColor" opacity="0.15"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M8 12.5L11 15.5L16.5 9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+        future: '<svg class="status-svg status-svg-future" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="currentColor" opacity="0.12"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 7V12L15.5 14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+        live: '<svg class="status-svg status-svg-live" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="currentColor" opacity="0.18"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M10 8.5L16 12L10 15.5Z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>'
+    };
+    const labels = { finished: 'Tugagan', future: 'Kutilayotgan', live: 'HOZIR' };
+    cards.forEach(card => {
+        const di = dayOrder.indexOf(card.dataset.day), ti = dayOrder.indexOf(today);
+        if (di < 0 || ti < 0) return;
+        let cls;
+        if (di < ti) cls = 'finished';
+        else if (di > ti) cls = 'future';
+        else {
+            const st = toMin(card.dataset.start), en = toMin(card.dataset.end);
+            if (st === null || nowMin < st) cls = 'future';
+            else if (en !== null && en >= st && nowMin >= en) cls = 'finished';
+            else cls = 'live';
+        }
+        if (card.classList.contains('status-' + cls)) return;
+        card.classList.remove('status-finished', 'status-future', 'status-live');
+        card.classList.add('status-' + cls);
+        card.dataset.status = labels[cls];
+        const badge = card.querySelector('.lesson-status-badge');
+        if (badge) {
+            badge.className = 'lesson-status-badge ' + cls;
+            badge.title = labels[cls];
+            badge.innerHTML = svgs[cls];
+        }
+    });
+}
+
 // ============================================================
 // DOMContentLoaded
 // ============================================================
@@ -1526,6 +1569,8 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     loadStaffProfile(staffId, false);
+
+    setInterval(refreshStaffWorkStatusBadges, 30000);
 
     // Boshqa oynadan qaytganda ma'lumotlar yangilanadi
     document.addEventListener('visibilitychange', () => {
