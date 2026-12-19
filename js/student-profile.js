@@ -11,6 +11,7 @@ let currentStudent = null;
 let studentAttendanceData = [];
 let studentLessonsCache = [];
 let studentLessonsLoaded = false;
+let studentLessonsError = false;
 let attendanceByDate = {};
 let groupsMap = {};
 var isSilentRefreshing = false;
@@ -42,12 +43,12 @@ const JS_DAY_TO_NAME = {
 };
 
 function normalizeDayName(v) {
-    var s = String(v || '').trim().toLowerCase().replace(/['’`]/g, "'");
+    var s = String(v || '').trim().toLowerCase().replace(/['’`]/g, "'").replace(/\.+$/, '').replace(/\s+kuni$/, '').trim();
     var map = {
         'dushanba':'Dushanba','dush':'Dushanba','monday':'Dushanba','mon':'Dushanba','понедельник':'Dushanba','пн':'Dushanba','1':'Dushanba',
-        'seshanba':'Seshanba','sesh':'Seshanba','tuesday':'Seshanba','tue':'Seshanba','вторник':'Seshanba','вт':'Seshanba','2':'Seshanba',
+        'seshanba':'Seshanba','sesh':'Seshanba','tuesday':'Seshanba','tue':'Seshanba','tues':'Seshanba','вторник':'Seshanba','вт':'Seshanba','2':'Seshanba',
         'chorshanba':'Chorshanba','chor':'Chorshanba','wednesday':'Chorshanba','wed':'Chorshanba','среда':'Chorshanba','ср':'Chorshanba','3':'Chorshanba',
-        'payshanba':'Payshanba','pay':'Payshanba','thursday':'Payshanba','thu':'Payshanba','четверг':'Payshanba','чт':'Payshanba','4':'Payshanba',
+        'payshanba':'Payshanba','pay':'Payshanba','thursday':'Payshanba','thu':'Payshanba','thur':'Payshanba','thurs':'Payshanba','четверг':'Payshanba','чт':'Payshanba','4':'Payshanba',
         'juma':'Juma','friday':'Juma','fri':'Juma','пятница':'Juma','пт':'Juma','5':'Juma',
         'shanba':'Shanba','shan':'Shanba','saturday':'Shanba','sat':'Shanba','суббота':'Shanba','сб':'Shanba','6':'Shanba',
         'yakshanba':'Yakshanba','yak':'Yakshanba','sunday':'Yakshanba','sun':'Yakshanba','воскресенье':'Yakshanba','вс':'Yakshanba','0':'Yakshanba','7':'Yakshanba'
@@ -482,11 +483,13 @@ function getLessonStatusForDate(lesson, dateStr) {
     var startMin = timeToMinutes(lesson.startTime);
     var attendance = null;
     if (attendanceByDate[dateStr]) {
+        var endMinA = timeToMinutes(lesson.endTime);
+        var effEndA = (endMinA < startMin) ? endMinA + 1440 : endMinA;
         attendance = attendanceByDate[dateStr].find(function(a) {
-            if (lesson.groupId && a.groupId && String(lesson.groupId) === String(a.groupId)) return true;
             var attTime = a.time ? timeToMinutes(a.time) : null;
-            if (attTime !== null && Math.abs(attTime - startMin) <= 10) return true;
-            return false;
+            var inWindow = attTime !== null && attTime >= startMin - 15 && attTime < effEndA + 15;
+            if (lesson.groupId && a.groupId && String(lesson.groupId) === String(a.groupId)) return attTime === null || inWindow;
+            return inWindow && Math.abs(attTime - startMin) <= 10;
         });
     }
 
@@ -499,7 +502,8 @@ function getLessonStatusForDate(lesson, dateStr) {
     if (isToday) {
         var nowMin = getNowMinutes();
         if (nowMin < startMin) return { color: 'future', label: 'Kutilayotgan' };
-        if (nowMin >= startMin && nowMin < timeToMinutes(lesson.endTime)) return { color: 'live', label: 'HOZIR' };
+        var endMinS = timeToMinutes(lesson.endTime); var effEndS = (endMinS < startMin) ? endMinS + 1440 : endMinS;
+        if (nowMin >= startMin && nowMin < effEndS) return { color: 'live', label: 'HOZIR' };
     }
 
     if (attendance) {
@@ -1114,6 +1118,7 @@ function renderSelectedDayInfo() {
     var selectedDate = input ? input.value : getTodayDateTashkent();
 
     if (!studentLessonsLoaded) { container.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-muted);">Davomat yuklanmoqda...</div>'; return; }
+    if (studentLessonsError) { container.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-muted);">Darslar yuklanmadi. Internetni tekshirib, qayta urining.<br><button type="button" onclick="loadStudentLessons()" style="margin-top:10px;padding:8px 16px;background:var(--text-primary);color:var(--bg-primary);border:none;border-radius:8px;cursor:pointer;font-size:0.8rem;">Qayta urinish</button></div>'; return; }
     var selectedDayName = getTashkentDayNameFromDateStr(selectedDate);
     var dayLessons = studentLessonsCache.filter(function(l) { return normalizeDayName(l.day) === selectedDayName; });
     var dayAttendances = attendanceByDate[selectedDate] || [];
@@ -1478,7 +1483,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     updateDivider();
     window.addEventListener('resize', updateDivider);
 
-    setInterval(function() { if (studentLessonsCache.length > 0) renderWeeklyTimetable(studentLessonsCache); }, 120000);
+    setInterval(function() { if (studentLessonsCache.length > 0) renderWeeklyTimetable(studentLessonsCache); }, 30000);
 });
 
 function updateDivider() {
@@ -1568,9 +1573,11 @@ async function loadStudentProfile() {
 }
 
 async function loadStudentLessons() {
+    studentLessonsError = false;
     try {
         var lessonsData = await API.getStudentLessons({ studentId: studentId });
-        var lessons = (lessonsData.success && lessonsData.data) ? lessonsData.data : [];
+        if (!lessonsData || !lessonsData.success) throw new Error('lessons load failed');
+        var lessons = lessonsData.data || [];
         if (currentStudent && currentStudent.teacherName) {
             lessons = lessons.map(function(l) { return Object.assign({}, l, { teacherName: currentStudent.teacherName }); });
         }
@@ -1578,8 +1585,11 @@ async function loadStudentLessons() {
         var today = new Date(), sd = new Date(today), ed = new Date(today);
         sd.setDate(sd.getDate() - 60); ed.setDate(ed.getDate() + 30);
 
-        var attData = await API.getAttendances({ studentId: studentId, type: 'student', dateFrom: sd.toISOString().split('T')[0], dateTo: ed.toISOString().split('T')[0] });
-        var attList = (attData.success && attData.data) ? attData.data : [];
+        var attList = [];
+        try {
+            var attData = await API.getAttendances({ studentId: studentId, type: 'student', dateFrom: sd.toISOString().split('T')[0], dateTo: ed.toISOString().split('T')[0] });
+            attList = (attData && attData.success && attData.data) ? attData.data : [];
+        } catch (attErr) { console.error('❌', attErr); }
 
         attendanceByDate = {};
         attList.forEach(function(att) {
@@ -1607,7 +1617,7 @@ async function loadStudentLessons() {
         renderSelectedDayInfo();
     } catch (e) {
         studentLessonsLoaded = true;
-        renderWeeklyTimetable([]);
+        studentLessonsError = true;
         renderSelectedDayInfo();
     }
 }

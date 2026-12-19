@@ -10,6 +10,7 @@ let attendanceFilterDate = '';
 
 let teacherLessonsCache = [];
 let teacherLessonsLoaded = false;
+let teacherLessonsError = false;
 let attendanceByDate = {};
 
 let map = null;
@@ -39,12 +40,12 @@ const JS_DAY_TO_NAME = {
 };
 
 function normalizeDayName(v) {
-    var s = String(v || '').trim().toLowerCase().replace(/['’`]/g, "'");
+    var s = String(v || '').trim().toLowerCase().replace(/['’`]/g, "'").replace(/\.+$/, '').replace(/\s+kuni$/, '').trim();
     var map = {
         'dushanba':'Dushanba','dush':'Dushanba','monday':'Dushanba','mon':'Dushanba','понедельник':'Dushanba','пн':'Dushanba','1':'Dushanba',
-        'seshanba':'Seshanba','sesh':'Seshanba','tuesday':'Seshanba','tue':'Seshanba','вторник':'Seshanba','вт':'Seshanba','2':'Seshanba',
+        'seshanba':'Seshanba','sesh':'Seshanba','tuesday':'Seshanba','tue':'Seshanba','tues':'Seshanba','вторник':'Seshanba','вт':'Seshanba','2':'Seshanba',
         'chorshanba':'Chorshanba','chor':'Chorshanba','wednesday':'Chorshanba','wed':'Chorshanba','среда':'Chorshanba','ср':'Chorshanba','3':'Chorshanba',
-        'payshanba':'Payshanba','pay':'Payshanba','thursday':'Payshanba','thu':'Payshanba','четверг':'Payshanba','чт':'Payshanba','4':'Payshanba',
+        'payshanba':'Payshanba','pay':'Payshanba','thursday':'Payshanba','thu':'Payshanba','thur':'Payshanba','thurs':'Payshanba','четверг':'Payshanba','чт':'Payshanba','4':'Payshanba',
         'juma':'Juma','friday':'Juma','fri':'Juma','пятница':'Juma','пт':'Juma','5':'Juma',
         'shanba':'Shanba','shan':'Shanba','saturday':'Shanba','sat':'Shanba','суббота':'Shanba','сб':'Shanba','6':'Shanba',
         'yakshanba':'Yakshanba','yak':'Yakshanba','sunday':'Yakshanba','sun':'Yakshanba','воскресенье':'Yakshanba','вс':'Yakshanba','0':'Yakshanba','7':'Yakshanba'
@@ -510,7 +511,12 @@ function getLessonStatus(lesson) {
 
     var attendance = null;
     if (normalizeDayName(lesson.day) === todayName && attendanceByDate[todayStr]) {
-        attendance = attendanceByDate[todayStr][0];
+        var todays = attendanceByDate[todayStr];
+        attendance = todays.find(function(a) {
+            if (a.startTime && timeToMinutes(a.startTime) === startMin) return true;
+            var at = a.time ? timeToMinutes(a.time) : null;
+            return at !== null && at >= startMin - 15 && at < ((endMin < startMin) ? endMin + 1440 : endMin) + 15;
+        }) || (todays.length === 1 && teacherLessonsCache.filter(function(l){return normalizeDayName(l.day)===todayName;}).length === 1 ? todays[0] : null);
     }
 
     var isToday = (normalizeDayName(lesson.day) === todayName);
@@ -519,7 +525,8 @@ function getLessonStatus(lesson) {
 
     if (isToday) {
         if (nowMin < startMin) return { status: 'today-future', attendance: null, label: 'Kutilayotgan', color: 'future' };
-        if (nowMin >= startMin && nowMin < endMin) return { status: 'today-live', attendance: attendance, label: 'HOZIR', color: 'live' };
+        var effEnd = (endMin < startMin) ? endMin + 1440 : endMin;
+        if (nowMin >= startMin && nowMin < effEnd) return { status: 'today-live', attendance: attendance, label: 'HOZIR', color: 'live' };
         if (attendance) {
             var attStatus = attendance.status || attendance.attendance || 'absent';
             if (attStatus === 'present') return { status: 'past', attendance: attendance, label: 'Qatnashgan', color: 'present' };
@@ -1224,6 +1231,7 @@ function renderAttendance(attendances) {
     var dayName = getDayNameFromDateStr(dateToCheck);
 
     if (!teacherLessonsLoaded) { container.innerHTML = '<div class="empty-state"><p>Davomat yuklanmoqda...</p></div>'; return; }
+    if (teacherLessonsError) { container.innerHTML = '<div class="empty-state"><p>Darslar yuklanmadi. Internetni tekshirib, qayta urining.</p><button type="button" onclick="loadTeacherLessons()" style="margin-top:10px;padding:8px 16px;background:var(--text-primary);color:var(--bg-primary);border:none;border-radius:8px;cursor:pointer;font-size:0.8rem;">Qayta urinish</button></div>'; return; }
     var dayLessons = teacherLessonsCache.filter(function(l) { return normalizeDayName(l.day) === dayName; });
     var isManuallyUnlocked = window._forceUnlockTeacher || false;
 
@@ -1744,7 +1752,7 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     setInterval(function() {
         if (teacherLessonsCache.length > 0) renderWeeklyTimetable(teacherLessonsCache);
-    }, 120000);
+    }, 30000);
 });
 
 function updateDivider() {
@@ -1792,22 +1800,26 @@ async function loadTeacherProfile() {
 }
 
 async function loadTeacherLessons() {
+    teacherLessonsError = false;
     try {
         var lessonsData = await API.getTeacherLessons({ teacherId: teacherId });
-        var lessons = (lessonsData.success && lessonsData.data) ? lessonsData.data : [];
+        if (!lessonsData || !lessonsData.success) throw new Error('lessons load failed');
+        var lessons = lessonsData.data || [];
         teacherLessonsCache = lessons;
 
         var today = new Date();
         var sd = new Date(today); sd.setDate(sd.getDate() - 60);
         var ed = new Date(today); ed.setDate(ed.getDate() + 30);
 
-        var attData = await API.getAttendances({
-            studentId: teacherId, type: 'teacher',
-            dateFrom: sd.toISOString().split('T')[0],
-            dateTo: ed.toISOString().split('T')[0]
-        });
-
-        var attList = (attData.success && attData.data) ? attData.data : [];
+        var attList = [];
+        try {
+            var attData = await API.getAttendances({
+                studentId: teacherId, type: 'teacher',
+                dateFrom: sd.toISOString().split('T')[0],
+                dateTo: ed.toISOString().split('T')[0]
+            });
+            attList = (attData && attData.success && attData.data) ? attData.data : [];
+        } catch (attErr) { console.error('❌', attErr); }
         attendanceByDate = {};
         attList.forEach(function(att) {
             var ds = getAttendanceDateKey(att);
@@ -1815,13 +1827,15 @@ async function loadTeacherLessons() {
             if (!attendanceByDate[ds]) attendanceByDate[ds] = [];
             var dn = getDayNameFromDateStr(ds);
             var at = att.time ? timeToMinutes(att.time) : null;
-            var matched = lessons.find(function(l) { return normalizeDayName(l.day) === dn; });
-
-            if (!matched && at !== null) {
-                matched = lessons.find(function(l) {
-                    return normalizeDayName(l.day) === dn && timeToMinutes(l.startTime) <= at && timeToMinutes(l.endTime) > at;
-                });
+            var dayLs = lessons.filter(function(l) { return normalizeDayName(l.day) === dn; });
+            var matched = null;
+            if (at !== null) {
+                matched = dayLs.find(function(l) {
+                    var s0 = timeToMinutes(l.startTime), e0 = timeToMinutes(l.endTime);
+                    return s0 - 15 <= at && at < ((e0 < s0) ? e0 + 1440 : e0) + 15;
+                }) || null;
             }
+            if (!matched && dayLs.length === 1) matched = dayLs[0];
 
             attendanceByDate[ds].push({
                 _id: att._id || att.id,
@@ -1842,7 +1856,7 @@ async function loadTeacherLessons() {
         teacherLessonsLoaded = true;
         renderWeeklyTimetable(lessons);
         if (typeof teacherAttendanceData !== 'undefined' && teacherAttendanceData) renderAttendance(teacherAttendanceData);
-    } catch (e) { console.error('❌', e); teacherLessonsLoaded = true; renderWeeklyTimetable([]); if (typeof teacherAttendanceData !== 'undefined' && teacherAttendanceData) renderAttendance(teacherAttendanceData); }
+    } catch (e) { console.error('❌', e); teacherLessonsLoaded = true; teacherLessonsError = true; if (typeof teacherAttendanceData !== 'undefined' && teacherAttendanceData) renderAttendance(teacherAttendanceData); }
 }
 
 async function loadTeacherAttendance() {
