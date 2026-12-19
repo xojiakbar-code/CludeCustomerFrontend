@@ -1,4 +1,4 @@
-/* b210: salom mikrofon ochilishini kutadi, qayta urinishlar jimlikda ochiladi, voiceAudio pauza qilinadi, xatoda aniq diag (ruxsat/qurilma/ilova) ko'rinadi; b209: yangi yil videosi — archalar/chiroqlar/qor fonida salom (ovoz 0.9-6.0s), talking va idle ham xuddi shu yangi yil kadrida; b208: mikrofon oqimi kub bosilgan harakatda ochilib salom/TTS davomida YOPILMAY saqlanadi (track.enabled=false), tinglashda yoqiladi; salomdan keyin kechikish; WebRTC ovoz constraints; oxirgi zaxira — native audio fayl yozish (capture) + server STT; b207: NotReadableError chuqur tuzatish — holatda versiya ko'rinadi (b210), eski SW/kesh tozalanadi, mikrofon oldidan video/TTS pauza, har audio qurilma alohida sinaladi, bo'lmasa SpeechRecognition zaxira yo'li; b206: NotReadableError — bitta getUserMedia (navbat+generation), salom/TTS ovozi paytida oqim ochiq turmaydi, recorder clone oqimda, clone faqat onstop dan keyin yopiladi, AudioContext qayta ishlatiladi, xatoda constraints yengillashib qayta urinadi; b205: telefon auto-listen faqat MediaRecorder+server STT (SpeechRecognition qayta ochilib kubni qizil/oq miltillatmaydi), mikrofon oqimi suhbat davomida bitta, VAD ovozga moslashib ketmaydi, jim yozuv ham tekshiruv uchun serverga boradi; b204: telefonda holat/xato doim ko‘rinadi, VAD sezgir, qotish watchdog; b203: PWA ichida SpeechRecognition ishlamasa MediaRecorder + server STT (/api/stt), sahna yuklanishi qotmaydi (kadr darhol ko'rinadi); b202: mikrofon ruxsati — kub bosilganda (harakat ichida) ruxsat olinadi, xato bo'lsa qotib qolmaydi, ekranni bosish qayta ochadi, eski yozuv tugamasdan yangisi ochilmaydi; b201: telefonda real-time suhbat — tepada faqat kub, pastda qizil qo'ng'iroq tugatish tugmasi, mikrofon tugmasi yo'q, Luna o'zi tinglab/gapirib turadi; b200: eski 3D GLB/procedural zaxira butunlay olib tashlandi; b199: xira fon chetlarni to'ldiradi, Luna markazda to'liq bo'y; b198: to'liq bo'y kesilmaydigan kadr (contain); b197: bosh kesilmaydigan kadr; b196: bir xil video kadri, identity savolida 1-video; b195: mikrofon faqat tugma bosilganda; Luna band/xato holati telefonda ham ko'rinadi */
+/* b211: telefon/planshet portretida alohida 9:16 vertikal videolar, kompyuterda 16:9 keng videolar; b210: salom mikrofon ochilishini kutadi, qayta urinishlar jimlikda ochiladi, voiceAudio pauza qilinadi, xatoda aniq diag (ruxsat/qurilma/ilova) ko'rinadi; b209: yangi yil videosi — archalar/chiroqlar/qor fonida salom (ovoz 0.9-6.0s), talking va idle ham xuddi shu yangi yil kadrida; b208: mikrofon oqimi kub bosilgan harakatda ochilib salom/TTS davomida YOPILMAY saqlanadi (track.enabled=false), tinglashda yoqiladi; salomdan keyin kechikish; WebRTC ovoz constraints; oxirgi zaxira — native audio fayl yozish (capture) + server STT; b207: NotReadableError chuqur tuzatish — holatda versiya ko'rinadi (b211), eski SW/kesh tozalanadi, mikrofon oldidan video/TTS pauza, har audio qurilma alohida sinaladi, bo'lmasa SpeechRecognition zaxira yo'li; b206: NotReadableError — bitta getUserMedia (navbat+generation), salom/TTS ovozi paytida oqim ochiq turmaydi, recorder clone oqimda, clone faqat onstop dan keyin yopiladi, AudioContext qayta ishlatiladi, xatoda constraints yengillashib qayta urinadi; b205: telefon auto-listen faqat MediaRecorder+server STT (SpeechRecognition qayta ochilib kubni qizil/oq miltillatmaydi), mikrofon oqimi suhbat davomida bitta, VAD ovozga moslashib ketmaydi, jim yozuv ham tekshiruv uchun serverga boradi; b204: telefonda holat/xato doim ko‘rinadi, VAD sezgir, qotish watchdog; b203: PWA ichida SpeechRecognition ishlamasa MediaRecorder + server STT (/api/stt), sahna yuklanishi qotmaydi (kadr darhol ko'rinadi); b202: mikrofon ruxsati — kub bosilganda (harakat ichida) ruxsat olinadi, xato bo'lsa qotib qolmaydi, ekranni bosish qayta ochadi, eski yozuv tugamasdan yangisi ochilmaydi; b201: telefonda real-time suhbat — tepada faqat kub, pastda qizil qo'ng'iroq tugatish tugmasi, mikrofon tugmasi yo'q, Luna o'zi tinglab/gapirib turadi; b200: eski 3D GLB/procedural zaxira butunlay olib tashlandi; b199: xira fon chetlarni to'ldiradi, Luna markazda to'liq bo'y; b198: to'liq bo'y kesilmaydigan kadr (contain); b197: bosh kesilmaydigan kadr; b196: bir xil video kadri, identity savolida 1-video; b195: mikrofon faqat tugma bosilganda; Luna band/xato holati telefonda ham ko'rinadi */
 (function () {
   'use strict';
   var panel = document.getElementById('aiAvatar3d');
@@ -27,10 +27,10 @@
   var talkTimer = 0;
   var started = false;
   var failed = false;
-  /* b210: eski service worker/kesh eski JSni ushlab qolmasin */
+  /* b211: eski service worker/kesh eski JSni ushlab qolmasin */
   try {
-    if (localStorage.getItem('cludeLunaBuild') !== 'b210') {
-      localStorage.setItem('cludeLunaBuild','b210');
+    if (localStorage.getItem('cludeLunaBuild') !== 'b211') {
+      localStorage.setItem('cludeLunaBuild','b211');
       var hadController = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
       var jobs=[];
       if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister();}));}));
@@ -49,7 +49,7 @@
   var identityTurn = false;
   var callStatusText = '', callStatusTimer = 0, lastVoiceError = '';
   function setCallStatus(text, sticky) {
-    callStatusText = text ? (text + ' • b210') : '';
+    callStatusText = text ? (text + ' • b211') : '';
     var el = document.getElementById('aiLunaCallStatus');
     if (el) { el.textContent = callStatusText; el.classList.toggle('show', !!(enabled && callActive && callStatusText)); }
     clearTimeout(callStatusTimer);
@@ -232,7 +232,7 @@
   function finishSpeaking(mySeq) {
     if (mySeq !== speakSeq) return;
     speaking = false; talkUntil = 0; setState(baseState);
-    scheduleAutoListen(900); /* b210: audio-focus bo'shashi uchun kechikish */
+    scheduleAutoListen(900); /* b211: audio-focus bo'shashi uchun kechikish */
   }
   /* Server TTS: MP3 bo'laklab keladi, keyingi bo'lak oldindan yuklanadi */
   function speakServer(clean, code, mySeq, onFail) {
@@ -337,7 +337,7 @@
     if (!greetingActive) return;
     greetingActive = false; speaking = false; talkUntil = 0;
     setState(baseState);
-    scheduleAutoListen(1200); /* b210: salom ovozi tugagach audio-focus bo'shashini kutamiz */
+    scheduleAutoListen(1200); /* b211: salom ovozi tugagach audio-focus bo'shashini kutamiz */
   }
   function armGreetingTap() {
     if (greetingTapArmed) return;
@@ -481,7 +481,7 @@
   }
   function getMicStream() {
     if (micStream) {
-      var live = micStream.getAudioTracks().some(function (tr) { return tr.readyState === 'live'; }); /* b210: track o'chiq bo'lsa ham oqim tirik */
+      var live = micStream.getAudioTracks().some(function (tr) { return tr.readyState === 'live'; }); /* b211: track o'chiq bo'lsa ham oqim tirik */
       if (live) return Promise.resolve(micStream);
       stopStreamTracks(micStream); micStream = null; /* o'lik oqim yopilmasdan yangisi ochilmaydi */
     }
@@ -490,16 +490,16 @@
     /* b206: NotReadableError ko'pincha constraints/audio-focus to'qnashuvidan.
        Tartib: sifatli (ideal) -> oddiy audio:true -> ishlovsiz.
        Har urinish orasida pauza: oldingi oqim Androidda to'liq yopilishi kerak. */
-    /* b210: mikrofon ochilishidan oldin ovoz chiqarayotgan hamma narsa pauza —
+    /* b211: mikrofon ochilishidan oldin ovoz chiqarayotgan hamma narsa pauza —
        Androidda video/TTS audio-focusi mikrofonni NotReadableError qiladi */
-    /* b210: ovoz chiqarayotgan hamma narsa pauza — voiceAudio DOMda yo'q,
+    /* b211: ovoz chiqarayotgan hamma narsa pauza — voiceAudio DOMda yo'q,
        shuning uchun alohida pauza qilinadi (jim prime ham mikrofon ochilishiga xalal berardi) */
     function pauseOutput() {
       try { document.querySelectorAll('video,audio').forEach(function(v){ if(!v.muted && !speaking && !greetingActive){ try{v.pause();}catch(e){} } }); } catch(e) {}
       try { if (voiceAudio && !speaking && !voiceAudio.paused) voiceAudio.pause(); } catch(e) {}
       try { if (window.speechSynthesis && !speaking) speechSynthesis.cancel(); } catch(e) {}
     }
-    /* b210: qayta urinish salom/TTS ovozi paytida ochilmaydi — avval jimlik kutiladi.
+    /* b211: qayta urinish salom/TTS ovozi paytida ochilmaydi — avval jimlik kutiladi.
        Ilgari pauza faqat birinchi urinishdan oldin qilinardi, keyingi urinishlar
        salom videosi ovozi bilan to'qnashib yana NotReadableError berardi. */
     function waitQuiet() {
@@ -528,7 +528,7 @@
       var name = String(err && err.name || '');
       if (name !== 'NotReadableError' && name !== 'AbortError' && name !== 'TrackStartError') throw err;
       if (!navigator.mediaDevices.enumerateDevices) throw err;
-      /* b210: ruxsatdan keyin deviceId'lar ko'rinadi — har qurilmani alohida sinaymiz */
+      /* b211: ruxsatdan keyin deviceId'lar ko'rinadi — har qurilmani alohida sinaymiz */
       return navigator.mediaDevices.enumerateDevices().then(function (devs) {
         var ids = (devs || []).filter(function (d) { return d.kind === 'audioinput' && d.deviceId && d.deviceId !== 'default' && d.deviceId !== 'communications'; })
           .map(function (d) { return d.deviceId; });
@@ -556,11 +556,11 @@
   function setMicTrackEnabled(on) {
     if (micStream) { try { micStream.getAudioTracks().forEach(function (tr) { tr.enabled = !!on; }); } catch (e) {} }
   }
-  var micPrimePromise = null; /* b210: salom mikrofon ochilishini kutadi */
+  var micPrimePromise = null; /* b211: salom mikrofon ochilishini kutadi */
   function primeMicPermission() {
     if (!isPhoneAnime()) return null;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return null;
-    /* b210: oqim KUB BOSILGAN HARAKAT ichida ochiladi va YOPILMAYDI.
+    /* b211: oqim KUB BOSILGAN HARAKAT ichida ochiladi va YOPILMAYDI.
        Ilgari ruxsat berilgan bo'lsa oqim salom videosidan keyin,
        harakatsiz ochilardi — shu qurilmada Android uni har safar
        NotReadableError bilan rad etdi (boshqa ilovalar yopiq bo'lsa ham).
@@ -611,7 +611,7 @@
     if (rec) { try { rec.onresult = rec.onend = rec.onerror = rec.onstart = null; } catch (e) {}
       try { rec.abort(); } catch (e) {}
       try { rec.stop(); } catch (e) {} }
-    if (!enabled || !callActive) releaseMicStream(); else setMicTrackEnabled(false); /* b210: oqim saqlanadi, track o'chadi */
+    if (!enabled || !callActive) releaseMicStream(); else setMicTrackEnabled(false); /* b211: oqim saqlanadi, track o'chadi */
     if (was || !silent) refreshLabels();
     if (statusEl && !listening) statusEl.textContent = t(state);
   }
@@ -636,7 +636,7 @@
     if (!SR || useRecorder || (auto && isPhoneAnime() && !window.__lunaSrFallback)) { startRecorder(auto); return; } /* b205: telefonda SR loopi yo'q */
     hideNotice();
     stopSpeech();
-    releaseMicStream(); /* b210: ochiq oqim nutq xizmatiga mikrofonni bermaydi */
+    releaseMicStream(); /* b211: ochiq oqim nutq xizmatiga mikrofonni bermaydi */
     var mySeq = ++micSeq;
     var rec = new SR(); recognition = rec;
     var langs = micLangs();
@@ -796,7 +796,7 @@
     getMicStream().then(function (stream) {
       if (mySeq !== micSeq || !enabled) return;
       micDenied = false; micRetryCount = 0;
-      setMicTrackEnabled(true); /* b210: saqlangan oqim endi tinglaydi */
+      setMicTrackEnabled(true); /* b211: saqlangan oqim endi tinglaydi */
       /* b206: recorder clone oqimda yozadi, analizator asosiy oqimda;
          clone onstop dan keyin yopiladi, asosiy oqim keyingi gapga qoladi */
       var recClone = null;
@@ -851,7 +851,7 @@
         if (recorder === rec) recorder = null;
         if (recStream === recClone) recStream = null;
         if (recClone !== stream) stopStreamTracks(recClone); /* clone faqat onstop dan keyin */
-        setMicTrackEnabled(false); /* b210: keyingi gapgacha track o'chiq, oqim ochiq */
+        setMicTrackEnabled(false); /* b211: keyingi gapgacha track o'chiq, oqim ochiq */
         if (!callActive) releaseMicStream();
         /* AudioContext yopilmaydi (b206): har yozuvda ochib-yopish Androidda
            oqimni o'ldirib NotReadableError berardi; tugunlar uziladi xolos */
@@ -909,8 +909,8 @@
         micRetryCount++; releaseMicStream();
         scheduleAutoListen(1500 + micRetryCount * 1200);
       } else if (auto && callActive && (window.SpeechRecognition || window.webkitSpeechRecognition) && !window.__lunaSrFallback) {
-        showMicDiag(lastVoiceError); /* b210 */
-        /* b210: getUserMedia yo'li band bo'lsa nutq xizmati boshqa yo'l bilan ochadi */
+        showMicDiag(lastVoiceError); /* b211 */
+        /* b211: getUserMedia yo'li band bo'lsa nutq xizmati boshqa yo'l bilan ochadi */
         window.__lunaSrFallback = true; useRecorder = false; micRetryCount = 0; releaseMicStream();
         setCallStatus(t('micBusy'), true);
         setTimeout(function(){ if(enabled && callActive && !listening) startMic(true); }, 1800);
@@ -919,7 +919,7 @@
       else { showNotice(t('micTap'), 12000); armMicTap(); }
     });
   }
-  /* b210: xato qolsa holatda aniq sabab ko'rinadi: ruxsat holati,
+  /* b211: xato qolsa holatda aniq sabab ko'rinadi: ruxsat holati,
      audio qurilmalar soni va ilova/brauzer — skrinshotdan bilinadi */
   function showMicDiag(errName) {
     var parts = [isStandalonePwa() ? 'ilova' : 'brauzer'];
@@ -934,7 +934,7 @@
     } catch (e) {}
     Promise.all(jobs).then(function () { setCallStatus(t('sttError') + ': ' + errName + ' (' + parts.join(', ') + ')', true); });
   }
-  /* b210: oxirgi zaxira — native audio yozish. getUserMedia ham,
+  /* b211: oxirgi zaxira — native audio yozish. getUserMedia ham,
      SpeechRecognition ham ishlamasa, ekranni bosish telefonning
      o'z ovoz yozuvchisini ochadi (capture), fayl server STT'ga boradi.
      Real-time emas, lekin gap yetib boradi. */
@@ -1046,7 +1046,7 @@
   setupMic(); setupVoiceBtn(); setupHangup();
 
   function showFallback(msg, retry) {
-    stage.innerHTML = '<div class="ai-avatar3d-fallback"><div><img src="assets/luna-sparkle.png?v=20261219b210" alt="Luna"><div>' + msg + '</div>' +
+    stage.innerHTML = '<div class="ai-avatar3d-fallback"><div><img src="assets/luna-sparkle.png?v=20261219b211" alt="Luna"><div>' + msg + '</div>' +
       (retry ? '<button type="button" class="ai-btn" id="aiAvatar3dRetry" style="margin-top:14px">' + t('retry') + '</button>' : '') + '</div></div>';
     var btn = document.getElementById('aiAvatar3dRetry');
     if (btn) btn.addEventListener('click', function () { failed = false; started = false; start(); });
@@ -1067,7 +1067,7 @@
       callActive = isPhoneAnime(); setCallStatus(callActive?t('waiting'):'', true);
       start(); scrollMessages();
       /* Salom: video asl ovozi bilan, keyin o'zi tinglaydi (real-time).
-         b210: telefonda salom mikrofon ochilishini kutadi (eng ko'pi 3s) —
+         b211: telefonda salom mikrofon ochilishini kutadi (eng ko'pi 3s) —
          aks holda salom ovozi mikrofon ochilishini NotReadableError qilardi */
       if (callActive && micPrimePromise) {
         Promise.race([micPrimePromise, new Promise(function (res) { setTimeout(res, 3000); })])
@@ -1083,8 +1083,8 @@
   toggle.addEventListener('click', function () {
     enabled = !enabled;
     if (enabled) {
-      var primeP = primeMicPermission(); /* b210: avval mikrofon oqimi harakat ichida ochiladi */
-      /* b210: jim ovoz prime mikrofon ochilishi bilan bir vaqtda emas, keyin */
+      var primeP = primeMicPermission(); /* b211: avval mikrofon oqimi harakat ichida ochiladi */
+      /* b211: jim ovoz prime mikrofon ochilishi bilan bir vaqtda emas, keyin */
       if (primeP && primeP.then) primeP.then(function(){ window.__lunaPrimeVoice(); }, function(){ window.__lunaPrimeVoice(); });
       else window.__lunaPrimeVoice();
     } else window.__lunaPrimeVoice();
@@ -1150,9 +1150,14 @@
         v.load();
       });
     }
-    var greetVideo = makeVideo('assets/luna-reze-voice.mp4?v=20261219b210', 'ai-avatar3d-video-greet');
-    var talkVideo = makeVideo('assets/luna-reze-talking.mp4?v=20261219b210', 'ai-avatar3d-video-talk');
-    var idleVideo = makeVideo('assets/luna-reze-idle-still.mp4?v=20261219b210', 'ai-avatar3d-video-idle');
+    /* b211: ekran shakliga mos manba — portret telefon/planshetda 9:16,
+       kompyuter va landshaftda mavjud 16:9 keng video */
+    var phoneVideo = window.innerWidth <= 1024 && window.innerHeight > window.innerWidth;
+    document.body.classList.toggle('luna-phone-video', phoneVideo);
+    var srcPrefix = phoneVideo ? 'assets/luna-reze-phone-' : 'assets/luna-reze-';
+    var greetVideo = makeVideo(srcPrefix + 'voice.mp4?v=20261219b211', 'ai-avatar3d-video-greet');
+    var talkVideo = makeVideo(srcPrefix + 'talking.mp4?v=20261219b211', 'ai-avatar3d-video-talk');
+    var idleVideo = makeVideo(srcPrefix + 'idle-still.mp4?v=20261219b211', 'ai-avatar3d-video-idle');
     talkVideo.loop = true;
     idleVideo.loop = true;
     idleVideo.autoplay = true;
@@ -1185,8 +1190,9 @@
     stage.innerHTML = '';
     talkVideo.style.visibility = 'hidden';
     greetVideo.style.visibility = 'hidden';
-    idleVideo.poster = 'assets/luna-reze-poster.jpg?v=20261219b210';
-    greetVideo.poster = 'assets/luna-reze-poster.jpg?v=20261219b210';
+    var posterSrc = srcPrefix + 'poster.jpg?v=20261219b211';
+    idleVideo.poster = posterSrc;
+    greetVideo.poster = posterSrc;
     stage.appendChild(idleBg); stage.appendChild(idleVideo);
     stage.appendChild(talkBg); stage.appendChild(talkVideo);
     stage.appendChild(greetBg); stage.appendChild(greetVideo);
@@ -1317,7 +1323,7 @@
         stopGreeting: function () { if (greeting) showIdle(true); },
         greetingProgress: function () {
           /* b209 yangi yil klipi: ovoz ~0.9s da boshlanib ~6.0s da tugaydi (silencedetect) */
-          return Math.max(0, Math.min(1, (greetVideo.currentTime - 0.9) / 5.12));
+          return phoneVideo ? Math.max(0, Math.min(1, (greetVideo.currentTime - 0.43) / 6.06)) : Math.max(0, Math.min(1, (greetVideo.currentTime - 0.9) / 5.12));
         }
       };
     });
